@@ -1,0 +1,40 @@
+.container {
+  display: inline-flex;
+  position: relative;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.25rem;
+  overflow: hidden;
+  min-width: fit-content;
+}
+
+.label {
+  background-color: rgb(15 118 110);
+  color: white;
+  padding: 0.5rem 2rem 0.5rem 0.75rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  position: relative;
+  white-space: nowrap;
+}
+
+.label::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -0.8rem;
+  width: 1.6rem;
+  height: 100%;
+  background-color: inherit;
+  transform: skewX(15deg);
+}
+
+.content {
+  display: flex;
+  align-items: center;
+  padding-left: 1rem;
+  padding-right: 0.5rem;
+  flex: 1;
+  min-width: 0;
+  background: white;
+}
