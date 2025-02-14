@@ -34,3 +34,28 @@ export const nationalities = [
   { value: "IL", label: "Israélienne", flag: "🇮🇱" },
   { value: "US", label: "Américaine", flag: "🇺🇸" },
 ];
+
+export const errors = {
+  CLIENT_ALREADY_EXISTS: {
+    code: "CLIENT_ALREADY_EXISTS",
+    message: "Un client avec ces informations existe déjà",
+  },
+  INVALID_DATA: {
+    code: "INVALID_DATA",
+    message: "Les données fournies sont invalides",
+  },
+  SERVER_ERROR: {
+    code: "SERVER_ERROR",
+    message: "Une erreur est survenue sur le serveur",
+  },
+  NETWORK_ERROR: {
+    code: "NETWORK_ERROR",
+    message: "Erreur de connexion au serveur",
+  },
+  UNAUTHORIZED: {
+    code: "UNAUTHORIZED",
+    message: "Vous n'êtes pas autorisé à effectuer cette action",
+  },
+};
+
+export type ErrorCode = keyof typeof errors;

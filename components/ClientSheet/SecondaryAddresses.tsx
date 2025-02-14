@@ -9,7 +9,7 @@ import {
 import Input from "../Form/Input";
 import Select from "../Form/Select";
 import { nationalities } from "@/app/constants/client";
-import { ClientFormData } from "./index";
+import { ClientFormData } from "@/types/client";
 import LabelBlock from "./LabelBlock";
 import Button from "../Button";
 

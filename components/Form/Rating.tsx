@@ -1,7 +1,7 @@
 import React from "react";
 import { Star } from "lucide-react";
 import { UseFormSetValue } from "react-hook-form";
-import { ClientFormData } from "../ClientSheet";
+import { ClientFormData } from "@/types/client";
 
 interface RatingProps {
   value: number;

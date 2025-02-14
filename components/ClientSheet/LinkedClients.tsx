@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { linkedClientSchema, LinkedClientFormData } from "./index";
+import { linkedClientSchema, LinkedClientFormData } from "@/types/client";
 import { Modal } from "@/components/ui/Modal";
 import PersonalInformation from "./PersonalInformation";
 import ContactInformation from "./ContactInformation";
@@ -19,16 +19,12 @@ interface LinkedClientsProps {
 }
 
 export function LinkedClients({
-  register,
-  control,
-  errors,
   linkedClientsFields,
   appendLinkedClient,
   removeLinkedClient,
 }: LinkedClientsProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Formulaire dédié à la modale pour saisir un client adjoint
   const {
     register: registerLinked,
     handleSubmit: handleSubmitLinked,

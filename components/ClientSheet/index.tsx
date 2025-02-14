@@ -2,11 +2,8 @@
 
 import { useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
-import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { v4 as uuidv4 } from "uuid";
 
-// Composants externes (à adapter selon votre projet)
 import Top from "./Top";
 import Button from "@/components/Button";
 import PersonalInformation from "./PersonalInformation";
@@ -14,95 +11,36 @@ import BlockTitle from "./BlockTitle";
 import ContactInformation from "./ContactInformation";
 import { SecondaryAddresses } from "./SecondaryAddresses";
 import { LinkedClients } from "./LinkedClients";
-
-/** Schéma pour une adresse secondaire */
-const secondaryAddressSchema = z.object({
-  address: z.string().min(1, "L'adresse est requise"),
-  postalCode: z.string().min(1, "Le code postal est requis"),
-  city: z.string().min(1, "La ville est requise"),
-  country: z.string().min(1, "Le pays est requis"),
-  phone: z.string().optional(),
-  email: z.string().email("Email invalide").optional().or(z.literal("")),
-  fax: z.string().optional(),
-});
-
-/** Schéma pour un client adjoint */
-export const linkedClientSchema = z.object({
-  id: z.string().optional().default(uuidv4()),
-  civility: z.enum(["Madame", "Monsieur"]),
-  firstName: z.string().min(2, "Le prénom doit contenir au moins 2 caractères"),
-  lastName: z.string().min(2, "Le nom doit contenir au moins 2 caractères"),
-  birthDate: z.string().min(1, "La date de naissance est requise"),
-  birthPlace: z.string().min(1, "Le lieu de naissance est requis"),
-  nationality: z.string().min(1, "La nationalité est requise"),
-  profession: z.string().optional(),
-  rating: z.number().min(0).max(5).optional(),
-  address: z.string().min(1, "L'adresse est requise"),
-  postalCode: z.string().min(1, "Le code postal est requis"),
-  city: z.string().min(1, "La ville est requise"),
-  country: z.string().min(1, "Le pays est requis"),
-  phone: z.string().optional(),
-  homePhone: z.string().optional(),
-  officePhone: z.string().optional(),
-  email: z.string().email("Email invalide").optional(),
-  relationship: z.string().min(1, "Le type de relation est requis"),
-});
-
-export type LinkedClientFormData = z.infer<typeof linkedClientSchema>;
-
-/** Schéma pour le formulaire global client */
-export const clientSchema = z.object({
-  civility: z.enum(["Madame", "Monsieur"]),
-  firstName: z.string().min(2, "Le prénom doit contenir au moins 2 caractères"),
-  lastName: z.string().min(2, "Le nom doit contenir au moins 2 caractères"),
-  birthDate: z.string().min(1, "La date de naissance est requise"),
-  birthPlace: z.string().min(1, "Le lieu de naissance est requis"),
-  nationality: z.string().min(1, "La nationalité est requise"),
-  profession: z.string().optional(),
-  rating: z.number().min(0).max(5).optional(),
-  info: z.string().optional(),
-  company: z.string().optional(),
-  age: z.string().optional(),
-  address: z.string().min(1, "L'adresse est requise"),
-  postalCode: z.string().min(1, "Le code postal est requis"),
-  city: z.string().min(1, "La ville est requise"),
-  country: z.string().min(1, "Le pays est requis"),
-  phone: z.string().optional(),
-  homePhone: z.string().optional(),
-  officePhone: z.string().optional(),
-  email: z.string().email("Email invalide").optional(),
-  fax: z.string().optional(),
-  secondaryAddresses: z.array(secondaryAddressSchema).optional().default([]),
-  linkedClients: z.array(linkedClientSchema).optional().default([]),
-});
-
-export type SecondaryAddress = z.infer<typeof secondaryAddressSchema>;
-export type ClientFormData = z.infer<typeof clientSchema>;
+import { ClientFormData } from "@/types/client";
+import { clientSchema } from "@/types/client";
+import { errors as clientErrors, type ErrorCode } from "@/app/constants/client";
+import { Modal } from "../ui/Modal";
 
 const ClientSheet = ({
   onDeleteSecondaryAddress,
+  client,
 }: {
   onDeleteSecondaryAddress?: (id: string) => Promise<void>;
+  client?: ClientFormData;
 }) => {
   const [photo, setPhoto] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  // Initialisation du formulaire global avec zodResolver et des valeurs par défaut
   const {
     register,
     control,
     handleSubmit,
     watch,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<ClientFormData>({
     resolver: zodResolver(clientSchema),
-    defaultValues: {
+    defaultValues: client || {
       civility: "Monsieur",
       rating: 0,
       linkedClients: [],
     },
   });
 
-  // useFieldArray pour gérer le tableau de linkedClients
   const { fields, append, remove } = useFieldArray({
     control,
     name: "linkedClients",
@@ -110,13 +48,33 @@ const ClientSheet = ({
 
   const nationality = watch("nationality");
 
-  const onSubmit = (data: ClientFormData) => {
-    console.log("Form data:", { ...data, photo });
-    // Ici vous pouvez envoyer les données vers votre API
-  };
+  const onSubmit = async (data: ClientFormData) => {
+    const formattedData = {
+      ...data,
+    };
+    try {
+      const response = await fetch(
+        `/api/client${client ? `/${client.id}` : ""}`,
+        {
+          method: client ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(formattedData),
+        }
+      );
 
-  const values = watch();
-  console.log("values", values);
+      const responseData = await response.json();
+
+      if (!response.ok) {
+        const errorCode = responseData.code as ErrorCode;
+        setError(clientErrors[errorCode].message);
+        return;
+      }
+    } catch (error) {
+      setError(clientErrors.SERVER_ERROR.message);
+    }
+  };
 
   return (
     <div className="w-full flex-wrap flex gap-4">
@@ -161,16 +119,25 @@ const ClientSheet = ({
             register={register}
             control={control}
             errors={errors}
-            linkedClientsFields={fields}
+            linkedClientsFields={client?.linkedClients || []}
             appendLinkedClient={append}
             removeLinkedClient={remove}
           />
         </BlockTitle>
 
-        <Button type="submit" className="bg-black w-fit text-white">
-          Enregistrer
+        <Button
+          type="submit"
+          className="bg-black w-fit text-white"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Enregistrement en cours..." : "Enregistrer"}
         </Button>
       </form>
+      {error && (
+        <Modal isOpen={true} onClose={() => setError(null)} title="Erreur">
+          <div className="text-red-500">{error}</div>
+        </Modal>
+      )}
     </div>
   );
 };

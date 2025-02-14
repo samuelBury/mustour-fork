@@ -126,7 +126,7 @@ model Document {
 
 model Client {
   id            String    @id @default(uuid())
-  reference     String    @unique // ref.client
+  reference     String    @unique
   createdAt     DateTime  @default(now())
   
   // Informations personnelles
@@ -135,11 +135,12 @@ model Client {
   lastName      String    // Nom
   birthDate     DateTime
   birthPlace    String
-  age           Int
+  age           Int?
   nationality   String
   profession    String?
   rating        Int       @default(0) // Note (étoiles)
   photo         String?   // URL de la photo
+  info          String?
   
   // Coordonnées principales
   address       String
@@ -157,14 +158,15 @@ model Client {
   // Suivi commercial
   commercialFollowUp CommercialFollowUp[]
   
-  // Relations clients adjoints
-  linkedClients ClientLink[]
-  linkedTo      ClientLink[] @relation("linked")
-  
   // Société
-  company       Company    @relation(fields: [companyId], references: [id])
-  companyId     String
+  company       Company?  @relation(fields: [companyId], references: [id])
+  companyId     String?
 
+  // Relations
+  payers        PayerLink[] @relation("ClientPayers")     // Les clients qui paient pour ce client
+  paying_for    PayerLink[] @relation("PayingForClients") // Les clients pour qui ce client paie
+
+  @@unique([firstName, lastName, birthDate])
   @@map("clients")
 }
 
@@ -197,16 +199,19 @@ model CommercialFollowUp {
   @@map("commercial_follow_ups")
 }
 
-model ClientLink {
-  id          String @id @default(uuid())
-  client      Client @relation(fields: [clientId], references: [id])
-  clientId    String
-  linkedClient Client @relation("linked", fields: [linkedClientId], references: [id])
-  linkedClientId String
-  relationship String // Type de relation (famille, ami, etc.)
+model PayerLink {
+  id            String   @id @default(uuid())
+  payer         Client   @relation("PayingForClients", fields: [payerId], references: [id])
+  payerId       String
+  client        Client   @relation("ClientPayers", fields: [clientId], references: [id])
+  clientId      String
+  relationship  String   // Type de relation (famille, ami, etc.)
+  isActive     Boolean  @default(true)  // Indique si la relation de paiement est active
+  startDate    DateTime @default(now()) // Date de début de la relation
+  endDate      DateTime? // Date de fin optionnelle
 
-  @@unique([clientId, linkedClientId])
-  @@map("client_links")
+  @@unique([payerId, clientId])
+  @@map("payer_links")
 }
 
 model Company {

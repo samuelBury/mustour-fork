@@ -7,7 +7,7 @@ import Rating from "../Form/Rating";
 import InfoBlock from "./InfoBlock";
 import Button from "../Button";
 import { UseFormRegister, FieldErrors, useForm } from "react-hook-form";
-import { ClientFormData } from "./index";
+import { ClientFormData } from "@/types/client";
 import { nationalities } from "@/app/constants/client";
 
 interface PersonalInformationProps {
@@ -157,9 +157,11 @@ const PersonalInformation = ({
           <div className="flex-1 min-w-[250px]">
             <LabelBlock label="Age" error={errors.age?.message}>
               <Input
-                type="text"
+                type="number"
                 placeholder="Age"
-                {...register(registerPrefix("age") as keyof ClientFormData)}
+                {...register(registerPrefix("age") as keyof ClientFormData, {
+                  valueAsNumber: true,
+                })}
               />
             </LabelBlock>
           </div>
