@@ -28,6 +28,7 @@ const personalInformationSchema = z.object({
 });
 
 export const secondaryAddressSchema = z.object({
+  id: z.string().optional(),
   address: z.string().min(1, "L'adresse est requise"),
   postalCode: z.string().min(1, "Le code postal est requis"),
   city: z.string().min(1, "La ville est requise"),
@@ -35,6 +36,7 @@ export const secondaryAddressSchema = z.object({
   phone: z.string().optional(),
   email: z.string().email("Email invalide").optional().or(z.literal("")),
   fax: z.string().optional(),
+  dbId: z.string().optional(),
 });
 
 /** Schéma pour un client adjoint */
@@ -42,6 +44,8 @@ export const linkedClientSchema = z.object({
   id: z.string().optional().default(uuidv4()),
   ...personalInformationSchema.shape,
   ...contactInformationSchema.shape,
+  dbId: z.string().optional(),
+  isActive: z.boolean().optional().default(true),
   relationship: z.string().min(1, "Le type de relation est requis"),
 });
 

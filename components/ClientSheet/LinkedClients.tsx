@@ -1,29 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import {
+  Control,
+  useFieldArray,
+  useForm,
+  UseFormRegister,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { linkedClientSchema, LinkedClientFormData } from "@/types/client";
+import {
+  linkedClientSchema,
+  LinkedClientFormData,
+  ClientFormData,
+} from "@/types/client";
 import { Modal } from "@/components/ui/Modal";
 import PersonalInformation from "./PersonalInformation";
 import ContactInformation from "./ContactInformation";
 import Select from "../Form/Select";
 
 interface LinkedClientsProps {
-  register: any; // à typer en fonction de votre projet
-  control: any;
+  register: UseFormRegister<ClientFormData>;
+  control: Control<ClientFormData>;
   errors: any;
-  linkedClientsFields: any[]; // issues de useFieldArray
   appendLinkedClient: (data: LinkedClientFormData) => void;
-  removeLinkedClient: (index: number) => void;
+  removeLinkedClient: (id: string, index: number) => void;
 }
 
 export function LinkedClients({
-  linkedClientsFields,
   appendLinkedClient,
   removeLinkedClient,
+  control,
 }: LinkedClientsProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "linkedClients",
+  });
 
   const {
     register: registerLinked,
@@ -33,13 +46,16 @@ export function LinkedClients({
     formState: { errors: linkedErrors },
   } = useForm<LinkedClientFormData>({
     resolver: zodResolver(linkedClientSchema),
-    defaultValues: {},
   });
 
   const values = watch();
 
   const onSubmitLinked = (data: LinkedClientFormData) => {
-    appendLinkedClient(data);
+    append({
+      // Utiliser append directement au lieu de appendLinkedClient
+      ...data,
+      isActive: true,
+    });
     resetLinked();
     setIsModalOpen(false);
   };
@@ -61,10 +77,12 @@ export function LinkedClients({
 
       {/* Affichage de la liste des clients adjoints ajoutés */}
       <div className="grid text-black grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {linkedClientsFields.map((client, index) => (
+        {fields.map((client, index) => (
           <div
             key={client.id}
-            className="p-4 bg-white rounded-lg shadow flex items-start gap-4"
+            className={`p-4 bg-white rounded-lg shadow flex items-start gap-4 ${
+              client.isActive ? "" : "opacity-50"
+            }`}
           >
             <div className="flex-grow">
               <h3 className="font-semibold">
@@ -79,7 +97,14 @@ export function LinkedClients({
               )}
             </div>
             <button
-              onClick={() => removeLinkedClient(index)}
+              type="button"
+              onClick={() => {
+                if (client.dbId) {
+                  removeLinkedClient(client.dbId, index);
+                } else {
+                  remove(index);
+                }
+              }}
               className="text-red-500 hover:text-red-700"
             >
               ✕

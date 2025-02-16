@@ -183,6 +183,7 @@ model SecondaryAddress {
   client    Client  @relation(fields: [clientId], references: [id])
   clientId  String
 
+  @@unique([clientId, address, postalCode, city, country])
   @@map("secondary_addresses")
 }
 

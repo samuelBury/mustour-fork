@@ -16,41 +16,65 @@ import { clientSchema } from "@/types/client";
 import { errors as clientErrors, type ErrorCode } from "@/app/constants/client";
 import { Modal } from "../ui/Modal";
 
-const ClientSheet = ({
-  onDeleteSecondaryAddress,
-  client,
-}: {
-  onDeleteSecondaryAddress?: (id: string) => Promise<void>;
-  client?: ClientFormData;
-}) => {
+const ClientSheet = ({ client }: { client?: ClientFormData }) => {
   const [photo, setPhoto] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [secondaryAddressesToDelete, setSecondaryAddressesToDelete] = useState<
+    string[]
+  >([]);
 
   const {
     register,
     control,
     handleSubmit,
     watch,
+    getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<ClientFormData>({
     resolver: zodResolver(clientSchema),
-    defaultValues: client || {
-      civility: "Monsieur",
-      rating: 0,
-      linkedClients: [],
+    defaultValues: {
+      ...client,
+      linkedClients:
+        client?.linkedClients?.map((client) => ({
+          ...client,
+          dbId: client.id,
+        })) || [],
+      secondaryAddresses:
+        client?.secondaryAddresses?.map((addr) => ({
+          ...addr,
+          dbId: addr.id, // On sauvegarde l'ID de la base dans dbId
+        })) || [],
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { append, remove } = useFieldArray({
     control,
     name: "linkedClients",
   });
+
+  const onDeleteSecondaryAddress = (id: string) => {
+    if (id) {
+      setSecondaryAddressesToDelete((prev) => [...prev, id]);
+    }
+  };
+
+  const onDeleteLinkedClient = (id: string, index: number) => {
+    if (id) {
+      const linkedClients = getValues("linkedClients");
+      linkedClients[index].isActive = false;
+      setValue("linkedClients", linkedClients);
+    } else {
+      remove(index);
+    }
+  };
 
   const nationality = watch("nationality");
 
   const onSubmit = async (data: ClientFormData) => {
     const formattedData = {
       ...data,
+      secondaryAddressesToDelete,
     };
     try {
       const response = await fetch(
@@ -75,6 +99,9 @@ const ClientSheet = ({
       setError(clientErrors.SERVER_ERROR.message);
     }
   };
+
+  const values = watch();
+  console.log("values", values);
 
   return (
     <div className="w-full flex-wrap flex gap-4">
@@ -119,9 +146,8 @@ const ClientSheet = ({
             register={register}
             control={control}
             errors={errors}
-            linkedClientsFields={client?.linkedClients || []}
             appendLinkedClient={append}
-            removeLinkedClient={remove}
+            removeLinkedClient={onDeleteLinkedClient}
           />
         </BlockTitle>
 

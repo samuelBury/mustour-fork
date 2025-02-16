@@ -48,6 +48,10 @@ export const errors = {
     code: "SERVER_ERROR",
     message: "Une erreur est survenue sur le serveur",
   },
+  CLIENT_NOT_FOUND: {
+    code: "CLIENT_NOT_FOUND",
+    message: "Le client n'existe pas",
+  },
   NETWORK_ERROR: {
     code: "NETWORK_ERROR",
     message: "Erreur de connexion au serveur",

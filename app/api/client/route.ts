@@ -2,6 +2,7 @@ import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
 import { LinkedClientFormData } from "@/types/client";
 import { logger } from "@/utils/logger";
+import { SecondaryAddress } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { errors } from "@/app/constants/client";
 
@@ -35,6 +36,28 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
+
+      const client = await prisma.client.create({
+        data: {
+          reference: `CLI${Date.now()}`,
+          firstName: input.firstName,
+          lastName: input.lastName,
+          civility: input.civility,
+          birthDate: new Date(input.birthDate),
+          birthPlace: input.birthPlace,
+          age: input.age,
+          nationality: input.nationality,
+          profession: input.profession,
+          rating: input.rating,
+          photo: input.photo || "",
+          address: input.address,
+          postalCode: input.postalCode,
+          city: input.city,
+          country: input.country,
+          phone: input.phone,
+          email: input.email,
+        },
+      });
 
       const linkedClientsResults = await Promise.all(
         input.linkedClients.map(async (linkedClient: LinkedClientFormData) => {
@@ -83,33 +106,10 @@ export async function POST(request: Request) {
         })
       );
 
-      // Ensuite créer le client principal
-      const client = await prisma.client.create({
-        data: {
-          reference: `CLI${Date.now()}`,
-          firstName: input.firstName,
-          lastName: input.lastName,
-          civility: input.civility,
-          birthDate: new Date(input.birthDate),
-          birthPlace: input.birthPlace,
-          age: input.age,
-          nationality: input.nationality,
-          profession: input.profession,
-          rating: input.rating,
-          photo: input.photo || "",
-          address: input.address,
-          postalCode: input.postalCode,
-          city: input.city,
-          country: input.country,
-          phone: input.phone,
-          email: input.email,
-        },
-      });
-
       // Créer les adresses secondaires
       if (input.secondaryAddresses.length > 0) {
         await prisma.secondaryAddress.createMany({
-          data: input.secondaryAddresses.map((addr) => ({
+          data: input.secondaryAddresses.map((addr: SecondaryAddress) => ({
             clientId: client.id,
             address: addr.address,
             postalCode: addr.postalCode,

@@ -10,9 +10,19 @@ const ClientsPage = async () => {
 
   const clients = await db.client.findMany({
     include: {
-      payers: true,
+      payers: {
+        include: {
+          payer: true,
+        },
+      },
+      paying_for: {
+        include: {
+          client: true,
+        },
+      },
     },
   });
+
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">Clients</h1>
@@ -54,7 +64,7 @@ const ClientsPage = async () => {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">{client.city}</td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  {client.payers.length}
+                  {client.paying_for.length}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <Link href={`/dashboard/clients/${client.id}`}>

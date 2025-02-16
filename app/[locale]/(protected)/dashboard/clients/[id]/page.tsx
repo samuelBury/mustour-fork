@@ -18,9 +18,9 @@ export default async function ClientPage({
     where: { id: params.id },
     include: {
       secondaryAddresses: true,
-      payers: {
+      paying_for: {
         include: {
-          payer: true,
+          client: true,
         },
       },
       company: true,
@@ -54,22 +54,23 @@ export default async function ClientPage({
     country: dbClient.country,
     company: dbClient.companyId || undefined,
     secondaryAddresses: dbClient.secondaryAddresses,
-    linkedClients: dbClient.payers.map((lc) => ({
-      id: lc.payer.id,
-      civility: lc.payer.civility,
-      firstName: lc.payer.firstName,
-      lastName: lc.payer.lastName,
-      birthDate: lc.payer.birthDate.toISOString(),
-      birthPlace: lc.payer.birthPlace,
-      nationality: lc.payer.nationality,
-      profession: lc.payer.profession || undefined,
-      phone: lc.payer.phone || undefined,
-      email: lc.payer.email || undefined,
-      address: lc.payer.address,
-      postalCode: lc.payer.postalCode,
-      city: lc.payer.city,
-      country: lc.payer.country,
+    linkedClients: dbClient.paying_for.map((lc) => ({
+      id: lc.client.id,
+      civility: lc.client.civility,
+      firstName: lc.client.firstName,
+      lastName: lc.client.lastName,
+      birthDate: lc.client.birthDate.toISOString(),
+      birthPlace: lc.client.birthPlace,
+      nationality: lc.client.nationality,
+      profession: lc.client.profession || undefined,
+      phone: lc.client.phone || undefined,
+      email: lc.client.email || undefined,
+      address: lc.client.address,
+      postalCode: lc.client.postalCode,
+      city: lc.client.city,
+      country: lc.client.country,
       relationship: lc.relationship,
+      isActive: lc.isActive,
     })),
   };
 
