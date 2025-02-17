@@ -16,7 +16,7 @@ const LabelBlock = ({
   };
 }) => {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex max-w-fit flex-col gap-1">
       {error && <span className="text-red-500 text-sm">{error}</span>}
       <div
         className={twMerge(

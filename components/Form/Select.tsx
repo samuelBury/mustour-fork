@@ -1,3 +1,5 @@
+import { twMerge } from "tailwind-merge";
+
 const Select = ({
   options,
   className,
@@ -12,7 +14,10 @@ const Select = ({
   return (
     <select
       {...props}
-      className={`w-full text-black h-full outline-none bg-[#e4e4e4] ${className}`}
+      className={twMerge(
+        "w-fit text-black h-full outline-none bg-[#e4e4e4]",
+        className
+      )}
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

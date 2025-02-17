@@ -108,30 +108,17 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
       console.error("Error during form submission:", error);
       setError(clientErrors.SERVER_ERROR.message);
     } finally {
-      console.log("reset");
-      reset();
+      if (!client?.id) {
+        reset();
+      }
     }
   };
-
-  const values = watch();
-  console.log("values", values);
-  console.log("isSubmitting", isSubmitting);
 
   return (
     <div className="w-full flex-wrap flex gap-4">
       <Top />
       <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleSubmit(
-            (data) => {
-              onSubmit(data);
-            },
-            () => {
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }
-          )(e);
-        }}
+        onSubmit={handleSubmit(onSubmit)}
         className="flex flex-col w-full p-6 gap-6"
       >
         <PersonalInformation

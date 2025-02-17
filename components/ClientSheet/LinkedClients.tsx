@@ -18,6 +18,7 @@ import PersonalInformation from "./PersonalInformation";
 import ContactInformation from "./ContactInformation";
 import Select from "../Form/Select";
 import Button from "@/components/Button";
+import LabelBlock from "@/components/ClientSheet/LabelBlock";
 
 interface LinkedClientsProps {
   register: UseFormRegister<ClientFormData>;
@@ -28,7 +29,6 @@ interface LinkedClientsProps {
 }
 
 export function LinkedClients({
-  appendLinkedClient,
   removeLinkedClient,
   control,
 }: LinkedClientsProps) {
@@ -53,7 +53,6 @@ export function LinkedClients({
 
   const onSubmitLinked = (data: LinkedClientFormData) => {
     append({
-      // Utiliser append directement au lieu de appendLinkedClient
       ...data,
       isActive: true,
     });
@@ -131,7 +130,7 @@ export function LinkedClients({
           values={values}
           nationality={null}
         />
-        <div className="mt-20 flex gap-4">
+        <div className="mt-20 flex flex-col gap-4">
           <ContactInformation
             values={values}
             register={registerLinked}
@@ -139,25 +138,25 @@ export function LinkedClients({
           />
         </div>
 
-        <div className="mt-4">
-          <label className="block text-sm font-medium text-gray-700">
-            Type de relation
-          </label>
-          <Select
-            {...registerLinked("relationship")}
-            options={[
-              { value: "", label: "Type de relation" },
-              { value: "famille", label: "Famille" },
-              { value: "ami", label: "Ami" },
-              { value: "collegue", label: "Collègue" },
-              { value: "autre", label: "Autre" },
-            ]}
-          />
-          {linkedErrors.relationship && (
-            <p className="mt-1 text-sm text-red-600">
-              {linkedErrors.relationship.message}
-            </p>
-          )}
+        <div className="flex-1 w-fit mt-4 min-w-[250px]">
+          <LabelBlock
+            label="Type de relation"
+            error={linkedErrors.relationship?.message}
+            className={{
+              content: "bg-[#e4e4e4]",
+            }}
+          >
+            <Select
+              {...registerLinked("relationship")}
+              options={[
+                { value: "", label: "Type de relation" },
+                { value: "famille", label: "Famille" },
+                { value: "ami", label: "Ami" },
+                { value: "collegue", label: "Collègue" },
+                { value: "autre", label: "Autre" },
+              ]}
+            />
+          </LabelBlock>
         </div>
 
         <div className="flex justify-end gap-4">

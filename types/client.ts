@@ -25,7 +25,8 @@ const contactInformationSchema = z.object({
       invalid_type_error: "L'email doit être une chaîne de caractères",
     })
     .email("L'adresse email n'est pas valide")
-    .optional(),
+    .optional()
+    .or(z.literal("")),
   fax: z
     .string({ invalid_type_error: "Le fax doit être une chaîne de caractères" })
     .optional(),
