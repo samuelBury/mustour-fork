@@ -4,7 +4,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import ThemeToggler from "./ThemeToggler";
 import menuData from "./menuData";
 import { Link } from "@/i18n.config";
 import { useSession } from "@/hooks/useSession";
@@ -189,9 +188,7 @@ const Header = () => {
                     {t("signIn")}
                   </Link>
                 )}
-                {/* <div>
-                  <ThemeToggler />
-                </div> */}
+
                 {!isEmpty(user) && <UserMenu />}
               </div>
             </div>
