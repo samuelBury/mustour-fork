@@ -189,9 +189,9 @@ const Header = () => {
                     {t("signIn")}
                   </Link>
                 )}
-                <div>
+                {/* <div>
                   <ThemeToggler />
-                </div>
+                </div> */}
                 {!isEmpty(user) && <UserMenu />}
               </div>
             </div>
