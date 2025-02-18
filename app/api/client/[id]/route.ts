@@ -4,6 +4,7 @@ import { validateSession } from "@/lib/lucia";
 import { checkClientExists } from "@/lib/request";
 import { LinkedClientFormData, SecondaryAddress } from "@/types/client";
 import { logger } from "@/utils/logger";
+import { Client } from "@prisma/client";
 import { NextResponse } from "next/server";
 
 export async function PUT(
@@ -23,7 +24,7 @@ export async function PUT(
   const input = await request.json();
 
   try {
-    const existingClient = await db.client.findMany({
+    const existingClient = await db.client.findFirst({
       where: {
         firstName: input.firstName,
         lastName: input.lastName,
@@ -31,26 +32,36 @@ export async function PUT(
         postalCode: input.postalCode,
         city: input.city,
         country: input.country,
+        NOT: {
+          id,
+        },
       },
     });
 
-    if (existingClient.length > 1) {
+    if (existingClient) {
       return NextResponse.json(
         { code: errors.CLIENT_ALREADY_EXISTS.code },
         { status: 409 }
       );
     }
 
-    const result = await db.$transaction(async (prisma) => {
+    const result:
+      | {
+          code: string;
+          client: Client | null;
+          error: number;
+        }
+      | Client = await db.$transaction(async (prisma) => {
       const client = await prisma.client.findUnique({
         where: { id },
       });
 
       if (!client) {
-        return NextResponse.json(
-          { code: errors.CLIENT_NOT_FOUND.code },
-          { status: 404 }
-        );
+        return {
+          code: errors.CLIENT_NOT_FOUND.code,
+          client: null,
+          error: 404,
+        };
       }
 
       const { secondaryAddressesToDelete } = input;
@@ -61,8 +72,29 @@ export async function PUT(
         });
       }
 
+      let existingLinkedClients: Client | null = null;
+
       const linkedClientsResults = await Promise.all(
         input.linkedClients.map(async (linkedClient: LinkedClientFormData) => {
+          //TODO verifier ce qu'on fait si il existe deja un client principal avec les mêmes informations
+          // const existingClient = await prisma.client.findFirst({
+          //   where: {
+          //     firstName: linkedClient.firstName,
+          //     lastName: linkedClient.lastName,
+          //     address: linkedClient.address,
+          //     postalCode: linkedClient.postalCode,
+          //     city: linkedClient.city,
+          //     country: linkedClient.country,
+          //   },
+          //   include: {
+          //     payers: {
+          //       where: {
+          //         isActive: true,
+          //       },
+          //     },
+          //   },
+          // });
+          // console.log("existingClient", existingClient);
           return await prisma.client.upsert({
             where: {
               firstName_lastName_address_postalCode_city_country: {
@@ -119,6 +151,14 @@ export async function PUT(
         })
       );
 
+      if (existingLinkedClients) {
+        return {
+          code: errors.ADJOINT_CLIENT_ALREADY_EXISTS.code,
+          client: existingLinkedClients,
+          error: 409,
+        };
+      }
+
       const updatedClient = await prisma.client.update({
         where: { id },
         data: {
@@ -146,32 +186,35 @@ export async function PUT(
       if (input.secondaryAddresses.length > 0) {
         await Promise.all(
           input.secondaryAddresses.map((addr: SecondaryAddress) => {
-            return prisma.secondaryAddress.upsert({
-              where: {
-                id: addr.dbId,
-              },
-              create: {
-                clientId: client.id,
-                address: addr.address,
-                postalCode: addr.postalCode,
-                city: addr.city,
-                country: addr.country,
-                email: addr.email,
-                phone: addr.phone,
-                fax: addr.fax,
-                officePhone: addr.officePhone,
-              },
-              update: {
-                address: addr.address,
-                postalCode: addr.postalCode,
-                city: addr.city,
-                country: addr.country,
-                email: addr.email,
-                phone: addr.phone,
-                fax: addr.fax,
-                officePhone: addr.officePhone,
-              },
-            });
+            if (addr.dbId) {
+              return prisma.secondaryAddress.update({
+                where: { id: addr.dbId },
+                data: {
+                  address: addr.address,
+                  postalCode: addr.postalCode,
+                  city: addr.city,
+                  country: addr.country,
+                  email: addr.email,
+                  phone: addr.phone,
+                  fax: addr.fax,
+                  officePhone: addr.officePhone,
+                },
+              });
+            } else {
+              return prisma.secondaryAddress.create({
+                data: {
+                  clientId: client.id,
+                  address: addr.address,
+                  postalCode: addr.postalCode,
+                  city: addr.city,
+                  country: addr.country,
+                  email: addr.email,
+                  phone: addr.phone,
+                  fax: addr.fax,
+                  officePhone: addr.officePhone,
+                },
+              });
+            }
           })
         );
       }
@@ -206,8 +249,16 @@ export async function PUT(
       return updatedClient;
     });
 
+    console.log("updatedClient", result);
+
+    if ("error" in result) {
+      return NextResponse.json(result, { status: result.error });
+    }
+
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
+    console.log("error updating client", error);
+
     // its due to a prisma error with nextjs 15 and react 19
     if (error instanceof Error) {
       console.log("Error: ", error.stack);

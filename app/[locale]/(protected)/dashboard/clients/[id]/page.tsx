@@ -60,7 +60,7 @@ export default async function ClientPage({
       civility: lc.client.civility,
       firstName: lc.client.firstName,
       lastName: lc.client.lastName,
-      birthDate: lc.client.birthDate.toISOString(),
+      birthDate: lc.client?.birthDate?.toISOString(),
       birthPlace: lc.client.birthPlace,
       nationality: lc.client.nationality,
       profession: lc.client.profession || undefined,

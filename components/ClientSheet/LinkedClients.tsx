@@ -24,16 +24,17 @@ interface LinkedClientsProps {
   register: UseFormRegister<ClientFormData>;
   control: Control<ClientFormData>;
   errors: any;
-  appendLinkedClient: (data: LinkedClientFormData) => void;
+  setIsModalOpen: (isOpen: boolean) => void;
+  isModalOpen: boolean;
   removeLinkedClient: (id: string, index: number) => void;
 }
 
 export function LinkedClients({
   removeLinkedClient,
   control,
+  setIsModalOpen,
+  isModalOpen,
 }: LinkedClientsProps) {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
   const { fields, append, remove } = useFieldArray({
     control,
     name: "linkedClients",
@@ -62,21 +63,6 @@ export function LinkedClients({
 
   return (
     <div className="mt-8">
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold text-[rgb(22,102,120)]">
-          Clients Adjoints
-        </h2>
-        <Button
-          type="button"
-          variant="primary"
-          className="bg-green-600"
-          size="md"
-          onClick={() => setIsModalOpen(true)}
-        >
-          Créer{" "}
-        </Button>
-      </div>
-
       {/* Affichage de la liste des clients adjoints ajoutés */}
       <div className="grid text-black grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {fields.map((client, index) => (

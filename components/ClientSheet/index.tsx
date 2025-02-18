@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Plus } from "lucide-react";
 
 import Top from "./Top";
 import Button from "@/components/Button";
@@ -23,6 +24,7 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
   const [secondaryAddressesToDelete, setSecondaryAddressesToDelete] = useState<
     string[]
   >([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const {
     register,
@@ -50,9 +52,22 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
     },
   });
 
-  const { append, remove } = useFieldArray({
+  const {
+    fields: linkedClients,
+    append: appendLinkedClient,
+    remove: removeLinkedClient,
+  } = useFieldArray({
     control,
     name: "linkedClients",
+  });
+
+  const {
+    fields: secondaryAddresses,
+    append: appendSecondaryAddress,
+    remove: removeSecondaryAddress,
+  } = useFieldArray({
+    control,
+    name: "secondaryAddresses",
   });
 
   const onDeleteSecondaryAddress = (id: string) => {
@@ -67,7 +82,7 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
       linkedClients[index].isActive = false;
       setValue("linkedClients", linkedClients);
     } else {
-      remove(index);
+      removeLinkedClient(index);
     }
   };
 
@@ -94,6 +109,8 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
 
       const responseData = await response.json();
 
+      console.log("response", response.status);
+
       if (responseData.id) {
         setSuccess(true);
         if (!client?.id) {
@@ -107,6 +124,7 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
         return;
       }
     } catch (error) {
+      console.log("error insert or update client", error);
       setError(clientErrors.SERVER_ERROR.message);
     }
   };
@@ -115,7 +133,9 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
     <div className="w-full flex-wrap flex gap-4">
       <Top />
       <form
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit(onSubmit, (errors) => {
+          console.log(errors);
+        })}
         className="flex flex-col w-full p-6 gap-6"
       >
         <PersonalInformation
@@ -128,7 +148,11 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
           nationality={nationality}
         />
 
-        <BlockTitle classNames={{ title: "text-black" }} title="Coordonnées">
+        <BlockTitle
+          color="#166678"
+          classNames={{ title: "text-white" }}
+          title="Coordonnées"
+        >
           <ContactInformation
             values={watch()}
             register={register}
@@ -140,21 +164,57 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
           color="#d8d7c3"
           classNames={{ title: "text-black" }}
           title="Coordonnées secondaires"
+          actionButton={
+            <Button
+              type="button"
+              variant="transparent"
+              size="md"
+              icon={Plus}
+              className="w-fit"
+              onClick={() => {
+                appendSecondaryAddress({
+                  address: "",
+                  postalCode: "",
+                  city: "",
+                  country: "",
+                  phone: "",
+                  email: "",
+                  fax: "",
+                });
+              }}
+            />
+          }
         >
           <SecondaryAddresses
             register={register}
             control={control}
             errors={errors}
+            secondaryAddresses={secondaryAddresses}
+            removeSecondaryAddress={removeSecondaryAddress}
             onDelete={onDeleteSecondaryAddress}
           />
         </BlockTitle>
 
-        <BlockTitle title="Clients Adjoints">
+        <BlockTitle
+          actionButton={
+            <Button
+              type="button"
+              variant="transparent"
+              size="md"
+              icon={Plus}
+              className="w-fit"
+              onClick={() => setIsModalOpen(true)}
+            />
+          }
+          color="#d8d7c3"
+          title="Clients Adjoints"
+        >
           <LinkedClients
             register={register}
             control={control}
             errors={errors}
-            appendLinkedClient={append}
+            setIsModalOpen={setIsModalOpen}
+            isModalOpen={isModalOpen}
             removeLinkedClient={onDeleteLinkedClient}
           />
         </BlockTitle>

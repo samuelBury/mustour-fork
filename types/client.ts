@@ -27,7 +27,7 @@ const contactInformationSchema = z.object({
     .email("L'adresse email n'est pas valide")
     .optional()
     .or(z.literal(""))
-    .transform((val) => (val ? val.toLowerCase() : "")),
+    .transform(transform),
   fax: z
     .string({ invalid_type_error: "Le fax doit être une chaîne de caractères" })
     .optional(),
@@ -36,7 +36,7 @@ const contactInformationSchema = z.object({
       invalid_type_error: "L'adresse doit être une chaîne de caractères",
     })
     .min(1, "L'adresse est requise")
-    .transform((val) => (val ? val.toLowerCase() : "")),
+    .transform(transform),
   postalCode: z
     .string({
       invalid_type_error: "Le code postal doit être une chaîne de caractères",
@@ -47,7 +47,7 @@ const contactInformationSchema = z.object({
       invalid_type_error: "La ville doit être une chaîne de caractères",
     })
     .min(1, "La ville est requise")
-    .transform((val) => (val ? val.toLowerCase() : "")),
+    .transform(transform),
   country: z
     .string({
       invalid_type_error: "Le pays doit être une chaîne de caractères",
@@ -66,11 +66,11 @@ const personalInformationSchema = z.object({
       invalid_type_error: "Le prénom doit être une chaîne de caractères",
     })
     .min(2, "Le prénom doit contenir au moins 2 caractères")
-    .transform((val) => val.toLowerCase()),
+    .transform(transform),
   lastName: z
     .string({ invalid_type_error: "Le nom doit être une chaîne de caractères" })
     .min(2, "Le nom doit contenir au moins 2 caractères")
-    .transform((val) => val.toLowerCase()),
+    .transform(transform),
   birthDate: z
     .string({
       invalid_type_error:
@@ -86,7 +86,7 @@ const personalInformationSchema = z.object({
     .min(1, "Le lieu de naissance est requis")
     .optional()
     .or(z.literal(""))
-    .transform((val) => (val ? val.toLowerCase() : "")),
+    .transform(transform),
   nationality: z
     .string({
       invalid_type_error: "La nationalité doit être une chaîne de caractères",
@@ -100,7 +100,7 @@ const personalInformationSchema = z.object({
     })
     .optional()
     .or(z.literal(""))
-    .transform((val) => (val ? val.toLowerCase() : "")),
+    .transform(transform),
   rating: z
     .number({
       invalid_type_error: "La note doit être un nombre",
@@ -148,7 +148,7 @@ export const secondaryAddressSchema = z.object({
         "L'adresse secondaire doit être une chaîne de caractères",
     })
     .min(1, "L'adresse secondaire est requise")
-    .transform((val) => val.toLowerCase()),
+    .transform(transform),
   postalCode: z
     .string({
       invalid_type_error:
@@ -161,7 +161,7 @@ export const secondaryAddressSchema = z.object({
         "La ville secondaire doit être une chaîne de caractères",
     })
     .min(1, "La ville secondaire est requise")
-    .transform((val) => val.toLowerCase()),
+    .transform(transform),
   country: z
     .string({
       invalid_type_error:
@@ -190,7 +190,7 @@ export const secondaryAddressSchema = z.object({
     .email("L'adresse email secondaire n'est pas valide")
     .optional()
     .or(z.literal(""))
-    .transform((val) => (val ? val.toLowerCase() : "")),
+    .transform(transform),
   fax: z
     .string({
       invalid_type_error:
@@ -269,3 +269,8 @@ export const clientSchema = z.object({
 
 export type SecondaryAddress = z.infer<typeof secondaryAddressSchema>;
 export type ClientFormData = z.infer<typeof clientSchema>;
+
+function transform(val: string) {
+  if (val === "" || val === null || val === undefined) return undefined;
+  return val.toLowerCase().trim();
+}

@@ -5,11 +5,12 @@ import {
   UseFormRegister,
   Control,
   FieldErrors,
+  UseFieldArrayReturn,
 } from "react-hook-form";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { nationalities } from "@/app/constants/client";
-import { ClientFormData } from "@/types/client";
+import { ClientFormData, SecondaryAddress } from "@/types/client";
 import LabelBlock from "./LabelBlock";
 import Button from "@/components/Button";
 
@@ -18,6 +19,8 @@ interface SecondaryAddressesProps {
   control: Control<ClientFormData>;
   errors: FieldErrors<ClientFormData>;
   onDelete?: (id: string) => void;
+  secondaryAddresses: SecondaryAddress[];
+  removeSecondaryAddress: (index: number) => void;
 }
 
 export function SecondaryAddresses({
@@ -25,34 +28,19 @@ export function SecondaryAddresses({
   control,
   errors,
   onDelete,
+  secondaryAddresses,
+  removeSecondaryAddress,
 }: SecondaryAddressesProps) {
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "secondaryAddresses",
-  });
-
   const handleDelete = (index: number, field: any) => {
     if (field.dbId && onDelete) {
       onDelete(field.dbId);
     }
-    remove(index);
-  };
-
-  const handleAdd = () => {
-    append({
-      address: "",
-      postalCode: "",
-      city: "",
-      country: "",
-      phone: "",
-      email: "",
-      fax: "",
-    });
+    removeSecondaryAddress(index);
   };
 
   return (
     <div className="space-y-4">
-      {fields.map((field, index) => {
+      {secondaryAddresses.map((field, index) => {
         return (
           <div
             key={field.id}
@@ -167,12 +155,6 @@ export function SecondaryAddresses({
           </div>
         );
       })}
-
-      <div className="flex items-center justify-between">
-        <Button type="button" variant="primary" size="md" onClick={handleAdd}>
-          Ajouter une adresse
-        </Button>
-      </div>
     </div>
   );
 }

@@ -10,6 +10,7 @@ interface BlockTitleProps {
     title?: string;
     content?: string;
   };
+  actionButton?: React.ReactNode;
 }
 
 const BlockTitle = ({
@@ -18,25 +19,28 @@ const BlockTitle = ({
   color = "#1B4965",
   children,
   classNames,
+  actionButton,
 }: BlockTitleProps) => {
   return (
     <>
       <div className="flex flex-col gap-2 w-full pt-2 pb-4 rounded-t-md">
         <div className="flex w-full flex-col">
-          <div
-            className={twMerge(
-              `text-lg flex items-center gap-2 w-fit bg-[${color}] pr-10 pl-5 py-2 font-medium rounded-tl-[30px]`,
-              classNames?.title
-            )}
-          >
-            {icon || <MapPin className="w-5 h-5" />}
-
-            {title}
+          <div className="flex justify-between items-center">
+            <div
+              className={twMerge(
+                `text-lg flex items-center gap-2 w-fit bg-[${color}]  pl-5 py-2 font-medium rounded-tl-[30px]`,
+                classNames?.title
+              )}
+            >
+              {icon || <MapPin className="w-5 h-5" />}
+              <span className="pr-5">{title}</span>
+              {actionButton}
+            </div>
           </div>
           <hr className={`w-full border-t border-2 border-[${color}]`} />
         </div>
         <div
-          className={twMerge("flex p-4 flex-col  gap-6", classNames?.content)}
+          className={twMerge("flex p-4 flex-col gap-6", classNames?.content)}
         >
           {children}
         </div>

@@ -53,6 +53,12 @@ export async function POST(request: Request) {
 
       const linkedClientsResults = await Promise.all(
         input.linkedClients.map(async (linkedClient: LinkedClientFormData) => {
+          const existingClient = await checkClientExists(linkedClient);
+          console.log("existingClient", existingClient);
+          if (existingClient) {
+            throw new Error(errors.CLIENT_ALREADY_EXISTS.message);
+          }
+
           return await prisma.client.upsert({
             where: {
               firstName_lastName_address_postalCode_city_country: {

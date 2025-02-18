@@ -9,9 +9,9 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
       titleId?: string;
     } & React.RefAttributes<SVGSVGElement>
   >;
-  variant?: "primary" | "secondary" | "outline";
+  variant?: "primary" | "secondary" | "outline" | "transparent";
   size?: "sm" | "md" | "lg";
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
 }
 
@@ -30,6 +30,7 @@ const Button = ({
     primary: "bg-blue-600 text-white hover:bg-blue-700",
     secondary: "bg-gray-200 text-gray-800 hover:bg-gray-300",
     outline: "border-2 border-blue-600 text-blue-600 hover:bg-blue-50",
+    transparent: "bg-transparent text-black ",
   };
 
   const sizes = {
@@ -54,7 +55,7 @@ const Button = ({
       ) : (
         <Plus className={iconSizes[size]} aria-hidden="true" />
       )}
-      {children}
+      {children && children}
     </button>
   );
 };

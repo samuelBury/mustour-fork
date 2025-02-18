@@ -78,6 +78,10 @@ export const errors = {
     code: "CLIENT_ALREADY_EXISTS",
     message: "Un client avec ces informations existe déjà",
   },
+  ADJOINT_CLIENT_ALREADY_EXISTS: {
+    code: "ADJOINT_CLIENT_ALREADY_EXISTS",
+    message: "Un client adjoint avec ces informations existe déjà",
+  },
   INVALID_DATA: {
     code: "INVALID_DATA",
     message: "Les données fournies sont invalides",
