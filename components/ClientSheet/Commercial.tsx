@@ -5,6 +5,8 @@ import Select from "../Form/Select";
 import { ClientFormData } from "@/types/client";
 import Link from "next/link";
 import { removeLocalStorage, setLocalStorage } from "@/utils/localStorage";
+import Button from "../Button";
+import { ArrowBigRight } from "lucide-react";
 
 const Commercial = (client: ClientFormData) => {
   const [demande, setDemande] = useState<string>("");
@@ -23,33 +25,38 @@ const Commercial = (client: ClientFormData) => {
   };
 
   return (
-    <div className="flex justify-between gap-4">
-      <LabelBlock
-        className={{
-          content: "bg-[#e4e4e4]",
-        }}
-        label="Demande"
-      >
-        <Select
-          onChange={handleDemande}
-          options={[
-            { label: "Aller vers une demande", value: "" },
-            {
-              label: "demande de borchure pour pessah",
-              value: "demande de borchure pour pessah",
-            },
-            {
-              label: "demande de devis pour pessah",
-              value: "demande de devis pour pessah",
-            },
-          ]}
-        />
-      </LabelBlock>
-      {demande && (
-        <Link href={"/dashboard/produits/"} target="_blank">
-          <span className="text-blue-500">Aller vers une demande</span>
-        </Link>
-      )}
+    <div className="flex justify-between items-center gap-4">
+      <div className="flex  gap-2">
+        <LabelBlock
+          className={{
+            content: "bg-[#e4e4e4]",
+          }}
+          label="Demande"
+        >
+          <Select
+            onChange={handleDemande}
+            options={[
+              { label: "Aller vers une demande", value: "" },
+              {
+                label: "demande de borchure pour pessah",
+                value: "demande de borchure pour pessah",
+              },
+              {
+                label: "demande de devis pour pessah",
+                value: "demande de devis pour pessah",
+              },
+            ]}
+          />
+        </LabelBlock>
+        {demande && (
+          <Link href={"/dashboard/produits/"} target="_blank">
+            <Button type="button" icon={ArrowBigRight} variant="primary">
+              Aller vers la demande
+            </Button>
+          </Link>
+        )}
+      </div>
+
       <LabelBlock
         className={{
           content: "bg-[#e4e4e4]",
