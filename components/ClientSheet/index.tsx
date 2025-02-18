@@ -16,6 +16,7 @@ import { ClientFormData } from "@/types/client";
 import { clientSchema } from "@/types/client";
 import { errors as clientErrors, type ErrorCode } from "@/app/constants/client";
 import { Modal } from "../ui/Modal";
+import Commercial from "./Commercial";
 
 const ClientSheet = ({ client }: { client?: ClientFormData }) => {
   const [photo, setPhoto] = useState<File | null>(null);
@@ -193,6 +194,13 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
             removeSecondaryAddress={removeSecondaryAddress}
             onDelete={onDeleteSecondaryAddress}
           />
+        </BlockTitle>
+        <BlockTitle
+          color="#166678"
+          classNames={{ title: "text-white" }}
+          title="Suivi commercial"
+        >
+          <Commercial {...watch()} />
         </BlockTitle>
 
         <BlockTitle
