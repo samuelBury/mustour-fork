@@ -4,6 +4,7 @@ import LabelBlock from "./LabelBlock";
 import Input from "../Form/Input";
 import Select from "../Form/Select";
 import { nationalities } from "@/app/constants/client";
+import Flag from "../Flag";
 
 interface ContactInformationProps {
   errors: FieldErrors<ClientFormData>;
@@ -70,16 +71,14 @@ const ContactInformation = ({
           >
             <Select
               {...register(registerPrefix("country") as keyof ClientFormData)}
-              options={nationalities.map((nationality) => ({
-                label: nationality.label,
-                value: nationality.value,
-              }))}
+              options={nationalities("Selectionner un pays").map(
+                (nationality) => ({
+                  label: nationality.label,
+                  value: nationality.value,
+                })
+              )}
             />
-            {values.country && (
-              <span className="text-xl">
-                {nationalities.find((n) => n.value === values.country)?.flag}
-              </span>
-            )}
+            {values.country && <Flag country={values.country} />}
           </LabelBlock>
         </div>
       </div>
@@ -93,21 +92,39 @@ const ContactInformation = ({
             />
           </LabelBlock>
         </div>
+
+        <div className="flex-1 min-w-[250px]">
+          <LabelBlock
+            error={errors.homePhone?.message}
+            label="Téléphone domicile"
+          >
+            <Input
+              type="phone"
+              placeholder="Téléphone domicile"
+              {...register(registerPrefix("homePhone") as keyof ClientFormData)}
+            />
+          </LabelBlock>
+        </div>
+        <div className="flex-1 min-w-[250px]">
+          <LabelBlock
+            error={errors.officePhone?.message}
+            label="Téléphone bureau"
+          >
+            <Input
+              type="phone"
+              placeholder="Téléphone bureau"
+              {...register(
+                registerPrefix("officePhone") as keyof ClientFormData
+              )}
+            />
+          </LabelBlock>
+        </div>
         <div className="flex-1 min-w-[250px]">
           <LabelBlock error={errors.email?.message} label="Email">
             <Input
               type="email"
               placeholder="Email"
               {...register(registerPrefix("email") as keyof ClientFormData)}
-            />
-          </LabelBlock>
-        </div>
-        <div className="flex-1 min-w-[250px]">
-          <LabelBlock error={errors.fax?.message} label="Fax">
-            <Input
-              type="text"
-              placeholder="Fax"
-              {...register(registerPrefix("fax") as keyof ClientFormData)}
             />
           </LabelBlock>
         </div>

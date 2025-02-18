@@ -21,7 +21,7 @@ const BlockTitle = ({
 }: BlockTitleProps) => {
   return (
     <>
-      <div className="flex flex-col gap-2 w-full p-2 rounded-t-md">
+      <div className="flex flex-col gap-2 w-full pt-2 pb-4 rounded-t-md">
         <div className="flex w-full flex-col">
           <div
             className={twMerge(
@@ -36,7 +36,7 @@ const BlockTitle = ({
           <hr className={`w-full border-t border-2 border-[${color}]`} />
         </div>
         <div
-          className={twMerge("flex p-4 flex-col  gap-2", classNames?.content)}
+          className={twMerge("flex p-4 flex-col  gap-6", classNames?.content)}
         >
           {children}
         </div>

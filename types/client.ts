@@ -26,7 +26,8 @@ const contactInformationSchema = z.object({
     })
     .email("L'adresse email n'est pas valide")
     .optional()
-    .or(z.literal("")),
+    .or(z.literal(""))
+    .transform((val) => (val ? val.toLowerCase() : "")),
   fax: z
     .string({ invalid_type_error: "Le fax doit être une chaîne de caractères" })
     .optional(),
@@ -34,7 +35,8 @@ const contactInformationSchema = z.object({
     .string({
       invalid_type_error: "L'adresse doit être une chaîne de caractères",
     })
-    .min(1, "L'adresse est requise"),
+    .min(1, "L'adresse est requise")
+    .transform((val) => (val ? val.toLowerCase() : "")),
   postalCode: z
     .string({
       invalid_type_error: "Le code postal doit être une chaîne de caractères",
@@ -44,7 +46,8 @@ const contactInformationSchema = z.object({
     .string({
       invalid_type_error: "La ville doit être une chaîne de caractères",
     })
-    .min(1, "La ville est requise"),
+    .min(1, "La ville est requise")
+    .transform((val) => (val ? val.toLowerCase() : "")),
   country: z
     .string({
       invalid_type_error: "Le pays doit être une chaîne de caractères",
@@ -57,37 +60,47 @@ const personalInformationSchema = z.object({
     .string({
       invalid_type_error: "La civilité doit être une chaîne de caractères",
     })
-    .min(1, "La civilité est requise"),
+    .optional(),
   firstName: z
     .string({
       invalid_type_error: "Le prénom doit être une chaîne de caractères",
     })
-    .min(2, "Le prénom doit contenir au moins 2 caractères"),
+    .min(2, "Le prénom doit contenir au moins 2 caractères")
+    .transform((val) => val.toLowerCase()),
   lastName: z
     .string({ invalid_type_error: "Le nom doit être une chaîne de caractères" })
-    .min(2, "Le nom doit contenir au moins 2 caractères"),
+    .min(2, "Le nom doit contenir au moins 2 caractères")
+    .transform((val) => val.toLowerCase()),
   birthDate: z
     .string({
       invalid_type_error:
         "La date de naissance doit être une chaîne de caractères",
     })
-    .min(1, "La date de naissance est requise"),
+    .optional()
+    .or(z.literal("")),
   birthPlace: z
     .string({
       invalid_type_error:
         "Le lieu de naissance doit être une chaîne de caractères",
     })
-    .min(1, "Le lieu de naissance est requis"),
+    .min(1, "Le lieu de naissance est requis")
+    .optional()
+    .or(z.literal(""))
+    .transform((val) => (val ? val.toLowerCase() : "")),
   nationality: z
     .string({
       invalid_type_error: "La nationalité doit être une chaîne de caractères",
     })
-    .min(1, "La nationalité est requise"),
+    .min(1, "La nationalité est requise")
+    .optional()
+    .or(z.literal("")),
   profession: z
     .string({
       invalid_type_error: "La profession doit être une chaîne de caractères",
     })
-    .optional(),
+    .optional()
+    .or(z.literal(""))
+    .transform((val) => (val ? val.toLowerCase() : "")),
   rating: z
     .number({
       invalid_type_error: "La note doit être un nombre",
@@ -134,7 +147,8 @@ export const secondaryAddressSchema = z.object({
       invalid_type_error:
         "L'adresse secondaire doit être une chaîne de caractères",
     })
-    .min(1, "L'adresse secondaire est requise"),
+    .min(1, "L'adresse secondaire est requise")
+    .transform((val) => val.toLowerCase()),
   postalCode: z
     .string({
       invalid_type_error:
@@ -146,7 +160,8 @@ export const secondaryAddressSchema = z.object({
       invalid_type_error:
         "La ville secondaire doit être une chaîne de caractères",
     })
-    .min(1, "La ville secondaire est requise"),
+    .min(1, "La ville secondaire est requise")
+    .transform((val) => val.toLowerCase()),
   country: z
     .string({
       invalid_type_error:
@@ -158,7 +173,15 @@ export const secondaryAddressSchema = z.object({
       invalid_type_error:
         "Le téléphone secondaire doit être une chaîne de caractères",
     })
-    .optional(),
+    .optional()
+    .or(z.literal("")),
+  officePhone: z
+    .string({
+      invalid_type_error:
+        "Le téléphone bureau secondaire doit être une chaîne de caractères",
+    })
+    .optional()
+    .or(z.literal("")),
   email: z
     .string({
       invalid_type_error:
@@ -166,13 +189,15 @@ export const secondaryAddressSchema = z.object({
     })
     .email("L'adresse email secondaire n'est pas valide")
     .optional()
-    .or(z.literal("")),
+    .or(z.literal(""))
+    .transform((val) => (val ? val.toLowerCase() : "")),
   fax: z
     .string({
       invalid_type_error:
         "Le fax secondaire doit être une chaîne de caractères",
     })
-    .optional(),
+    .optional()
+    .or(z.literal("")),
   dbId: z
     .string({
       invalid_type_error:

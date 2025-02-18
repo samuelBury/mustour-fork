@@ -6,12 +6,12 @@ import {
   Control,
   FieldErrors,
 } from "react-hook-form";
-import Input from "../Form/Input";
-import Select from "../Form/Select";
+import Input from "@/components/Form/Input";
+import Select from "@/components/Form/Select";
 import { nationalities } from "@/app/constants/client";
 import { ClientFormData } from "@/types/client";
 import LabelBlock from "./LabelBlock";
-import Button from "../Button";
+import Button from "@/components/Button";
 
 interface SecondaryAddressesProps {
   register: UseFormRegister<ClientFormData>;
@@ -66,7 +66,7 @@ export function SecondaryAddresses({
               <span className="sr-only">Supprimer</span>✕
             </button>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <LabelBlock
                 label="Adresse"
                 error={errors.secondaryAddresses?.[index]?.address?.message}
@@ -109,29 +109,47 @@ export function SecondaryAddresses({
               >
                 <Select
                   {...register(`secondaryAddresses.${index}.country`)}
-                  options={nationalities}
+                  options={nationalities("Selectionner un pays").map(
+                    (nationality) => ({
+                      label: nationality.label,
+                      value: nationality.value,
+                    })
+                  )}
                 />
               </LabelBlock>
 
               <LabelBlock
-                label="Téléphone"
+                label="Téléphone 2"
                 error={errors.secondaryAddresses?.[index]?.phone?.message}
               >
                 <Input
                   type="tel"
                   {...register(`secondaryAddresses.${index}.phone`)}
-                  placeholder="Téléphone"
+                  placeholder="Téléphone 2"
                 />
               </LabelBlock>
 
+              <div className="flex-1 min-w-[250px]">
+                <LabelBlock
+                  error={errors.officePhone?.message}
+                  label="Téléphone bureau 2"
+                >
+                  <Input
+                    type="phone"
+                    placeholder="Téléphone bureau 2"
+                    {...register(`secondaryAddresses.${index}.officePhone`)}
+                  />
+                </LabelBlock>
+              </div>
+
               <LabelBlock
-                label="Email"
+                label="Email 2"
                 error={errors.secondaryAddresses?.[index]?.email?.message}
               >
                 <Input
                   type="email"
                   {...register(`secondaryAddresses.${index}.email`)}
-                  placeholder="Email"
+                  placeholder="Email 2"
                 />
               </LabelBlock>
 

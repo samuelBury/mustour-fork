@@ -5,6 +5,7 @@ import { logger } from "@/utils/logger";
 import { SecondaryAddress } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { errors } from "@/app/constants/client";
+import { checkClientExists } from "@/lib/request";
 
 export async function POST(request: Request) {
   const { user } = await validateSession();
@@ -18,32 +19,23 @@ export async function POST(request: Request) {
   }
 
   try {
+    const existingClient = await checkClientExists(input);
+
+    if (existingClient) {
+      return NextResponse.json(
+        { code: errors.CLIENT_ALREADY_EXISTS.code },
+        { status: 409 }
+      );
+    }
+
     const result = await db.$transaction(async (prisma) => {
-      // Vérifier si le client principal existe déjà
-      const existingClient = await prisma.client.findUnique({
-        where: {
-          firstName_lastName_birthDate: {
-            firstName: input.firstName,
-            lastName: input.lastName,
-            birthDate: new Date(input.birthDate),
-          },
-        },
-      });
-
-      if (existingClient) {
-        return NextResponse.json(
-          { code: errors.CLIENT_ALREADY_EXISTS.code },
-          { status: 400 }
-        );
-      }
-
       const client = await prisma.client.create({
         data: {
           reference: `CLI${Date.now()}`,
           firstName: input.firstName,
           lastName: input.lastName,
           civility: input.civility,
-          birthDate: new Date(input.birthDate),
+          birthDate: input.birthDate ? new Date(input.birthDate) : undefined,
           birthPlace: input.birthPlace,
           age: input.age,
           nationality: input.nationality,
@@ -63,17 +55,22 @@ export async function POST(request: Request) {
         input.linkedClients.map(async (linkedClient: LinkedClientFormData) => {
           return await prisma.client.upsert({
             where: {
-              firstName_lastName_birthDate: {
+              firstName_lastName_address_postalCode_city_country: {
                 firstName: linkedClient.firstName,
                 lastName: linkedClient.lastName,
-                birthDate: new Date(linkedClient.birthDate),
+                address: linkedClient.address,
+                postalCode: linkedClient.postalCode,
+                city: linkedClient.city,
+                country: linkedClient.country,
               },
             },
             update: {
               firstName: linkedClient.firstName,
               lastName: linkedClient.lastName,
               civility: linkedClient.civility,
-              birthDate: new Date(linkedClient.birthDate),
+              birthDate: linkedClient.birthDate
+                ? new Date(linkedClient.birthDate)
+                : undefined,
               birthPlace: linkedClient.birthPlace,
               nationality: linkedClient.nationality,
               profession: linkedClient.profession,
@@ -89,7 +86,9 @@ export async function POST(request: Request) {
               firstName: linkedClient.firstName,
               lastName: linkedClient.lastName,
               civility: linkedClient.civility,
-              birthDate: new Date(linkedClient.birthDate),
+              birthDate: linkedClient.birthDate
+                ? new Date(linkedClient.birthDate)
+                : undefined,
               birthPlace: linkedClient.birthPlace,
               age: linkedClient.age || 0,
               nationality: linkedClient.nationality,
@@ -135,17 +134,19 @@ export async function POST(request: Request) {
         });
       }
 
-      return NextResponse.json(client, { status: 201 });
+      return client;
     });
 
-    return result;
+    return NextResponse.json(result, { status: 201 });
   } catch (error) {
-    logger({
-      message: "Error creating client",
-      context: error,
-    }).error();
+    // its due to a prisma error with nextjs 15 and react 19
+    if (error instanceof Error) {
+      console.log("Error: ", error.stack);
+    }
+
+    logger({ message: error.message, context: error }).error();
     return NextResponse.json(
-      { code: errors.SERVER_ERROR.code },
+      { code: errors.SERVER_ERROR.code, error: error.message },
       { status: 500 }
     );
   }

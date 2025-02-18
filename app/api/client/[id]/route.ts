@@ -1,6 +1,7 @@
 import { errors } from "@/app/constants/client";
 import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
+import { checkClientExists } from "@/lib/request";
 import { LinkedClientFormData, SecondaryAddress } from "@/types/client";
 import { logger } from "@/utils/logger";
 import { NextResponse } from "next/server";
@@ -22,6 +23,24 @@ export async function PUT(
   const input = await request.json();
 
   try {
+    const existingClient = await db.client.findMany({
+      where: {
+        firstName: input.firstName,
+        lastName: input.lastName,
+        address: input.address,
+        postalCode: input.postalCode,
+        city: input.city,
+        country: input.country,
+      },
+    });
+
+    if (existingClient.length > 1) {
+      return NextResponse.json(
+        { code: errors.CLIENT_ALREADY_EXISTS.code },
+        { status: 409 }
+      );
+    }
+
     const result = await db.$transaction(async (prisma) => {
       const client = await prisma.client.findUnique({
         where: { id },
@@ -46,17 +65,22 @@ export async function PUT(
         input.linkedClients.map(async (linkedClient: LinkedClientFormData) => {
           return await prisma.client.upsert({
             where: {
-              firstName_lastName_birthDate: {
+              firstName_lastName_address_postalCode_city_country: {
                 firstName: linkedClient.firstName,
                 lastName: linkedClient.lastName,
-                birthDate: new Date(linkedClient.birthDate),
+                address: linkedClient.address,
+                postalCode: linkedClient.postalCode,
+                city: linkedClient.city,
+                country: linkedClient.country,
               },
             },
             update: {
               firstName: linkedClient.firstName,
               lastName: linkedClient.lastName,
               civility: linkedClient.civility,
-              birthDate: new Date(linkedClient.birthDate),
+              birthDate: linkedClient.birthDate
+                ? new Date(linkedClient.birthDate)
+                : undefined,
               birthPlace: linkedClient.birthPlace,
               nationality: linkedClient.nationality,
               profession: linkedClient.profession,
@@ -65,6 +89,8 @@ export async function PUT(
               city: linkedClient.city,
               country: linkedClient.country,
               phone: linkedClient.phone,
+              homePhone: linkedClient.homePhone,
+              officePhone: linkedClient.officePhone,
               email: linkedClient.email,
             },
             create: {
@@ -72,7 +98,9 @@ export async function PUT(
               firstName: linkedClient.firstName,
               lastName: linkedClient.lastName,
               civility: linkedClient.civility,
-              birthDate: new Date(linkedClient.birthDate),
+              birthDate: linkedClient.birthDate
+                ? new Date(linkedClient.birthDate)
+                : undefined,
               birthPlace: linkedClient.birthPlace,
               age: linkedClient.age || 0,
               nationality: linkedClient.nationality,
@@ -83,6 +111,8 @@ export async function PUT(
               city: linkedClient.city,
               country: linkedClient.country,
               phone: linkedClient.phone,
+              homePhone: linkedClient.homePhone,
+              officePhone: linkedClient.officePhone,
               email: linkedClient.email,
             },
           });
@@ -95,7 +125,7 @@ export async function PUT(
           firstName: input.firstName,
           lastName: input.lastName,
           civility: input.civility,
-          birthDate: new Date(input.birthDate),
+          birthDate: input.birthDate ? new Date(input.birthDate) : undefined,
           birthPlace: input.birthPlace,
           age: input.age,
           nationality: input.nationality,
@@ -107,6 +137,8 @@ export async function PUT(
           city: input.city,
           country: input.country,
           phone: input.phone,
+          homePhone: input.homePhone,
+          officePhone: input.officePhone,
           email: input.email,
         },
       });
@@ -127,6 +159,7 @@ export async function PUT(
                 email: addr.email,
                 phone: addr.phone,
                 fax: addr.fax,
+                officePhone: addr.officePhone,
               },
               update: {
                 address: addr.address,
@@ -136,6 +169,7 @@ export async function PUT(
                 email: addr.email,
                 phone: addr.phone,
                 fax: addr.fax,
+                officePhone: addr.officePhone,
               },
             });
           })
@@ -174,6 +208,10 @@ export async function PUT(
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
+    // its due to a prisma error with nextjs 15 and react 19
+    if (error instanceof Error) {
+      console.log("Error: ", error.stack);
+    }
     logger({
       message: "Error updating client",
       context: error,

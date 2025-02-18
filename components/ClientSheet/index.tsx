@@ -37,9 +37,6 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
     resolver: zodResolver(clientSchema),
     defaultValues: {
       ...client,
-      birthDate: client?.birthDate
-        ? new Date(client.birthDate).toISOString().split("T")[0]
-        : "",
       linkedClients:
         client?.linkedClients?.map((client) => ({
           ...client,
@@ -77,8 +74,10 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
   const nationality = watch("nationality");
 
   const onSubmit = async (data: ClientFormData) => {
+    const parsedData = clientSchema.parse(data);
+
     const formattedData = {
-      ...data,
+      ...parsedData,
       secondaryAddressesToDelete,
     };
     try {
@@ -97,6 +96,9 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
 
       if (responseData.id) {
         setSuccess(true);
+        if (!client?.id) {
+          reset();
+        }
       }
 
       if (!response.ok) {
@@ -105,12 +107,7 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
         return;
       }
     } catch (error) {
-      console.error("Error during form submission:", error);
       setError(clientErrors.SERVER_ERROR.message);
-    } finally {
-      if (!client?.id) {
-        reset();
-      }
     }
   };
 

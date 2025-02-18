@@ -37,7 +37,7 @@ export default async function ClientPage({
     civility: dbClient.civility as "Madame" | "Monsieur",
     firstName: dbClient.firstName,
     lastName: dbClient.lastName,
-    birthDate: dbClient.birthDate.toISOString(),
+    birthDate: dbClient.birthDate?.toISOString().split("T")[0] || "",
     birthPlace: dbClient.birthPlace,
     nationality: dbClient.nationality,
     profession: dbClient.profession || undefined,

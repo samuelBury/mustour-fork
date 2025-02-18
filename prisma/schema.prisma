@@ -133,10 +133,10 @@ model Client {
   civility      String    // Madame/Monsieur
   firstName     String    // Prénom
   lastName      String    // Nom
-  birthDate     DateTime
-  birthPlace    String
+  birthDate     DateTime?
+  birthPlace    String?
   age           Int?
-  nationality   String
+  nationality   String?
   profession    String?
   rating        Int       @default(0) // Note (étoiles)
   photo         String?   // URL de la photo
@@ -166,7 +166,7 @@ model Client {
   payers        PayerLink[] @relation("ClientPayers")     // Les clients qui paient pour ce client
   paying_for    PayerLink[] @relation("PayingForClients") // Les clients pour qui ce client paie
 
-  @@unique([firstName, lastName, birthDate])
+  @@unique([firstName, lastName, address, postalCode, city, country])
   @@map("clients")
 }
 
@@ -177,6 +177,7 @@ model SecondaryAddress {
   city      String
   country   String
   phone     String?
+  officePhone String?
   email     String?
   fax       String?
   

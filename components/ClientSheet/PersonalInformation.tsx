@@ -6,9 +6,10 @@ import Input from "../Form/Input";
 import Rating from "../Form/Rating";
 import InfoBlock from "./InfoBlock";
 import Button from "../Button";
-import { UseFormRegister, FieldErrors, useForm } from "react-hook-form";
+import { UseFormRegister, FieldErrors } from "react-hook-form";
 import { ClientFormData } from "@/types/client";
 import { nationalities } from "@/app/constants/client";
+import Flag from "@/components/Flag";
 
 interface PersonalInformationProps {
   errors: FieldErrors<ClientFormData>;
@@ -40,8 +41,6 @@ const PersonalInformation = ({
     return name;
   };
 
-  const { setValue } = useForm<ClientFormData>();
-
   return (
     <>
       <div className="flex flex-wrap gap-4 w-full">
@@ -58,7 +57,7 @@ const PersonalInformation = ({
           <InputFilePhoto onChange={(e) => setPhoto(e.target.files?.[0])} />
         </div>
 
-        <div className="flex-1 flex flex-wrap gap-4">
+        <div className="flex-1 flex flex-col gap-4">
           <div className="flex-1 min-w-[250px]">
             <LabelBlock
               label="Civilité"
@@ -80,6 +79,29 @@ const PersonalInformation = ({
           </div>
 
           <div className="flex-1 min-w-[250px]">
+            <LabelBlock error={errors.lastName?.message} label="Nom">
+              <Input
+                type="text"
+                placeholder="Nom"
+                {...register(
+                  registerPrefix("lastName") as keyof ClientFormData
+                )}
+              />
+            </LabelBlock>
+          </div>
+          <div className="flex-1 min-w-[250px]">
+            <LabelBlock label="Né le" error={errors.birthDate?.message}>
+              <Input
+                type="date"
+                placeholder="Date de naissance"
+                {...register(
+                  registerPrefix("birthDate") as keyof ClientFormData
+                )}
+              />
+            </LabelBlock>
+          </div>
+
+          <div className="flex-1 min-w-[250px]">
             <LabelBlock
               label="Nationalité"
               error={errors.nationality?.message}
@@ -91,31 +113,16 @@ const PersonalInformation = ({
                 {...register(
                   registerPrefix("nationality") as keyof ClientFormData
                 )}
-                options={nationalities.map((nationality) => ({
+                options={nationalities().map((nationality) => ({
                   label: nationality.label,
                   value: nationality.value,
                 }))}
               />
-              {nationality && (
-                <span className="text-xl">
-                  {nationalities.find((n) => n.value === nationality)?.flag}
-                </span>
-              )}
+              {nationality && <Flag country={nationality} />}
             </LabelBlock>
           </div>
-
-          <div className="flex-1 min-w-[250px]">
-            <LabelBlock error={errors.lastName?.message} label="Nom">
-              <Input
-                type="text"
-                placeholder="Nom"
-                {...register(
-                  registerPrefix("lastName") as keyof ClientFormData
-                )}
-              />
-            </LabelBlock>
-          </div>
-
+        </div>
+        <div className="flex-1 flex flex-col flex-wrap gap-4">
           <div className="flex-1 min-w-[250px]">
             <LabelBlock error={errors.firstName?.message} label="Prénom">
               <Input
@@ -123,20 +130,6 @@ const PersonalInformation = ({
                 placeholder="Prénom"
                 {...register(
                   registerPrefix("firstName") as keyof ClientFormData
-                )}
-              />
-            </LabelBlock>
-          </div>
-        </div>
-
-        <div className="flex-1 flex flex-wrap gap-4">
-          <div className="flex-1 min-w-[250px]">
-            <LabelBlock label="Né le" error={errors.birthDate?.message}>
-              <Input
-                type="date"
-                placeholder="Date de naissance"
-                {...register(
-                  registerPrefix("birthDate") as keyof ClientFormData
                 )}
               />
             </LabelBlock>
@@ -209,56 +202,56 @@ const PersonalInformation = ({
             </LabelBlock>
           </div>
         </div>
-      </div>
-      <div className="flex flex-wrap gap-4">
-        <Button
-          type="button"
-          variant="primary"
-          className="bg-[#cbb130]"
-          size="md"
-        >
-          Documents
-        </Button>
-        <Button
-          type="button"
-          variant="primary"
-          className="bg-[#1d89e8]"
-          size="md"
-        >
-          Historique
-        </Button>{" "}
-        <Button
-          type="button"
-          variant="primary"
-          className="bg-[#068728]"
-          size="md"
-        >
-          Paiements
-        </Button>{" "}
-        <Button
-          type="button"
-          variant="primary"
-          className="bg-[#de8512]"
-          size="md"
-        >
-          Assurances
-        </Button>
-        <Button
-          type="button"
-          variant="primary"
-          className="bg-[#1d89e8]"
-          size="md"
-        >
-          Création fiche Société
-        </Button>{" "}
-        <Button
-          type="button"
-          variant="primary"
-          className="bg-[#716b64] opacity-50"
-          size="md"
-        >
-          Copier
-        </Button>
+        <div className="flex flex-col flex-wrap gap-4">
+          <Button
+            type="button"
+            variant="primary"
+            className="bg-[#cbb130]"
+            size="md"
+          >
+            Documents
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            className="bg-[#1d89e8]"
+            size="md"
+          >
+            Historique
+          </Button>{" "}
+          <Button
+            type="button"
+            variant="primary"
+            className="bg-[#068728]"
+            size="md"
+          >
+            Paiements
+          </Button>{" "}
+          <Button
+            type="button"
+            variant="primary"
+            className="bg-[#de8512]"
+            size="md"
+          >
+            Assurances
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            className="bg-[#1d89e8]"
+            size="md"
+          >
+            Création fiche Société
+          </Button>{" "}
+          <Button
+            type="button"
+            variant="primary"
+            className="bg-[#716b64] opacity-50"
+            size="md"
+          >
+            Copier
+          </Button>
+        </div>
       </div>
     </>
   );
