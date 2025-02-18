@@ -119,13 +119,12 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
         return;
       }
     } catch (error) {
-      console.log("error insert or update client", error);
       setError(clientErrors.SERVER_ERROR.message);
     }
   };
 
   const values = watch();
-  console.log("values", values);
+
   return (
     <div className="w-full flex-wrap flex gap-4">
       <Top />
@@ -216,13 +215,13 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
           title="Clients Adjoints"
         >
           <LinkedClients
-            register={register}
             control={control}
             setValue={setValue}
             errors={errors}
             setIsModalOpen={setIsModalOpen}
             isModalOpen={isModalOpen}
             removeLinkedClient={onDeleteLinkedClient}
+            currentClientId={client?.id}
           />
         </BlockTitle>
 

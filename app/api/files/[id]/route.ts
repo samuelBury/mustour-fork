@@ -10,8 +10,6 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    console.log("id", params);
-
     const { user } = await validateSession();
     const id = (await params).id;
 

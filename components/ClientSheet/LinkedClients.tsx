@@ -5,7 +5,6 @@ import {
   Control,
   useFieldArray,
   useForm,
-  UseFormRegister,
   UseFormSetValue,
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,13 +21,26 @@ import LabelBlock from "@/components/ClientSheet/LabelBlock";
 import { ageByDate } from "@/utils/date";
 
 interface LinkedClientsProps {
-  register: UseFormRegister<ClientFormData>;
   control: Control<ClientFormData>;
   errors: any;
   setIsModalOpen: (isOpen: boolean) => void;
   isModalOpen: boolean;
   setValue: UseFormSetValue<ClientFormData>;
   removeLinkedClient: (id: string, index: number) => void;
+  currentClientId?: string;
+}
+
+interface ExistingClientData {
+  id: string;
+  firstName: string;
+  lastName: string;
+  address: string;
+  postalCode: string;
+  city: string;
+  country: string;
+  phone?: string;
+  email?: string;
+  civility: string;
 }
 
 export function LinkedClients({
@@ -36,7 +48,14 @@ export function LinkedClients({
   control,
   setIsModalOpen,
   isModalOpen,
+  currentClientId,
 }: LinkedClientsProps) {
+  const [existingClient, setExistingClient] =
+    useState<ExistingClientData | null>(null);
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
+  const [isDuplicate, setIsDuplicate] = useState(false);
+
   const { fields, append, remove } = useFieldArray({
     control,
     name: "linkedClients",
@@ -55,7 +74,62 @@ export function LinkedClients({
 
   const values = watch();
 
-  const onSubmitLinked = (data: LinkedClientFormData) => {
+  const checkDuplicateInFields = (data: LinkedClientFormData) => {
+    return fields.some(
+      (linkedClient) =>
+        linkedClient.firstName.toLowerCase() === data.firstName.toLowerCase() &&
+        linkedClient.lastName.toLowerCase() === data.lastName.toLowerCase() &&
+        linkedClient.address.toLowerCase() === data.address.toLowerCase() &&
+        linkedClient.postalCode === data.postalCode &&
+        linkedClient.city.toLowerCase() === data.city.toLowerCase()
+    );
+  };
+
+  const checkExistingClient = async (data: LinkedClientFormData) => {
+    if (checkDuplicateInFields(data)) {
+      setIsDuplicate(true);
+      setShowConfirmation(true);
+      return;
+    }
+
+    setIsChecking(true);
+    try {
+      const response = await fetch("/api/client/check", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          firstName: data.firstName,
+          lastName: data.lastName,
+          address: data.address,
+          postalCode: data.postalCode,
+          city: data.city,
+          country: data.country,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (result.client && currentClientId === result.client.id) {
+        setIsDuplicate(true);
+        setShowConfirmation(true);
+      } else if (result.client) {
+        setIsDuplicate(false);
+        setExistingClient(result.client);
+        setShowConfirmation(true);
+      } else {
+        proceedWithAdd(data);
+      }
+    } catch (error) {
+      console.error("Error checking client:", error);
+      proceedWithAdd(data);
+    } finally {
+      setIsChecking(false);
+    }
+  };
+
+  const proceedWithAdd = (data: LinkedClientFormData) => {
     const calculatedAge = data.birthDate
       ? ageByDate(data.birthDate)
       : undefined;
@@ -66,6 +140,12 @@ export function LinkedClients({
     });
     resetLinked();
     setIsModalOpen(false);
+    setShowConfirmation(false);
+    setExistingClient(null);
+  };
+
+  const onSubmitLinked = (data: LinkedClientFormData) => {
+    checkExistingClient(data);
   };
 
   return (
@@ -108,7 +188,89 @@ export function LinkedClients({
         ))}
       </div>
 
-      {/* Modale pour créer un client adjoint */}
+      {/* Modal de confirmation */}
+      <Modal
+        isOpen={showConfirmation}
+        onClose={() => {
+          setShowConfirmation(false);
+          setExistingClient(null);
+          setIsDuplicate(false);
+        }}
+        title={isDuplicate ? "Client déjà présent" : "Client existant détecté"}
+      >
+        <div className="p-4">
+          {isDuplicate ? (
+            <>
+              <p className="text-lg mb-4 text-red-600">
+                Ce client est déjà présent dans la liste des clients adjoints.
+              </p>
+              <p className="mb-4">
+                Veuillez modifier la fiche existante dans la liste ci-dessus
+                plutôt que d'ajouter un doublon.
+              </p>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowConfirmation(false);
+                    setIsDuplicate(false);
+                  }}
+                  className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+                >
+                  Compris
+                </button>
+              </div>
+            </>
+          ) : (
+            existingClient && (
+              <>
+                <p className="text-lg mb-4">
+                  Un client avec des informations similaires existe déjà :
+                </p>
+                <div className="bg-gray-100 p-4 rounded-lg mb-4">
+                  <p>
+                    {existingClient.civility} {existingClient.firstName}{" "}
+                    {existingClient.lastName}
+                  </p>
+                  <p className="text-sm text-gray-600">
+                    {existingClient.address}, {existingClient.postalCode}{" "}
+                    {existingClient.city}
+                  </p>
+                  {existingClient.phone && (
+                    <p className="text-sm text-gray-600">
+                      Tél: {existingClient.phone}
+                    </p>
+                  )}
+                </div>
+                <p className="mb-4">
+                  Voulez-vous ajouter ce client en tant que client adjoint ?
+                </p>
+                <div className="flex justify-end gap-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowConfirmation(false);
+                      setExistingClient(null);
+                    }}
+                    className="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-100"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => proceedWithAdd(watch())}
+                    className="px-4 py-2 bg-[rgb(22,102,120)] text-white rounded-md hover:bg-[rgb(22,102,120)]/90"
+                  >
+                    Confirmer
+                  </button>
+                </div>
+              </>
+            )
+          )}
+        </div>
+      </Modal>
+
+      {/* Modal d'ajout de client */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -167,10 +329,11 @@ export function LinkedClients({
           </button>
           <button
             type="button"
+            disabled={isChecking}
             onClick={handleSubmitLinked(onSubmitLinked)}
-            className="px-4 py-2 bg-[rgb(22,102,120)] text-white rounded-md hover:bg-[rgb(22,102,120)]/90 transition-colors"
+            className="px-4 py-2 bg-[rgb(22,102,120)] text-white rounded-md hover:bg-[rgb(22,102,120)]/90 transition-colors disabled:opacity-50"
           >
-            Enregistrer
+            {isChecking ? "Vérification..." : "Enregistrer"}
           </button>
         </div>
       </Modal>

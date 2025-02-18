@@ -48,7 +48,7 @@ const Contact = () => {
       } catch (error: unknown) {
         if (error instanceof TRPCClientError) {
           const parsedErrors = JSON.parse(error.message);
-          console.log("errors", parsedErrors);
+
           const errors = parsedErrors.map((error: any) => error.message);
           setSubmitStatus("error");
           setErrorMessage(errors.join(", "));
