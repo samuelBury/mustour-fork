@@ -6,6 +6,7 @@ import {
   useFieldArray,
   useForm,
   UseFormRegister,
+  UseFormSetValue,
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -17,8 +18,8 @@ import { Modal } from "@/components/ui/Modal";
 import PersonalInformation from "./PersonalInformation";
 import ContactInformation from "./ContactInformation";
 import Select from "../Form/Select";
-import Button from "@/components/Button";
 import LabelBlock from "@/components/ClientSheet/LabelBlock";
+import { ageByDate } from "@/utils/date";
 
 interface LinkedClientsProps {
   register: UseFormRegister<ClientFormData>;
@@ -26,6 +27,7 @@ interface LinkedClientsProps {
   errors: any;
   setIsModalOpen: (isOpen: boolean) => void;
   isModalOpen: boolean;
+  setValue: UseFormSetValue<ClientFormData>;
   removeLinkedClient: (id: string, index: number) => void;
 }
 
@@ -45,6 +47,7 @@ export function LinkedClients({
     handleSubmit: handleSubmitLinked,
     reset: resetLinked,
     watch,
+    setValue: setValueLinked,
     formState: { errors: linkedErrors },
   } = useForm<LinkedClientFormData>({
     resolver: zodResolver(linkedClientSchema),
@@ -53,8 +56,12 @@ export function LinkedClients({
   const values = watch();
 
   const onSubmitLinked = (data: LinkedClientFormData) => {
+    const calculatedAge = data.birthDate
+      ? ageByDate(data.birthDate)
+      : undefined;
     append({
       ...data,
+      age: calculatedAge,
       isActive: true,
     });
     resetLinked();
@@ -111,10 +118,12 @@ export function LinkedClients({
           register={registerLinked}
           errors={linkedErrors}
           photo={null}
+          setValue={setValueLinked}
           setPhoto={() => {}}
           companies={[]}
           values={values}
           nationality={null}
+          ageField="age"
         />
         <div className="mt-20 flex flex-col gap-4">
           <ContactInformation

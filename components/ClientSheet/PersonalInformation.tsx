@@ -1,3 +1,4 @@
+"use client";
 import Image from "next/image";
 import InputFilePhoto from "../Form/InputFilePhoto";
 import LabelBlock from "./LabelBlock";
@@ -6,19 +7,28 @@ import Input from "../Form/Input";
 import Rating from "../Form/Rating";
 import InfoBlock from "./InfoBlock";
 import Button from "../Button";
-import { UseFormRegister, FieldErrors } from "react-hook-form";
+import {
+  UseFormRegister,
+  FieldErrors,
+  UseFormSetValue,
+  Path,
+} from "react-hook-form";
 import { ClientFormData } from "@/types/client";
 import { nationalities } from "@/app/constants/client";
 import Flag from "@/components/Flag";
+import { ageByDate } from "@/utils/date";
+import { useEffect } from "react";
 
 interface PersonalInformationProps {
   errors: FieldErrors<ClientFormData>;
   register: UseFormRegister<ClientFormData>;
   photo: File | null;
   setPhoto: (photo: File | null) => void;
+  setValue: UseFormSetValue<ClientFormData>;
   companies: { label: string; value: string }[];
   nationality: string;
   values: ClientFormData;
+  ageField?: "age";
   prefix?: "linkedClients";
   index?: number;
 }
@@ -28,7 +38,9 @@ const PersonalInformation = ({
   register,
   photo,
   setPhoto,
+  setValue,
   companies,
+  ageField,
   nationality,
   values,
   prefix,
@@ -40,6 +52,17 @@ const PersonalInformation = ({
     }
     return name;
   };
+
+  useEffect(() => {
+    if (values.birthDate && ageField) {
+      const ageFieldName = prefix ? `${prefix}.${index}.${ageField}` : ageField;
+      setValue(
+        ageFieldName as Path<ClientFormData>,
+        ageByDate(values.birthDate),
+        { shouldValidate: true }
+      );
+    }
+  }, [values.birthDate, setValue, prefix, index, ageField]);
 
   return (
     <>

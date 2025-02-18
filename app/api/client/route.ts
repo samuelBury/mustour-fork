@@ -37,7 +37,6 @@ export async function POST(request: Request) {
           civility: input.civility,
           birthDate: input.birthDate ? new Date(input.birthDate) : undefined,
           birthPlace: input.birthPlace,
-          age: input.age,
           nationality: input.nationality,
           profession: input.profession,
           rating: input.rating,
@@ -96,7 +95,6 @@ export async function POST(request: Request) {
                 ? new Date(linkedClient.birthDate)
                 : undefined,
               birthPlace: linkedClient.birthPlace,
-              age: linkedClient.age || 0,
               nationality: linkedClient.nationality,
               profession: linkedClient.profession,
               rating: linkedClient.rating || 0,

@@ -53,11 +53,7 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
     },
   });
 
-  const {
-    fields: linkedClients,
-    append: appendLinkedClient,
-    remove: removeLinkedClient,
-  } = useFieldArray({
+  const { remove: removeLinkedClient } = useFieldArray({
     control,
     name: "linkedClients",
   });
@@ -110,8 +106,6 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
 
       const responseData = await response.json();
 
-      console.log("response", response.status);
-
       if (responseData.id) {
         setSuccess(true);
         if (!client?.id) {
@@ -130,6 +124,8 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
     }
   };
 
+  const values = watch();
+  console.log("values", values);
   return (
     <div className="w-full flex-wrap flex gap-4">
       <Top />
@@ -140,11 +136,13 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
         className="flex flex-col w-full p-6 gap-6"
       >
         <PersonalInformation
-          values={watch()}
+          values={values}
           register={register}
           errors={errors}
           photo={photo}
+          ageField="age"
           setPhoto={setPhoto}
+          setValue={setValue}
           companies={[]}
           nationality={nationality}
         />
@@ -220,6 +218,7 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
           <LinkedClients
             register={register}
             control={control}
+            setValue={setValue}
             errors={errors}
             setIsModalOpen={setIsModalOpen}
             isModalOpen={isModalOpen}

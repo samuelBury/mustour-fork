@@ -25,6 +25,10 @@ model User {
 
   ProductUsage   ProductUsage[]
   subscriptionId String?
+
+  organizationId String? 
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
 }
 
 model Product {
@@ -124,11 +128,22 @@ model Document {
   @@index([createdBy])
 }
 
+model Organization {
+  id      String   @id @default(uuid())
+  name    String
+
+  // Les utilisateurs de l'organisation
+  users   User[]
+
+  // Les clients créés par l'organisation
+  clients Client[]
+}
+
 model Client {
   id            String    @id @default(uuid())
   reference     String    @unique
   createdAt     DateTime  @default(now())
-  
+ 
   // Informations personnelles
   civility      String    // Madame/Monsieur
   firstName     String    // Prénom
@@ -161,6 +176,9 @@ model Client {
   // Société
   company       Company?  @relation(fields: [companyId], references: [id])
   companyId     String?
+
+  organization   Organization?  @relation(fields: [organizationId], references: [id])
+  organizationId String?
 
   // Relations
   payers        PayerLink[] @relation("ClientPayers")     // Les clients qui paient pour ce client
