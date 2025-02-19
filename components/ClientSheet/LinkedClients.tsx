@@ -152,7 +152,7 @@ export function LinkedClients({
     <div className="mt-8">
       {/* Affichage de la liste des clients adjoints ajoutés */}
       <div className="grid text-black grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {fields.map((client, index) => (
+        {fields.map((client: LinkedClientFormData, index: number) => (
           <div
             key={client.id}
             className={`p-4 bg-white rounded-lg shadow flex items-start gap-4 ${

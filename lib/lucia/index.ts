@@ -2,7 +2,8 @@ import { Lucia } from "lucia";
 import adapter from "./prismaAdapter";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { ExtendedUser } from "@/types";
+import { Role, SessionUser } from "@/types/auth";
+import { User } from "@prisma/client";
 
 export const lucia = new Lucia(adapter, {
   sessionCookie: {
@@ -10,7 +11,15 @@ export const lucia = new Lucia(adapter, {
       secure: process.env.NODE_ENV === "production",
     },
   },
-  getUserAttributes: (databaseUserAttributes) => databaseUserAttributes,
+  getUserAttributes: (attributes: User) => {
+    return {
+      email: attributes.email,
+      role: attributes.role,
+      name: attributes.name,
+      id: attributes.id,
+      organizationId: attributes.organizationId,
+    };
+  },
 });
 
 export const validateSession = cache(async () => {
@@ -27,7 +36,7 @@ export const validateSession = cache(async () => {
   try {
     const result = await lucia.validateSession(sessionId);
     return {
-      user: result.user as ExtendedUser,
+      user: result.user as SessionUser,
       session: result.session,
     };
   } catch (error) {
@@ -55,19 +64,22 @@ export const protectRoute = async (): Promise<{
   };
 };
 
-export const getCurrentUser = async (): Promise<ExtendedUser> => {
+export const getCurrentUser = async (): Promise<SessionUser> => {
   const { user } = await validateSession();
   return user;
 };
 
 declare module "lucia" {
   interface Context {
-    user: ExtendedUser;
+    user: SessionUser;
   }
   interface Register {
     Lucia: typeof lucia;
     DatabaseAttributes: {
       email: string;
+      role: Role;
+      name?: string;
+      organizationId: string;
     };
   }
 }

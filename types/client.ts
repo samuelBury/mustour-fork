@@ -26,8 +26,8 @@ const contactInformationSchema = z.object({
     })
     .email("L'adresse email n'est pas valide")
     .optional()
-    .or(z.literal(""))
-    .transform(transform),
+    .transform(transform)
+    .nullish(),
   fax: z
     .string({ invalid_type_error: "Le fax doit être une chaîne de caractères" })
     .optional(),
@@ -77,15 +77,13 @@ const personalInformationSchema = z.object({
         "La date de naissance doit être une chaîne de caractères",
     })
     .optional()
-    .or(z.literal("")),
+    .nullish(),
   birthPlace: z
     .string({
       invalid_type_error:
         "Le lieu de naissance doit être une chaîne de caractères",
     })
-    .min(1, "Le lieu de naissance est requis")
-    .optional()
-    .or(z.literal(""))
+    .nullish()
     .transform(transform),
   nationality: z
     .string({
@@ -93,13 +91,13 @@ const personalInformationSchema = z.object({
     })
     .min(1, "La nationalité est requise")
     .optional()
-    .or(z.literal("")),
+    .nullish(),
   profession: z
     .string({
       invalid_type_error: "La profession doit être une chaîne de caractères",
     })
     .optional()
-    .or(z.literal(""))
+    .nullish()
     .transform(transform),
   rating: z
     .number({
@@ -174,14 +172,14 @@ export const secondaryAddressSchema = z.object({
         "Le téléphone secondaire doit être une chaîne de caractères",
     })
     .optional()
-    .or(z.literal("")),
+    .nullish(),
   officePhone: z
     .string({
       invalid_type_error:
         "Le téléphone bureau secondaire doit être une chaîne de caractères",
     })
     .optional()
-    .or(z.literal("")),
+    .nullish(),
   email: z
     .string({
       invalid_type_error:
@@ -189,7 +187,7 @@ export const secondaryAddressSchema = z.object({
     })
     .email("L'adresse email secondaire n'est pas valide")
     .optional()
-    .or(z.literal(""))
+    .nullish()
     .transform(transform),
   fax: z
     .string({
@@ -197,7 +195,7 @@ export const secondaryAddressSchema = z.object({
         "Le fax secondaire doit être une chaîne de caractères",
     })
     .optional()
-    .or(z.literal("")),
+    .nullish(),
   dbId: z
     .string({
       invalid_type_error:
@@ -214,8 +212,6 @@ export const linkedClientSchema = z.object({
     })
     .optional()
     .default(uuidv4()),
-  ...personalInformationSchema.shape,
-  ...contactInformationSchema.shape,
   dbId: z
     .string({
       invalid_type_error:
@@ -234,6 +230,8 @@ export const linkedClientSchema = z.object({
       invalid_type_error: "La relation doit être une chaîne de caractères",
     })
     .min(1, "Le type de relation est requis"),
+  ...personalInformationSchema.shape,
+  ...contactInformationSchema.shape,
 });
 
 export type LinkedClientFormData = z.infer<typeof linkedClientSchema>;

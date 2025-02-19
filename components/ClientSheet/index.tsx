@@ -12,7 +12,11 @@ import BlockTitle from "./BlockTitle";
 import ContactInformation from "./ContactInformation";
 import { SecondaryAddresses } from "./SecondaryAddresses";
 import { LinkedClients } from "./LinkedClients";
-import { ClientFormData } from "@/types/client";
+import {
+  ClientFormData,
+  LinkedClientFormData,
+  SecondaryAddress,
+} from "@/types/client";
 import { clientSchema } from "@/types/client";
 import { errors as clientErrors, type ErrorCode } from "@/app/constants/client";
 import { Modal } from "../ui/Modal";
@@ -41,12 +45,12 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
     defaultValues: {
       ...client,
       linkedClients:
-        client?.linkedClients?.map((client) => ({
+        client?.linkedClients?.map((client: LinkedClientFormData) => ({
           ...client,
           dbId: client.id,
         })) || [],
       secondaryAddresses:
-        client?.secondaryAddresses?.map((addr) => ({
+        client?.secondaryAddresses?.map((addr: SecondaryAddress) => ({
           ...addr,
           dbId: addr.id, // On sauvegarde l'ID de la base dans dbId
         })) || [],
@@ -127,7 +131,7 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
 
   return (
     <div className="w-full flex-wrap flex gap-4">
-      <Top />
+      <Top client={client} />
       <form
         onSubmit={handleSubmit(onSubmit, (errors) => {
           console.log(errors);

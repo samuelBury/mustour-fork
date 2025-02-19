@@ -5,13 +5,14 @@ import { logger } from "@/utils/logger";
 import { SecondaryAddress } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { errors } from "@/app/constants/client";
-import { checkClientExists } from "@/lib/request";
+import { addLinkedClient, checkClientExists } from "@/lib/request";
+import { generateClientReference } from "@/lib/reference";
 
 export async function POST(request: Request) {
-  const { user } = await validateSession();
+  const { user: sessionUser } = await validateSession();
   const input = await request.json();
 
-  if (!user) {
+  if (!sessionUser) {
     return NextResponse.json(
       { code: errors.UNAUTHORIZED.code },
       { status: 401 }
@@ -19,6 +20,17 @@ export async function POST(request: Request) {
   }
 
   try {
+    const user = await db.user.findUnique({
+      where: { id: sessionUser.id },
+    });
+
+    if (!user?.organizationId) {
+      return NextResponse.json(
+        { code: "NO_ORGANIZATION", message: "User has no organization" },
+        { status: 400 }
+      );
+    }
+
     const existingClient = await checkClientExists(input);
 
     if (existingClient) {
@@ -29,8 +41,14 @@ export async function POST(request: Request) {
     }
 
     const result = await db.$transaction(async (prisma) => {
+      const mainClientReference = await generateClientReference({
+        organizationId: user.organizationId,
+        isMainClient: true,
+      });
+
       const client = await prisma.client.create({
         data: {
+          ...mainClientReference,
           reference: `CLI${Date.now()}`,
           firstName: input.firstName,
           lastName: input.lastName,
@@ -47,63 +65,15 @@ export async function POST(request: Request) {
           country: input.country,
           phone: input.phone,
           email: input.email,
+          organizationId: user.organizationId,
         },
       });
 
       const linkedClientsResults = await Promise.all(
         input.linkedClients.map(async (linkedClient: LinkedClientFormData) => {
-          const existingClient = await checkClientExists(linkedClient);
-          if (existingClient) {
-            throw new Error(errors.CLIENT_ALREADY_EXISTS.message);
-          }
-
-          return await prisma.client.upsert({
-            where: {
-              firstName_lastName_address_postalCode_city_country: {
-                firstName: linkedClient.firstName,
-                lastName: linkedClient.lastName,
-                address: linkedClient.address,
-                postalCode: linkedClient.postalCode,
-                city: linkedClient.city,
-                country: linkedClient.country,
-              },
-            },
-            update: {
-              firstName: linkedClient.firstName,
-              lastName: linkedClient.lastName,
-              civility: linkedClient.civility,
-              birthDate: linkedClient.birthDate
-                ? new Date(linkedClient.birthDate)
-                : undefined,
-              birthPlace: linkedClient.birthPlace,
-              nationality: linkedClient.nationality,
-              profession: linkedClient.profession,
-              address: linkedClient.address,
-              postalCode: linkedClient.postalCode,
-              city: linkedClient.city,
-              country: linkedClient.country,
-              phone: linkedClient.phone,
-              email: linkedClient.email,
-            },
-            create: {
-              reference: `CLI${Date.now()}`,
-              firstName: linkedClient.firstName,
-              lastName: linkedClient.lastName,
-              civility: linkedClient.civility,
-              birthDate: linkedClient.birthDate
-                ? new Date(linkedClient.birthDate)
-                : undefined,
-              birthPlace: linkedClient.birthPlace,
-              nationality: linkedClient.nationality,
-              profession: linkedClient.profession,
-              rating: linkedClient.rating || 0,
-              address: linkedClient.address,
-              postalCode: linkedClient.postalCode,
-              city: linkedClient.city,
-              country: linkedClient.country,
-              phone: linkedClient.phone,
-              email: linkedClient.email,
-            },
+          return await addLinkedClient({
+            linkedClient,
+            mainClientStartNumber: client.startNumber,
           });
         })
       );

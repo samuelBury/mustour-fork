@@ -17,6 +17,7 @@ model User {
   name                 String?
   nextQuotaRenewalDate DateTime?
   subscriptionDate     DateTime?
+  role                 Role      @default(USER)
 
   subscription  Subscription?  @relation(fields: [subscriptionId], references: [id])
   oauthAccounts OauthAccount[]
@@ -30,6 +31,43 @@ model User {
   organization   Organization? @relation(fields: [organizationId], references: [id])
 
 }
+
+model Organization {
+  id      String   @id @default(uuid())
+  name    String
+
+  // Les utilisateurs de l'organisation
+  users   User[]
+
+  // Les clients créés par l'organisation
+  clients Client[]
+
+  settings Settings[]
+}
+
+model Settings {
+  id String @id @default(uuid())
+  organizationId String
+  key String
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  reference SettingValue_Reference?
+  @@unique([organizationId, key])
+}
+
+model SettingValue_Reference {
+  id String @id @default(uuid())
+  prefix String
+  fetishNumber Int
+  startNumber Int
+  currentYear Boolean @default(true)
+
+  settingsId String
+  settings Settings @relation(fields: [settingsId], references: [id])
+
+  @@unique([settingsId])
+}
+
 
 model Product {
   id             String         @id @default(uuid())
@@ -128,21 +166,19 @@ model Document {
   @@index([createdBy])
 }
 
-model Organization {
-  id      String   @id @default(uuid())
-  name    String
 
-  // Les utilisateurs de l'organisation
-  users   User[]
-
-  // Les clients créés par l'organisation
-  clients Client[]
-}
 
 model Client {
   id            String    @id @default(uuid())
   reference     String    @unique
   createdAt     DateTime  @default(now())
+
+  // reference
+  prefix String?
+  startNumber Int?
+  year Int?
+  fetishNumber Int?
+  familyNumber Int?
  
   // Informations personnelles
   civility      String    // Madame/Monsieur
@@ -241,4 +277,10 @@ model Company {
   clients     Client[]
 
   @@map("companies")
+}
+
+enum Role {
+  ADMIN
+  USER
+  MANAGER
 }

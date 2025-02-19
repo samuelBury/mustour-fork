@@ -1,11 +1,11 @@
 import { errors } from "@/app/constants/client";
 import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
-import { checkClientExists } from "@/lib/request";
 import { LinkedClientFormData, SecondaryAddress } from "@/types/client";
 import { logger } from "@/utils/logger";
 import { Client } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { addLinkedClient } from "@/lib/request";
 
 export async function PUT(
   request: Request,
@@ -76,57 +76,9 @@ export async function PUT(
 
       const linkedClientsResults = await Promise.all(
         input.linkedClients.map(async (linkedClient: LinkedClientFormData) => {
-          return await prisma.client.upsert({
-            where: {
-              firstName_lastName_address_postalCode_city_country: {
-                firstName: linkedClient.firstName,
-                lastName: linkedClient.lastName,
-                address: linkedClient.address,
-                postalCode: linkedClient.postalCode,
-                city: linkedClient.city,
-                country: linkedClient.country,
-              },
-            },
-            update: {
-              firstName: linkedClient.firstName,
-              lastName: linkedClient.lastName,
-              civility: linkedClient.civility,
-              birthDate: linkedClient.birthDate
-                ? new Date(linkedClient.birthDate)
-                : undefined,
-              birthPlace: linkedClient.birthPlace,
-              nationality: linkedClient.nationality,
-              profession: linkedClient.profession,
-              address: linkedClient.address,
-              postalCode: linkedClient.postalCode,
-              city: linkedClient.city,
-              country: linkedClient.country,
-              phone: linkedClient.phone,
-              homePhone: linkedClient.homePhone,
-              officePhone: linkedClient.officePhone,
-              email: linkedClient.email,
-            },
-            create: {
-              reference: `CLI${Date.now()}`,
-              firstName: linkedClient.firstName,
-              lastName: linkedClient.lastName,
-              civility: linkedClient.civility,
-              birthDate: linkedClient.birthDate
-                ? new Date(linkedClient.birthDate)
-                : undefined,
-              birthPlace: linkedClient.birthPlace,
-              nationality: linkedClient.nationality,
-              profession: linkedClient.profession,
-              rating: linkedClient.rating || 0,
-              address: linkedClient.address,
-              postalCode: linkedClient.postalCode,
-              city: linkedClient.city,
-              country: linkedClient.country,
-              phone: linkedClient.phone,
-              homePhone: linkedClient.homePhone,
-              officePhone: linkedClient.officePhone,
-              email: linkedClient.email,
-            },
+          return await addLinkedClient({
+            linkedClient,
+            mainClientStartNumber: client.startNumber,
           });
         })
       );

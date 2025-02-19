@@ -1,9 +1,20 @@
-const mockClientData = {
-  refClient: "IND 215 656 588",
-  creationDate: "25/05/2020",
-};
+import { Client } from "@prisma/client";
 
-const Top = () => {
+interface TopProps {
+  client: Client;
+}
+
+const Top = ({ client }: TopProps) => {
+  const refClient = client
+    ? `${client.prefix || ""} ${client.startNumber || ""} ${
+        client.fetishNumber || ""
+      } ${client.year || ""} ${client.familyNumber || ""}`
+    : null;
+  const creationDate = client
+    ? client.createdAt?.toLocaleDateString("fr-FR")
+    : null;
+
+  console.log("client", client);
   return (
     <div className="bg-teal-800 text-white p-4 flex flex-wrap items-center justify-between w-full">
       <div className="flex items-center gap-4">
@@ -25,12 +36,10 @@ const Top = () => {
         </div>
         <h1 className="text-xl font-semibold">FICHE CLIENT INDIVIDUEL</h1>
         <div className="flex items-center gap-2">
-          <span className="text-teal-200">Ref.client :</span>
-          <span>{mockClientData.refClient}</span>
+          <span className="text-teal-200">Ref.client : {refClient}</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-teal-200">Création le :</span>
-          <span>{mockClientData.creationDate}</span>
+          <span className="text-teal-200">Création le : {creationDate}</span>
         </div>
       </div>
 

@@ -1,11 +1,11 @@
 import { validateSession } from "@/lib/lucia";
 import { redirect } from "next/navigation";
-import ClientSheet from "@/components/ClientSheet";
 import Button from "@/components/Button";
 import Link from "next/link";
 
 export default async function Home() {
   const { user } = await validateSession();
+
   if (!user) {
     redirect("/sign-in");
   }
