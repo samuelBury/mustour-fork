@@ -17,7 +17,6 @@ import {
   ClientFormData,
   LinkedClientFormData,
   SecondaryAddress,
-  ClientAndDBData,
 } from "@/types/client";
 import { clientSchema } from "@/types/client";
 import { errors as clientErrors, type ErrorCode } from "@/app/constants/client";
