@@ -89,7 +89,6 @@ const personalInformationSchema = z.object({
     .string({
       invalid_type_error: "La nationalité doit être une chaîne de caractères",
     })
-    .min(1, "La nationalité est requise")
     .optional()
     .nullish(),
   profession: z
@@ -251,32 +250,7 @@ export const clientSchema = z.object({
     .optional(),
   ...personalInformationSchema.shape,
   ...contactInformationSchema.shape,
-  prefix: z
-    .string({
-      invalid_type_error: "Le préfixe doit être une chaîne de caractères",
-    })
-    .optional(),
 
-  startNumber: z
-    .number({
-      invalid_type_error: "Le numéro de départ doit être un nombre",
-    })
-    .optional(),
-  fetishNumber: z
-    .number({
-      invalid_type_error: "Le numéro de fetish doit être un nombre",
-    })
-    .optional(),
-  year: z
-    .number({
-      invalid_type_error: "L'année doit être un nombre",
-    })
-    .optional(),
-  familyNumber: z
-    .number({
-      invalid_type_error: "Le numéro de famille doit être un nombre",
-    })
-    .optional(),
   secondaryAddresses: z.array(secondaryAddressSchema).optional().default([]),
   linkedClients: z.array(linkedClientSchema).optional().default([]),
 });

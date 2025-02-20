@@ -1,6 +1,5 @@
 import { ButtonHTMLAttributes, ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
-import { Plus } from "lucide-react";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: React.ForwardRefExoticComponent<
@@ -13,12 +12,14 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: "sm" | "md" | "lg";
   children?: ReactNode;
   className?: string;
+  iconClassName?: string;
 }
 
 const Button = ({
   icon: Icon,
   variant = "primary",
   size = "md",
+  iconClassName,
   children,
   className = "",
   ...props
@@ -50,10 +51,11 @@ const Button = ({
       className={twMerge(baseStyle, variants[variant], sizes[size], className)}
       {...props}
     >
-      {Icon ? (
-        <Icon className={iconSizes[size]} aria-hidden="true" />
-      ) : (
-        <Plus className={iconSizes[size]} aria-hidden="true" />
+      {Icon && (
+        <Icon
+          className={twMerge(iconSizes[size], iconClassName)}
+          aria-hidden="true"
+        />
       )}
       {children && children}
     </button>

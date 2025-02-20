@@ -233,7 +233,11 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
 
         <Button
           type="submit"
-          className="bg-black w-fit text-white disabled:opacity-50"
+          variant="primary"
+          size="md"
+          className={`bg-[#0D7D4C] hover:bg-[#0a6b41] text-white px-6 ${
+            isSubmitting ? "opacity-50" : ""
+          }`}
           disabled={isSubmitting}
         >
           {isSubmitting ? "Enregistrement en cours..." : "Enregistrer"}
