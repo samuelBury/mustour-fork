@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "../../styles/index.css";
+import "@/scss/app.scss";
 import { Toaster } from "@/components/ui/toaster";
 import { Providers as ThemeProvider } from "@/providers/ThemeProvider";
 import { NextIntlClientProvider } from "next-intl";
@@ -12,6 +13,7 @@ import SessionUpdater from "@/components/auth/SessionUpdater";
 import Script from "next/script";
 import env from "@/lib/env";
 import { TRPCProvider } from "@/app/_trpc/Provider";
+import ReduxProvider from "@/providers/redux";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -41,11 +43,13 @@ export default async function LocaleLayout(
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider>
             <TRPCProvider>
-              <SessionProvider value={user || {}}>
-                <SessionUpdater />
-                <QuotaProvider>{children}</QuotaProvider>
-                <Toaster />
-              </SessionProvider>
+              <ReduxProvider>
+                <SessionProvider value={user || {}}>
+                  <SessionUpdater />
+                  <QuotaProvider>{children}</QuotaProvider>
+                  <Toaster />
+                </SessionProvider>
+              </ReduxProvider>
             </TRPCProvider>
           </ThemeProvider>
         </NextIntlClientProvider>

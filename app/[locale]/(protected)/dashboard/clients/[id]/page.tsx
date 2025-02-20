@@ -2,7 +2,7 @@ import { validateSession } from "@/lib/lucia";
 import { redirect } from "next/navigation";
 import ClientSheet from "@/components/ClientSheet";
 import { db } from "@/lib/database/db";
-import { ClientFormData } from "@/types/client";
+import { ClientAndDBData } from "@/types/client";
 
 export default async function ClientPage({
   params,
@@ -32,7 +32,7 @@ export default async function ClientPage({
     redirect("/dashboard/clients");
   }
 
-  const client: ClientFormData = {
+  const client: ClientAndDBData = {
     id: dbClient.id,
     civility: dbClient.civility as "Madame" | "Monsieur",
     firstName: dbClient.firstName,
@@ -61,7 +61,6 @@ export default async function ClientPage({
     company: dbClient.companyId || undefined,
     secondaryAddresses: dbClient.secondaryAddresses,
     createdAt: dbClient.createdAt,
-    updatedAt: dbClient.updatedAt,
     linkedClients: dbClient.paying_for.map((lc) => ({
       id: lc.client.id,
       civility: lc.client.civility,

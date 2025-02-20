@@ -1,7 +1,7 @@
-import { Client } from "@prisma/client";
+import { ClientAndDBData } from "@/types/client";
 
 interface TopProps {
-  client: Client;
+  client: ClientAndDBData;
 }
 
 const Top = ({ client }: TopProps) => {

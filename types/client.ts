@@ -132,6 +132,12 @@ const personalInformationSchema = z.object({
       invalid_type_error: "La photo doit être une chaîne de caractères",
     })
     .optional(),
+
+  company: z
+    .string({
+      invalid_type_error: "L'entreprise doit être une chaîne de caractères",
+    })
+    .optional(),
 });
 
 export const secondaryAddressSchema = z.object({
@@ -245,24 +251,34 @@ export const clientSchema = z.object({
     .optional(),
   ...personalInformationSchema.shape,
   ...contactInformationSchema.shape,
-  company: z
+  prefix: z
     .string({
-      invalid_type_error: "L'entreprise doit être une chaîne de caractères",
+      invalid_type_error: "Le préfixe doit être une chaîne de caractères",
     })
     .optional(),
 
-  secondaryAddresses: z
-    .array(secondaryAddressSchema, {
-      invalid_type_error: "Les adresses secondaires doivent être un tableau",
+  startNumber: z
+    .number({
+      invalid_type_error: "Le numéro de départ doit être un nombre",
     })
-    .optional()
-    .default([]),
-  linkedClients: z
-    .array(linkedClientSchema, {
-      invalid_type_error: "Les clients liés doivent être un tableau",
+    .optional(),
+  fetishNumber: z
+    .number({
+      invalid_type_error: "Le numéro de fetish doit être un nombre",
     })
-    .optional()
-    .default([]),
+    .optional(),
+  year: z
+    .number({
+      invalid_type_error: "L'année doit être un nombre",
+    })
+    .optional(),
+  familyNumber: z
+    .number({
+      invalid_type_error: "Le numéro de famille doit être un nombre",
+    })
+    .optional(),
+  secondaryAddresses: z.array(secondaryAddressSchema).optional().default([]),
+  linkedClients: z.array(linkedClientSchema).optional().default([]),
 });
 
 export type SecondaryAddress = z.infer<typeof secondaryAddressSchema>;
@@ -272,3 +288,7 @@ function transform(val: string) {
   if (val === "" || val === null || val === undefined) return undefined;
   return val.toLowerCase().trim();
 }
+
+export type ClientAndDBData = ClientFormData & {
+  createdAt: Date;
+};

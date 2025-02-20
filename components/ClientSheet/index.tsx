@@ -16,13 +16,14 @@ import {
   ClientFormData,
   LinkedClientFormData,
   SecondaryAddress,
+  ClientAndDBData,
 } from "@/types/client";
 import { clientSchema } from "@/types/client";
 import { errors as clientErrors, type ErrorCode } from "@/app/constants/client";
 import { Modal } from "../ui/Modal";
 import Commercial from "./Commercial";
 
-const ClientSheet = ({ client }: { client?: ClientFormData }) => {
+const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
   const [photo, setPhoto] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<boolean>(false);

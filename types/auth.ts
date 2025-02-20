@@ -9,6 +9,7 @@ export interface SessionUser {
   email: string;
   role: Role;
   name?: string;
+  organizationId: string;
 }
 
 export interface Session {

@@ -29,7 +29,8 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     "types/global.d.ts",
-    "i18n.ts.old"
+    "i18n.ts.old",
+    "app/[locale]/(protected)/admin/(app)/email/page.jsx"
   ],
   "exclude": ["node_modules"]
 }

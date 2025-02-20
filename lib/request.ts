@@ -1,4 +1,4 @@
-import { ClientFormData } from "@/types/client";
+import { ClientFormData, LinkedClientFormData } from "@/types/client";
 import { db } from "@/lib/database/db";
 import { generateClientReference, ReferenceValues } from "./reference";
 import { validateSession } from "./lucia";
@@ -22,7 +22,7 @@ export const addLinkedClient = async ({
   linkedClient,
   mainClientStartNumber,
 }: {
-  linkedClient: ClientFormData;
+  linkedClient: LinkedClientFormData;
   mainClientStartNumber: number;
 }) => {
   const { user } = await validateSession();
@@ -45,8 +45,6 @@ export const addLinkedClient = async ({
       mainClientStartNumber: mainClientStartNumber,
     });
   }
-
-  console.log("mainClientReference", mainClientReference);
 
   return await db.client.upsert({
     where: {
