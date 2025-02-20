@@ -6,7 +6,7 @@ import SimpleBar from "simplebar-react";
 import useSidebar from "@/hooks/useSidebar";
 import useSemiDark from "@/hooks/useSemiDark";
 import useSkin from "@/hooks/useSkin";
-
+import Profile from "./Profile";
 const Sidebar = () => {
   const scrollableNodeRef = useRef();
   const [scroll, setScroll] = useState(false);
@@ -32,7 +32,7 @@ const Sidebar = () => {
   return (
     <div className={isSemiDark ? "dark" : ""}>
       <div
-        className={`sidebar-wrapper bg-white dark:bg-slate-800     ${
+        className={`sidebar-wrapper bg-white dark:bg-slate-800${
           collapsed ? "w-[72px] close_sidebar" : "w-[248px]"
         }
       ${menuHover ? "sidebar-hovered" : ""}
@@ -49,6 +49,10 @@ const Sidebar = () => {
           setMenuHover(false);
         }}
       >
+        <div className="p-5 pl-5">
+          <Profile />
+        </div>
+
         <SidebarLogo menuHover={menuHover} />
         <div
           className={`h-[60px]  absolute top-[80px] nav-shadow z-[1] w-full transition-all duration-200 pointer-events-none ${
@@ -61,26 +65,6 @@ const Sidebar = () => {
           scrollableNodeProps={{ ref: scrollableNodeRef }}
         >
           <Navmenu menus={menuItems} />
-          {!collapsed && (
-            <div className="bg-slate-900 mb-16 mt-24 p-4 relative text-center rounded-2xl text-white">
-              <img
-                src="/assets/images/svg/rabit.svg"
-                alt=""
-                className="mx-auto relative -mt-[73px]"
-              />
-              <div className="max-w-[160px] mx-auto mt-6">
-                <div className="widget-title">Unlimited Access</div>
-                <div className="text-xs font-light">
-                  Upgrade your system to business plan
-                </div>
-              </div>
-              <div className="mt-6">
-                <button className="btn bg-white hover:bg-opacity-80 text-slate-900 btn-sm w-full block">
-                  Upgrade
-                </button>
-              </div>
-            </div>
-          )}
         </SimpleBar>
       </div>
     </div>
