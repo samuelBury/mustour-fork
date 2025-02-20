@@ -5,6 +5,7 @@ interface TopProps {
 }
 
 const Top = ({ client }: TopProps) => {
+  console.log("client", client);
   const refClient = client
     ? `${client.prefix || ""} ${client.fetishNumber || ""} ${
         client.year || ""
@@ -14,7 +15,6 @@ const Top = ({ client }: TopProps) => {
     ? client.createdAt?.toLocaleDateString("fr-FR")
     : null;
 
-  console.log("client", client);
   return (
     <div className="bg-teal-800 text-white p-4 flex flex-wrap items-center justify-between w-full">
       <div className="flex items-center gap-10">
@@ -34,10 +34,12 @@ const Top = ({ client }: TopProps) => {
             />
           </svg>
         </div>
-        <h1 className="text-2xl font-bold">FICHE CLIENT INDIVIDUEL</h1>
+        <h1 className="text-2xl text-white font-bold">
+          FICHE CLIENT INDIVIDUEL
+        </h1>
         <span className="text-white font-bold text-[1.3rem]">
           Ref.client : {refClient}{" "}
-          <span className="text-[1.2rem]">{client.familyNumber || ""}</span>{" "}
+          <span className="text-[1.2rem]">{client?.familyNumber || ""}</span>{" "}
         </span>
         <div className="text-white font-bold text-[1.3rem]">
           Création le : {creationDate}
