@@ -15,12 +15,12 @@ import * as z from "zod";
 import InfoBlock from "./InfoBlock";
 
 const actionSchema = z.object({
-  nom: z.string().min(1, "Le nom est requis"),
-  prenom: z.string().min(1, "Le prénom est requis"),
-  phone: z.string().min(1, "Le téléphone est requis"),
-  email: z.string().email("Email invalide"),
+  nom: z.string().optional(),
+  prenom: z.string().optional(),
+  phone: z.string().optional(),
+  email: z.string().email("Email invalide").optional(),
   titre: z.string().min(1, "Le titre est requis"),
-  observation: z.string().min(1, "L'observation est requise"),
+  observation: z.string().optional(),
 });
 
 type ActionFormData = z.infer<typeof actionSchema>;

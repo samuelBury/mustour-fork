@@ -168,7 +168,7 @@ const Header = () => {
                   {isEmpty(user) && (
                     <Link
                       href="/sign-in"
-                      className="submenu relative left-0 top-full rounded-sm bg-white transition-[top] duration-300 group-hover:opacity-100 dark:bg-dark lg:invisible lg:absolute lg:top-[110%] lg:block lg:w-[250px] lg:p-4 lg:opacity-0 lg:shadow-lg lg:group-hover:visible lg:group-hover:top-full"
+                      className="submenu relative left-0 top-full rounded-sm transition-[top] duration-300 group-hover:opacity-100 dark:bg-dark lg:invisible lg:absolute lg:top-[110%] lg:block lg:w-[250px] lg:p-4 lg:opacity-0 lg:shadow-lg lg:group-hover:visible lg:group-hover:top-full"
                     >
                       {t("signIn")}
                     </Link>
@@ -180,7 +180,7 @@ const Header = () => {
               {isEmpty(user) && (
                 <Link
                   href="/sign-in"
-                  className="hidden bg-primary px-7 py-3 text-base font-medium text-dark hover:opacity-70 dark:text-white lg:block"
+                  className="hidden bg-primary text-white px-7 py-3 text-base font-medium hover:opacity-70 dark:text-white lg:block"
                 >
                   {t("signIn")}
                 </Link>

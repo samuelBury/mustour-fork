@@ -60,6 +60,7 @@ module.exports = {
         "bg-color-dark": "#171C28",
 
         primary: {
+          DEFAULT: "#166678",
           50: "#F6F8FF",
           100: "#EDF0FF",
           200: "#D1DAFE",
