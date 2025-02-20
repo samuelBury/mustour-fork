@@ -13,6 +13,7 @@ import ContactInformation from "./ContactInformation";
 import { SecondaryAddresses } from "./SecondaryAddresses";
 import { LinkedClients } from "./LinkedClients";
 import {
+  ClientAndDBData,
   ClientFormData,
   LinkedClientFormData,
   SecondaryAddress,

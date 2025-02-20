@@ -36,7 +36,7 @@ export const validateSession = cache(async () => {
   try {
     const result = await lucia.validateSession(sessionId);
     return {
-      user: result.user as SessionUser,
+      user: result.user,
       session: result.session,
     };
   } catch (error) {
@@ -66,7 +66,7 @@ export const protectRoute = async (): Promise<{
 
 export const getCurrentUser = async (): Promise<SessionUser> => {
   const { user } = await validateSession();
-  return user;
+  return user as SessionUser;
 };
 
 declare module "lucia" {

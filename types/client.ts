@@ -291,4 +291,9 @@ function transform(val: string) {
 
 export type ClientAndDBData = ClientFormData & {
   createdAt: Date;
+  prefix: string;
+  startNumber: number;
+  fetishNumber: number;
+  year: number;
+  familyNumber: number;
 };
