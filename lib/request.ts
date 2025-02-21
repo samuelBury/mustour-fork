@@ -110,3 +110,20 @@ export const addLinkedClient = async ({
     },
   });
 };
+
+export async function validateOrganizationAccess(
+  userId: string,
+  clientId: string
+) {
+  const client = await db.client.findUnique({
+    where: { id: clientId },
+    select: { organizationId: true },
+  });
+
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { organizationId: true },
+  });
+
+  return client?.organizationId === user?.organizationId;
+}

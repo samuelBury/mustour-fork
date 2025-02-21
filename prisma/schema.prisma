@@ -30,6 +30,8 @@ model User {
   organizationId String? 
   organization   Organization? @relation(fields: [organizationId], references: [id])
 
+  commercialActions CommercialAction[]
+
 }
 
 model Organization {
@@ -220,6 +222,8 @@ model Client {
   payers        PayerLink[] @relation("ClientPayers")     // Les clients qui paient pour ce client
   paying_for    PayerLink[] @relation("PayingForClients") // Les clients pour qui ce client paie
 
+  commercialActions CommercialAction[]
+
   @@unique([firstName, lastName, address, postalCode, city, country])
   @@map("clients")
 }
@@ -277,6 +281,28 @@ model Company {
   clients     Client[]
 
   @@map("companies")
+}
+
+model CommercialAction {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  title       String
+  lastName    String?
+  firstName   String?
+  phone       String?
+  email       String?
+  observation String?
+  date        DateTime?
+  
+  // Relations
+  client      Client   @relation(fields: [clientId], references: [id])
+  clientId    String
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+
+  @@map("commercial_actions")
 }
 
 enum Role {

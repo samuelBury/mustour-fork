@@ -25,6 +25,7 @@ export default async function ClientPage({
         },
       },
       company: true,
+      commercialActions: true,
     },
   });
 
@@ -79,6 +80,7 @@ export default async function ClientPage({
       relationship: lc.relationship,
       isActive: lc.isActive,
     })),
+    commercialActions: dbClient.commercialActions,
   };
 
   return <ClientSheet client={client} />;

@@ -1,4 +1,8 @@
-import { addMonths as dfAddMonths, isBefore as dfIsBefore } from "date-fns";
+import {
+  addMonths as dfAddMonths,
+  isBefore as dfIsBefore,
+  format,
+} from "date-fns";
 
 export function addMonths(date: Date, months: number): Date {
   return dfAddMonths(date, months);
@@ -16,4 +20,14 @@ export const ageByDate = (date: string | Date) => {
   const today = new Date();
   const age = today.getFullYear() - date.getFullYear();
   return age;
+};
+
+export const formatDate = (
+  date: Date | string,
+  formatString: string = "dd/MM/yyyy"
+) => {
+  if (typeof date === "string") {
+    date = new Date(date);
+  }
+  return format(date, formatString);
 };

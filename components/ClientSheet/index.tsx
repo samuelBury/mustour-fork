@@ -202,7 +202,7 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
           classNames={{ title: "text-white" }}
           title="Suivi commercial"
         >
-          <Commercial {...watch()} />
+          <Commercial {...client} />
         </BlockTitle>
 
         <BlockTitle

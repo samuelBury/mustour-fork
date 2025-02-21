@@ -270,4 +270,24 @@ export type ClientAndDBData = ClientFormData & {
   fetishNumber: number;
   year: number;
   familyNumber: number;
+  commercialActions: CommercialActionFormData[];
 };
+
+export const commercialActionSchema = z.object({
+  title: z.string().min(1, "Le titre est requis"),
+  lastName: z.string().optional(),
+  firstName: z.string().optional(),
+  phone: z.string().optional(),
+  email: z
+    .union([
+      z.string().email("L'adresse email n'est pas valide"),
+      z.string().max(0),
+    ])
+    .optional(),
+  observation: z.string().optional(),
+  date: z.union([z.string(), z.date(), z.null()]).optional(),
+  clientId: z.string().optional(),
+  id: z.string().optional(),
+});
+
+export type CommercialActionFormData = z.infer<typeof commercialActionSchema>;

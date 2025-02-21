@@ -2,41 +2,41 @@
 import { useState } from "react";
 import LabelBlock from "./LabelBlock";
 import Select from "../Form/Select";
-import { ClientFormData } from "@/types/client";
+import {
+  ClientAndDBData,
+  CommercialActionFormData,
+  commercialActionSchema,
+} from "@/types/client";
 import Link from "next/link";
 import { removeLocalStorage, setLocalStorage } from "@/utils/localStorage";
 import Button from "../Button";
-import { AlarmClockCheck, ArrowBigRight, CircleX } from "lucide-react";
+import { AlarmClockCheck, ArrowBigRight, CircleX, Trash2 } from "lucide-react";
 import { Modal } from "../ui/Modal";
 import Input from "../Form/Input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import InfoBlock from "./InfoBlock";
+import { formatDate } from "@/utils/date";
 
-const actionSchema = z.object({
-  nom: z.string().optional(),
-  prenom: z.string().optional(),
-  phone: z.string().optional(),
-  email: z.string().email("Email invalide").optional(),
-  titre: z.string().min(1, "Le titre est requis"),
-  observation: z.string().optional(),
-});
-
-type ActionFormData = z.infer<typeof actionSchema>;
-
-const Commercial = (client: ClientFormData) => {
+const Commercial = (client: ClientAndDBData) => {
   const [demande, setDemande] = useState<string>("");
-  const [actionCommerciale, setActionCommerciale] = useState<string>("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [actions, setActions] = useState<CommercialActionFormData[]>(
+    client.commercialActions || []
+  );
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
     reset,
-  } = useForm<ActionFormData>({
-    resolver: zodResolver(actionSchema),
+    setValue,
+  } = useForm<CommercialActionFormData>({
+    resolver: zodResolver(commercialActionSchema),
   });
 
   const handleDemande = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -51,15 +51,119 @@ const Commercial = (client: ClientFormData) => {
     }
   };
 
-  const onSubmit = (data: ActionFormData) => {
-    console.log(data);
-    // setIsModalOpen(false);
-    // reset();
+  const handleEdit = (action: CommercialActionFormData, index: number) => {
+    setEditingIndex(index);
+    Object.entries(action).forEach(([key, value]) => {
+      if (key === "date" && value instanceof Date) {
+        const formattedDate = value.toISOString().split("T")[0];
+        setValue(key as keyof CommercialActionFormData, formattedDate);
+      } else {
+        setValue(key as keyof CommercialActionFormData, value);
+      }
+    });
+    setIsModalOpen(true);
+  };
+
+  const onSubmit = async (data: CommercialActionFormData) => {
+    data.date = data.date ? new Date(data.date) : null;
+    let response: Response;
+    let newAction: CommercialActionFormData;
+    try {
+      if (editingIndex !== null) {
+        response = await fetch(`/api/commercial-actions/`, {
+          method: "PUT",
+          body: JSON.stringify({ ...data }),
+        });
+        setActions(
+          actions.map((action, index) =>
+            index === editingIndex ? { ...data } : action
+          )
+        );
+        setMessage("Action commerciale modifiée avec succès");
+      } else {
+        // Add new action
+        response = await fetch("/api/commercial-actions", {
+          method: "POST",
+          body: JSON.stringify({ ...data, clientId: client.id }),
+        });
+
+        newAction = await response.json();
+
+        setMessage("Action commerciale créée avec succès");
+      }
+    } catch (error) {
+      console.error(
+        "Erreur lors de la création ou de la modification de l'action commerciale",
+        error
+      );
+      setError(true);
+      setMessage(
+        "Erreur lors de la création ou de la modification de l'action commerciale"
+      );
+    }
+
+    if (response.ok) {
+      setIsModalOpen(false);
+      setEditingIndex(null);
+      setSuccess(true);
+
+      if (editingIndex !== null) {
+        setActions(
+          actions.map((action, index) =>
+            index === editingIndex ? { ...data } : action
+          )
+        );
+      } else {
+        setActions([...actions, newAction]);
+      }
+
+      reset();
+    } else {
+      console.error("Erreur lors de la création de l'action commerciale");
+      setError(true);
+      setMessage(
+        "Erreur lors de la création ou de la modification de l'action commerciale"
+      );
+    }
+  };
+
+  const handleDelete = async (index: number, e: React.MouseEvent) => {
+    const confirmed = confirm("Voulez-vous vraiment supprimer cette action?");
+    if (!confirmed) return;
+    e.stopPropagation();
+    try {
+      const response = await fetch(`/api/commercial-actions/`, {
+        method: "DELETE",
+        body: JSON.stringify({
+          id: actions[index].id,
+          clientId: client.id,
+        }),
+      });
+
+      if (response.ok) {
+        setActions(actions.filter((_, i) => i !== index));
+      }
+      setMessage("Action commerciale supprimée avec succès");
+      setSuccess(true);
+    } catch (error) {
+      console.error(
+        "Erreur lors de la suppression de l'action commerciale",
+        error
+      );
+      setMessage("Erreur lors de la suppression de l'action commerciale");
+      setError(true);
+    }
+  };
+
+  const handleOpenModal = () => {
+    setEditingIndex(null);
+    reset();
+    setIsModalOpen(true);
   };
 
   return (
-    <>
-      <div className="flex justify-between items-center gap-4">
+    <div className="space-y-4">
+      <div className="flex justify-between items-start gap-4">
         <div className="flex gap-2">
           <LabelBlock
             className={{
@@ -91,74 +195,107 @@ const Commercial = (client: ClientFormData) => {
           )}
         </div>
 
-        <div className="flex gap-2">
-          <LabelBlock
-            className={{
-              content: "bg-[#e4e4e4]",
-            }}
-            label="Action commerciale"
-          >
-            <Select
-              options={[{ label: "Rappel le 18/02/2025", value: "rappel" }]}
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex gap-2">
+            <LabelBlock
+              className={{
+                content: "bg-[#e4e4e4]",
+              }}
+              label="Action commerciale"
+            >
+              Ajouter une action commerciale
+            </LabelBlock>
+            <Button
+              type="button"
+              className="bg-[#3da76a]"
+              icon={AlarmClockCheck}
+              variant="transparent"
+              onClick={handleOpenModal}
             />
-          </LabelBlock>
-          <Button
-            type="button"
-            className="bg-[#3da76a]"
-            icon={AlarmClockCheck}
-            variant="transparent"
-            onClick={() => setIsModalOpen(true)}
-          />
-          <Button type="button" icon={CircleX} variant="primary" />
+            {/* <Button type="button" icon={CircleX} variant="primary" /> */}
+          </div>
+
+          {actions.length > 0 && (
+            <div className="w-full h-32 overflow-y-auto bg-gray-50 rounded-md">
+              <div className="p-3 space-y-2">
+                {actions.map(
+                  (action: CommercialActionFormData, index: number) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between bg-white p-2 rounded shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+                      onClick={() => handleEdit(action, index)}
+                    >
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <span className="text-sm font-medium truncate">
+                          {action.title}
+                        </span>
+                        <span className="text-xs text-gray-500 shrink-0">
+                          {action.date && formatDate(action.date)}
+                        </span>
+                        <span className="text-xs text-gray-600 truncate">
+                          {action.lastName} {action.firstName}
+                        </span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="transparent"
+                        className="text-red-500 hover:bg-red-50 shrink-0"
+                        icon={Trash2}
+                        onClick={(e) => handleDelete(index, e)}
+                      />
+                    </div>
+                  )
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="Nouvelle action commerciale"
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditingIndex(null);
+          reset();
+        }}
+        title={
+          editingIndex !== null
+            ? "Modifier l'action commerciale"
+            : "Nouvelle action commerciale"
+        }
         classNames={{
           modal: "flex items-center justify-center",
           content: "max-w-3xl mx-auto",
         }}
       >
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <form className="space-y-6">
           <div className="grid grid-cols-2 gap-4">
-            <LabelBlock label="Nom">
+            <LabelBlock error={errors.lastName?.message} label="Nom">
               <Input
                 type="text"
                 placeholder="Entrez le nom"
-                {...register("nom")}
+                {...register("lastName")}
                 className={`px-4 py-2 w-full ${
-                  errors.nom ? "border-red-500" : ""
+                  errors.lastName ? "border-red-500" : ""
                 }`}
               />
-              {errors.nom && (
-                <span className="text-red-500 text-sm mt-1">
-                  {errors.nom.message}
-                </span>
-              )}
             </LabelBlock>
 
-            <LabelBlock label="Prénom">
+            <LabelBlock error={errors.firstName?.message} label="Prénom">
               <Input
                 type="text"
                 placeholder="Entrez le prénom"
-                {...register("prenom")}
+                {...register("firstName")}
                 className={`px-4 py-2 w-full ${
-                  errors.prenom ? "border-red-500" : ""
+                  errors.firstName ? "border-red-500" : ""
                 }`}
               />
-              {errors.prenom && (
-                <span className="text-red-500 text-sm mt-1">
-                  {errors.prenom.message}
-                </span>
-              )}
             </LabelBlock>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <LabelBlock label="Téléphone">
+            <LabelBlock error={errors.phone?.message} label="Téléphone">
               <Input
                 type="tel"
                 placeholder="Entrez le téléphone"
@@ -167,14 +304,9 @@ const Commercial = (client: ClientFormData) => {
                   errors.phone ? "border-red-500" : ""
                 }`}
               />
-              {errors.phone && (
-                <span className="text-red-500 text-sm mt-1">
-                  {errors.phone.message}
-                </span>
-              )}
             </LabelBlock>
 
-            <LabelBlock label="Email">
+            <LabelBlock error={errors.email?.message} label="Email">
               <Input
                 type="email"
                 placeholder="Entrez l'email"
@@ -183,28 +315,29 @@ const Commercial = (client: ClientFormData) => {
                   errors.email ? "border-red-500" : ""
                 }`}
               />
-              {errors.email && (
-                <span className="text-red-500 text-sm mt-1">
-                  {errors.email.message}
-                </span>
-              )}
             </LabelBlock>
           </div>
 
-          <LabelBlock label="Titre de l'action">
+          <LabelBlock error={errors.title?.message} label="Titre de l'action">
             <Input
               type="text"
               placeholder="Entrez le titre"
-              {...register("titre")}
+              {...register("title")}
               className={`px-4 py-2 w-full ${
-                errors.titre ? "border-red-500" : ""
+                errors.title ? "border-red-500" : ""
               }`}
             />
-            {errors.titre && (
-              <span className="text-red-500 text-sm mt-1">
-                {errors.titre.message}
-              </span>
-            )}
+          </LabelBlock>
+
+          <LabelBlock error={errors.date?.message} label="Date de l'action">
+            <Input
+              type="date"
+              placeholder="Entrez la date"
+              {...register("date")}
+              className={`px-4 py-2 w-full ${
+                errors.date ? "border-red-500" : ""
+              }`}
+            />
           </LabelBlock>
 
           <div className="w-full">
@@ -228,14 +361,41 @@ const Commercial = (client: ClientFormData) => {
             <Button
               type="submit"
               variant="primary"
-              className="bg-[#0D7D4C] hover:bg-[#0a6b41] text-white px-6"
+              disabled={isSubmitting}
+              onClick={handleSubmit(onSubmit, (errors) => {
+                console.log("errors submit", errors);
+              })}
+              className="bg-[#0D7D4C] hover:bg-[#0a6b41] text-white px-6 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Sauvegarder
             </Button>
           </div>
         </form>
       </Modal>
-    </>
+      {success && (
+        <div className="fixed bottom-4 right-4">
+          <Modal
+            isOpen={success}
+            onClose={() => setSuccess(false)}
+            title="Action commerciale"
+          >
+            <p>{message}</p>
+          </Modal>
+        </div>
+      )}
+
+      {error && (
+        <div className="fixed bottom-4 right-4">
+          <Modal
+            isOpen={error}
+            onClose={() => setError(false)}
+            title="Action commerciale"
+          >
+            <p>{message}</p>
+          </Modal>
+        </div>
+      )}
+    </div>
   );
 };
 
