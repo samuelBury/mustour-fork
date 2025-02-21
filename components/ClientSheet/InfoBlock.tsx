@@ -1,5 +1,5 @@
 import React from "react";
-import LabelBlock from "./LabelBlock";
+import LabelBlock from "@/components/Form/LabelBlock";
 import { UseFormRegisterReturn } from "react-hook-form";
 
 const InfoBlock = (register: UseFormRegisterReturn) => {

@@ -17,7 +17,7 @@ import { Modal } from "@/components/ui/Modal";
 import PersonalInformation from "./PersonalInformation";
 import ContactInformation from "./ContactInformation";
 import Select from "../Form/Select";
-import LabelBlock from "@/components/ClientSheet/LabelBlock";
+import LabelBlock from "@/components/Form/LabelBlock";
 import { ageByDate } from "@/utils/date";
 
 interface LinkedClientsProps {

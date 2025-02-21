@@ -15,10 +15,29 @@ export function Toaster() {
 
   return (
     <ToastProvider>
-      {toasts.map(function ({ id, title, description, action, ...props }) {
+      {toasts.map(function ({
+        id,
+        title,
+        description,
+        action,
+        status = "info",
+        ...props
+      }) {
         return (
           <Toast key={id} {...props}>
-            <div className="fixed bg-white shadow-lg rounded-lg p-6 border border-gray-200 top-8 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-4">
+            <div
+              className={`fixed bg-white shadow-lg rounded-lg p-6 border border-gray-200 top-8 left-1/2 -translate-x-1/2 z-[999] flex flex-col gap-4 ${
+                status === "success"
+                  ? "bg-green-500"
+                  : status === "error"
+                  ? "bg-red-500"
+                  : status === "warning"
+                  ? "bg-yellow-500"
+                  : status === "info"
+                  ? "bg-blue-500"
+                  : "bg-gray-200"
+              }`}
+            >
               <div className="relative">
                 <button
                   onClick={() => dismiss(id)}

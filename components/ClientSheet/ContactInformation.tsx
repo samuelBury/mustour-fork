@@ -1,6 +1,6 @@
 import { UseFormRegister, FieldErrors } from "react-hook-form";
 import { ClientFormData } from "@/types/client";
-import LabelBlock from "./LabelBlock";
+import LabelBlock from "@/components/Form/LabelBlock";
 import Input from "../Form/Input";
 import Select from "../Form/Select";
 import { nationalities } from "@/app/constants/client";

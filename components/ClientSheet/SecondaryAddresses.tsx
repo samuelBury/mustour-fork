@@ -5,7 +5,7 @@ import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { nationalities } from "@/app/constants/client";
 import { ClientFormData, SecondaryAddress } from "@/types/client";
-import LabelBlock from "./LabelBlock";
+import LabelBlock from "@/components/Form/LabelBlock";
 import {
   House,
   Phone,

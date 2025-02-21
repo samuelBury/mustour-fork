@@ -96,6 +96,15 @@ export const menuItems = [
   // },
   {
     isHeadr: true,
+    title: "Admin",
+  },
+  {
+    title: "References",
+    // icon: "heroicons-outline:map",
+    link: "reference",
+  },
+  {
+    isHeadr: true,
     title: "Pages",
   },
   // {

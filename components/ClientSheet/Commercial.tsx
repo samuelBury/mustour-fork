@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import LabelBlock from "./LabelBlock";
+import LabelBlock from "@/components/Form/LabelBlock";
 import Select from "../Form/Select";
 import {
   ClientAndDBData,

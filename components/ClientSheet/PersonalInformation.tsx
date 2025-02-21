@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import InputFilePhoto from "../Form/InputFilePhoto";
-import LabelBlock from "./LabelBlock";
+import LabelBlock from "@/components/Form/LabelBlock";
 import Select from "../Form/Select";
 import Input from "../Form/Input";
 import Rating from "../Form/Rating";

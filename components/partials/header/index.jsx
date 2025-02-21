@@ -24,7 +24,7 @@ const Header = ({ className = "custom-class" }) => {
       case "floating":
         return "floating  has-sticky-header";
       case "sticky":
-        return "sticky top-0 z-[999]";
+        return "sticky top-0 z-[10]";
       case "static":
         return "static";
       case "hidden":
