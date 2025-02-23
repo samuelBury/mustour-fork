@@ -10,7 +10,10 @@ import {
   deleteObject,
 } from "firebase/storage";
 import env from "@/lib/env";
+<<<<<<< HEAD
 import { logger } from "./logger";
+=======
+>>>>>>> edaad30 (role on admin page, firebase lib)
 
 // Configuration Firebase (remplacez ces valeurs par vos propres informations)
 const firebaseConfig = {
@@ -35,7 +38,6 @@ const storage = getStorage(app);
  */
 export const uploadFile = async (file: File, path: string): Promise<string> => {
   const storageRef = ref(storage, path);
-  console.log("storageRef", storageRef);
   try {
     const snapshot = await uploadBytes(storageRef, file);
     const downloadURL = await getDownloadURL(snapshot.ref);

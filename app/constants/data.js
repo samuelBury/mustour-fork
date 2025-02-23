@@ -102,6 +102,7 @@ export const menuItems = [
     title: "References",
     // icon: "heroicons-outline:map",
     link: "reference",
+    role: ["ADMIN"],
   },
   {
     isHeadr: true,

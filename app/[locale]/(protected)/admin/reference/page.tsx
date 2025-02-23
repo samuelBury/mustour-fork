@@ -1,12 +1,9 @@
 import { db } from "@/lib/database/db";
 import ReferenceForm from "./form";
 import { validateSession } from "@/lib/lucia";
-import { redirect } from "next/navigation";
+
 const ReferencePage = async () => {
   const { user } = await validateSession();
-  if (!user?.organizationId) {
-    redirect("/admin");
-  }
 
   const settings = await db.settings.findUnique({
     where: {
@@ -19,8 +16,6 @@ const ReferencePage = async () => {
       reference: true,
     },
   });
-
-  console.log(settings);
 
   return (
     <div className="flex flex-col gap-4">
