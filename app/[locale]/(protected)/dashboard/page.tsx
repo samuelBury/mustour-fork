@@ -8,9 +8,5 @@ export default async function Home() {
     redirect("/sign-in");
   }
 
-  return (
-    <main className="flex mt-20">
-      <ClientSheet />
-    </main>
-  );
+  return <ClientSheet />;
 }

@@ -13,7 +13,7 @@ export default async function RootLayout({
   return (
     <>
       <ConnectedHeader />
-      {children}
+      <div className="mt-20 px-4 py-8">{children}</div>
     </>
   );
 }

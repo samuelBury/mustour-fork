@@ -123,3 +123,97 @@ model Document {
   @@index([entityId, entityType])
   @@index([createdBy])
 }
+
+model Client {
+  id            String    @id @default(uuid())
+  reference     String    @unique // ref.client
+  createdAt     DateTime  @default(now())
+  
+  // Informations personnelles
+  civility      String    // Madame/Monsieur
+  firstName     String    // Prénom
+  lastName      String    // Nom
+  birthDate     DateTime
+  birthPlace    String
+  age           Int
+  nationality   String
+  profession    String?
+  rating        Int       @default(0) // Note (étoiles)
+  photo         String?   // URL de la photo
+  
+  // Coordonnées principales
+  address       String
+  postalCode    String
+  city          String
+  country       String
+  phone         String?
+  homePhone     String?   // Domicile
+  officePhone   String?   // Bureau
+  email         String?
+  
+  // Coordonnées secondaires
+  secondaryAddresses SecondaryAddress[]
+  
+  // Suivi commercial
+  commercialFollowUp CommercialFollowUp[]
+  
+  // Relations clients adjoints
+  linkedClients ClientLink[]
+  linkedTo      ClientLink[] @relation("linked")
+  
+  // Société
+  company       Company    @relation(fields: [companyId], references: [id])
+  companyId     String
+
+  @@map("clients")
+}
+
+model SecondaryAddress {
+  id        String  @id @default(uuid())
+  address   String
+  postalCode String
+  city      String
+  country   String
+  phone     String?
+  email     String?
+  fax       String?
+  
+  client    Client  @relation(fields: [clientId], references: [id])
+  clientId  String
+
+  @@map("secondary_addresses")
+}
+
+model CommercialFollowUp {
+  id          String   @id @default(uuid())
+  date        DateTime @default(now())
+  type        String   // ex: "Envoyer brochure ÉTÉ 2020"
+  action      String   // ex: "Rappeler le 01/06/2020"
+  status      String   @default("pending")
+  
+  client      Client   @relation(fields: [clientId], references: [id])
+  clientId    String
+
+  @@map("commercial_follow_ups")
+}
+
+model ClientLink {
+  id          String @id @default(uuid())
+  client      Client @relation(fields: [clientId], references: [id])
+  clientId    String
+  linkedClient Client @relation("linked", fields: [linkedClientId], references: [id])
+  linkedClientId String
+  relationship String // Type de relation (famille, ami, etc.)
+
+  @@unique([clientId, linkedClientId])
+  @@map("client_links")
+}
+
+model Company {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  logo        String?
+  clients     Client[]
+
+  @@map("companies")
+}

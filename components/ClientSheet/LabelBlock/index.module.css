@@ -1,10 +1,10 @@
 .container {
-  display: inline-flex;
+  display: flex;
   position: relative;
   border: 1px solid #e2e8f0;
   border-radius: 0.25rem;
   overflow: hidden;
-  min-width: fit-content;
+  width: 100%;
 }
 
 .label {
@@ -16,25 +16,26 @@
   align-items: center;
   position: relative;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .label::after {
   content: "";
   position: absolute;
+  right: -10px;
   top: 0;
-  right: -0.8rem;
-  width: 1.6rem;
+  width: 20px;
   height: 100%;
-  background-color: inherit;
-  transform: skewX(15deg);
+  background-color: rgb(15 118 110);
+  transform: skew(25deg);
 }
 
 .content {
   display: flex;
   align-items: center;
-  padding-left: 1rem;
-  padding-right: 0.5rem;
   flex: 1;
+  background-color: white;
+  width: 100%;
   min-width: 0;
-  background: white;
+  padding-left: 1rem;
 }

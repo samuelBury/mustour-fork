@@ -14,7 +14,8 @@ export const lucia = new Lucia(adapter, {
 });
 
 export const validateSession = cache(async () => {
-  const sessionId = (await cookies()).get(lucia.sessionCookieName)?.value ?? null;
+  const sessionId =
+    (await cookies()).get(lucia.sessionCookieName)?.value ?? null;
 
   if (!sessionId) {
     return {
@@ -23,13 +24,18 @@ export const validateSession = cache(async () => {
     };
   }
 
-  const { user, session } = await lucia.validateSession(sessionId);
-  const extendedUser = user as ExtendedUser;
-
-  return {
-    user: extendedUser,
-    session,
-  };
+  try {
+    const result = await lucia.validateSession(sessionId);
+    return {
+      user: result.user as ExtendedUser,
+      session: result.session,
+    };
+  } catch (error) {
+    return {
+      user: null,
+      session: null,
+    };
+  }
 });
 
 export const protectRoute = async (): Promise<{

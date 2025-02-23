@@ -1,22 +1,18 @@
 const Select = ({
   options,
   className,
-  onChange,
-  value,
+  ...props
 }: {
   options: {
     value: string;
     label: string;
   }[];
   className?: string;
-  onChange: (value: string) => void;
-  value: string;
 }) => {
   return (
     <select
-      className={`w-full h-full outline-none ${className}`}
-      onChange={(e) => onChange(e.target.value)}
-      value={value}
+      {...props}
+      className={`w-full text-black h-full outline-none bg-[#e4e4e4] ${className}`}
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

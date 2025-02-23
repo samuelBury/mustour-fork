@@ -1,109 +1,175 @@
 "use client";
-import { useForm } from "react-hook-form";
 
-import Top from "./Top";
-import LabelBlock from "./LabelBlock";
-import Input from "@/components/Form/Input";
-import Select from "@/components/Form/Select";
-import { nationalities } from "@/app/constants/client";
 import { useState } from "react";
-import Rating from "@/components/Form/Rating";
-import Image from "next/image";
-import InputFilePhoto from "@/components/Form/InputFilePhoto";
-import InfoBlock from "./InfoBlock";
-const ClientSheet = () => {
-  const [civilite, setCivilite] = useState<string>("");
-  const [nationality, setNationality] = useState<string>("");
+import { useForm, useFieldArray } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { v4 as uuidv4 } from "uuid";
+
+// Composants externes (à adapter selon votre projet)
+import Top from "./Top";
+import Button from "@/components/Button";
+import PersonalInformation from "./PersonalInformation";
+import BlockTitle from "./BlockTitle";
+import ContactInformation from "./ContactInformation";
+import { SecondaryAddresses } from "./SecondaryAddresses";
+import { LinkedClients } from "./LinkedClients";
+
+/** Schéma pour une adresse secondaire */
+const secondaryAddressSchema = z.object({
+  address: z.string().min(1, "L'adresse est requise"),
+  postalCode: z.string().min(1, "Le code postal est requis"),
+  city: z.string().min(1, "La ville est requise"),
+  country: z.string().min(1, "Le pays est requis"),
+  phone: z.string().optional(),
+  email: z.string().email("Email invalide").optional().or(z.literal("")),
+  fax: z.string().optional(),
+});
+
+/** Schéma pour un client adjoint */
+export const linkedClientSchema = z.object({
+  id: z.string().optional().default(uuidv4()),
+  civility: z.enum(["Madame", "Monsieur"]),
+  firstName: z.string().min(2, "Le prénom doit contenir au moins 2 caractères"),
+  lastName: z.string().min(2, "Le nom doit contenir au moins 2 caractères"),
+  birthDate: z.string().min(1, "La date de naissance est requise"),
+  birthPlace: z.string().min(1, "Le lieu de naissance est requis"),
+  nationality: z.string().min(1, "La nationalité est requise"),
+  profession: z.string().optional(),
+  rating: z.number().min(0).max(5).optional(),
+  address: z.string().min(1, "L'adresse est requise"),
+  postalCode: z.string().min(1, "Le code postal est requis"),
+  city: z.string().min(1, "La ville est requise"),
+  country: z.string().min(1, "Le pays est requis"),
+  phone: z.string().optional(),
+  homePhone: z.string().optional(),
+  officePhone: z.string().optional(),
+  email: z.string().email("Email invalide").optional(),
+  relationship: z.string().min(1, "Le type de relation est requis"),
+});
+
+export type LinkedClientFormData = z.infer<typeof linkedClientSchema>;
+
+/** Schéma pour le formulaire global client */
+export const clientSchema = z.object({
+  civility: z.enum(["Madame", "Monsieur"]),
+  firstName: z.string().min(2, "Le prénom doit contenir au moins 2 caractères"),
+  lastName: z.string().min(2, "Le nom doit contenir au moins 2 caractères"),
+  birthDate: z.string().min(1, "La date de naissance est requise"),
+  birthPlace: z.string().min(1, "Le lieu de naissance est requis"),
+  nationality: z.string().min(1, "La nationalité est requise"),
+  profession: z.string().optional(),
+  rating: z.number().min(0).max(5).optional(),
+  info: z.string().optional(),
+  company: z.string().optional(),
+  age: z.string().optional(),
+  address: z.string().min(1, "L'adresse est requise"),
+  postalCode: z.string().min(1, "Le code postal est requis"),
+  city: z.string().min(1, "La ville est requise"),
+  country: z.string().min(1, "Le pays est requis"),
+  phone: z.string().optional(),
+  homePhone: z.string().optional(),
+  officePhone: z.string().optional(),
+  email: z.string().email("Email invalide").optional(),
+  fax: z.string().optional(),
+  secondaryAddresses: z.array(secondaryAddressSchema).optional().default([]),
+  linkedClients: z.array(linkedClientSchema).optional().default([]),
+});
+
+export type SecondaryAddress = z.infer<typeof secondaryAddressSchema>;
+export type ClientFormData = z.infer<typeof clientSchema>;
+
+const ClientSheet = ({
+  onDeleteSecondaryAddress,
+}: {
+  onDeleteSecondaryAddress?: (id: string) => Promise<void>;
+}) => {
   const [photo, setPhoto] = useState<File | null>(null);
-  const [info, setInfo] = useState<string>("");
 
-  const { register, handleSubmit } = useForm();
+  // Initialisation du formulaire global avec zodResolver et des valeurs par défaut
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    formState: { errors },
+  } = useForm<ClientFormData>({
+    resolver: zodResolver(clientSchema),
+    defaultValues: {
+      civility: "Monsieur",
+      rating: 0,
+      linkedClients: [],
+    },
+  });
 
-  const onSubmit = (data: any) => {
-    console.log(data);
+  // useFieldArray pour gérer le tableau de linkedClients
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "linkedClients",
+  });
+
+  const nationality = watch("nationality");
+
+  const onSubmit = (data: ClientFormData) => {
+    console.log("Form data:", { ...data, photo });
+    // Ici vous pouvez envoyer les données vers votre API
   };
 
-  console.log("nationality", nationality);
+  const values = watch();
+  console.log("values", values);
 
   return (
-    <div className="w-full flex-wrap flex gap-4 ">
+    <div className="w-full flex-wrap flex gap-4">
       <Top />
-      <form onSubmit={handleSubmit(onSubmit)} className="flex p-6 gap-4">
-        <div className="flex gap-4 items-center flex-col">
-          {photo && (
-            <Image
-              src={URL.createObjectURL(photo)}
-              alt="Client"
-              width={300}
-              height={100}
-            />
-          )}
-          <InputFilePhoto onChange={(e) => setPhoto(e.target.files?.[0])} />
-        </div>
-        <div className="flex gap-4 items-start flex-wrap">
-          <LabelBlock label="Civilité">
-            <Select
-              value={civilite}
-              onChange={(value) => setCivilite(value)}
-              options={[
-                {
-                  label: "Monsieur",
-                  value: "MR",
-                },
-                {
-                  label: "Madame",
-                  value: "MME",
-                },
-              ]}
-            />
-          </LabelBlock>
-          <LabelBlock label="Nom">
-            <Input type="text" placeholder="Nom" />
-          </LabelBlock>
-          <LabelBlock label="Prénom">
-            <Input type="text" placeholder="Prénom" />
-          </LabelBlock>
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="flex flex-col w-full p-6 gap-6"
+      >
+        <PersonalInformation
+          values={watch()}
+          register={register}
+          errors={errors}
+          photo={photo}
+          setPhoto={setPhoto}
+          companies={[]}
+          nationality={nationality}
+        />
 
-          <LabelBlock label="Né à">
-            <Input type="text" placeholder="Paris" />
-          </LabelBlock>
-        </div>
+        <BlockTitle classNames={{ title: "text-black" }} title="Coordonnées">
+          <ContactInformation
+            values={watch()}
+            register={register}
+            errors={errors}
+          />
+        </BlockTitle>
 
-        <div className="flex gap-4 items-start flex-wrap">
-          <LabelBlock label="Age">
-            <Input type="number" placeholder="Age" />
-          </LabelBlock>
+        <BlockTitle
+          color="#d8d7c3"
+          classNames={{ title: "text-black" }}
+          title="Coordonnées secondaires"
+        >
+          <SecondaryAddresses
+            register={register}
+            control={control}
+            errors={errors}
+            onDelete={onDeleteSecondaryAddress}
+          />
+        </BlockTitle>
 
-          <LabelBlock label="Né le">
-            <Input type="date" placeholder="Date de naissance" />
-          </LabelBlock>
+        <BlockTitle title="Clients Adjoints">
+          <LinkedClients
+            register={register}
+            control={control}
+            errors={errors}
+            linkedClientsFields={fields}
+            appendLinkedClient={append}
+            removeLinkedClient={remove}
+          />
+        </BlockTitle>
 
-          <LabelBlock label="Nationalité">
-            <Select
-              value={nationality}
-              onChange={(value) => setNationality(value)}
-              options={nationalities.map((nationality) => ({
-                label: nationality.label,
-                value: nationality.value,
-              }))}
-            />
-
-            {nationality && (
-              <span className="text-xl">
-                {nationalities.find((n) => n.value === nationality)?.flag}
-              </span>
-            )}
-          </LabelBlock>
-
-          <LabelBlock label="Note">
-            <Rating handleChange={() => {}} />
-          </LabelBlock>
-
-          <LabelBlock label="Profession">
-            <Input type="text" placeholder="Profession" />
-          </LabelBlock>
-        </div>
-        <InfoBlock value={info} onChange={setInfo} />
+        <Button type="submit" className="bg-black w-fit text-white">
+          Enregistrer
+        </Button>
       </form>
     </div>
   );
