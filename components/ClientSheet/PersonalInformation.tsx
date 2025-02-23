@@ -8,6 +8,15 @@ import Rating from "../Form/Rating";
 import InfoBlock from "./InfoBlock";
 import Button from "../Button";
 import {
+  Files,
+  History,
+  CreditCard,
+  Shield,
+  Building2,
+  Copy,
+} from "lucide-react";
+
+import {
   UseFormRegister,
   FieldErrors,
   UseFormSetValue,
@@ -231,6 +240,7 @@ const PersonalInformation = ({
             variant="primary"
             className="bg-[#cbb130]"
             size="md"
+            icon={Files}
           >
             Documents
           </Button>
@@ -239,6 +249,7 @@ const PersonalInformation = ({
             variant="primary"
             className="bg-[#1d89e8]"
             size="md"
+            icon={History}
           >
             Historique
           </Button>{" "}
@@ -247,6 +258,7 @@ const PersonalInformation = ({
             variant="primary"
             className="bg-[#068728]"
             size="md"
+            icon={CreditCard}
           >
             Paiements
           </Button>{" "}
@@ -255,6 +267,7 @@ const PersonalInformation = ({
             variant="primary"
             className="bg-[#de8512]"
             size="md"
+            icon={Shield}
           >
             Assurances
           </Button>
@@ -263,6 +276,7 @@ const PersonalInformation = ({
             variant="primary"
             className="bg-[#1d89e8]"
             size="md"
+            icon={Building2}
           >
             Création fiche Société
           </Button>{" "}
@@ -271,6 +285,7 @@ const PersonalInformation = ({
             variant="primary"
             className="bg-[#716b64] opacity-50"
             size="md"
+            icon={Copy}
           >
             Copier
           </Button>

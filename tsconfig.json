@@ -19,7 +19,8 @@
     ],
     "paths": {
       "@/*": ["./*"],
-      "@/public/*": ["./public/*"]
+      "@/public/*": ["./public/*"],
+      "@/assets/*": ["./assets/*"]
     },
     "target": "ES2017"
   },
@@ -27,6 +28,7 @@
     "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
+    "svgr.d.ts",
     ".next/types/**/*.ts",
     "types/global.d.ts",
     "i18n.ts.old",

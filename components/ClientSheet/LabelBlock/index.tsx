@@ -1,3 +1,4 @@
+import React from "react";
 import { twMerge } from "tailwind-merge";
 
 const LabelBlock = ({
@@ -5,6 +6,7 @@ const LabelBlock = ({
   label,
   className,
   error,
+  icon: Icon,
 }: {
   children?: React.ReactNode;
   label: string;
@@ -14,6 +16,7 @@ const LabelBlock = ({
     label?: string;
     content?: string;
   };
+  icon?: React.ComponentType<{ className?: string }> | React.ReactElement;
 }) => {
   return (
     <div className="flex max-w-fit flex-col gap-1">
@@ -26,10 +29,12 @@ const LabelBlock = ({
       >
         <div
           className={twMerge(
-            "bg-teal-700 text-white py-2 px-3 pr-8 font-medium flex items-center whitespace-nowrap flex-shrink-0 relative after:content-[''] after:absolute after:right-[-10px] after:top-0 after:w-[20px] after:h-full after:bg-teal-700 after:skew-x-[25deg]",
+            "bg-teal-700 gap-1 text-white py-2 px-3 pr-8 font-medium flex items-center whitespace-nowrap flex-shrink-0 relative after:content-[''] after:absolute after:right-[-10px] after:top-0 after:w-[20px] after:h-full after:bg-teal-700 after:skew-x-[25deg]",
             className?.label
           )}
         >
+          {Icon &&
+            (React.isValidElement(Icon) ? Icon : <Icon className="w-4 h-4" />)}
           {label} :
         </div>
         {children && (

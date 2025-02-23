@@ -22,6 +22,7 @@ import { clientSchema } from "@/types/client";
 import { errors as clientErrors, type ErrorCode } from "@/app/constants/client";
 import { Modal } from "../ui/Modal";
 import Commercial from "./Commercial";
+import Family from "@/assets/Family";
 
 const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
   const [photo, setPhoto] = useState<File | null>(null);
@@ -190,7 +191,6 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
         >
           <SecondaryAddresses
             register={register}
-            control={control}
             errors={errors}
             secondaryAddresses={secondaryAddresses}
             removeSecondaryAddress={removeSecondaryAddress}
@@ -216,6 +216,7 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
               onClick={() => setIsModalOpen(true)}
             />
           }
+          icon={<Family fill="black" width={30} height={30} />}
           color="#d8d7c3"
           title="Clients Adjoints"
         >

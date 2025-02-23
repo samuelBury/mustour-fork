@@ -5,6 +5,17 @@ import Input from "../Form/Input";
 import Select from "../Form/Select";
 import { nationalities } from "@/app/constants/client";
 import Flag from "../Flag";
+import {
+  House,
+  Phone,
+  Smartphone,
+  Building2,
+  Mail,
+  MapPinHouse,
+  Globe,
+} from "lucide-react";
+
+import OldPhone from "@/assets/OldPhone.jsx";
 
 interface ContactInformationProps {
   errors: FieldErrors<ClientFormData>;
@@ -27,11 +38,18 @@ const ContactInformation = ({
     }
     return name;
   };
+
+  console.log("OldPhone", typeof OldPhone);
+
   return (
     <>
       <div className="flex-1 flex flex-wrap gap-4">
         <div className="flex-1 min-w-[250px]">
-          <LabelBlock error={errors.address?.message} label="Adresse">
+          <LabelBlock
+            icon={House}
+            error={errors.address?.message}
+            label="Adresse"
+          >
             <Input
               type="text"
               placeholder="Adresse"
@@ -41,7 +59,11 @@ const ContactInformation = ({
         </div>
 
         <div className="flex-1 min-w-[250px]">
-          <LabelBlock error={errors.postalCode?.message} label="Code postal">
+          <LabelBlock
+            icon={MapPinHouse}
+            error={errors.postalCode?.message}
+            label="Code postal"
+          >
             <Input
               type="text"
               placeholder="Code postal"
@@ -53,7 +75,11 @@ const ContactInformation = ({
         </div>
 
         <div className="flex-1 min-w-[250px]">
-          <LabelBlock error={errors.city?.message} label="Ville">
+          <LabelBlock
+            icon={Building2}
+            error={errors.city?.message}
+            label="Ville"
+          >
             <Input
               type="text"
               placeholder="Ville"
@@ -63,6 +89,7 @@ const ContactInformation = ({
         </div>
         <div className="flex-1 min-w-[250px]">
           <LabelBlock
+            icon={Globe}
             label="Pays"
             error={errors.country?.message}
             className={{
@@ -84,7 +111,11 @@ const ContactInformation = ({
       </div>
       <div className="flex-1 flex flex-wrap gap-4">
         <div className="flex-1 min-w-[250px]">
-          <LabelBlock error={errors.phone?.message} label="Téléphone">
+          <LabelBlock
+            icon={Smartphone}
+            error={errors.phone?.message}
+            label="Téléphone"
+          >
             <Input
               type="phone"
               placeholder="Téléphone"
@@ -95,6 +126,7 @@ const ContactInformation = ({
 
         <div className="flex-1 min-w-[250px]">
           <LabelBlock
+            icon={Phone}
             error={errors.homePhone?.message}
             label="Téléphone domicile"
           >
@@ -107,6 +139,7 @@ const ContactInformation = ({
         </div>
         <div className="flex-1 min-w-[250px]">
           <LabelBlock
+            icon={<OldPhone fill="white" width={20} height={20} />}
             error={errors.officePhone?.message}
             label="Téléphone bureau"
           >
@@ -120,7 +153,7 @@ const ContactInformation = ({
           </LabelBlock>
         </div>
         <div className="flex-1 min-w-[250px]">
-          <LabelBlock error={errors.email?.message} label="Email">
+          <LabelBlock icon={Mail} error={errors.email?.message} label="Email">
             <Input
               type="email"
               placeholder="Email"

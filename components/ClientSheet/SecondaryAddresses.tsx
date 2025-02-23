@@ -1,22 +1,23 @@
 "use client";
 
-import {
-  useFieldArray,
-  UseFormRegister,
-  Control,
-  FieldErrors,
-  UseFieldArrayReturn,
-} from "react-hook-form";
+import { UseFormRegister, FieldErrors } from "react-hook-form";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { nationalities } from "@/app/constants/client";
 import { ClientFormData, SecondaryAddress } from "@/types/client";
 import LabelBlock from "./LabelBlock";
-import Button from "@/components/Button";
+import {
+  House,
+  Phone,
+  Mail,
+  Globe,
+  MapPinHouse,
+  Building2,
+} from "lucide-react";
+import OldPhone from "@/assets/OldPhone";
 
 interface SecondaryAddressesProps {
   register: UseFormRegister<ClientFormData>;
-  control: Control<ClientFormData>;
   errors: FieldErrors<ClientFormData>;
   onDelete?: (id: string) => void;
   secondaryAddresses: SecondaryAddress[];
@@ -25,7 +26,6 @@ interface SecondaryAddressesProps {
 
 export function SecondaryAddresses({
   register,
-  control,
   errors,
   onDelete,
   secondaryAddresses,
@@ -57,6 +57,7 @@ export function SecondaryAddresses({
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <LabelBlock
                 label="Adresse"
+                icon={House}
                 error={errors.secondaryAddresses?.[index]?.address?.message}
               >
                 <Input
@@ -68,6 +69,7 @@ export function SecondaryAddresses({
 
               <LabelBlock
                 label="Code postal"
+                icon={MapPinHouse}
                 error={errors.secondaryAddresses?.[index]?.postalCode?.message}
               >
                 <Input
@@ -79,6 +81,7 @@ export function SecondaryAddresses({
 
               <LabelBlock
                 label="Ville"
+                icon={Building2}
                 error={errors.secondaryAddresses?.[index]?.city?.message}
               >
                 <Input
@@ -90,6 +93,7 @@ export function SecondaryAddresses({
 
               <LabelBlock
                 label="Pays"
+                icon={Globe}
                 className={{
                   content: "bg-[#e4e4e4]",
                 }}
@@ -108,6 +112,7 @@ export function SecondaryAddresses({
 
               <LabelBlock
                 label="Téléphone 2"
+                icon={Phone}
                 error={errors.secondaryAddresses?.[index]?.phone?.message}
               >
                 <Input
@@ -120,6 +125,7 @@ export function SecondaryAddresses({
               <div className="flex-1 min-w-[250px]">
                 <LabelBlock
                   error={errors.officePhone?.message}
+                  icon={<OldPhone fill="white" width={20} height={20} />}
                   label="Téléphone bureau 2"
                 >
                   <Input
@@ -132,6 +138,7 @@ export function SecondaryAddresses({
 
               <LabelBlock
                 label="Email 2"
+                icon={Mail}
                 error={errors.secondaryAddresses?.[index]?.email?.message}
               >
                 <Input
