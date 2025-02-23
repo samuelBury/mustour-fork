@@ -10,10 +10,7 @@ import {
   deleteObject,
 } from "firebase/storage";
 import env from "@/lib/env";
-<<<<<<< HEAD
 import { logger } from "./logger";
-=======
->>>>>>> edaad30 (role on admin page, firebase lib)
 
 // Configuration Firebase (remplacez ces valeurs par vos propres informations)
 const firebaseConfig = {
