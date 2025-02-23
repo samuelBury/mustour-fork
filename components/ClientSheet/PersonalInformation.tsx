@@ -182,9 +182,9 @@ const PersonalInformation = ({
         <div className="flex-1 flex flex-col gap-4 min-w-[300px]">
           <LabelBlock label="Note" error={errors.rating?.message}>
             <Rating
+              name={registerPrefix("rating") as keyof ClientFormData}
               value={values.rating}
-              setValue={setValue}
-              {...register(registerPrefix("rating") as keyof ClientFormData)}
+              register={register}
             />
           </LabelBlock>
           <InfoBlock

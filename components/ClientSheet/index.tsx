@@ -19,6 +19,7 @@ import { Modal } from "../ui/Modal";
 const ClientSheet = ({ client }: { client?: ClientFormData }) => {
   const [photo, setPhoto] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<boolean>(false);
   const [secondaryAddressesToDelete, setSecondaryAddressesToDelete] = useState<
     string[]
   >([]);
@@ -31,10 +32,14 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
     getValues,
     setValue,
     formState: { errors, isSubmitting },
+    reset,
   } = useForm<ClientFormData>({
     resolver: zodResolver(clientSchema),
     defaultValues: {
       ...client,
+      birthDate: client?.birthDate
+        ? new Date(client.birthDate).toISOString().split("T")[0]
+        : "",
       linkedClients:
         client?.linkedClients?.map((client) => ({
           ...client,
@@ -90,24 +95,43 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
 
       const responseData = await response.json();
 
+      if (responseData.id) {
+        setSuccess(true);
+      }
+
       if (!response.ok) {
         const errorCode = responseData.code as ErrorCode;
         setError(clientErrors[errorCode].message);
         return;
       }
     } catch (error) {
+      console.error("Error during form submission:", error);
       setError(clientErrors.SERVER_ERROR.message);
+    } finally {
+      console.log("reset");
+      reset();
     }
   };
 
   const values = watch();
   console.log("values", values);
+  console.log("isSubmitting", isSubmitting);
 
   return (
     <div className="w-full flex-wrap flex gap-4">
       <Top />
       <form
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleSubmit(
+            (data) => {
+              onSubmit(data);
+            },
+            () => {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          )(e);
+        }}
         className="flex flex-col w-full p-6 gap-6"
       >
         <PersonalInformation
@@ -153,12 +177,17 @@ const ClientSheet = ({ client }: { client?: ClientFormData }) => {
 
         <Button
           type="submit"
-          className="bg-black w-fit text-white"
+          className="bg-black w-fit text-white disabled:opacity-50"
           disabled={isSubmitting}
         >
           {isSubmitting ? "Enregistrement en cours..." : "Enregistrer"}
         </Button>
       </form>
+      {success && (
+        <Modal isOpen={true} onClose={() => setSuccess(false)} title="Succès">
+          <div className="text-green-500">Client enregistré avec succès</div>
+        </Modal>
+      )}
       {error && (
         <Modal isOpen={true} onClose={() => setError(null)} title="Erreur">
           <div className="text-red-500">{error}</div>

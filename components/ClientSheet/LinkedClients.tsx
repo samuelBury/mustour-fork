@@ -17,6 +17,7 @@ import { Modal } from "@/components/ui/Modal";
 import PersonalInformation from "./PersonalInformation";
 import ContactInformation from "./ContactInformation";
 import Select from "../Form/Select";
+import Button from "@/components/Button";
 
 interface LinkedClientsProps {
   register: UseFormRegister<ClientFormData>;
@@ -66,13 +67,15 @@ export function LinkedClients({
         <h2 className="text-xl font-semibold text-[rgb(22,102,120)]">
           Clients Adjoints
         </h2>
-        <button
+        <Button
           type="button"
+          variant="primary"
+          className="bg-green-600"
+          size="md"
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors flex items-center gap-2"
         >
-          <span>+</span> Créer
-        </button>
+          Créer{" "}
+        </Button>
       </div>
 
       {/* Affichage de la liste des clients adjoints ajoutés */}

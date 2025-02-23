@@ -7,15 +7,16 @@ import { ClientFormData } from "@/types/client";
 export default async function ClientPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
   const { user } = await validateSession();
   if (!user) {
     redirect("/sign-in");
   }
 
+  const { id } = await params;
   const dbClient = await db.client.findUnique({
-    where: { id: params.id },
+    where: { id: id },
     include: {
       secondaryAddresses: true,
       paying_for: {
