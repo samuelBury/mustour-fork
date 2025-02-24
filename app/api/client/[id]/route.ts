@@ -1,11 +1,16 @@
 import { errors } from "@/app/constants/client";
 import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
-import { LinkedClientFormData, SecondaryAddress } from "@/types/client";
 import { logger } from "@/utils/logger";
-import { Client } from "@prisma/client";
 import { NextResponse } from "next/server";
-import { addLinkedClient } from "@/lib/request";
+import {
+  processLinkedClients,
+  upsertPayerLinks,
+  upsertSecondaryAddresses,
+  validateOrganizationAccess,
+} from "@/lib/request";
+import { FirebaseStorageService } from "@/lib/storage/FirebaseStorageService";
+import { formDataToObject, uploadPhoto } from "../util";
 
 export async function PUT(
   request: Request,
@@ -21,17 +26,29 @@ export async function PUT(
     );
   }
 
-  const input = await request.json();
-
   try {
+    const hasAccess = await validateOrganizationAccess(user.id, id);
+
+    if (!hasAccess) {
+      return NextResponse.json(
+        { code: errors.UNAUTHORIZED.code },
+        { status: 401 }
+      );
+    }
+
+    const formData = await formDataToObject(request);
+    const storageService = new FirebaseStorageService();
+
+    // Parse les données du formulaire
+
     const existingClient = await db.client.findFirst({
       where: {
-        firstName: input.firstName,
-        lastName: input.lastName,
-        address: input.address,
-        postalCode: input.postalCode,
-        city: input.city,
-        country: input.country,
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        address: formData.address,
+        postalCode: formData.postalCode,
+        city: formData.city,
+        country: formData.country,
         NOT: {
           id,
         },
@@ -45,13 +62,7 @@ export async function PUT(
       );
     }
 
-    const result:
-      | {
-          code: string;
-          client: Client | null;
-          error: number;
-        }
-      | Client = await db.$transaction(async (prisma) => {
+    const result = await db.$transaction(async (prisma) => {
       const client = await prisma.client.findUnique({
         where: { id },
       });
@@ -64,7 +75,7 @@ export async function PUT(
         };
       }
 
-      const { secondaryAddressesToDelete } = input;
+      const { secondaryAddressesToDelete } = formData;
 
       if (secondaryAddressesToDelete) {
         await prisma.secondaryAddress.deleteMany({
@@ -72,109 +83,55 @@ export async function PUT(
         });
       }
 
-      let existingLinkedClients: Client | null = null;
+      const linkedClientsResults = await processLinkedClients({
+        linkedClients: formData.linkedClients,
+        mainClientStartNumber: client.startNumber,
+      });
 
-      const linkedClientsResults = await Promise.all(
-        input.linkedClients.map(async (linkedClient: LinkedClientFormData) => {
-          return await addLinkedClient({
-            linkedClient,
-            mainClientStartNumber: client.startNumber,
-          });
-        })
-      );
-
-      if (existingLinkedClients) {
-        return {
-          code: errors.ADJOINT_CLIENT_ALREADY_EXISTS.code,
-          client: existingLinkedClients,
-          error: 409,
-        };
-      }
+      const photoUrl = formData.photoFile
+        ? await uploadPhoto(formData.photoFile, id, "client", user.id)
+        : undefined;
 
       const updatedClient = await prisma.client.update({
         where: { id },
         data: {
-          firstName: input.firstName,
-          lastName: input.lastName,
-          civility: input.civility,
-          birthDate: input.birthDate ? new Date(input.birthDate) : undefined,
-          birthPlace: input.birthPlace,
-          nationality: input.nationality,
-          profession: input.profession,
-          rating: input.rating,
-          photo: input.photo || "",
-          address: input.address,
-          postalCode: input.postalCode,
-          city: input.city,
-          country: input.country,
-          phone: input.phone,
-          homePhone: input.homePhone,
-          officePhone: input.officePhone,
-          email: input.email,
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          civility: formData.civility,
+          birthDate: formData.birthDate
+            ? new Date(formData.birthDate)
+            : undefined,
+          birthPlace: formData.birthPlace,
+          nationality: formData.nationality,
+          profession: formData.profession,
+          rating: formData.rating,
+          ...(photoUrl && { photo: photoUrl }),
+          address: formData.address,
+          postalCode: formData.postalCode,
+          city: formData.city,
+          country: formData.country,
+          phone: formData.phone,
+          homePhone: formData.homePhone,
+          officePhone: formData.officePhone,
+          email: formData.email,
         },
       });
 
-      if (input.secondaryAddresses.length > 0) {
-        await Promise.all(
-          input.secondaryAddresses.map((addr: SecondaryAddress) => {
-            if (addr.dbId) {
-              return prisma.secondaryAddress.update({
-                where: { id: addr.dbId },
-                data: {
-                  address: addr.address,
-                  postalCode: addr.postalCode,
-                  city: addr.city,
-                  country: addr.country,
-                  email: addr.email,
-                  phone: addr.phone,
-                  fax: addr.fax,
-                  officePhone: addr.officePhone,
-                },
-              });
-            } else {
-              return prisma.secondaryAddress.create({
-                data: {
-                  clientId: client.id,
-                  address: addr.address,
-                  postalCode: addr.postalCode,
-                  city: addr.city,
-                  country: addr.country,
-                  email: addr.email,
-                  phone: addr.phone,
-                  fax: addr.fax,
-                  officePhone: addr.officePhone,
-                },
-              });
-            }
-          })
-        );
+      if (formData.secondaryAddresses.length > 0) {
+        await upsertSecondaryAddresses({
+          clientId: client.id,
+          addresses: formData.secondaryAddresses,
+          prisma,
+        });
       }
 
-      // Enfin, créer les liens avec les IDs des clients liés
-      if (input.linkedClients.length > 0) {
-        await Promise.all(
-          linkedClientsResults.map((linkedClient, index) =>
-            prisma.payerLink.upsert({
-              where: {
-                payerId_clientId: {
-                  payerId: client.id,
-                  clientId: linkedClient.id,
-                },
-              },
-              create: {
-                payerId: client.id,
-                clientId: linkedClient.id,
-                relationship: input.linkedClients[index].relationship,
-                isActive: input.linkedClients[index].isActive ?? true,
-                startDate: new Date(),
-              },
-              update: {
-                relationship: input.linkedClients[index].relationship,
-                isActive: input.linkedClients[index].isActive ?? true,
-              },
-            })
-          )
-        );
+      if (formData.linkedClients.length > 0) {
+        await upsertPayerLinks({
+          payerId: client.id,
+          linkedClientsResults,
+          linkedClients: formData.linkedClients,
+          prisma,
+        });
       }
 
       return updatedClient;
@@ -186,7 +143,6 @@ export async function PUT(
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    // its due to a prisma error with nextjs 15 and react 19
     if (error instanceof Error) {
       console.log("Error: ", error.stack);
     }

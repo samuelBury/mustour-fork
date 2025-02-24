@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { v4 as uuidv4 } from "uuid";
 
+const emailType = z
+  .string()
+  .refine((val) => val === "" || z.string().email().safeParse(val).success, {
+    message: "L'adresse email n'est pas valide",
+  });
+
 const contactInformationSchema = z.object({
   phone: z
     .string({
@@ -20,14 +26,7 @@ const contactInformationSchema = z.object({
         "Le numéro de téléphone bureau doit être une chaîne de caractères",
     })
     .optional(),
-  email: z
-    .string({
-      invalid_type_error: "L'email doit être une chaîne de caractères",
-    })
-    .email("L'adresse email n'est pas valide")
-    .optional()
-    .transform(transform)
-    .nullish(),
+  email: emailType,
   fax: z
     .string({ invalid_type_error: "Le fax doit être une chaîne de caractères" })
     .optional(),
@@ -185,15 +184,7 @@ export const secondaryAddressSchema = z.object({
     })
     .optional()
     .nullish(),
-  email: z
-    .string({
-      invalid_type_error:
-        "L'email secondaire doit être une chaîne de caractères",
-    })
-    .email("L'adresse email secondaire n'est pas valide")
-    .optional()
-    .nullish()
-    .transform(transform),
+  email: emailType,
   fax: z
     .string({
       invalid_type_error:

@@ -1,7 +1,10 @@
 import { ClientFormData, LinkedClientFormData } from "@/types/client";
+import { PrismaClient, SecondaryAddress } from "@prisma/client";
+
 import { db } from "@/lib/database/db";
 import { generateClientReference, ReferenceValues } from "./reference";
 import { validateSession } from "./lucia";
+import { SecondaryAddress as SecondaryAddressTyped } from "@/types/client";
 
 export const checkClientExists = (client: ClientFormData) => {
   return db.client.findFirst({
@@ -126,4 +129,168 @@ export async function validateOrganizationAccess(
   });
 
   return client?.organizationId === user?.organizationId;
+}
+
+export async function createMainClient({
+  input,
+  organizationId,
+  mainClientReference,
+  prisma,
+}: {
+  input: ClientFormData;
+  organizationId: string;
+  mainClientReference: ReferenceValues;
+  prisma: PrismaClient;
+}) {
+  return await prisma.client.create({
+    data: {
+      ...mainClientReference,
+      reference: `CLI${Date.now()}`,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      civility: input.civility,
+      birthDate: input.birthDate ? new Date(input.birthDate) : undefined,
+      birthPlace: input.birthPlace,
+      nationality: input.nationality,
+      profession: input.profession,
+      rating: input.rating,
+      photo: input.photo || "",
+      address: input.address,
+      postalCode: input.postalCode,
+      city: input.city,
+      country: input.country,
+      phone: input.phone,
+      email: input.email,
+      organizationId,
+    },
+  });
+}
+
+export async function createSecondaryAddresses({
+  clientId,
+  addresses,
+  prisma,
+}) {
+  if (addresses.length === 0) return;
+
+  return await prisma.secondaryAddress.createMany({
+    data: addresses.map((addr: SecondaryAddress) => ({
+      clientId,
+      address: addr.address,
+      postalCode: addr.postalCode,
+      city: addr.city,
+      country: addr.country,
+      email: addr.email,
+      phone: addr.phone,
+      fax: addr.fax,
+    })),
+  });
+}
+
+export async function createPayerLinks({
+  payerId,
+  linkedClientsResults,
+  linkedClients,
+  prisma,
+}) {
+  if (linkedClients.length === 0) return;
+
+  return await prisma.payerLink.createMany({
+    data: linkedClientsResults.map((linkedClient, index) => ({
+      payerId,
+      clientId: linkedClient.id,
+      relationship: linkedClients[index].relationship,
+      isActive: true,
+      startDate: new Date(),
+    })),
+  });
+}
+
+export async function processLinkedClients({
+  linkedClients,
+  mainClientStartNumber,
+}) {
+  return await Promise.all(
+    linkedClients.map(async (linkedClient: LinkedClientFormData) => {
+      return await addLinkedClient({
+        linkedClient,
+        mainClientStartNumber,
+      });
+    })
+  );
+}
+
+export async function upsertSecondaryAddresses({
+  clientId,
+  addresses,
+  prisma,
+}) {
+  if (addresses.length === 0) return;
+
+  return await Promise.all(
+    addresses.map((addr: SecondaryAddressTyped) => {
+      if (addr.dbId) {
+        return prisma.secondaryAddress.update({
+          where: { id: addr.dbId },
+          data: {
+            address: addr.address,
+            postalCode: addr.postalCode,
+            city: addr.city,
+            country: addr.country,
+            email: addr.email,
+            phone: addr.phone,
+            fax: addr.fax,
+            officePhone: addr.officePhone,
+          },
+        });
+      } else {
+        return prisma.secondaryAddress.create({
+          data: {
+            clientId,
+            address: addr.address,
+            postalCode: addr.postalCode,
+            city: addr.city,
+            country: addr.country,
+            email: addr.email,
+            phone: addr.phone,
+            fax: addr.fax,
+            officePhone: addr.officePhone,
+          },
+        });
+      }
+    })
+  );
+}
+
+export async function upsertPayerLinks({
+  payerId,
+  linkedClientsResults,
+  linkedClients,
+  prisma,
+}) {
+  if (linkedClients.length === 0) return;
+
+  return await Promise.all(
+    linkedClientsResults.map((linkedClient, index) =>
+      prisma.payerLink.upsert({
+        where: {
+          payerId_clientId: {
+            payerId,
+            clientId: linkedClient.id,
+          },
+        },
+        create: {
+          payerId,
+          clientId: linkedClient.id,
+          relationship: linkedClients[index].relationship,
+          isActive: linkedClients[index].isActive ?? true,
+          startDate: new Date(),
+        },
+        update: {
+          relationship: linkedClients[index].relationship,
+          isActive: linkedClients[index].isActive ?? true,
+        },
+      })
+    )
+  );
 }

@@ -31,7 +31,7 @@ import { useEffect } from "react";
 interface PersonalInformationProps {
   errors: FieldErrors<ClientFormData>;
   register: UseFormRegister<ClientFormData>;
-  photo: File | null;
+  photo: File | string | null;
   setPhoto: (photo: File | null) => void;
   setValue: UseFormSetValue<ClientFormData>;
   companies: { label: string; value: string }[];
@@ -79,7 +79,7 @@ const PersonalInformation = ({
         <div className="flex gap-4 items-center flex-col min-w-[200px]">
           {photo && (
             <Image
-              src={URL.createObjectURL(photo)}
+              src={photo instanceof File ? URL.createObjectURL(photo) : photo}
               alt="Client"
               width={300}
               height={100}
@@ -181,13 +181,7 @@ const PersonalInformation = ({
 
           <div className="flex-1 min-w-[250px]">
             <LabelBlock label="Age" error={errors.age?.message}>
-              <Input
-                type="number"
-                placeholder="Age"
-                {...register(registerPrefix("age") as keyof ClientFormData, {
-                  valueAsNumber: true,
-                })}
-              />
+              <span className="text-black min-w-[50px] ">{values.age}</span>
             </LabelBlock>
           </div>
 

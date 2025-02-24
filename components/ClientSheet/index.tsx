@@ -25,7 +25,9 @@ import Commercial from "./Commercial";
 import Family from "@/assets/Family";
 
 const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
-  const [photo, setPhoto] = useState<File | null>(null);
+  const [photo, setPhoto] = useState<File | string | null>(
+    client?.photo || null
+  );
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<boolean>(false);
   const [secondaryAddressesToDelete, setSecondaryAddressesToDelete] = useState<
@@ -93,20 +95,31 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
 
   const onSubmit = async (data: ClientFormData) => {
     const parsedData = clientSchema.parse(data);
-
     const formattedData = {
       ...parsedData,
       secondaryAddressesToDelete,
     };
     try {
+      const formData = new FormData();
+      if (photo instanceof File) {
+        formData.append("photo", photo);
+      }
+      // Ajouter toutes les autres données
+      Object.entries(formattedData).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          if (typeof value === "object") {
+            formData.append(key, JSON.stringify(value));
+          } else {
+            formData.append(key, value.toString());
+          }
+        }
+      });
+
       const response = await fetch(
         `/api/client${client ? `/${client.id}` : ""}`,
         {
           method: client ? "PUT" : "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(formattedData),
+          body: formData,
         }
       );
 

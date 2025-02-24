@@ -5,7 +5,8 @@ export interface StorageService {
       entityId: string;
       entityType: string;
       createdBy: string;
-    }
+    },
+    folder?: string
   ): Promise<{
     url: string;
     size: number;

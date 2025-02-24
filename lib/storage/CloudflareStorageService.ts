@@ -10,7 +10,8 @@ export class CloudflareStorageService implements StorageService {
       entityId: string;
       entityType: string;
       createdBy: string;
-    }
+    },
+    folder: string = "uploads"
   ): Promise<{ url: string; size: number; newFileName: string }> {
     try {
       // Convertir le File en Buffer
@@ -18,7 +19,7 @@ export class CloudflareStorageService implements StorageService {
       const buffer = Buffer.from(arrayBuffer);
       const newFileName = `${Date.now()}-${file.name}`;
       // Créer un nom de fichier unique sans inclure le bucket
-      const fileName = `${options.entityType}/${options.entityId}/${newFileName}`;
+      const fileName = `${folder}/${options.entityType}/${options.entityId}/${newFileName}`;
 
       // Upload vers R2
       await uploadFile(buffer, env.CLOUDFLARE_BUCKET, fileName);

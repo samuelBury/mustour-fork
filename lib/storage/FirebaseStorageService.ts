@@ -14,13 +14,14 @@ export class FirebaseStorageService implements StorageService {
    */
   async uploadFile(
     file: File,
-    options: { entityId: string; entityType: string; createdBy: string }
+    options: { entityId: string; entityType: string; createdBy: string },
+    folder: string = "uploads"
   ): Promise<{ url: string; size: number; newFileName: string }> {
     // Génération d'un nom de fichier unique
     const timestamp = Date.now();
     const newFileName = `${options.entityType}-${options.entityId}-${timestamp}-${file.name}`;
     // Définition du chemin complet dans le bucket
-    const path = `uploads/${options.entityType}/${options.entityId}/${newFileName}`;
+    const path = `${folder}/${options.entityType}/${options.entityId}/${newFileName}`;
 
     // Upload du fichier en utilisant l'utilitaire Firebase
     const url = await firebaseUploadFile(file, path);

@@ -13,12 +13,23 @@ export function isBefore(date1: Date, date2: Date): boolean {
 }
 
 export const ageByDate = (date: string | Date) => {
-  if (!window) return 0;
   if (typeof date === "string") {
     date = new Date(date);
   }
   const today = new Date();
-  const age = today.getFullYear() - date.getFullYear();
+
+  let age = today.getFullYear() - date.getFullYear();
+
+  // Vérifie si l'anniversaire est déjà passé cette année
+  const birthdayThisYear = new Date(
+    today.getFullYear(),
+    date.getMonth(),
+    date.getDate()
+  );
+  if (today < birthdayThisYear) {
+    age--; // Si l'anniversaire n'est pas encore arrivé, on enlève 1
+  }
+
   return age;
 };
 

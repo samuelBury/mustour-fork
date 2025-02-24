@@ -5,7 +5,6 @@ interface TopProps {
 }
 
 const Top = ({ client }: TopProps) => {
-  console.log("client", client);
   const refClient = client
     ? `${client.prefix || ""} ${client.fetishNumber || ""} ${
         client.year || ""
