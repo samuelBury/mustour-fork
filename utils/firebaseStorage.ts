@@ -43,7 +43,7 @@ export const uploadFile = async (file: File, path: string): Promise<string> => {
     logger({
       message: "Error upload file to firebase storage",
       context: error,
-    });
+    }).error();
     throw error;
   }
 };
@@ -62,7 +62,7 @@ export const getFileURL = async (path: string): Promise<string> => {
     logger({
       message: "Error get file url from firebase storage",
       context: error,
-    });
+    }).error();
     throw error;
   }
 };
@@ -75,14 +75,11 @@ export const deleteFile = async (path: string): Promise<void> => {
   const storageRef = ref(storage, path);
   try {
     await deleteObject(storageRef);
-    logger({
-      message: "File deleted successfully",
-    });
   } catch (error) {
     logger({
       message: "Error delete file from firebase storage",
       context: error,
-    });
+    }).error();
     throw error;
   }
 };

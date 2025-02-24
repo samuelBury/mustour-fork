@@ -9,8 +9,8 @@ import {
   upsertSecondaryAddresses,
   validateOrganizationAccess,
 } from "@/lib/request";
-import { FirebaseStorageService } from "@/lib/storage/FirebaseStorageService";
-import { formDataToObject, uploadPhoto } from "../util";
+import { formDataToObject, deleteAndUploadPhoto } from "../util";
+import { PrismaClient } from "@prisma/client";
 
 export async function PUT(
   request: Request,
@@ -37,7 +37,6 @@ export async function PUT(
     }
 
     const formData = await formDataToObject(request);
-    const storageService = new FirebaseStorageService();
 
     // Parse les données du formulaire
 
@@ -62,7 +61,7 @@ export async function PUT(
       );
     }
 
-    const result = await db.$transaction(async (prisma) => {
+    const result = await db.$transaction(async (prisma: PrismaClient) => {
       const client = await prisma.client.findUnique({
         where: { id },
       });
@@ -89,7 +88,13 @@ export async function PUT(
       });
 
       const photoUrl = formData.photoFile
-        ? await uploadPhoto(formData.photoFile, id, "client", user.id)
+        ? await deleteAndUploadPhoto({
+            photoFile: formData.photoFile,
+            entityId: id,
+            entityType: "client",
+            createdBy: user.id,
+            prisma,
+          })
         : undefined;
 
       const updatedClient = await prisma.client.update({

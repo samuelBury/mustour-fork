@@ -5,8 +5,8 @@ const emailType = z
   .string()
   .refine((val) => val === "" || z.string().email().safeParse(val).success, {
     message: "L'adresse email n'est pas valide",
-  });
-
+  })
+  .optional();
 const contactInformationSchema = z.object({
   phone: z
     .string({

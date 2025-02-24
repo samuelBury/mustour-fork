@@ -4,6 +4,7 @@ import {
   LinkedClientFormData,
   SecondaryAddress,
 } from "@/types/client";
+import { PrismaClient } from "@prisma/client";
 
 export const formDataToObject = async (
   request: Request
@@ -43,18 +44,39 @@ export const formDataToObject = async (
   };
 };
 
-export const uploadPhoto = async (
-  photoFile: File,
-  entityId: string,
-  entityType: string,
-  createdBy: string
-) => {
+export const deleteAndUploadPhoto = async ({
+  photoFile,
+  entityId,
+  entityType,
+  createdBy,
+  prisma,
+}: {
+  photoFile: File;
+  entityId: string;
+  entityType: string;
+  createdBy: string;
+  prisma?: PrismaClient;
+}) => {
   const storageService = new FirebaseStorageService();
-  const result = await storageService.uploadFile(photoFile, {
-    entityId,
-    entityType,
-    createdBy,
-  });
+
+  if (prisma) {
+    const { photo } = await prisma.client.findUnique({
+      where: { id: entityId },
+      select: { photo: true },
+    });
+    if (photo) {
+      await storageService.deleteFile(photo);
+    }
+  }
+  const result = await storageService.uploadFile(
+    photoFile,
+    {
+      entityId,
+      entityType,
+      createdBy,
+    },
+    "photos"
+  );
 
   return result.url;
 };

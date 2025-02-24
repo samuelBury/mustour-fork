@@ -11,7 +11,7 @@ import {
   createPayerLinks,
 } from "@/lib/request";
 import { generateClientReference } from "@/lib/reference";
-import { formDataToObject, uploadPhoto } from "./util";
+import { formDataToObject, deleteAndUploadPhoto } from "./util";
 import { PrismaClient } from "@prisma/client";
 
 export async function POST(request: Request) {
@@ -40,16 +40,28 @@ export async function POST(request: Request) {
         isMainClient: true,
       });
 
-      const photoUrl = input.photoFile
-        ? await uploadPhoto(input.photoFile, user.id, "client", user.id)
-        : undefined;
-
       const client = await createMainClient({
-        input: { ...input, photo: photoUrl },
+        input,
         organizationId: user.organizationId,
         mainClientReference,
         prisma,
       });
+
+      const photoUrl = input.photoFile
+        ? await deleteAndUploadPhoto({
+            photoFile: input.photoFile,
+            entityId: client.id,
+            entityType: "client",
+            createdBy: user.id,
+          })
+        : undefined;
+
+      if (photoUrl) {
+        await prisma.client.update({
+          where: { id: client.id },
+          data: { photo: photoUrl },
+        });
+      }
 
       const linkedClientsResults = await processLinkedClients({
         linkedClients: input.linkedClients,
