@@ -39,8 +39,6 @@ const ContactInformation = ({
     return name;
   };
 
-  console.log("OldPhone", typeof OldPhone);
-
   return (
     <>
       <div className="flex-1 flex flex-wrap gap-4">

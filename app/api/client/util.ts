@@ -4,6 +4,7 @@ import {
   LinkedClientFormData,
   SecondaryAddress,
 } from "@/types/client";
+import { logger } from "@/utils/logger";
 import { PrismaClient } from "@prisma/client";
 
 export const formDataToObject = async (
@@ -59,14 +60,21 @@ export const deleteAndUploadPhoto = async ({
 }) => {
   const storageService = new FirebaseStorageService();
 
-  if (prisma) {
-    const { photo } = await prisma.client.findUnique({
-      where: { id: entityId },
-      select: { photo: true },
-    });
-    if (photo) {
-      await storageService.deleteFile(photo);
+  try {
+    if (prisma) {
+      const { photo } = await prisma.client.findUnique({
+        where: { id: entityId },
+        select: { photo: true },
+      });
+      if (photo) {
+        await storageService.deleteFile(photo);
+      }
     }
+  } catch (error) {
+    logger({
+      message: "Failed to delete photo",
+      context: error,
+    }).error();
   }
   const result = await storageService.uploadFile(
     photoFile,
