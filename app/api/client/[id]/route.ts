@@ -9,7 +9,11 @@ import {
   upsertSecondaryAddresses,
   validateOrganizationAccess,
 } from "@/lib/request";
-import { formDataToObject, deleteAndUploadPhoto } from "../util";
+import {
+  formDataToObject,
+  deleteAndUploadPhoto,
+  deleteAndUploadDocuments,
+} from "../util";
 import { PrismaClient } from "@prisma/client";
 
 export async function PUT(
@@ -85,17 +89,30 @@ export async function PUT(
       const linkedClientsResults = await processLinkedClients({
         linkedClients: formData.linkedClients,
         mainClientStartNumber: client.startNumber,
+        documentsToDelete: formData.documentsToDelete,
+        prisma,
       });
 
-      const photoUrl = formData.photoFile
-        ? await deleteAndUploadPhoto({
-            photoFile: formData.photoFile,
-            entityId: id,
-            entityType: "client",
-            createdBy: user.id,
-            prisma,
-          })
-        : undefined;
+      let photoUrl: string | undefined;
+      if (formData.photoFile) {
+        photoUrl = await deleteAndUploadPhoto({
+          photoFile: formData.photoFile,
+          entityId: id,
+          entityType: "client",
+          createdBy: user.id,
+          prisma,
+        });
+      }
+
+      // Gestion des documents
+      await deleteAndUploadDocuments({
+        documentFiles: formData.documentFiles,
+        documentsToDelete: formData.documentsToDelete,
+        entityId: id,
+        entityType: "client",
+        createdBy: user.id,
+        prisma,
+      });
 
       const updatedClient = await prisma.client.update({
         where: { id },

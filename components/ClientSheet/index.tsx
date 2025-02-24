@@ -33,6 +33,7 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
   const [secondaryAddressesToDelete, setSecondaryAddressesToDelete] = useState<
     string[]
   >([]);
+  const [documentsToDelete, setDocumentsToDelete] = useState<string[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const {
@@ -56,7 +57,7 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
       secondaryAddresses:
         client?.secondaryAddresses?.map((addr: SecondaryAddress) => ({
           ...addr,
-          dbId: addr.id, // On sauvegarde l'ID de la base dans dbId
+          dbId: addr.id,
         })) || [],
     },
   });
@@ -98,15 +99,52 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
     const formattedData = {
       ...parsedData,
       secondaryAddressesToDelete,
+      documentsToDelete,
     };
     try {
       const formData = new FormData();
       if (photo instanceof File) {
         formData.append("photo", photo);
       }
-      // Ajouter toutes les autres données
+
+      const documents = data.documents || [];
+
+      await Promise.all(
+        documents.map(async (doc) => {
+          if (doc.url.startsWith("blob:")) {
+            const response = await fetch(doc.url);
+            const blob = await response.blob();
+            const file = new File([blob], doc.name, { type: doc.type });
+            formData.append(`documents`, file);
+          } else {
+            if (!documentsToDelete.includes(doc.id)) {
+              formData.append(`documents`, doc.url);
+            }
+          }
+        })
+      );
+
+      const linkedClients = data.linkedClients || [];
+      await Promise.all(
+        linkedClients.flatMap(async (client) => {
+          const clientDocs = client.documents || [];
+          return Promise.all(
+            clientDocs.map(async (doc) => {
+              if (doc.url.startsWith("blob:")) {
+                const response = await fetch(doc.url);
+                const blob = await response.blob();
+                const file = new File([blob], doc.name, { type: doc.type });
+                formData.append("linkedClientsFiles", file);
+              }
+            })
+          );
+        })
+      );
+
+      formData.append("documentsToDelete", JSON.stringify(documentsToDelete));
+
       Object.entries(formattedData).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
+        if (value !== undefined && value !== null && key !== "documents") {
           if (typeof value === "object") {
             formData.append(key, JSON.stringify(value));
           } else {
@@ -144,6 +182,8 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
 
   const values = watch();
 
+  console.log("values", values);
+
   return (
     <div className="w-full flex-wrap flex gap-4">
       <Top client={client} />
@@ -154,15 +194,18 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
         className="flex flex-col w-full p-6 gap-6"
       >
         <PersonalInformation
-          values={values}
-          register={register}
           errors={errors}
+          register={register}
           photo={photo}
-          ageField="age"
           setPhoto={setPhoto}
           setValue={setValue}
           companies={[]}
           nationality={nationality}
+          values={values}
+          watch={watch}
+          onDeleteDocument={(id) =>
+            setDocumentsToDelete((prev) => [...prev, id])
+          }
         />
 
         <BlockTitle
@@ -234,6 +277,9 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
           title="Clients Adjoints"
         >
           <LinkedClients
+            onDeleteDocument={(id) =>
+              setDocumentsToDelete((prev) => [...prev, id])
+            }
             control={control}
             setValue={setValue}
             errors={errors}

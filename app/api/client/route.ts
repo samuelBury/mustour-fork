@@ -11,7 +11,13 @@ import {
   createPayerLinks,
 } from "@/lib/request";
 import { generateClientReference } from "@/lib/reference";
-import { formDataToObject, deleteAndUploadPhoto } from "./util";
+import {
+  formDataToObject,
+  deleteAndUploadPhoto,
+  deleteAndUploadDocuments,
+} from "./util";
+
+import { isEmpty } from "@/utils/checker";
 import { PrismaClient } from "@prisma/client";
 
 export async function POST(request: Request) {
@@ -62,6 +68,17 @@ export async function POST(request: Request) {
           data: { photo: photoUrl },
         });
       }
+
+      // Gestion des documents
+      !isEmpty(input.documentFiles) &&
+        (await deleteAndUploadDocuments({
+          documentFiles: input.documentFiles,
+          documentsToDelete: input.documentsToDelete,
+          entityId: client.id,
+          entityType: "client",
+          createdBy: user.id,
+          prisma,
+        }));
 
       const linkedClientsResults = await processLinkedClients({
         linkedClients: input.linkedClients,

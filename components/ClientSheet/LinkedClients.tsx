@@ -6,6 +6,7 @@ import {
   useFieldArray,
   useForm,
   UseFormSetValue,
+  UseFormWatch,
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -28,6 +29,7 @@ interface LinkedClientsProps {
   setValue: UseFormSetValue<ClientFormData>;
   removeLinkedClient: (id: string, index: number) => void;
   currentClientId?: string;
+  onDeleteDocument: (id: string) => void;
 }
 
 interface ExistingClientData {
@@ -49,6 +51,7 @@ export function LinkedClients({
   setIsModalOpen,
   isModalOpen,
   currentClientId,
+  onDeleteDocument,
 }: LinkedClientsProps) {
   const [existingClient, setExistingClient] =
     useState<ExistingClientData | null>(null);
@@ -135,7 +138,6 @@ export function LinkedClients({
       : undefined;
     append({
       ...data,
-      age: calculatedAge,
       isActive: true,
     });
     resetLinked();
@@ -280,6 +282,8 @@ export function LinkedClients({
           register={registerLinked}
           errors={linkedErrors}
           photo={null}
+          watch={watch}
+          onDeleteDocument={onDeleteDocument}
           setValue={setValueLinked}
           setPhoto={() => {}}
           companies={[]}

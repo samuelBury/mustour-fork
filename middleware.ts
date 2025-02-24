@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 
 const locales = ["en", "fr"];
 const defaultLocale = "en";
-const privatePages = ["/dashboard", "/admin"];
+const privatePages = ["/dashboard", "/admin", "/api/quotas/user-data"];
 
 const intlMiddleware = createMiddleware({
   locales,

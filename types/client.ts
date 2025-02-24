@@ -111,20 +111,7 @@ const personalInformationSchema = z.object({
         "Les informations doivent être une chaîne de caractères",
     })
     .optional(),
-  age: z.preprocess(
-    (val) => {
-      if (val === "" || val === null || val === undefined) return undefined;
-      const num = Number(val);
-      return isNaN(num) ? undefined : num;
-    },
-    z
-      .number({
-        invalid_type_error: "L'âge doit être un nombre",
-        required_error: "L'âge est requis",
-      })
-      .min(0, "L'âge doit être un nombre positif")
-      .optional()
-  ),
+
   photo: z
     .string({
       invalid_type_error: "La photo doit être une chaîne de caractères",
@@ -199,6 +186,16 @@ export const secondaryAddressSchema = z.object({
     })
     .optional(),
 });
+const documentSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  size: z.number(),
+  type: z.string(),
+  url: z.string(),
+  file: z.instanceof(File).optional(),
+});
+
+export type DocumentData = z.infer<typeof documentSchema>;
 
 /** Schéma pour un client adjoint */
 export const linkedClientSchema = z.object({
@@ -228,6 +225,7 @@ export const linkedClientSchema = z.object({
     .min(1, "Le type de relation est requis"),
   ...personalInformationSchema.shape,
   ...contactInformationSchema.shape,
+  documents: z.array(documentSchema).optional().default([]),
 });
 
 export type LinkedClientFormData = z.infer<typeof linkedClientSchema>;
@@ -241,7 +239,7 @@ export const clientSchema = z.object({
     .optional(),
   ...personalInformationSchema.shape,
   ...contactInformationSchema.shape,
-
+  documents: z.array(documentSchema).optional().default([]),
   secondaryAddresses: z.array(secondaryAddressSchema).optional().default([]),
   linkedClients: z.array(linkedClientSchema).optional().default([]),
 });

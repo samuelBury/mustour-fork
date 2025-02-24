@@ -5,6 +5,9 @@ import { db } from "@/lib/database/db";
 import { generateClientReference, ReferenceValues } from "./reference";
 import { validateSession } from "./lucia";
 import { SecondaryAddress as SecondaryAddressTyped } from "@/types/client";
+import { FirebaseStorageService } from "@/lib/storage/FirebaseStorageService";
+import { deleteAndUploadDocuments } from "@/app/api/client/util";
+import { isEmpty } from "@/utils/checker";
 
 export const checkClientExists = (client: ClientFormData) => {
   return db.client.findFirst({
@@ -32,6 +35,7 @@ export const addLinkedClient = async ({
   if (!user) {
     throw new Error("User not found");
   }
+  const storageService = new FirebaseStorageService();
   const linkedClientReference = await generateClientReference({
     organizationId: user.organizationId,
     isMainClient: false,
@@ -49,7 +53,7 @@ export const addLinkedClient = async ({
     });
   }
 
-  return await db.client.upsert({
+  const client = await db.client.upsert({
     where: {
       firstName_lastName_address_postalCode_city_country: {
         firstName: linkedClient.firstName,
@@ -83,7 +87,6 @@ export const addLinkedClient = async ({
     },
     create: {
       reference: `CLI${Date.now()}`,
-
       organization: {
         connect: { id: user.organizationId },
       },
@@ -112,6 +115,25 @@ export const addLinkedClient = async ({
       email: linkedClient.email,
     },
   });
+
+  if (!isEmpty(linkedClient.documents)) {
+    const documentFiles = linkedClient.documents.map((doc) => {
+      if (doc.file instanceof File) {
+        return doc.file;
+      }
+      return doc.url;
+    });
+
+    await deleteAndUploadDocuments({
+      documentFiles,
+      entityId: client.id,
+      entityType: "client",
+      createdBy: user.id,
+      prisma: db,
+    });
+  }
+
+  return client;
 };
 
 export async function validateOrganizationAccess(
@@ -209,7 +231,46 @@ export async function createPayerLinks({
 export async function processLinkedClients({
   linkedClients,
   mainClientStartNumber,
+  documentsToDelete,
+  prisma,
+}: {
+  linkedClients: LinkedClientFormData[];
+  mainClientStartNumber: number;
+  documentsToDelete?: string[];
+  prisma?: PrismaClient;
 }) {
+  // Si des documents sont à supprimer, les supprimer d'abord
+  if (documentsToDelete?.length && prisma) {
+    const storageService = new FirebaseStorageService();
+    try {
+      const documentsToRemove = await prisma.document.findMany({
+        where: {
+          id: {
+            in: documentsToDelete,
+          },
+        },
+        select: {
+          id: true,
+          fileUrl: true,
+        },
+      });
+
+      await Promise.all(
+        documentsToRemove.map(async (doc) => {
+          // Supprimer le fichier du storage
+          await storageService.deleteFile(doc.fileUrl);
+          // Supprimer l'entrée de la base de données
+          await prisma.document.delete({
+            where: { id: doc.id },
+          });
+        })
+      );
+    } catch (error) {
+      console.error("Error deleting linked client documents:", error);
+    }
+  }
+
+  // Traiter les clients liés
   return await Promise.all(
     linkedClients.map(async (linkedClient: LinkedClientFormData) => {
       return await addLinkedClient({

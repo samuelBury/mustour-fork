@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import ClientSheet from "@/components/ClientSheet";
 import { db } from "@/lib/database/db";
 import { ClientAndDBData } from "@/types/client";
-
+import { Document } from "@prisma/client";
 export default async function ClientPage({
   params,
 }: {
@@ -21,11 +21,16 @@ export default async function ClientPage({
       secondaryAddresses: true,
       paying_for: {
         include: {
-          client: true,
+          client: {
+            include: {
+              documents: true,
+            },
+          },
         },
       },
       company: true,
       commercialActions: true,
+      documents: true,
     },
   });
 
@@ -49,7 +54,6 @@ export default async function ClientPage({
     profession: dbClient.profession || undefined,
     rating: dbClient.rating || undefined,
     info: dbClient.info || undefined,
-    age: dbClient.age || undefined,
     photo: dbClient.photo || undefined,
     phone: dbClient.phone || undefined,
     homePhone: dbClient.homePhone || undefined,
@@ -79,8 +83,22 @@ export default async function ClientPage({
       country: lc.client.country,
       relationship: lc.relationship,
       isActive: lc.isActive,
+      documents: lc.client.documents?.map((doc: Document) => ({
+        id: doc.id,
+        name: doc.fileName,
+        size: doc.fileSize,
+        type: doc.mimeType,
+        url: doc.fileUrl,
+      })),
     })),
     commercialActions: dbClient.commercialActions,
+    documents: dbClient.documents?.map((doc: Document) => ({
+      id: doc.id,
+      name: doc.fileName,
+      size: doc.fileSize,
+      type: doc.mimeType,
+      url: doc.fileUrl,
+    })),
   };
 
   return <ClientSheet client={client} />;

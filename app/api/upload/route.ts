@@ -52,9 +52,10 @@ export async function POST(request: Request) {
         fileUrl: url,
         fileSize: size,
         mimeType: file.type,
-        entityId,
+        client: {
+          connect: { id: entityId },
+        },
         entityType,
-        createdBy: user.id,
       },
     });
 

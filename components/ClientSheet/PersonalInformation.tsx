@@ -21,12 +21,14 @@ import {
   FieldErrors,
   UseFormSetValue,
   Path,
+  UseFormWatch,
 } from "react-hook-form";
 import { ClientFormData } from "@/types/client";
 import { nationalities } from "@/app/constants/client";
 import Flag from "@/components/Flag";
 import { ageByDate } from "@/utils/date";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { DocumentsModal } from "./DocumentsModal";
 
 interface PersonalInformationProps {
   errors: FieldErrors<ClientFormData>;
@@ -40,6 +42,8 @@ interface PersonalInformationProps {
   ageField?: "age";
   prefix?: "linkedClients";
   index?: number;
+  watch: UseFormWatch<ClientFormData>;
+  onDeleteDocument: (id: string) => void;
 }
 
 const PersonalInformation = ({
@@ -54,7 +58,11 @@ const PersonalInformation = ({
   values,
   prefix,
   index,
+  watch,
+  onDeleteDocument,
 }: PersonalInformationProps) => {
+  const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
+  const [age, setAge] = useState<number | null>(null);
   const registerPrefix = (name: keyof ClientFormData): string => {
     if (prefix) {
       return `${prefix}.${index}.${name}`;
@@ -65,11 +73,7 @@ const PersonalInformation = ({
   useEffect(() => {
     if (values.birthDate && ageField) {
       const ageFieldName = prefix ? `${prefix}.${index}.${ageField}` : ageField;
-      setValue(
-        ageFieldName as Path<ClientFormData>,
-        ageByDate(values.birthDate),
-        { shouldValidate: true }
-      );
+      setAge(ageByDate(values.birthDate));
     }
   }, [values.birthDate, setValue, prefix, index, ageField]);
 
@@ -180,8 +184,8 @@ const PersonalInformation = ({
           </div>
 
           <div className="flex-1 min-w-[250px]">
-            <LabelBlock label="Age" error={errors.age?.message}>
-              <span className="text-black min-w-[50px] ">{values.age}</span>
+            <LabelBlock label="Age">
+              <span className="text-black min-w-[50px] ">{age}</span>
             </LabelBlock>
           </div>
 
@@ -235,6 +239,7 @@ const PersonalInformation = ({
             className="bg-[#cbb130]"
             size="md"
             icon={Files}
+            onClick={() => setIsDocumentsModalOpen(true)}
           >
             Documents
           </Button>
@@ -285,6 +290,14 @@ const PersonalInformation = ({
           </Button>
         </div>
       </div>
+      <DocumentsModal
+        isOpen={isDocumentsModalOpen}
+        onClose={() => setIsDocumentsModalOpen(false)}
+        register={register}
+        setValue={setValue}
+        watch={watch}
+        onDeleteDocument={onDeleteDocument}
+      />
     </>
   );
 };

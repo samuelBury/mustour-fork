@@ -158,14 +158,12 @@ model Document {
   fileUrl     String
   fileSize    Int
   mimeType    String
-  entityId    String   // ID de l'entité associée
+  clientId    String   // ID de l'entité associée
   entityType  String   // Type de l'entité (ex: "User", "Product", etc.)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  createdBy   String   // ID de l'utilisateur qui a créé le document
 
-  @@index([entityId, entityType])
-  @@index([createdBy])
+  client Client? @relation(fields: [clientId], references: [id])
 }
 
 
@@ -223,6 +221,8 @@ model Client {
   paying_for    PayerLink[] @relation("PayingForClients") // Les clients pour qui ce client paie
 
   commercialActions CommercialAction[]
+
+  documents Document[]
 
   @@unique([firstName, lastName, address, postalCode, city, country])
   @@map("clients")
