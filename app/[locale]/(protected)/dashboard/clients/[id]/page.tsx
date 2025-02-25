@@ -77,6 +77,7 @@ export default async function ClientPage({
       profession: lc.client.profession || undefined,
       phone: lc.client.phone || undefined,
       email: lc.client.email || undefined,
+      photo: lc.client.photo || undefined,
       address: lc.client.address,
       postalCode: lc.client.postalCode,
       city: lc.client.city,

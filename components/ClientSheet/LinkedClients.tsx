@@ -6,7 +6,6 @@ import {
   useFieldArray,
   useForm,
   UseFormSetValue,
-  UseFormWatch,
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -17,9 +16,9 @@ import {
 import { Modal } from "@/components/ui/Modal";
 import PersonalInformation from "./PersonalInformation";
 import ContactInformation from "./ContactInformation";
-import Select from "../Form/Select";
+import Select from "@/components/Form/Select";
 import LabelBlock from "@/components/Form/LabelBlock";
-import { ageByDate } from "@/utils/date";
+import { logger } from "@/utils/logger";
 
 interface LinkedClientsProps {
   control: Control<ClientFormData>;
@@ -59,10 +58,12 @@ export function LinkedClients({
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
   const [isDuplicate, setIsDuplicate] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [photo, setPhoto] = useState<File | string | null>(
     existingClient?.photo || null
   );
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, update } = useFieldArray({
     control,
     name: "linkedClients",
   });
@@ -81,6 +82,7 @@ export function LinkedClients({
   const values = watch();
 
   const checkDuplicateInFields = (data: LinkedClientFormData) => {
+    console.log("data", data);
     return fields.some(
       (linkedClient) =>
         linkedClient.firstName.toLowerCase() === data.firstName.toLowerCase() &&
@@ -92,46 +94,51 @@ export function LinkedClients({
   };
 
   const checkExistingClient = async (data: LinkedClientFormData) => {
-    if (checkDuplicateInFields(data)) {
-      setIsDuplicate(true);
-      setShowConfirmation(true);
-      return;
-    }
-
-    setIsChecking(true);
-    try {
-      const response = await fetch("/api/client/check", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          firstName: data.firstName,
-          lastName: data.lastName,
-          address: data.address,
-          postalCode: data.postalCode,
-          city: data.city,
-          country: data.country,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (result.client && currentClientId === result.client.id) {
+    if (!isEditing) {
+      if (checkDuplicateInFields(data)) {
         setIsDuplicate(true);
         setShowConfirmation(true);
-      } else if (result.client) {
-        setIsDuplicate(false);
-        setExistingClient(result.client);
-        setShowConfirmation(true);
-      } else {
-        proceedWithAdd(data);
+        return;
       }
-    } catch (error) {
-      console.error("Error checking client:", error);
-      proceedWithAdd(data);
-    } finally {
-      setIsChecking(false);
+      setIsChecking(true);
+      try {
+        const response = await fetch("/api/client/check", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            firstName: data.firstName,
+            lastName: data.lastName,
+            address: data.address,
+            postalCode: data.postalCode,
+            city: data.city,
+            country: data.country,
+          }),
+        });
+
+        const result = await response.json();
+
+        if (result.client && currentClientId === result.client.id) {
+          setIsDuplicate(true);
+          setShowConfirmation(true);
+        } else if (result.client) {
+          setIsDuplicate(false);
+          setExistingClient(result.client);
+          setShowConfirmation(true);
+        } else {
+          proceedWithAdd(data);
+        }
+      } catch (error) {
+        logger({
+          message: "Error checking client",
+          context: error,
+        }).error();
+      } finally {
+        setIsChecking(false);
+      }
+    } else {
+      updateExistingClient(data);
     }
   };
 
@@ -150,13 +157,45 @@ export function LinkedClients({
     setExistingClient(null);
   };
 
-  const onSubmitLinked = (data: LinkedClientFormData) => {
-    checkExistingClient(data);
+  const updateExistingClient = (data: LinkedClientFormData) => {
+    if (editingIndex !== null) {
+      update(editingIndex, {
+        ...data,
+        isActive: true,
+        photo: photo,
+        id: fields[editingIndex].id,
+        dbId: fields[editingIndex].dbId,
+      });
+      setEditingIndex(null);
+      setIsEditing(false);
+      resetLinked();
+      setIsModalOpen(false);
+    }
+  };
+
+  const handleClientClick = (client: LinkedClientFormData, index: number) => {
+    Object.keys(client).forEach((key) => {
+      setValueLinked(key as keyof LinkedClientFormData, client[key]);
+    });
+    setPhoto(client.photo || null);
+    setEditingIndex(index);
+    setIsModalOpen(true);
+    setIsEditing(true);
+  };
+
+  const onSubmitLinked = async (data: LinkedClientFormData) => {
+    await checkExistingClient(data);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    resetLinked();
+    setIsEditing(false);
+    setEditingIndex(null);
   };
 
   return (
     <div className="mt-8">
-      {/* Affichage de la liste des clients adjoints ajoutés */}
       <div className="grid text-black grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {fields.map((client: LinkedClientFormData, index: number) => (
           <div
@@ -165,8 +204,11 @@ export function LinkedClients({
               client.isActive ? "" : "opacity-50"
             }`}
           >
-            <div className="flex-grow">
-              <h3 className="font-semibold">
+            <div className="flex-grow ">
+              <h3
+                className="font-semibold cursor-pointer"
+                onClick={() => handleClientClick(client, index)}
+              >
                 {client.civility} {client.firstName} {client.lastName}
               </h3>
               <p className="text-sm text-gray-600">{client.relationship}</p>
@@ -279,8 +321,12 @@ export function LinkedClients({
       {/* Modal d'ajout de client */}
       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="Ajouter un client adjoint"
+        onClose={handleCloseModal}
+        title={
+          existingClient
+            ? "Modifier un client adjoint"
+            : "Ajouter un client adjoint"
+        }
       >
         <PersonalInformation
           register={registerLinked}
@@ -326,10 +372,7 @@ export function LinkedClients({
         <div className="flex justify-end gap-4">
           <button
             type="button"
-            onClick={() => {
-              resetLinked();
-              setIsModalOpen(false);
-            }}
+            onClick={handleCloseModal}
             className="px-4 py-2 border border-[rgb(22,102,120)] text-[rgb(22,102,120)] rounded-md hover:bg-[rgb(22,102,120)] hover:text-white transition-colors"
           >
             Annuler

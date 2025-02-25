@@ -54,7 +54,6 @@ export const formDataToObject = async (
       return {
         ...client,
         documents: clientFiles || [],
-        // Ajouter la photo au client
         photo: clientPhoto instanceof File ? clientPhoto : client.photo,
       };
     }

@@ -74,6 +74,8 @@ const PersonalInformation = ({
     }
   }, [values.birthDate, index]);
 
+  const documents = watch("documents");
+
   return (
     <>
       <div className="flex flex-wrap gap-4 w-full">
@@ -230,43 +232,54 @@ const PersonalInformation = ({
           </div>
         </div>
         <div className="flex flex-col flex-wrap gap-4">
-          <Button
-            type="button"
-            variant="primary"
-            className="bg-[#cbb130]"
-            size="md"
-            icon={Files}
-            onClick={() => setIsDocumentsModalOpen(true)}
-          >
-            Documents
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            className="bg-[#1d89e8]"
-            size="md"
-            icon={History}
-          >
-            Historique
-          </Button>{" "}
-          <Button
-            type="button"
-            variant="primary"
-            className="bg-[#068728]"
-            size="md"
-            icon={CreditCard}
-          >
-            Paiements
-          </Button>{" "}
-          <Button
-            type="button"
-            variant="primary"
-            className="bg-[#de8512]"
-            size="md"
-            icon={Shield}
-          >
-            Assurances
-          </Button>
+          <div className="flex flex-col max-w-[180px] gap-4">
+            <Button
+              type="button"
+              variant="primary"
+              className="bg-[#cbb130] w-full"
+              size="md"
+              icon={Files}
+              onClick={() => setIsDocumentsModalOpen(true)}
+            >
+              Documents {documents?.length > 0 && `(${documents?.length})`}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              className="bg-[#1d89e8] w-full"
+              size="md"
+              icon={History}
+            >
+              Historique
+            </Button>{" "}
+            <Button
+              type="button"
+              variant="primary"
+              className="bg-[#068728] w-full"
+              size="md"
+              icon={CreditCard}
+            >
+              Paiements
+            </Button>{" "}
+            <Button
+              type="button"
+              variant="primary"
+              className="bg-[#de8512] w-full"
+              size="md"
+              icon={Shield}
+            >
+              Assurances
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              className="bg-[#716b64] opacity-50 w-full"
+              size="md"
+              icon={Copy}
+            >
+              Copier
+            </Button>
+          </div>
           <Button
             type="button"
             variant="primary"
@@ -275,15 +288,6 @@ const PersonalInformation = ({
             icon={Building2}
           >
             Création fiche Société
-          </Button>{" "}
-          <Button
-            type="button"
-            variant="primary"
-            className="bg-[#716b64] opacity-50"
-            size="md"
-            icon={Copy}
-          >
-            Copier
           </Button>
         </div>
       </div>

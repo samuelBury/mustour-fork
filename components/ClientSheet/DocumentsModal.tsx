@@ -1,12 +1,12 @@
 import { Modal } from "@/components/ui/Modal";
-import { useDropzone } from "react-dropzone";
+import { useDropzone, FileRejection } from "react-dropzone";
 import {
   UseFormRegister,
   UseFormSetValue,
   UseFormWatch,
 } from "react-hook-form";
 import { ClientFormData } from "@/types/client";
-import { Eye, File, Trash2, Upload } from "lucide-react";
+import { Download, FileIcon, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 
 interface DocumentsModalProps {
@@ -21,7 +21,6 @@ interface DocumentsModalProps {
 export const DocumentsModal = ({
   isOpen,
   onClose,
-  register,
   setValue,
   watch,
   onDeleteDocument,
@@ -53,10 +52,20 @@ export const DocumentsModal = ({
     }
   };
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    multiple: true,
-  });
+  const { getRootProps, getInputProps, isDragActive, fileRejections } =
+    useDropzone({
+      onDrop,
+      multiple: true,
+      maxSize: 5 * 1024 * 1024, // 5MB
+      maxFiles: 10,
+
+      accept: {
+        "application/pdf": [".pdf"],
+        "image/*": [".jpg", ".jpeg", ".png"],
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+          [".docx"],
+      },
+    });
 
   const removeDocument = (index: number, id?: string) => {
     if (id && !id.startsWith("local-")) {
@@ -109,58 +118,117 @@ export const DocumentsModal = ({
     }
   };
 
+  const formatFileSize = (bytes: number): string => {
+    if (bytes === 0) return "0 Bytes";
+    const k = 1024;
+    const sizes = ["Bytes", "KB", "MB", "GB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+  };
+
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Documents">
-      <div className="space-y-4">
+      <div className="flex flex gap-6 w-full">
+        {/* Liste des documents */}
+        {documents.length > 0 && (
+          <div className="space-y-3 w-full">
+            <h3 className="font-medium text-gray-700">
+              Documents ({documents.length})
+            </h3>
+            <div className="max-h-80 overflow-y-auto pr-2">
+              {documents.map((doc, index) => (
+                <div
+                  key={doc.id || index}
+                  className="flex items-center p-4 bg-white border border-gray-200 rounded-lg mb-2 shadow-sm hover:shadow transition-all group"
+                >
+                  <div className="flex-none mr-3">
+                    <FileIcon className="h-5 w-5 text-blue-500" />{" "}
+                  </div>
+                  <div className="flex-grow min-w-0">
+                    <div className="truncate font-medium text-gray-800">
+                      {doc.name}
+                    </div>
+                    {doc.size && (
+                      <div className="text-xs text-gray-500">
+                        {formatFileSize(doc.size)}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-none flex space-x-1">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleDownload(doc.url, doc.name);
+                      }}
+                      className="p-2 text-gray-500 hover:text-blue-600 rounded-full hover:bg-blue-50 transition-colors"
+                      title="Télécharger"
+                      disabled={downloading === doc.name}
+                    >
+                      {downloading === doc.name ? (
+                        <div className="h-5 w-5 border-2 border-t-blue-500 border-blue-200 rounded-full animate-spin"></div>
+                      ) : (
+                        <Download className="h-5 w-5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeDocument(index, doc.id)}
+                      className="p-2 text-gray-500 hover:text-red-600 rounded-full hover:bg-red-50 transition-colors"
+                      title="Supprimer"
+                    >
+                      <Trash2 className="h-5 w-5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Zone de drop */}
         <div
           {...getRootProps()}
-          className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-            isDragActive ? "border-blue-500 bg-blue-50" : "border-gray-300"
+          className={`border-2 w-full border-dashed rounded-xl p-8 text-center cursor-pointer transition-all duration-300 ${
+            isDragActive
+              ? "border-blue-500 bg-blue-50"
+              : "border-gray-300 hover:border-blue-400 hover:bg-gray-50"
           }`}
         >
           <input {...getInputProps()} />
-          <Upload className="mx-auto h-12 w-12 text-gray-400" />
-          <p className="mt-2">
+          <Upload className="mx-auto h-14 w-14 text-blue-400 mb-3" />
+          <p className="text-lg font-medium text-gray-700">
             {isDragActive
               ? "Déposez les fichiers ici"
-              : "Glissez et déposez des fichiers ici, ou cliquez pour sélectionner"}
+              : "Ajouter des documents"}
           </p>
-        </div>
-
-        {uploading && <p className="text-center">Chargement en cours...</p>}
-
-        <div className="space-y-2">
-          {documents.map((doc, index) => (
-            <div
-              key={doc.id || index}
-              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-            >
-              <a
-                rel="noopener noreferrer"
-                className="text-blue-500 hover:text-blue-700 cursor-pointer"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleDownload(doc.url, doc.name);
-                }}
-              >
-                <div className="flex items-center space-x-3">
-                  <File className="h-5 w-5 text-gray-400" />
-                  <span className="text-sm">
-                    {doc.name}
-                    {downloading === doc.name &&
-                      " (Téléchargement en cours...)"}
-                  </span>
-                </div>{" "}
-              </a>
-              <button
-                type="button"
-                onClick={() => removeDocument(index, doc.id)}
-                className="text-red-500 hover:text-red-700"
-              >
-                <Trash2 className="h-5 w-5" />
-              </button>
+          <p className="mt-2 text-sm text-gray-500">
+            Glissez et déposez vos fichiers ou cliquez pour parcourir
+            <br />
+            <span className="text-xs text-gray-500">
+              (Formats acceptés : PDF, JPG, JPEG, PNG, DOCX)
+              <br />
+              (Max 10 fichiers) (Taille maximale : 10MB)
+              <br />
+              (Max 5MB par fichier)
+            </span>
+            <br />
+            {fileRejections.length > 0 && (
+              <span className="text-red-500">
+                Certains fichiers sont trop volumineux.
+              </span>
+            )}
+          </p>
+          {uploading && (
+            <div className="mt-3">
+              <div className="w-full bg-gray-200 rounded-full h-2.5">
+                <div className="bg-blue-500 h-2.5 rounded-full w-[70%] animate-pulse"></div>
+              </div>
+              <p className="text-sm text-blue-500 mt-1">
+                Chargement en cours...
+              </p>
             </div>
-          ))}
+          )}
         </div>
       </div>
     </Modal>
