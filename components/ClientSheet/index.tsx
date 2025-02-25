@@ -35,6 +35,8 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
   >([]);
   const [documentsToDelete, setDocumentsToDelete] = useState<string[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSecondaryAddressModalOpen, setIsSecondaryAddressModalOpen] =
+    useState(false);
 
   const {
     register,
@@ -185,6 +187,19 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
     }
   };
 
+  const appendSecondaryAddressHandle = () => {
+    appendSecondaryAddress({
+      address: "",
+      postalCode: "",
+      city: "",
+      country: "",
+      phone: "",
+      email: "",
+      fax: "",
+    });
+    setIsSecondaryAddressModalOpen(true);
+  };
+
   const values = watch();
 
   console.log("values", values);
@@ -196,7 +211,7 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
         onSubmit={handleSubmit(onSubmit, (errors) => {
           console.log(errors);
         })}
-        className="flex flex-col w-full p-6 gap-6"
+        className="flex flex-col justify-end w-full p-6 gap-6"
       >
         <PersonalInformation
           errors={errors}
@@ -225,6 +240,20 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
           />
         </BlockTitle>
 
+        {!isSecondaryAddressModalOpen && (
+          <Button
+            type="submit"
+            variant="primary"
+            size="md"
+            className={`ml-auto bg-[#0D7D4C] hover:bg-[#0a6b41] text-white px-6 ${
+              isSubmitting ? "opacity-50" : ""
+            }`}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Enregistrement en cours..." : "Enregistrer"}
+          </Button>
+        )}
+
         <BlockTitle
           color="#d8d7c3"
           classNames={{ title: "text-black" }}
@@ -236,17 +265,7 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
               size="md"
               icon={Plus}
               className="w-fit"
-              onClick={() => {
-                appendSecondaryAddress({
-                  address: "",
-                  postalCode: "",
-                  city: "",
-                  country: "",
-                  phone: "",
-                  email: "",
-                  fax: "",
-                });
-              }}
+              onClick={appendSecondaryAddressHandle}
             />
           }
         >
@@ -258,6 +277,20 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
             onDelete={onDeleteSecondaryAddress}
           />
         </BlockTitle>
+        {isSecondaryAddressModalOpen && (
+          <Button
+            type="submit"
+            variant="primary"
+            size="md"
+            className={`ml-auto bg-[#0D7D4C] hover:bg-[#0a6b41] text-white px-6 ${
+              isSubmitting ? "opacity-50" : ""
+            }`}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Enregistrement en cours..." : "Enregistrer"}
+          </Button>
+        )}
+
         <BlockTitle
           color="#166678"
           classNames={{ title: "text-white" }}
@@ -294,18 +327,6 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
             currentClientId={client?.id}
           />
         </BlockTitle>
-
-        <Button
-          type="submit"
-          variant="primary"
-          size="md"
-          className={`bg-[#0D7D4C] hover:bg-[#0a6b41] text-white px-6 ${
-            isSubmitting ? "opacity-50" : ""
-          }`}
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? "Enregistrement en cours..." : "Enregistrer"}
-        </Button>
       </form>
       {success && (
         <Modal isOpen={true} onClose={() => setSuccess(false)} title="Succès">
