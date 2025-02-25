@@ -118,6 +118,7 @@ const personalInformationSchema = z.object({
         invalid_type_error: "La photo doit être une chaîne de caractères",
       }),
       z.instanceof(File),
+      z.null(),
     ])
     .optional(),
 
