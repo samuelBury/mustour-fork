@@ -82,6 +82,7 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
     if (id) {
       setSecondaryAddressesToDelete((prev) => [...prev, id]);
     }
+    setIsSecondaryAddressModalOpen(false);
   };
 
   const onDeleteLinkedClient = (id: string, index: number) => {
@@ -258,6 +259,8 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
           color="#d8d7c3"
           classNames={{ title: "text-black" }}
           title="Coordonnées secondaires"
+          defaultFolded={!isSecondaryAddressModalOpen}
+          forceCanBeFolded={secondaryAddresses.length > 0}
           actionButton={
             <Button
               type="button"

@@ -1,5 +1,7 @@
-import { MapPin } from "lucide-react";
+import { MapPin, ChevronDown, ChevronRight } from "lucide-react";
 import { twMerge } from "tailwind-merge";
+import { useState, Children, useEffect } from "react";
+import Button from "./Button";
 
 interface BlockTitleProps {
   title: string;
@@ -11,6 +13,8 @@ interface BlockTitleProps {
     content?: string;
   };
   actionButton?: React.ReactNode;
+  defaultFolded?: boolean;
+  forceCanBeFolded?: boolean;
 }
 
 const BlockTitle = ({
@@ -20,33 +24,64 @@ const BlockTitle = ({
   children,
   classNames,
   actionButton,
+  defaultFolded = true,
+  forceCanBeFolded = false,
 }: BlockTitleProps) => {
+  const [isFolded, setIsFolded] = useState(defaultFolded);
+
+  const canBeFolded =
+    forceCanBeFolded !== undefined
+      ? forceCanBeFolded
+      : Children.count(children) > 0;
+
+  useEffect(() => {
+    setIsFolded(defaultFolded);
+  }, [defaultFolded]);
+
   return (
     <>
       <div className="flex flex-col gap-2 w-full pt-2 pb-4 rounded-t-md">
         <div className="flex w-full flex-col">
-          <div className="flex justify-between items-center">
+          <div className="flex  items-center">
             <div
               className={twMerge(
-                `text-lg flex items-center gap-2 w-fit bg-[${color}]  pl-5 py-2 font-medium rounded-tl-[30px]`,
-                classNames?.title
+                `text-lg flex items-center gap-2 w-fit bg-[${color}] pl-5 py-2 font-medium rounded-tl-[30px]`,
+                classNames?.title,
+                canBeFolded ? "cursor-pointer" : "cursor-default"
               )}
             >
               {icon || <MapPin className="w-5 h-5" />}
               <span className="pr-5">{title}</span>
+
               {actionButton}
             </div>
+            {canBeFolded && (
+              <Button
+                variant="transparent"
+                size="sm"
+                type="button"
+                className="bg-blue-100 p-1 ml-2"
+                onClick={() => canBeFolded && setIsFolded(!isFolded)}
+              >
+                {isFolded ? (
+                  <ChevronRight className="w-5 h-5 fill-primary" />
+                ) : (
+                  <ChevronDown className="w-5 h-5 fill-primary" />
+                )}
+              </Button>
+            )}
           </div>
           <hr className={`w-full border-t border-2 border-[${color}]`} />
         </div>
-        <div
-          className={twMerge("flex p-4 flex-col gap-6", classNames?.content)}
-        >
-          {children}
-        </div>
+        {(!isFolded || !canBeFolded) && (
+          <div
+            className={twMerge("flex p-4 flex-col gap-6", classNames?.content)}
+          >
+            {children}
+          </div>
+        )}
       </div>
     </>
   );
 };
-
 export default BlockTitle;
