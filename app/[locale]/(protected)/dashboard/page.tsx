@@ -23,6 +23,10 @@ export default async function Home() {
       <Button variant="primary" className="w-fit">
         <Link href="/admin/analytics">Dashboard admin</Link>
       </Button>
+
+      <Button variant="primary" className="w-fit">
+        <Link href="/dashboard/hebergement">Hébergement</Link>
+      </Button>
     </div>
   );
 }

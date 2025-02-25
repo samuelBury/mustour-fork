@@ -73,6 +73,7 @@ module.exports = {
           900: "#151F49",
         },
         secondary: {
+          DEFAULT: "#596E79",
           50: "#F9FAFB",
           100: "#F4F5F7",
           200: "#E5E7EB",

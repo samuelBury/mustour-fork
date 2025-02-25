@@ -8,7 +8,7 @@ import { Plus } from "lucide-react";
 import Top from "./Top";
 import Button from "@/components/Button";
 import PersonalInformation from "./PersonalInformation";
-import BlockTitle from "./BlockTitle";
+import BlockTitle from "@/components/BlockTitle";
 import ContactInformation from "./ContactInformation";
 import { SecondaryAddresses } from "./SecondaryAddresses";
 import { LinkedClients } from "./LinkedClients";
@@ -20,7 +20,7 @@ import {
 } from "@/types/client";
 import { clientSchema } from "@/types/client";
 import { errors as clientErrors, type ErrorCode } from "@/app/constants/client";
-import { Modal } from "../ui/Modal";
+import { Modal } from "@/components/ui/Modal";
 import Commercial from "./Commercial";
 import Family from "@/assets/Family";
 
