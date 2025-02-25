@@ -37,6 +37,12 @@ const Commercial = (client: ClientAndDBData) => {
     setValue,
   } = useForm<CommercialActionFormData>({
     resolver: zodResolver(commercialActionSchema),
+    defaultValues: {
+      firstName: client.firstName,
+      lastName: client.lastName,
+      phone: client.phone,
+      email: client.email,
+    },
   });
 
   const handleDemande = (e: React.ChangeEvent<HTMLSelectElement>) => {
