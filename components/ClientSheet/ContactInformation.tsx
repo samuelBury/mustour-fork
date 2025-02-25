@@ -96,7 +96,7 @@ const ContactInformation = ({
           >
             <Select
               {...register(registerPrefix("country") as keyof ClientFormData)}
-              options={nationalities("Selectionner un pays").map(
+              options={nationalities("Selectionner un pays", true).map(
                 (nationality) => ({
                   label: nationality.label,
                   value: nationality.value,
