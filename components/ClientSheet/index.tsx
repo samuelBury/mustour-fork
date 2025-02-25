@@ -128,6 +128,11 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
       await Promise.all(
         linkedClients.flatMap(async (client) => {
           const clientDocs = client.documents || [];
+          const clientPhoto = client.photo;
+          if (clientPhoto instanceof File) {
+            formData.append(`linkedClientPhoto_${client.id}`, clientPhoto);
+          }
+
           return Promise.all(
             clientDocs.map(async (doc) => {
               if (doc.url.startsWith("blob:")) {

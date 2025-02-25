@@ -43,6 +43,7 @@ interface ExistingClientData {
   phone?: string;
   email?: string;
   civility: string;
+  photo?: string;
 }
 
 export function LinkedClients({
@@ -58,7 +59,9 @@ export function LinkedClients({
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
   const [isDuplicate, setIsDuplicate] = useState(false);
-
+  const [photo, setPhoto] = useState<File | string | null>(
+    existingClient?.photo || null
+  );
   const { fields, append, remove } = useFieldArray({
     control,
     name: "linkedClients",
@@ -133,12 +136,13 @@ export function LinkedClients({
   };
 
   const proceedWithAdd = (data: LinkedClientFormData) => {
-    const calculatedAge = data.birthDate
-      ? ageByDate(data.birthDate)
-      : undefined;
+    const tempId = `temp_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+
     append({
       ...data,
       isActive: true,
+      photo: photo,
+      id: data.id || tempId,
     });
     resetLinked();
     setIsModalOpen(false);
@@ -281,11 +285,11 @@ export function LinkedClients({
         <PersonalInformation
           register={registerLinked}
           errors={linkedErrors}
-          photo={null}
+          photo={photo}
           watch={watch}
           onDeleteDocument={onDeleteDocument}
           setValue={setValueLinked}
-          setPhoto={() => {}}
+          setPhoto={setPhoto}
           companies={[]}
           values={values}
           nationality={null}

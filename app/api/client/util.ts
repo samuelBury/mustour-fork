@@ -34,9 +34,10 @@ export const formDataToObject = async (
   // Associer les fichiers aux clients liés
   const linkedClients = linkedClientsData.map(
     (client: LinkedClientFormData) => {
+      // Récupérer la photo spécifique à ce client
+      const clientPhoto = input.get(`linkedClientPhoto_${client.id}`);
       const clientFiles = client.documents?.map((doc) => {
         if (doc.url.startsWith("blob:")) {
-          // Trouver le fichier correspondant dans linkedClientsFiles
           const file = linkedClientsFiles.find(
             (f: File) => f.name === doc.name && f.size === doc.size
           );
@@ -49,9 +50,12 @@ export const formDataToObject = async (
         }
         return doc;
       });
+
       return {
         ...client,
         documents: clientFiles || [],
+        // Ajouter la photo au client
+        photo: clientPhoto instanceof File ? clientPhoto : client.photo,
       };
     }
   );

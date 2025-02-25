@@ -8,6 +8,7 @@ import { SecondaryAddress as SecondaryAddressTyped } from "@/types/client";
 import { FirebaseStorageService } from "@/lib/storage/FirebaseStorageService";
 import { deleteAndUploadDocuments } from "@/app/api/client/util";
 import { isEmpty } from "@/utils/checker";
+import { logger } from "@/utils/logger";
 
 export const checkClientExists = (client: ClientFormData) => {
   return db.client.findFirst({
@@ -36,6 +37,29 @@ export const addLinkedClient = async ({
     throw new Error("User not found");
   }
   const storageService = new FirebaseStorageService();
+
+  // Upload de la photo si elle existe
+  let photoUrl: string | undefined;
+  if (linkedClient.photo instanceof File) {
+    try {
+      const result = await storageService.uploadFile(
+        linkedClient.photo,
+        {
+          entityId: linkedClient.id,
+          entityType: "client",
+          createdBy: user.id,
+        },
+        "photos"
+      );
+      photoUrl = result.url;
+    } catch (error) {
+      logger({
+        message: "Failed to upload linked client photo",
+        context: error,
+      }).error();
+    }
+  }
+
   const linkedClientReference = await generateClientReference({
     organizationId: user.organizationId,
     isMainClient: false,
@@ -84,6 +108,7 @@ export const addLinkedClient = async ({
       homePhone: linkedClient.homePhone,
       officePhone: linkedClient.officePhone,
       email: linkedClient.email,
+      ...(photoUrl && { photo: photoUrl }),
     },
     create: {
       reference: `CLI${Date.now()}`,
@@ -113,6 +138,7 @@ export const addLinkedClient = async ({
       homePhone: linkedClient.homePhone,
       officePhone: linkedClient.officePhone,
       email: linkedClient.email,
+      ...(photoUrl && { photo: photoUrl }),
     },
   });
 
@@ -176,7 +202,7 @@ export async function createMainClient({
       nationality: input.nationality,
       profession: input.profession,
       rating: input.rating,
-      photo: input.photo || "",
+      photo: input.photo as string | undefined,
       address: input.address,
       postalCode: input.postalCode,
       city: input.city,
@@ -266,7 +292,10 @@ export async function processLinkedClients({
         })
       );
     } catch (error) {
-      console.error("Error deleting linked client documents:", error);
+      logger({
+        message: "Error deleting linked client documents",
+        context: error,
+      }).error();
     }
   }
 

@@ -113,9 +113,12 @@ const personalInformationSchema = z.object({
     .optional(),
 
   photo: z
-    .string({
-      invalid_type_error: "La photo doit être une chaîne de caractères",
-    })
+    .union([
+      z.string({
+        invalid_type_error: "La photo doit être une chaîne de caractères",
+      }),
+      z.instanceof(File),
+    ])
     .optional(),
 
   company: z
@@ -186,6 +189,7 @@ export const secondaryAddressSchema = z.object({
     })
     .optional(),
 });
+
 const documentSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -203,8 +207,7 @@ export const linkedClientSchema = z.object({
     .string({
       invalid_type_error: "L'identifiant doit être une chaîne de caractères",
     })
-    .optional()
-    .default(uuidv4()),
+    .optional(),
   dbId: z
     .string({
       invalid_type_error:
