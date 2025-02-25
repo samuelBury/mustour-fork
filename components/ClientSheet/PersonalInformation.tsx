@@ -39,7 +39,6 @@ interface PersonalInformationProps {
   companies: { label: string; value: string }[];
   nationality: string;
   values: ClientFormData;
-  ageField?: "age";
   prefix?: "linkedClients";
   index?: number;
   watch: UseFormWatch<ClientFormData>;
@@ -53,7 +52,6 @@ const PersonalInformation = ({
   setPhoto,
   setValue,
   companies,
-  ageField,
   nationality,
   values,
   prefix,
@@ -71,11 +69,10 @@ const PersonalInformation = ({
   };
 
   useEffect(() => {
-    if (values.birthDate && ageField) {
-      const ageFieldName = prefix ? `${prefix}.${index}.${ageField}` : ageField;
+    if (values.birthDate) {
       setAge(ageByDate(values.birthDate));
     }
-  }, [values.birthDate, setValue, prefix, index, ageField]);
+  }, [values.birthDate, index]);
 
   return (
     <>

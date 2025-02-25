@@ -293,7 +293,6 @@ export function LinkedClients({
           companies={[]}
           values={values}
           nationality={null}
-          ageField="age"
         />
         <div className="mt-20 flex flex-col gap-4">
           <ContactInformation
