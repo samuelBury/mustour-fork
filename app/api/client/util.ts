@@ -73,6 +73,7 @@ export const formDataToObject = async (
     postalCode: input.get("postalCode")?.toString() || "",
     city: input.get("city")?.toString() || "",
     country: input.get("country")?.toString() || "",
+    info: input.get("info")?.toString() || "",
     phone: input.get("phone")?.toString() || "",
     homePhone: input.get("homePhone")?.toString() || "",
     officePhone: input.get("officePhone")?.toString() || "",

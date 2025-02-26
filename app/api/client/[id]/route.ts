@@ -136,6 +136,7 @@ export async function PUT(
           homePhone: formData.homePhone,
           officePhone: formData.officePhone,
           email: formData.email,
+          info: formData.info,
         },
       });
 

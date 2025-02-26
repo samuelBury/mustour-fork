@@ -4,6 +4,8 @@ import ClientSheet from "@/components/ClientSheet";
 import { db } from "@/lib/database/db";
 import { ClientAndDBData } from "@/types/client";
 import { Document } from "@prisma/client";
+import { formatDate } from "@/utils/date";
+
 export default async function ClientPage({
   params,
 }: {
@@ -43,7 +45,7 @@ export default async function ClientPage({
     civility: dbClient.civility as "Madame" | "Monsieur",
     firstName: dbClient.firstName,
     lastName: dbClient.lastName,
-    birthDate: dbClient.birthDate?.toISOString().split("T")[0] || "",
+    birthDate: formatDate(dbClient.birthDate, "yyyy-MM-dd"),
     birthPlace: dbClient.birthPlace,
     prefix: dbClient.prefix,
     startNumber: dbClient.startNumber,
@@ -71,7 +73,7 @@ export default async function ClientPage({
       civility: lc.client.civility,
       firstName: lc.client.firstName,
       lastName: lc.client.lastName,
-      birthDate: lc.client?.birthDate?.toISOString(),
+      birthDate: formatDate(lc.client.birthDate, "yyyy-MM-dd"),
       birthPlace: lc.client.birthPlace,
       nationality: lc.client.nationality,
       profession: lc.client.profession || undefined,

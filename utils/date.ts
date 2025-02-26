@@ -37,6 +37,9 @@ export const formatDate = (
   date: Date | string,
   formatString: string = "dd/MM/yyyy"
 ) => {
+  if (!(date instanceof Date)) {
+    return date;
+  }
   if (typeof date === "string") {
     date = new Date(date);
   }
