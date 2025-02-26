@@ -12,6 +12,7 @@ import {
 } from "@/app/api/client/util";
 import { isEmpty } from "@/utils/checker";
 import { logger } from "@/utils/logger";
+import { TO_DELETE } from "@/app/constants/client";
 
 export const checkClientExists = (client: ClientFormData) => {
   return db.client.findFirst({
@@ -129,6 +130,20 @@ export const addLinkedClient = async ({
         data: { photo: photoUrl },
       });
     }
+  }
+
+  if (linkedClient.photo === TO_DELETE) {
+    await deleteAndUploadPhoto({
+      photoFile: linkedClient.photo,
+      entityId: client.id,
+      entityType: "client",
+      createdBy: user.id,
+      prisma: db,
+    });
+    await db.client.update({
+      where: { id: client.id },
+      data: { photo: null },
+    });
   }
 
   if (!isEmpty(linkedClient.documents)) {
@@ -254,7 +269,6 @@ export async function processLinkedClients({
   documentsToDelete?: string[];
   prisma?: PrismaClient;
 }) {
-  // Si des documents sont à supprimer, les supprimer d'abord
   if (documentsToDelete?.length && prisma) {
     const storageService = new FirebaseStorageService();
     try {

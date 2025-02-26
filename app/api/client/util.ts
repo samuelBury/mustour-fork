@@ -97,7 +97,7 @@ export const deleteAndUploadPhoto = async ({
   createdBy,
   prisma,
 }: {
-  photoFile: File;
+  photoFile: File | string;
   entityId: string;
   entityType: string;
   createdBy: string;
