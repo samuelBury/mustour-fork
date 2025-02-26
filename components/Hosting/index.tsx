@@ -6,22 +6,25 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Rating from "@/components/Form/Rating";
 import { Upload, Camera } from "lucide-react";
 import Image from "next/image";
-import { hebergementSchema, type HebergementFormData } from "@/types/hosting";
+import { hostingSchema, type HostingFormData } from "@/types/hosting";
 import GlobalInfo from "./GlobalInfo";
 import Button from "@/components/Button";
+import { toast } from "@/components/ui/use-toast";
 
 const Hebergement = () => {
-  const [hotelImage, setHotelImage] = useState<string | null>(null);
+  const [hotelImage, setHotelImage] = useState<File | string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
     setValue,
     watch,
-  } = useForm<HebergementFormData>({
-    resolver: zodResolver(hebergementSchema),
+    reset,
+  } = useForm<HostingFormData>({
+    resolver: zodResolver(hostingSchema),
     defaultValues: {
       rating: 5,
     },
@@ -29,10 +32,53 @@ const Hebergement = () => {
 
   const ratingValue = watch("rating");
 
-  const values = watch();
+  const onSubmit = async (data: HostingFormData) => {
+    try {
+      setIsSubmitting(true);
+      const parsedData = hostingSchema.parse(data);
 
-  const onSubmit = (data: HebergementFormData) => {
-    console.log(data);
+      // Créer un FormData pour envoyer toutes les données, incluant la photo
+      const formData = new FormData();
+
+      // Ajouter toutes les données du formulaire
+      Object.entries(parsedData).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(key, value.toString());
+        }
+      });
+
+      // Ajouter la photo si elle existe
+      if (hotelImage instanceof File) {
+        formData.append("photo", hotelImage);
+      }
+
+      const response = await fetch("/api/hostings", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (response.status === 409) {
+        toast({ title: "Hôtel déjà enregistré", status: "error" });
+
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(`Erreur lors de l'enregistrement: ${response.status}`);
+      }
+
+      toast({ title: "Hôtel enregistré avec succès", status: "success" });
+      reset();
+      setHotelImage(null);
+    } catch (error) {
+      console.error("Erreur:", error);
+      toast({
+        title: "Une erreur est survenue lors de l'enregistrement.",
+        status: "error",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -40,7 +86,7 @@ const Hebergement = () => {
     if (file) {
       const reader = new FileReader();
       reader.onload = (event) => {
-        setHotelImage(event.target?.result as string);
+        setHotelImage(file);
       };
       reader.readAsDataURL(file);
     }
@@ -50,10 +96,16 @@ const Hebergement = () => {
     fileInputRef.current?.click();
   };
 
+  const values = watch();
+
   return (
     <form
       onSubmit={handleSubmit(onSubmit, (errors) => {
         console.log(errors);
+        toast({
+          title: "Veuillez corriger les erreurs dans le formulaire.",
+          status: "error",
+        });
       })}
       className="flex flex-col gap-6"
     >
@@ -61,7 +113,11 @@ const Hebergement = () => {
         {hotelImage ? (
           <>
             <Image
-              src={hotelImage}
+              src={
+                hotelImage instanceof File
+                  ? URL.createObjectURL(hotelImage)
+                  : hotelImage
+              }
               alt="Image de l'hôtel"
               fill
               className="object-cover"
@@ -105,7 +161,7 @@ const Hebergement = () => {
           </div>
         </div>
       </div>
-      <GlobalInfo register={register} errors={errors} />
+      <GlobalInfo values={values} register={register} errors={errors} />
       <div className="flex justify-end mt-4">
         <Button
           type="submit"

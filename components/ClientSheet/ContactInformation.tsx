@@ -3,7 +3,7 @@ import { ClientFormData } from "@/types/client";
 import LabelBlock from "@/components/Form/LabelBlock";
 import Input from "../Form/Input";
 import Select from "../Form/Select";
-import { nationalities } from "@/app/constants/client";
+import { nationalities } from "@/app/constants/country";
 import Flag from "../Flag";
 import {
   House,

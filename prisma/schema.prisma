@@ -45,6 +45,8 @@ model Organization {
   clients Client[]
 
   settings Settings[]
+
+  hostings Hosting[]
 }
 
 model Settings {
@@ -166,8 +168,6 @@ model Document {
   client Client? @relation(fields: [clientId], references: [id])
 }
 
-
-
 model Client {
   id            String    @id @default(uuid())
   reference     String    @unique
@@ -226,6 +226,36 @@ model Client {
 
   @@unique([firstName, lastName, address, postalCode, city, country])
   @@map("clients")
+}
+
+model Hosting {
+  id           String   @id @default(uuid())
+  title        String
+  address      String
+  city         String
+  postalCode   String
+  region       String
+  country      String
+  phone1       String?
+  phone2       String?
+  fax          String?
+  website      String?
+  category     String?
+  rating       Float
+  company      String?
+  contact      String?
+  responsible  String?
+  exchangeRate String?
+  typeOfPlace  String?
+  photo        String?
+
+  organization   Organization?  @relation(fields: [organizationId], references: [id])
+  organizationId String?
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([title, address, city, country, organizationId])
 }
 
 model SecondaryAddress {

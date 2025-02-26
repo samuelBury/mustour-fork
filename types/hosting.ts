@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const hebergementSchema = z.object({
+export const hostingSchema = z.object({
   title: z.string().min(1, "Le nom est requis"),
   address: z.string().min(1, "L'adresse est requise"),
   city: z.string().min(1, "La ville est requise"),
@@ -17,6 +17,7 @@ export const hebergementSchema = z.object({
   contact: z.string().optional(),
   responsible: z.string().optional(),
   exchangeRate: z.string().optional(),
+  typeOfPlace: z.string().optional(),
 });
 
-export type HebergementFormData = z.infer<typeof hebergementSchema>;
+export type HostingFormData = z.infer<typeof hostingSchema>;

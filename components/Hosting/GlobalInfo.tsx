@@ -13,23 +13,26 @@ import {
 } from "lucide-react";
 import Select from "@/components/Form/Select";
 import { FieldErrors, UseFormRegister } from "react-hook-form";
-import { HebergementFormData } from "@/types/hosting";
-
+import { HostingFormData } from "@/types/hosting";
+import { nationalities } from "@/app/constants/country";
+import Flag from "@/components/Flag";
+import {
+  hotelOptions,
+  categoryOptions,
+  typeOfPlaceOptions,
+  exchangeRateOptions,
+  contactOptions,
+} from "@/app/constants/hosting";
 const formColor = "bg-secondary after:bg-secondary";
 
 type GlobalInfoProps = {
-  register: UseFormRegister<HebergementFormData>;
-  errors: FieldErrors<HebergementFormData>;
+  register: UseFormRegister<HostingFormData>;
+  errors: FieldErrors<HostingFormData>;
+  values: HostingFormData;
 };
 
-const GlobalInfo = ({ register, errors }: GlobalInfoProps) => {
+const GlobalInfo = ({ register, errors, values }: GlobalInfoProps) => {
   const [selectedHotel, setSelectedHotel] = useState("hotel");
-
-  const hotelOptions = [
-    { label: "Hotel ", value: "hotel" },
-    { label: "Hotel resort", value: "resort" },
-    { label: "Village vacances", value: "village" },
-  ];
 
   return (
     <BlockSelect
@@ -49,6 +52,21 @@ const GlobalInfo = ({ register, errors }: GlobalInfoProps) => {
               {...register("responsible")}
               className="w-full p-2 outline-none"
               placeholder="Laurent Habib"
+            />
+          </LabelBlock>
+
+          <LabelBlock
+            className={{
+              label: formColor,
+            }}
+            label="Interlocuteur"
+            error={errors.contact?.message}
+            icon={User}
+          >
+            <Select
+              {...register("contact")}
+              className="w-full p-2 outline-none"
+              options={contactOptions}
             />
           </LabelBlock>
         </>
@@ -128,6 +146,7 @@ const GlobalInfo = ({ register, errors }: GlobalInfoProps) => {
           <LabelBlock
             className={{
               label: formColor,
+              content: "flex gap-2",
             }}
             error={errors.category?.message}
             label="Catégorie"
@@ -135,8 +154,13 @@ const GlobalInfo = ({ register, errors }: GlobalInfoProps) => {
           >
             <Select
               {...register("category")}
-              className="w-full p-2 outline-none"
-              options={hotelOptions}
+              className="w-fit p-2 bg-white border border-black-500 rounded-md outline-none"
+              options={categoryOptions}
+            />
+            <Select
+              {...register("typeOfPlace")}
+              className="w-fit p-2 bg-white border-black border border-black-500 rounded-md outline-none"
+              options={typeOfPlaceOptions}
             />
           </LabelBlock>
 
@@ -203,18 +227,24 @@ const GlobalInfo = ({ register, errors }: GlobalInfoProps) => {
           </LabelBlock>
 
           <LabelBlock
+            icon={Globe}
+            label="Pays"
             className={{
               label: formColor,
+              content: "bg-[#e4e4e4]",
             }}
-            label="Pays"
             error={errors.country?.message}
-            icon={Globe}
           >
-            <input
+            <Select
               {...register("country")}
-              className="w-full p-2 outline-none"
-              placeholder="Grèce"
+              options={nationalities("Selectionner un pays", true).map(
+                (nationality) => ({
+                  label: nationality.label,
+                  value: nationality.value,
+                })
+              )}
             />
+            {values.country && <Flag country={values.country} />}
           </LabelBlock>
 
           <LabelBlock
@@ -253,37 +283,15 @@ const GlobalInfo = ({ register, errors }: GlobalInfoProps) => {
             className={{
               label: formColor,
             }}
-            label="Interlocuteur"
-            error={errors.contact?.message}
-            icon={User}
-          >
-            <select
-              {...register("contact")}
-              className="w-full p-2 outline-none"
-            >
-              <option value="Directeur">Directeur</option>
-              <option value="Manager">Manager</option>
-            </select>
-          </LabelBlock>
-
-          <LabelBlock
-            className={{
-              label: formColor,
-            }}
             label="Taux change"
             error={errors.exchangeRate?.message}
             icon={Euro}
           >
-            <div className="flex items-center">
-              <input
-                {...register("exchangeRate")}
-                type="number"
-                step="0.01"
-                className="w-20 p-2 outline-none border-r"
-                placeholder="1.00"
-              />
-              <span className="px-2">EURO €</span>
-            </div>
+            <Select
+              {...register("exchangeRate")}
+              className="w-full p-2 outline-none"
+              options={exchangeRateOptions}
+            />
           </LabelBlock>
         </div>
       </div>

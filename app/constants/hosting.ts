@@ -1,0 +1,33 @@
+export const hotelOptions = [
+  { label: "Hotel ", value: "hotel" },
+  { label: "Hotel resort", value: "resort" },
+  { label: "Village vacances", value: "village" },
+];
+
+export const categoryOptions = [
+  { label: "1 étoile", value: "1" },
+  { label: "2 étoiles", value: "2" },
+  { label: "3 étoiles", value: "3" },
+  { label: "4 étoiles", value: "4" },
+  { label: "5 étoiles", value: "5" },
+];
+
+export const typeOfPlaceOptions = [
+  { label: "Luxe", value: "luxe" },
+  { label: "Moyen", value: "moyen" },
+  { label: "Budget", value: "budget" },
+];
+
+export const exchangeRateOptions = [
+  { label: "Euro", value: "EUR" },
+  { label: "Dollar", value: "USD" },
+  { label: "Pound", value: "GBP" },
+  { label: "Yen", value: "JPY" },
+  { label: "Dinar", value: "DZD" },
+  { label: "Dirham", value: "MAD" },
+];
+
+export const contactOptions = [
+  { label: "Manager", value: "Manager" },
+  { label: "Directeur", value: "Directeur" },
+];

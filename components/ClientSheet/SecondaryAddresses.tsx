@@ -3,7 +3,7 @@
 import { UseFormRegister, FieldErrors } from "react-hook-form";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
-import { nationalities } from "@/app/constants/client";
+import { nationalities } from "@/app/constants/country";
 import { ClientFormData, SecondaryAddress } from "@/types/client";
 import LabelBlock from "@/components/Form/LabelBlock";
 import {

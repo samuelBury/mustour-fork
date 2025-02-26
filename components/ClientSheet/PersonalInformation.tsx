@@ -25,11 +25,12 @@ import {
   UseFormWatch,
 } from "react-hook-form";
 import { ClientFormData } from "@/types/client";
-import { nationalities, TO_DELETE } from "@/app/constants/client";
+import { TO_DELETE } from "@/app/constants/client";
 import Flag from "@/components/Flag";
 import { ageByDate } from "@/utils/date";
 import { useEffect, useState } from "react";
 import { DocumentsModal } from "./DocumentsModal";
+import { nationalities } from "@/app/constants/country";
 
 interface PersonalInformationProps {
   errors: FieldErrors<ClientFormData>;

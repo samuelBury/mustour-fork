@@ -1,4 +1,4 @@
-import { nationalities } from "@/app/constants/client";
+import { nationalities } from "@/app/constants/country";
 import { FlagComponent } from "country-flag-icons/react/3x2";
 
 const Flag = ({ country }: { country: string }) => {
