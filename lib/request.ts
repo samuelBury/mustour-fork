@@ -6,7 +6,10 @@ import { generateClientReference, ReferenceValues } from "./reference";
 import { validateSession } from "./lucia";
 import { SecondaryAddress as SecondaryAddressTyped } from "@/types/client";
 import { FirebaseStorageService } from "@/lib/storage/FirebaseStorageService";
-import { deleteAndUploadDocuments } from "@/app/api/client/util";
+import {
+  deleteAndUploadDocuments,
+  deleteAndUploadPhoto,
+} from "@/app/api/client/util";
 import { isEmpty } from "@/utils/checker";
 import { logger } from "@/utils/logger";
 
@@ -36,29 +39,6 @@ export const addLinkedClient = async ({
   if (!user) {
     throw new Error("User not found");
   }
-  const storageService = new FirebaseStorageService();
-
-  // Upload de la photo si elle existe
-  let photoUrl: string | undefined;
-  if (linkedClient.photo instanceof File) {
-    try {
-      const result = await storageService.uploadFile(
-        linkedClient.photo,
-        {
-          entityId: linkedClient.id,
-          entityType: "client",
-          createdBy: user.id,
-        },
-        "photos"
-      );
-      photoUrl = result.url;
-    } catch (error) {
-      logger({
-        message: "Failed to upload linked client photo",
-        context: error,
-      }).error();
-    }
-  }
 
   const linkedClientReference = await generateClientReference({
     organizationId: user.organizationId,
@@ -79,7 +59,7 @@ export const addLinkedClient = async ({
 
   const client = await db.client.upsert({
     where: {
-      id: linkedClient.dbId,
+      id: linkedClient.dbId || "",
     },
     update: {
       firstName: linkedClient.firstName,
@@ -101,7 +81,6 @@ export const addLinkedClient = async ({
       homePhone: linkedClient.homePhone,
       officePhone: linkedClient.officePhone,
       email: linkedClient.email,
-      ...(photoUrl && { photo: photoUrl }),
     },
     create: {
       reference: `CLI${Date.now()}`,
@@ -131,9 +110,26 @@ export const addLinkedClient = async ({
       homePhone: linkedClient.homePhone,
       officePhone: linkedClient.officePhone,
       email: linkedClient.email,
-      ...(photoUrl && { photo: photoUrl }),
     },
   });
+
+  let photoUrl: string | undefined;
+  if (linkedClient.photo instanceof File) {
+    photoUrl = await deleteAndUploadPhoto({
+      photoFile: linkedClient.photo,
+      entityId: client.id,
+      entityType: "client",
+      createdBy: user.id,
+      prisma: db,
+    });
+
+    if (photoUrl) {
+      await db.client.update({
+        where: { id: client.id },
+        data: { photo: photoUrl },
+      });
+    }
+  }
 
   if (!isEmpty(linkedClient.documents)) {
     const documentFiles = linkedClient.documents.map((doc) => {
