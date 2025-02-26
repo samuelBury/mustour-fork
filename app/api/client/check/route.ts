@@ -5,7 +5,15 @@ import { logger } from "@/utils/logger";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { firstName, lastName, address, postalCode, city, country } = body;
+    const {
+      firstName,
+      lastName,
+      address,
+      postalCode,
+      city,
+      country,
+      excludeId,
+    } = body;
 
     const existingClient = await db.client.findFirst({
       where: {
@@ -15,6 +23,11 @@ export async function POST(request: Request) {
         postalCode,
         city,
         country,
+        ...(excludeId && {
+          NOT: {
+            id: excludeId,
+          },
+        }),
       },
       select: {
         id: true,
@@ -27,6 +40,7 @@ export async function POST(request: Request) {
         phone: true,
         email: true,
         civility: true,
+        photo: true,
       },
     });
 

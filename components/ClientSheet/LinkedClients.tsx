@@ -19,6 +19,7 @@ import ContactInformation from "./ContactInformation";
 import Select from "@/components/Form/Select";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { logger } from "@/utils/logger";
+import { TO_DELETE } from "@/app/constants/client";
 
 interface LinkedClientsProps {
   control: Control<ClientFormData>;
@@ -60,7 +61,7 @@ export function LinkedClients({
   const [isDuplicate, setIsDuplicate] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [photo, setPhoto] = useState<File | string | null>(
+  const [photo, setPhoto] = useState<File | typeof TO_DELETE | string | null>(
     existingClient?.photo || null
   );
   const { fields, append, remove, update } = useFieldArray({
@@ -82,9 +83,12 @@ export function LinkedClients({
   const values = watch();
 
   const checkDuplicateInFields = (data: LinkedClientFormData) => {
-    console.log("data", data);
     return fields.some(
       (linkedClient) =>
+        linkedClient.id !==
+          (isEditing && editingIndex !== null
+            ? fields[editingIndex].id
+            : null) &&
         linkedClient.firstName.toLowerCase() === data.firstName.toLowerCase() &&
         linkedClient.lastName.toLowerCase() === data.lastName.toLowerCase() &&
         linkedClient.address.toLowerCase() === data.address.toLowerCase() &&
@@ -94,57 +98,64 @@ export function LinkedClients({
   };
 
   const checkExistingClient = async (data: LinkedClientFormData) => {
-    if (!isEditing) {
-      if (checkDuplicateInFields(data)) {
+    if (checkDuplicateInFields(data)) {
+      setIsDuplicate(true);
+      setShowConfirmation(true);
+      return;
+    }
+
+    setIsChecking(true);
+    try {
+      const requestBody: any = {
+        firstName: data.firstName,
+        lastName: data.lastName,
+        address: data.address,
+        postalCode: data.postalCode,
+        city: data.city,
+        country: data.country,
+      };
+
+      if (isEditing && editingIndex !== null && fields[editingIndex].dbId) {
+        requestBody.excludeId = fields[editingIndex].dbId;
+      }
+
+      const response = await fetch("/api/client/check", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      const result = await response.json();
+
+      if (result.client && currentClientId === result.client.id) {
         setIsDuplicate(true);
         setShowConfirmation(true);
-        return;
-      }
-      setIsChecking(true);
-      try {
-        const response = await fetch("/api/client/check", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            firstName: data.firstName,
-            lastName: data.lastName,
-            address: data.address,
-            postalCode: data.postalCode,
-            city: data.city,
-            country: data.country,
-          }),
-        });
-
-        const result = await response.json();
-
-        if (result.client && currentClientId === result.client.id) {
-          setIsDuplicate(true);
-          setShowConfirmation(true);
-        } else if (result.client) {
-          setIsDuplicate(false);
-          setExistingClient(result.client);
-          setShowConfirmation(true);
+      } else if (result.client) {
+        setIsDuplicate(false);
+        setExistingClient(result.client);
+        setShowConfirmation(true);
+      } else {
+        if (isEditing) {
+          updateExistingClient(data);
         } else {
           proceedWithAdd(data);
         }
-      } catch (error) {
-        logger({
-          message: "Error checking client",
-          context: error,
-        }).error();
-      } finally {
-        setIsChecking(false);
       }
-    } else {
-      updateExistingClient(data);
+    } catch (error) {
+      logger({
+        message: "Error checking client",
+        context: error,
+      }).error();
+    } finally {
+      setIsChecking(false);
     }
   };
 
   const proceedWithAdd = (data: LinkedClientFormData) => {
     const tempId = `temp_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-
+    console.log("data", data);
     append({
       ...data,
       isActive: true,
@@ -338,7 +349,7 @@ export function LinkedClients({
           setPhoto={setPhoto}
           companies={[]}
           values={values}
-          nationality={null}
+          nationality={values.nationality}
         />
         <div className="mt-20 flex flex-col gap-4">
           <ContactInformation

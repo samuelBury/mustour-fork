@@ -114,3 +114,5 @@ export const errors = {
 };
 
 export type ErrorCode = keyof typeof errors;
+
+export const TO_DELETE = "TO_DELETE";

@@ -79,14 +79,7 @@ export const addLinkedClient = async ({
 
   const client = await db.client.upsert({
     where: {
-      firstName_lastName_address_postalCode_city_country: {
-        firstName: linkedClient.firstName,
-        lastName: linkedClient.lastName,
-        address: linkedClient.address,
-        postalCode: linkedClient.postalCode,
-        city: linkedClient.city,
-        country: linkedClient.country,
-      },
+      id: linkedClient.dbId,
     },
     update: {
       firstName: linkedClient.firstName,
