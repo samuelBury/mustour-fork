@@ -3,23 +3,8 @@ import { validateSession } from "@/lib/lucia";
 import { db } from "@/lib/database/db";
 import { logger } from "@/utils/logger";
 import { uploadPhoto } from "@/lib/storageUtilities/photo";
-
-// Fonction pour extraire les données du formulaire
-const formDataToObject = async (request: Request) => {
-  const formData = await request.formData();
-  const data: Record<string, any> = {};
-
-  formData.forEach((value, key) => {
-    if (key !== "photo") {
-      data[key] = value;
-    }
-  });
-
-  // Récupérer la photo séparément
-  const photo = formData.get("photo") as File | null;
-
-  return { data, photo };
-};
+import { HostingType } from "@/types/hosting";
+import { formDataToObject } from "@/app/api/hostings/util";
 
 export async function POST(request: Request) {
   try {
@@ -71,20 +56,19 @@ export async function POST(request: Request) {
         fax: data.fax,
         website: data.website,
         category: data.category,
-        rating: parseFloat(data.rating) || 0,
+        rating: parseFloat(data.rating as string) || 0,
         company: data.company,
         contact: data.contact,
         responsible: data.responsible,
         exchangeRate: data.exchangeRate,
         typeOfPlace: data.typeOfPlace,
+        hostingType: (data.hostingType as HostingType) || HostingType.HOTEL,
         organization: {
           connect: { id: user.organizationId },
         },
       },
     });
 
-    // Uploader la photo si présente
-    let photoUrl = null;
     if (photo) {
       try {
         const url = await uploadPhoto({

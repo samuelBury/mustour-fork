@@ -1,5 +1,6 @@
 import { MapPin } from "lucide-react";
 import { twMerge } from "tailwind-merge";
+import Select from "./Form/Select";
 
 interface BlockSelectProps {
   icon?: React.ReactNode;
@@ -53,24 +54,14 @@ const BlockSelect = ({
           >
             {icon || <MapPin className="w-5 h-5" />}
             {selectOptions && (
-              <select
-                style={{ backgroundColor: color }}
-                className="border-none focus:outline-none mx-2"
-                value={selectedValue}
+              <Select
                 onChange={(e) =>
                   onSelectChange && onSelectChange(e.target.value)
                 }
-              >
-                {selectOptions.map((option) => (
-                  <option
-                    className="text-black"
-                    key={option.value}
-                    value={option.value}
-                  >
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                style={{ backgroundColor: color }}
+                value={selectedValue}
+                options={selectOptions}
+              />
             )}
           </div>
           {rightElement && (

@@ -1,9 +1,3 @@
-export const hotelOptions = [
-  { label: "Hotel ", value: "hotel" },
-  { label: "Hotel resort", value: "resort" },
-  { label: "Village vacances", value: "village" },
-];
-
 export const categoryOptions = [
   { label: "1 étoile", value: "1" },
   { label: "2 étoiles", value: "2" },
@@ -30,4 +24,10 @@ export const exchangeRateOptions = [
 export const contactOptions = [
   { label: "Manager", value: "Manager" },
   { label: "Directeur", value: "Directeur" },
+];
+
+export const hostingTypeOptions = [
+  { label: "Hotel", value: "HOTEL" },
+  { label: "Resort Hotel", value: "RESORT" },
+  { label: "Village Vacances", value: "HOLYDAY_VILLAGE" },
 ];

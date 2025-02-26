@@ -4,17 +4,21 @@ import { useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Rating from "@/components/Form/Rating";
-import { Upload, Camera } from "lucide-react";
+import { Upload, Camera, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { hostingSchema, type HostingFormData } from "@/types/hosting";
 import GlobalInfo from "./GlobalInfo";
 import Button from "@/components/Button";
 import { toast } from "@/components/ui/use-toast";
 
-const Hebergement = () => {
-  const [hotelImage, setHotelImage] = useState<File | string | null>(null);
+const Hebergement = ({ hosting }: { hosting?: HostingFormData }) => {
+  const [hotelImage, setHotelImage] = useState<File | string | null>(
+    hosting?.photo || null
+  );
+  const [deletePhoto, setDeletePhoto] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isUpdate = Boolean(hosting?.id);
 
   const {
     register,
@@ -27,6 +31,7 @@ const Hebergement = () => {
     resolver: zodResolver(hostingSchema),
     defaultValues: {
       rating: 5,
+      ...hosting,
     },
   });
 
@@ -47,19 +52,24 @@ const Hebergement = () => {
         }
       });
 
-      // Ajouter la photo si elle existe
+      // Gestion des photos
       if (hotelImage instanceof File) {
         formData.append("photo", hotelImage);
+      } else if (deletePhoto) {
+        formData.append("deletePhoto", "true");
       }
 
-      const response = await fetch("/api/hostings", {
-        method: "POST",
+      // Déterminer la méthode et l'URL en fonction de si c'est une création ou mise à jour
+      const method = isUpdate ? "PUT" : "POST";
+      const url = isUpdate ? `/api/hostings/${hosting?.id}` : "/api/hostings";
+
+      const response = await fetch(url, {
+        method,
         body: formData,
       });
 
       if (response.status === 409) {
         toast({ title: "Hôtel déjà enregistré", status: "error" });
-
         return;
       }
 
@@ -67,9 +77,24 @@ const Hebergement = () => {
         throw new Error(`Erreur lors de l'enregistrement: ${response.status}`);
       }
 
-      toast({ title: "Hôtel enregistré avec succès", status: "success" });
-      reset();
-      setHotelImage(null);
+      toast({
+        title: isUpdate
+          ? "Hôtel mis à jour avec succès"
+          : "Hôtel enregistré avec succès",
+        status: "success",
+      });
+
+      if (!isUpdate) {
+        reset();
+        setHotelImage(null);
+      } else {
+        // Mettre à jour l'image affichée si nécessaire
+        const updatedHosting = await response.json();
+        if (updatedHosting.photo) {
+          setHotelImage(updatedHosting.photo);
+        }
+        setDeletePhoto(false);
+      }
     } catch (error) {
       console.error("Erreur:", error);
       toast({
@@ -84,12 +109,14 @@ const Hebergement = () => {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setHotelImage(file);
-      };
-      reader.readAsDataURL(file);
+      setDeletePhoto(false);
+      setHotelImage(file);
     }
+  };
+
+  const handleDeleteImage = () => {
+    setHotelImage(null);
+    setDeletePhoto(true);
   };
 
   const triggerFileInput = () => {
@@ -97,7 +124,7 @@ const Hebergement = () => {
   };
 
   const values = watch();
-
+  console.log("values", values);
   return (
     <form
       onSubmit={handleSubmit(onSubmit, (errors) => {
@@ -122,13 +149,22 @@ const Hebergement = () => {
               fill
               className="object-cover"
             />
-            <button
-              type="button"
-              onClick={triggerFileInput}
-              className="absolute bottom-4 right-4 bg-white p-2 rounded-full shadow-md z-20"
-            >
-              <Camera className="w-5 h-5" />
-            </button>
+            <div className="absolute bottom-4 right-4 flex gap-2 z-20">
+              <button
+                type="button"
+                onClick={triggerFileInput}
+                className="bg-white p-2 rounded-full shadow-md"
+              >
+                <Camera className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteImage}
+                className="bg-red-500 p-2 rounded-full shadow-md"
+              >
+                <Trash2 className="w-5 h-5 text-white" />
+              </button>
+            </div>
           </>
         ) : (
           <div className="absolute top-0 left-0 w-full h-full flex flex-col items-center justify-center">
@@ -161,7 +197,12 @@ const Hebergement = () => {
           </div>
         </div>
       </div>
-      <GlobalInfo values={values} register={register} errors={errors} />
+      <GlobalInfo
+        values={values}
+        register={register}
+        errors={errors}
+        setValue={setValue}
+      />
       <div className="flex justify-end mt-4">
         <Button
           type="submit"
@@ -169,7 +210,11 @@ const Hebergement = () => {
           className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={isSubmitting}
         >
-          {isSubmitting ? "Enregistrement..." : "Enregistrer"}
+          {isSubmitting
+            ? "Enregistrement..."
+            : isUpdate
+            ? "Mettre à jour"
+            : "Enregistrer"}
         </Button>
       </div>
     </form>

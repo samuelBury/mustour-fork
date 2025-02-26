@@ -4,6 +4,8 @@ const Select = ({
   options,
   className,
   onChange,
+  value,
+  style,
   ...props
 }: {
   options: {
@@ -12,10 +14,13 @@ const Select = ({
   }[];
   className?: string;
   onChange?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+  value?: string;
+  style?: React.CSSProperties;
 }) => {
   return (
     <select
       {...props}
+      style={style}
       className={twMerge(
         "w-fit text-black h-full outline-none bg-[#e4e4e4]",
         className

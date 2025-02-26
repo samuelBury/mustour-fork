@@ -12,16 +12,16 @@ import {
   BriefcaseBusiness,
 } from "lucide-react";
 import Select from "@/components/Form/Select";
-import { FieldErrors, UseFormRegister } from "react-hook-form";
-import { HostingFormData } from "@/types/hosting";
+import { FieldErrors, UseFormRegister, UseFormSetValue } from "react-hook-form";
+import { HostingFormData, HostingType } from "@/types/hosting";
 import { nationalities } from "@/app/constants/country";
 import Flag from "@/components/Flag";
 import {
-  hotelOptions,
   categoryOptions,
   typeOfPlaceOptions,
   exchangeRateOptions,
   contactOptions,
+  hostingTypeOptions,
 } from "@/app/constants/hosting";
 const formColor = "bg-secondary after:bg-secondary";
 
@@ -29,10 +29,21 @@ type GlobalInfoProps = {
   register: UseFormRegister<HostingFormData>;
   errors: FieldErrors<HostingFormData>;
   values: HostingFormData;
+  setValue?: UseFormSetValue<HostingFormData>;
 };
 
-const GlobalInfo = ({ register, errors, values }: GlobalInfoProps) => {
-  const [selectedHotel, setSelectedHotel] = useState("hotel");
+const GlobalInfo = ({
+  register,
+  errors,
+  values,
+  setValue,
+}: GlobalInfoProps) => {
+  const onSelectedHostingType = (value: string) => {
+    console.log("value", value);
+    if (setValue) {
+      setValue("hostingType", value as HostingType, { shouldValidate: true });
+    }
+  };
 
   return (
     <BlockSelect
@@ -51,7 +62,7 @@ const GlobalInfo = ({ register, errors, values }: GlobalInfoProps) => {
             <input
               {...register("responsible")}
               className="w-full p-2 outline-none"
-              placeholder="Laurent Habib"
+              placeholder="Laurent Blanc"
             />
           </LabelBlock>
 
@@ -75,9 +86,9 @@ const GlobalInfo = ({ register, errors, values }: GlobalInfoProps) => {
         title: "text-black font-bold",
         subContainer: "justify-start",
       }}
-      selectOptions={hotelOptions}
-      selectedValue={selectedHotel}
-      onSelectChange={setSelectedHotel}
+      selectOptions={hostingTypeOptions}
+      selectedValue={values.hostingType}
+      onSelectChange={onSelectedHostingType}
     >
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="flex flex-col gap-4">
