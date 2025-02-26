@@ -19,7 +19,11 @@ import {
   SecondaryAddress,
 } from "@/types/client";
 import { clientSchema } from "@/types/client";
-import { errors as clientErrors, type ErrorCode } from "@/app/constants/client";
+import {
+  errors as clientErrors,
+  type ErrorCode,
+  TO_DELETE,
+} from "@/app/constants/client";
 import { Modal } from "@/components/ui/Modal";
 import Commercial from "./Commercial";
 import Family from "@/assets/Family";
@@ -106,7 +110,7 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
     };
     try {
       const formData = new FormData();
-      if (photo instanceof File) {
+      if (photo instanceof File || photo === TO_DELETE) {
         formData.append("photo", photo);
       }
 

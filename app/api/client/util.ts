@@ -1,3 +1,4 @@
+import { TO_DELETE } from "@/app/constants/client";
 import { FirebaseStorageService } from "@/lib/storage/FirebaseStorageService";
 import {
   ClientFormData,
@@ -105,6 +106,14 @@ export const deleteAndUploadPhoto = async ({
   const storageService = new FirebaseStorageService();
 
   if (!(photoFile instanceof File)) {
+    if (photoFile === TO_DELETE) {
+      await deletePhoto({
+        clientId: entityId,
+        prisma,
+      });
+
+      return undefined;
+    }
     return undefined;
   }
 
@@ -146,8 +155,13 @@ const deletePhoto = async ({
     where: { id: clientId },
     select: { photo: true },
   });
+
   if (photo) {
     await storageService.deleteFile(photo);
+    await prisma.client.update({
+      where: { id: clientId },
+      data: { photo: null },
+    });
   }
 };
 

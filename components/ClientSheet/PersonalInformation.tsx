@@ -14,6 +14,7 @@ import {
   Shield,
   Building2,
   Copy,
+  Trash,
 } from "lucide-react";
 
 import {
@@ -24,7 +25,7 @@ import {
   UseFormWatch,
 } from "react-hook-form";
 import { ClientFormData } from "@/types/client";
-import { nationalities } from "@/app/constants/client";
+import { nationalities, TO_DELETE } from "@/app/constants/client";
 import Flag from "@/components/Flag";
 import { ageByDate } from "@/utils/date";
 import { useEffect, useState } from "react";
@@ -34,7 +35,7 @@ interface PersonalInformationProps {
   errors: FieldErrors<ClientFormData>;
   register: UseFormRegister<ClientFormData>;
   photo: File | string | null;
-  setPhoto: (photo: File | null) => void;
+  setPhoto: (photo: File | string | null) => void;
   setValue: UseFormSetValue<ClientFormData>;
   companies: { label: string; value: string }[];
   nationality: string;
@@ -74,22 +75,38 @@ const PersonalInformation = ({
     }
   }, [values.birthDate, index]);
 
+  const handleDeletePhoto = () => {
+    setPhoto(TO_DELETE);
+  };
+
   const documents = watch("documents");
 
   return (
     <>
       <div className="flex flex-wrap gap-4 w-full">
         <div className="flex gap-4 items-center flex-col min-w-[200px]">
-          {photo && (
-            <Image
-              src={photo instanceof File ? URL.createObjectURL(photo) : photo}
-              alt="Client"
-              width={300}
-              height={100}
-              className="h-40 w-40 object-cover"
-            />
+          {photo && photo !== TO_DELETE && (
+            <div className="relative">
+              <Image
+                src={photo instanceof File ? URL.createObjectURL(photo) : photo}
+                alt="Client"
+                width={300}
+                height={100}
+                className="h-40 w-40 object-cover"
+              />
+              <button
+                type="button"
+                onClick={handleDeletePhoto}
+                className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600 transition-colors"
+                title="Supprimer la photo"
+              >
+                <Trash size={16} />
+              </button>
+            </div>
           )}
-          <InputFilePhoto onChange={(e) => setPhoto(e.target.files?.[0])} />
+          <div className="flex gap-4 items-center">
+            <InputFilePhoto onChange={(e) => setPhoto(e.target.files?.[0])} />
+          </div>
         </div>
 
         <div className="flex-1 flex flex-col gap-4">
