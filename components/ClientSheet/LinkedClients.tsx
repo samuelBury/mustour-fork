@@ -155,7 +155,7 @@ export function LinkedClients({
 
   const proceedWithAdd = (data: LinkedClientFormData) => {
     const tempId = `temp_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-    console.log("data", data);
+
     append({
       ...data,
       isActive: true,

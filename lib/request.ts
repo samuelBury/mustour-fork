@@ -79,9 +79,11 @@ export const addLinkedClient = async ({
       city: linkedClient.city,
       country: linkedClient.country,
       phone: linkedClient.phone,
+      rating: linkedClient.rating,
       homePhone: linkedClient.homePhone,
       officePhone: linkedClient.officePhone,
       email: linkedClient.email,
+      info: linkedClient.info,
     },
     create: {
       reference: `CLI${Date.now()}`,
@@ -111,6 +113,7 @@ export const addLinkedClient = async ({
       homePhone: linkedClient.homePhone,
       officePhone: linkedClient.officePhone,
       email: linkedClient.email,
+      info: linkedClient.info,
     },
   });
 
