@@ -75,12 +75,13 @@ export class PrismaHostingRepository implements HostingRepository {
     }
   }
 
-  async create(data: HostingFormData) {
+  async create(data: HostingFormData, include?: Prisma.HostingInclude) {
     try {
       const hostingData = this.sanitizeData(data);
 
       const result = await this.prisma.hosting.create({
         data: hostingData,
+        include,
       });
       return this.mapToHostingFormData(result);
     } catch (error) {
@@ -92,7 +93,11 @@ export class PrismaHostingRepository implements HostingRepository {
     }
   }
 
-  async update(id: string, data: HostingFormData) {
+  async update(
+    id: string,
+    data: HostingFormData,
+    include?: Prisma.HostingInclude
+  ) {
     try {
       if (!id) {
         throw new Error("ID is required for update");
@@ -107,6 +112,7 @@ export class PrismaHostingRepository implements HostingRepository {
       const result = await this.prisma.hosting.update({
         where: { id },
         data: hostingData,
+        include,
       });
 
       return this.mapToHostingFormData(result);

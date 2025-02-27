@@ -5,7 +5,7 @@ import { logger } from "@/utils/logger";
 import { uploadPhoto } from "@/lib/storageUtilities/photo";
 import { HostingType } from "@/types/hosting";
 import { formDataToObject } from "@/app/api/hostings/util";
-
+import { hostingRepository } from "@/lib/database";
 export async function POST(request: Request) {
   try {
     const { user } = await validateSession();
@@ -33,15 +33,9 @@ export async function POST(request: Request) {
     } = data;
 
     // Vérifier si un hébergement avec le même nom et la même adresse existe déjà
-    const existingHosting = await db.hosting.findFirst({
-      where: {
-        title: data.title,
-        address: data.address,
-        city: data.city,
-        country: data.country,
-        organizationId: user.organizationId,
-      },
-    });
+    const existingHosting = await hostingRepository.findByOrganization(
+      user.organizationId
+    );
 
     if (existingHosting) {
       return NextResponse.json(
@@ -53,8 +47,15 @@ export async function POST(request: Request) {
     // Créer le nouvel hébergement
     const hosting = await db.hosting.create({
       data: {
+        title: data.title,
+        address: data.address,
+        city: data.city,
+        postalCode: data.postalCode,
+        country: data.country,
+        region: data.region,
+        stars: data.stars,
+        hostingType: data.hostingType,
         ...rest,
-
         organization: {
           connect: { id: user.organizationId },
         },

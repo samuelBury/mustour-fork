@@ -69,15 +69,11 @@ export async function PUT(
       ...rest
     } = data;
 
-    const updateData = {
-      ...rest,
-      organization: {
-        connect: { id: user.organizationId },
-      },
-    };
-
     try {
-      const hosting = await hostingRepository.update(id, updateData);
+      const hosting = await hostingRepository.update(id, {
+        ...rest,
+        organizationId: user.organizationId,
+      });
 
       await generalInfosRepository.upsert(id, {
         numberOfRooms,
