@@ -6,7 +6,7 @@ import { ClientFormData } from "@/types/client";
 interface RatingProps {
   name: keyof ClientFormData | `linkedClients.${number}.rating`;
   value: number;
-  register: UseFormRegister<ClientFormData>;
+  register?: UseFormRegister<ClientFormData>;
 }
 
 const Rating = ({ name, value, register }: RatingProps) => {
@@ -20,7 +20,7 @@ const Rating = ({ name, value, register }: RatingProps) => {
             value: Number(newValue),
           },
         };
-        register(name).onChange(event);
+        register?.(name).onChange(event);
       }}
       className="flex gap-1"
       aria-label="Rating"

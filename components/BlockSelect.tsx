@@ -6,6 +6,7 @@ interface BlockSelectProps {
   icon?: React.ReactNode;
   color?: string;
   children?: React.ReactNode;
+  title?: string;
   classNames?: {
     title?: string;
     content?: string;
@@ -30,6 +31,7 @@ const BlockSelect = ({
   onSelectChange,
   selectedValue,
   rightElement,
+  title,
 }: BlockSelectProps) => {
   return (
     <div
@@ -53,7 +55,7 @@ const BlockSelect = ({
             )}
           >
             {icon || <MapPin className="w-5 h-5" />}
-            {selectOptions && (
+            {selectOptions ? (
               <Select
                 onChange={(e) =>
                   onSelectChange && onSelectChange(e.target.value)
@@ -62,6 +64,8 @@ const BlockSelect = ({
                 value={selectedValue}
                 options={selectOptions}
               />
+            ) : (
+              <span className="text-lg font-medium">{title}</span>
             )}
           </div>
           {rightElement && (

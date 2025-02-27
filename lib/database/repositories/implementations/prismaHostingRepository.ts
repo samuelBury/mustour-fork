@@ -1,4 +1,3 @@
-// /lib/db/repositories/implementations/prismaHostingRepository.ts
 import { PrismaClient, Prisma } from "@prisma/client";
 import { HostingRepository } from "../interfaces/hostingRepository";
 import { HostingFormData, HostingType } from "@/types/hosting";
@@ -7,18 +6,16 @@ import { logger } from "@/utils/logger";
 export class PrismaHostingRepository implements HostingRepository {
   constructor(private prisma: PrismaClient) {}
 
-  // Méthode privée pour convertir les données du modèle Prisma au type HostingFormData
   private mapToHostingFormData(hosting: any): HostingFormData | null {
     if (!hosting) return null;
 
     return {
       ...hosting,
-      // Conversion explicite du type de hostingType
+
       hostingType: hosting.hostingType as unknown as HostingType,
     };
   }
 
-  // Convertit un tableau de résultats Prisma en HostingFormData[]
   private mapArrayToHostingFormData(hostings: any[]): HostingFormData[] {
     return hostings.map(
       (hosting) => this.mapToHostingFormData(hosting) as HostingFormData
@@ -31,7 +28,16 @@ export class PrismaHostingRepository implements HostingRepository {
         where: { id },
         include,
       });
-      return this.mapToHostingFormData(result);
+      const formattedResult = {
+        ...result,
+        stars: result?.stars?.toString(),
+        postalCode: result?.postalCode?.toString(),
+        numberOfRooms: result?.generalInfos?.numberOfRooms,
+        numberOfBeds: result?.generalInfos?.numberOfBeds,
+        numberOfMaxPeople: result?.generalInfos?.numberOfMaxPeople,
+        numberOfBabyBeds: result?.generalInfos?.numberOfBabyBeds,
+      };
+      return this.mapToHostingFormData(formattedResult);
     } catch (error) {
       logger({
         message: "Error in findById:",
@@ -71,7 +77,6 @@ export class PrismaHostingRepository implements HostingRepository {
 
   async create(data: HostingFormData) {
     try {
-      // Convertir les types si nécessaire
       const hostingData = this.sanitizeData(data);
 
       const result = await this.prisma.hosting.create({
@@ -97,7 +102,6 @@ export class PrismaHostingRepository implements HostingRepository {
         throw new Error("Data is required for update");
       }
 
-      // Convertir les types si nécessaire
       const hostingData = this.sanitizeData(data);
 
       const result = await this.prisma.hosting.update({
@@ -161,25 +165,13 @@ export class PrismaHostingRepository implements HostingRepository {
     }
   }
 
-  // Méthode privée pour convertir les types de données
   private sanitizeData(data: HostingFormData): any {
     if (!data) return {};
 
-    // Créer une copie pour ne pas modifier l'original
     const sanitized = { ...data };
 
-    // Convertir rating en nombre
-    if (sanitized.rating !== undefined) {
-      sanitized.rating =
-        typeof sanitized.rating === "string"
-          ? parseFloat(sanitized.rating) || 0
-          : sanitized.rating;
-    }
-
-    // Supprimer les champs qui ne sont pas dans le modèle Prisma
     delete sanitized.deletePhoto;
 
-    // Gérer hostingType si présent
     if (sanitized.hostingType) {
       sanitized.hostingType = sanitized.hostingType as unknown as any;
     }

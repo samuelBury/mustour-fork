@@ -9,12 +9,12 @@ const Select = ({
   ...props
 }: {
   options: {
-    value: string;
+    value: string | number;
     label: string;
   }[];
   className?: string;
   onChange?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
-  value?: string;
+  value?: string | number;
   style?: React.CSSProperties;
 }) => {
   return (
@@ -26,6 +26,7 @@ const Select = ({
         className
       )}
       onChange={onChange}
+      defaultValue={value}
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

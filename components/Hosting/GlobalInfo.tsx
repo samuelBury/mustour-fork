@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import BlockSelect from "@/components/BlockSelect";
 import LabelBlock from "@/components/Form/LabelBlock";
 import {
@@ -17,11 +17,11 @@ import { HostingFormData, HostingType } from "@/types/hosting";
 import { nationalities } from "@/app/constants/country";
 import Flag from "@/components/Flag";
 import {
-  categoryOptions,
   typeOfPlaceOptions,
   exchangeRateOptions,
   contactOptions,
   hostingTypeSelectOptions,
+  starsOptions,
 } from "@/app/constants/hosting";
 const formColor = "bg-secondary after:bg-secondary";
 
@@ -132,6 +132,7 @@ const GlobalInfo = ({
           >
             <input
               {...register("postalCode")}
+              type="number"
               className="w-full p-2 outline-none"
               placeholder="72400"
             />
@@ -147,6 +148,7 @@ const GlobalInfo = ({
           >
             <input
               {...register("phone1")}
+              type="phone"
               className="w-full p-2 outline-none"
               placeholder="+30 28 410 6600"
             />
@@ -159,14 +161,15 @@ const GlobalInfo = ({
               label: formColor,
               content: "flex gap-2",
             }}
-            error={errors.category?.message}
+            error={errors.stars?.message}
             label="Catégorie"
             icon={Building}
           >
             <Select
-              {...register("category")}
+              {...register("stars")}
+              value={starsOptions[3].value}
               className="w-fit p-2 bg-white border border-black-500 rounded-md outline-none"
-              options={categoryOptions}
+              options={starsOptions}
             />
             <Select
               {...register("typeOfPlace")}

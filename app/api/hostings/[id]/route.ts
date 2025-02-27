@@ -7,7 +7,7 @@ import {
   deletePhoto,
 } from "@/lib/storageUtilities/photo";
 import { formDataToObject } from "@/app/api/hostings/util";
-import { hostingRepository } from "@/lib/database";
+import { generalInfosRepository, hostingRepository } from "@/lib/database";
 
 export async function PUT(
   request: Request,
@@ -61,11 +61,16 @@ export async function PUT(
     delete data.deletePhoto;
     delete data.organizationId;
 
+    const {
+      numberOfRooms,
+      numberOfBeds,
+      numberOfMaxPeople,
+      numberOfBabyBeds,
+      ...rest
+    } = data;
+
     const updateData = {
-      ...data,
-      rating: data.rating
-        ? parseFloat(data.rating as string)
-        : existingHosting.rating,
+      ...rest,
       organization: {
         connect: { id: user.organizationId },
       },
@@ -73,6 +78,13 @@ export async function PUT(
 
     try {
       const hosting = await hostingRepository.update(id, updateData);
+
+      await generalInfosRepository.upsert(id, {
+        numberOfRooms,
+        numberOfBeds,
+        numberOfMaxPeople,
+        numberOfBabyBeds,
+      });
 
       return NextResponse.json(hosting, { status: 200 });
     } catch (error) {

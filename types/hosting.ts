@@ -8,6 +8,32 @@ export const hostingTypeOptions = [
 
 export type HostingType = (typeof hostingTypeOptions)[number];
 
+const createNumberSchema = (errorMessage: string) => {
+  return z
+    .union([z.number(), z.string()])
+    .transform((val) => (val === "" ? null : Number(val)))
+    .refine((val) => val === null || typeof val === "number", {
+      message: errorMessage,
+    })
+    .nullable();
+};
+
+export const generalInfosSchema = z.object({
+  numberOfRooms: createNumberSchema(
+    "Le nombre de chambres doit être un nombre"
+  ),
+  numberOfBeds: createNumberSchema("Le nombre de lits doit être un nombre"),
+  numberOfMaxPeople: createNumberSchema(
+    "Le nombre de personnes maximum doit être un nombre"
+  ),
+  numberOfBabyBeds: createNumberSchema(
+    "Le nombre de lits pour bébés doit être un nombre"
+  ),
+  // animalsAllowed: z.boolean().optional(),
+});
+
+export type GeneralInfosFormData = z.infer<typeof generalInfosSchema>;
+
 export const hostingSchema = z.object({
   id: z.string().optional(),
   title: z.string().min(1, "Le nom est requis"),
@@ -20,8 +46,7 @@ export const hostingSchema = z.object({
   phone2: z.string().optional(),
   fax: z.string().optional(),
   website: z.string().optional(),
-  category: z.string().optional(),
-  rating: z.number().min(1).max(5),
+  stars: z.string(),
   company: z.string().optional(),
   contact: z.string().optional(),
   responsible: z.string().optional(),
@@ -31,6 +56,7 @@ export const hostingSchema = z.object({
   photo: z.union([z.string(), z.instanceof(File), z.null()]).optional(),
   deletePhoto: z.boolean().optional(),
   organizationId: z.string().optional(),
+  ...generalInfosSchema.shape,
 });
 
 export type HostingFormData = z.infer<typeof hostingSchema>;

@@ -233,15 +233,14 @@ model Hosting {
   title        String
   address      String
   city         String
-  postalCode   String
+  postalCode   Int 
   region       String
   country      String
   phone1       String?
   phone2       String?
   fax          String?
   website      String?
-  category     String?
-  rating       Float
+  stars        Int
   company      String?
   contact      String?
   responsible  String?
@@ -252,10 +251,25 @@ model Hosting {
   organization   Organization?  @relation(fields: [organizationId], references: [id])
   organizationId String?
 
+  generalInfos GeneralInfos?
+
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   @@unique([title, address, city, country, organizationId])
+}
+
+model GeneralInfos {
+  id String @id @default(uuid())
+  numberOfRooms Int?
+  numberOfBeds Int?
+  numberOfMaxPeople Int?
+  numberOfBabyBeds Int?
+
+  hostingId String
+  hosting Hosting @relation(fields: [hostingId], references: [id])
+
+  @@unique([hostingId])
 }
 
 

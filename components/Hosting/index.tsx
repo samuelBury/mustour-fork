@@ -14,6 +14,7 @@ import {
 import GlobalInfo from "./GlobalInfo";
 import Button from "@/components/Button";
 import { toast } from "@/components/ui/use-toast";
+import GeneralInfos from "./GeneralInfos";
 
 const Hebergement = ({ hosting }: { hosting?: HostingFormData }) => {
   const [hotelImage, setHotelImage] = useState<File | string | null>(
@@ -34,13 +35,13 @@ const Hebergement = ({ hosting }: { hosting?: HostingFormData }) => {
   } = useForm<HostingFormData>({
     resolver: zodResolver(hostingSchema),
     defaultValues: {
-      rating: 5,
       ...hosting,
+      stars: hosting?.stars || "1",
       hostingType: hosting?.hostingType || hostingTypeOptions[0],
     },
   });
 
-  const ratingValue = watch("rating");
+  const ratingValue = watch("stars");
 
   const onSubmit = async (data: HostingFormData) => {
     try {
@@ -198,7 +199,7 @@ const Hebergement = ({ hosting }: { hosting?: HostingFormData }) => {
             {values.title}
           </h1>
           <div className="mt-2 flex justify-center">
-            <Rating name="rating" value={ratingValue} register={register} />
+            <Rating name="rating" value={Number(ratingValue)} />
           </div>
         </div>
       </div>
@@ -206,6 +207,13 @@ const Hebergement = ({ hosting }: { hosting?: HostingFormData }) => {
         values={values}
         register={register}
         errors={errors}
+        setValue={setValue}
+      />
+
+      <GeneralInfos
+        register={register}
+        errors={errors}
+        values={values}
         setValue={setValue}
       />
       <div className="flex justify-end mt-4">

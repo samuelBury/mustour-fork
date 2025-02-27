@@ -24,6 +24,14 @@ export async function POST(request: Request) {
     // Extraire les données du formulaire
     const { data, photo } = await formDataToObject(request);
 
+    const {
+      numberOfRooms,
+      numberOfBeds,
+      numberOfMaxPeople,
+      numberOfBabyBeds,
+      ...rest
+    } = data;
+
     // Vérifier si un hébergement avec le même nom et la même adresse existe déjà
     const existingHosting = await db.hosting.findFirst({
       where: {
@@ -45,26 +53,18 @@ export async function POST(request: Request) {
     // Créer le nouvel hébergement
     const hosting = await db.hosting.create({
       data: {
-        title: data.title,
-        address: data.address,
-        city: data.city,
-        postalCode: data.postalCode,
-        region: data.region || "",
-        country: data.country,
-        phone1: data.phone1,
-        phone2: data.phone2,
-        fax: data.fax,
-        website: data.website,
-        category: data.category,
-        rating: parseFloat(data.rating as string) || 0,
-        company: data.company,
-        contact: data.contact,
-        responsible: data.responsible,
-        exchangeRate: data.exchangeRate,
-        typeOfPlace: data.typeOfPlace,
-        hostingType: data.hostingType as HostingType,
+        ...rest,
+
         organization: {
           connect: { id: user.organizationId },
+        },
+        generalInfos: {
+          create: {
+            numberOfRooms,
+            numberOfBeds,
+            numberOfMaxPeople,
+            numberOfBabyBeds,
+          },
         },
       },
     });

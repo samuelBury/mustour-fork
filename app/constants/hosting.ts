@@ -1,11 +1,16 @@
 import { hostingTypeOptions } from "@/types/hosting";
 
-export const categoryOptions = [
-  { label: "1 étoile", value: "1" },
-  { label: "2 étoiles", value: "2" },
-  { label: "3 étoiles", value: "3" },
-  { label: "4 étoiles", value: "4" },
-  { label: "5 étoiles", value: "5" },
+export const starsOptions = [
+  { label: "1 étoile", value: 1 },
+  { label: "2 étoiles", value: 2 },
+  { label: "3 étoiles", value: 3 },
+  { label: "4 étoiles", value: 4 },
+  { label: "5 étoiles", value: 5 },
+];
+
+export const numberOfRoomsOptions = [
+  { label: "Nombre de chambres", value: "rooms" },
+  { label: "Nombre suites", value: "suite" },
 ];
 
 export const typeOfPlaceOptions = [
