@@ -2,8 +2,16 @@
 import BlockSelect from "@/components/BlockSelect";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { Building, MapPin, Bed, Sofa, Users, Baby } from "lucide-react";
-import { FieldErrors, UseFormRegister, UseFormSetValue } from "react-hook-form";
+import {
+  FieldErrors,
+  UseFormRegister,
+  UseFormSetValue,
+  Control,
+  useFieldArray,
+} from "react-hook-form";
 import { HostingFormData } from "@/types/hosting";
+import KeyValue from "@/components/Form/KeyValue";
+
 const formColor = "bg-secondary after:bg-secondary";
 
 type GeneralInfosProps = {
@@ -11,6 +19,7 @@ type GeneralInfosProps = {
   errors: FieldErrors<HostingFormData>;
   values: HostingFormData;
   setValue?: UseFormSetValue<HostingFormData>;
+  control: Control<HostingFormData>;
 };
 
 const GeneralInfos = ({
@@ -18,7 +27,13 @@ const GeneralInfos = ({
   errors,
   values,
   setValue,
+  control,
 }: GeneralInfosProps) => {
+  const { remove, append } = useFieldArray({
+    control,
+    name: "keyValues",
+  });
+
   return (
     <div className="grid grid-cols-[60%_40%] gap-4">
       <BlockSelect
@@ -96,7 +111,7 @@ const GeneralInfos = ({
           </LabelBlock>
         </div>
       </BlockSelect>
-      {/* <BlockSelect
+      <BlockSelect
         icon={<Building className="w-5 h-5" />}
         color="#C7B198"
         classNames={{
@@ -105,63 +120,37 @@ const GeneralInfos = ({
         }}
         title={`Informations`}
       >
+        ouech
+      </BlockSelect>
+      <BlockSelect
+        icon={<Building className="w-5 h-5" />}
+        color="#C7B198"
+        classNames={{
+          title: "text-black font-bold pr-2",
+          subContainer: "justify-start gap-2",
+        }}
+        title="Informations diverses"
+      >
         <div className="grid grid-cols-1 center gap-4">
-          <div className="flex flex-col gap-4">
-            <LabelBlock
-              className={{
-                label: formColor,
-              }}
-              error={errors.address?.message}
-              label="Animaux acceptés"
-              icon={MapPin}
-            >
-              <input
-                {...register("address")}
-                className="w-full p-2 outline-none"
-                placeholder="Oui ou Non"
-              />
-            </LabelBlock>
-          </div>
-
-          <div className="flex flex-col gap-4">
-            <LabelBlock
-              className={{
-                label: formColor,
-                content: "flex gap-2",
-              }}
-              error={errors.category?.message}
-              label="Catégorie"
-              icon={Building}
-            >
-              <Select
-                {...register("category")}
-                className="w-fit p-2 bg-white border border-black-500 rounded-md outline-none"
-                options={categoryOptions}
-              />
-              <Select
-                {...register("typeOfPlace")}
-                className="w-fit p-2 bg-white border-black border border-black-500 rounded-md outline-none"
-                options={typeOfPlaceOptions}
-              />
-            </LabelBlock>
-
-            <LabelBlock
-              className={{
-                label: formColor,
-              }}
-              error={errors.city?.message}
-              label="Ville"
-              icon={Building}
-            >
-              <input
-                {...register("city")}
-                className="w-full p-2 outline-none"
-                placeholder="Milatos"
-              />
-            </LabelBlock>
-          </div>
+          <KeyValue
+            register={register}
+            control={control}
+            name="keyValues"
+            errors={errors}
+            keyOptions={[
+              { value: "Animaux autorisés", label: "Animaux autorisés" },
+              {
+                value: "Animaux non autorisés",
+                label: "Animaux non autorisés",
+              },
+            ]}
+            className={{
+              label: `${formColor}`,
+              select: `${formColor}`,
+            }}
+          />
         </div>
-      </BlockSelect> */}
+      </BlockSelect>
     </div>
   );
 };

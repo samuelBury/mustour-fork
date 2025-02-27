@@ -57,7 +57,7 @@ const SelectBlock = ({
             <Select
               value={value}
               onChange={onChange}
-              className={`p-2 ${className?.select || ""}`}
+              className={twMerge(`${className?.select || ""}`)}
               options={options}
             />
           </div>

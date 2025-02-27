@@ -29,8 +29,16 @@ export const generalInfosSchema = z.object({
   numberOfBabyBeds: createNumberSchema(
     "Le nombre de lits pour bébés doit être un nombre"
   ),
-  // animalsAllowed: z.boolean().optional(),
 });
+
+export const keyValueSchema = z.array(
+  z.object({
+    key: z.string(),
+    value: z.string(),
+  })
+);
+
+export type KeyValue = z.infer<typeof keyValueSchema>;
 
 export type GeneralInfosFormData = z.infer<typeof generalInfosSchema>;
 
@@ -57,6 +65,7 @@ export const hostingSchema = z.object({
   deletePhoto: z.boolean().optional(),
   organizationId: z.string().optional(),
   ...generalInfosSchema.shape,
+  keyValues: keyValueSchema.optional(),
 });
 
 export type HostingFormData = z.infer<typeof hostingSchema>;

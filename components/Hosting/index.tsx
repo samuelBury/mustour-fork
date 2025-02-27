@@ -32,6 +32,7 @@ const Hebergement = ({ hosting }: { hosting?: HostingFormData }) => {
     setValue,
     watch,
     reset,
+    control,
   } = useForm<HostingFormData>({
     resolver: zodResolver(hostingSchema),
     defaultValues: {
@@ -48,24 +49,20 @@ const Hebergement = ({ hosting }: { hosting?: HostingFormData }) => {
       setIsSubmitting(true);
       const parsedData = hostingSchema.parse(data);
 
-      // Créer un FormData pour envoyer toutes les données, incluant la photo
       const formData = new FormData();
 
-      // Ajouter toutes les données du formulaire
       Object.entries(parsedData).forEach(([key, value]) => {
         if (value !== undefined && value !== null) {
           formData.append(key, value.toString());
         }
       });
 
-      // Gestion des photos
       if (hotelImage instanceof File) {
         formData.append("photo", hotelImage);
       } else if (deletePhoto) {
         formData.append("deletePhoto", "true");
       }
 
-      // Déterminer la méthode et l'URL en fonction de si c'est une création ou mise à jour
       const method = isUpdate ? "PUT" : "POST";
       const url = isUpdate ? `/api/hostings/${hosting?.id}` : "/api/hostings";
 
@@ -94,7 +91,6 @@ const Hebergement = ({ hosting }: { hosting?: HostingFormData }) => {
         reset();
         setHotelImage(null);
       } else {
-        // Mettre à jour l'image affichée si nécessaire
         const updatedHosting = await response.json();
         if (updatedHosting.photo) {
           setHotelImage(updatedHosting.photo);
@@ -102,7 +98,6 @@ const Hebergement = ({ hosting }: { hosting?: HostingFormData }) => {
         setDeletePhoto(false);
       }
     } catch (error) {
-      console.error("Erreur:", error);
       toast({
         title: "Une erreur est survenue lors de l'enregistrement.",
         status: "error",
@@ -215,6 +210,7 @@ const Hebergement = ({ hosting }: { hosting?: HostingFormData }) => {
         errors={errors}
         values={values}
         setValue={setValue}
+        control={control}
       />
       <div className="flex justify-end mt-4">
         <Button
