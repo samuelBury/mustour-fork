@@ -31,7 +31,7 @@ export class PrismaHostingRepository implements HostingRepository {
         where: { id },
         include,
       });
-      return result;
+      return this.mapToHostingFormData(result);
     } catch (error) {
       logger({
         message: "Error in findById:",

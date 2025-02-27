@@ -59,6 +59,7 @@ export async function PUT(
     }
 
     delete data.deletePhoto;
+    delete data.organizationId;
 
     const updateData = {
       ...data,

@@ -30,6 +30,7 @@ export const hostingSchema = z.object({
   hostingType: z.enum(hostingTypeOptions),
   photo: z.union([z.string(), z.instanceof(File), z.null()]).optional(),
   deletePhoto: z.boolean().optional(),
+  organizationId: z.string().optional(),
 });
 
 export type HostingFormData = z.infer<typeof hostingSchema>;
