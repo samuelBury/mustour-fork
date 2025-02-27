@@ -21,7 +21,7 @@ import {
   typeOfPlaceOptions,
   exchangeRateOptions,
   contactOptions,
-  hostingTypeOptions,
+  hostingTypeSelectOptions,
 } from "@/app/constants/hosting";
 const formColor = "bg-secondary after:bg-secondary";
 
@@ -39,7 +39,6 @@ const GlobalInfo = ({
   setValue,
 }: GlobalInfoProps) => {
   const onSelectedHostingType = (value: string) => {
-    console.log("value", value);
     if (setValue) {
       setValue("hostingType", value as HostingType, { shouldValidate: true });
     }
@@ -50,7 +49,7 @@ const GlobalInfo = ({
       icon={<Building className="w-5 h-5" />}
       color="#C7B198"
       rightElement={
-        <>
+        <div className="flex gap-2 border border-black-500 rounded-md">
           <LabelBlock
             className={{
               label: formColor,
@@ -69,6 +68,7 @@ const GlobalInfo = ({
           <LabelBlock
             className={{
               label: formColor,
+              content: "bg-[#e4e4e4]",
             }}
             label="Interlocuteur"
             error={errors.contact?.message}
@@ -80,13 +80,13 @@ const GlobalInfo = ({
               options={contactOptions}
             />
           </LabelBlock>
-        </>
+        </div>
       }
       classNames={{
         title: "text-black font-bold",
-        subContainer: "justify-start",
+        subContainer: "justify-start gap-2",
       }}
-      selectOptions={hostingTypeOptions}
+      selectOptions={hostingTypeSelectOptions}
       selectedValue={values.hostingType}
       onSelectChange={onSelectedHostingType}
     >
@@ -293,6 +293,7 @@ const GlobalInfo = ({
           <LabelBlock
             className={{
               label: formColor,
+              content: "bg-[#e4e4e4]",
             }}
             label="Taux change"
             error={errors.exchangeRate?.message}

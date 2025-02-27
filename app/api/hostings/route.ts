@@ -62,7 +62,7 @@ export async function POST(request: Request) {
         responsible: data.responsible,
         exchangeRate: data.exchangeRate,
         typeOfPlace: data.typeOfPlace,
-        hostingType: (data.hostingType as HostingType) || HostingType.HOTEL,
+        hostingType: data.hostingType as HostingType,
         organization: {
           connect: { id: user.organizationId },
         },

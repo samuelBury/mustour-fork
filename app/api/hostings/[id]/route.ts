@@ -65,7 +65,9 @@ export async function PUT(
       rating: data.rating
         ? parseFloat(data.rating as string)
         : existingHosting.rating,
-      organizationId: user.organizationId,
+      organization: {
+        connect: { id: user.organizationId },
+      },
     };
 
     try {

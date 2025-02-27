@@ -248,8 +248,7 @@ model Hosting {
   exchangeRate String?
   typeOfPlace  String?
   photo        String?
-  hostingType  HostingType @default(HOTEL)
-
+  hostingType  String
   organization   Organization?  @relation(fields: [organizationId], references: [id])
   organizationId String?
 
@@ -259,11 +258,7 @@ model Hosting {
   @@unique([title, address, city, country, organizationId])
 }
 
-enum HostingType {
-  HOTEL
-  RESORT
-  HOLYDAY_VILLAGE
-}
+
 
 model SecondaryAddress {
   id        String  @id @default(uuid())

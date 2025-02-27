@@ -1,12 +1,15 @@
 import { z } from "zod";
 
-export enum HostingType {
-  HOTEL = "HOTEL",
-  RESORT = "RESORT",
-  HOLYDAY_VILLAGE = "HOLYDAY_VILLAGE",
-}
+export const hostingTypeOptions = [
+  "HOTEL",
+  "RESORT",
+  "HOLYDAY_VILLAGE",
+] as const;
+
+export type HostingType = (typeof hostingTypeOptions)[number];
 
 export const hostingSchema = z.object({
+  id: z.string().optional(),
   title: z.string().min(1, "Le nom est requis"),
   address: z.string().min(1, "L'adresse est requise"),
   city: z.string().min(1, "La ville est requise"),
@@ -24,7 +27,9 @@ export const hostingSchema = z.object({
   responsible: z.string().optional(),
   exchangeRate: z.string().optional(),
   typeOfPlace: z.string().optional(),
-  hostingType: z.nativeEnum(HostingType),
+  hostingType: z.enum(hostingTypeOptions),
+  photo: z.union([z.string(), z.instanceof(File), z.null()]).optional(),
+  deletePhoto: z.boolean().optional(),
 });
 
 export type HostingFormData = z.infer<typeof hostingSchema>;

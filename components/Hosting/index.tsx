@@ -6,7 +6,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Rating from "@/components/Form/Rating";
 import { Upload, Camera, Trash2 } from "lucide-react";
 import Image from "next/image";
-import { hostingSchema, type HostingFormData } from "@/types/hosting";
+import {
+  hostingSchema,
+  hostingTypeOptions,
+  type HostingFormData,
+} from "@/types/hosting";
 import GlobalInfo from "./GlobalInfo";
 import Button from "@/components/Button";
 import { toast } from "@/components/ui/use-toast";
@@ -32,6 +36,7 @@ const Hebergement = ({ hosting }: { hosting?: HostingFormData }) => {
     defaultValues: {
       rating: 5,
       ...hosting,
+      hostingType: hosting?.hostingType || hostingTypeOptions[0],
     },
   });
 

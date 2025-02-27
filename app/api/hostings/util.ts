@@ -1,7 +1,7 @@
 // Fonction pour extraire les données du formulaire
 export const formDataToObject = async (request: Request) => {
   const formData = await request.formData();
-  const data: Record<string, string | File | null> = {};
+  const data: Record<string, any> = {};
 
   formData.forEach((value, key) => {
     if (key !== "photo") {
