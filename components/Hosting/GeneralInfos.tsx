@@ -1,15 +1,11 @@
 "use client";
 import BlockSelect from "@/components/BlockSelect";
 import LabelBlock from "@/components/Form/LabelBlock";
-import { Building, Bed, Sofa, Users, Baby } from "lucide-react";
-import {
-  FieldErrors,
-  UseFormRegister,
-  UseFormSetValue,
-  Control,
-} from "react-hook-form";
+import { Building, Bed, Sofa, Users, Baby, MapPin } from "lucide-react";
+import { FieldErrors, UseFormRegister, Control } from "react-hook-form";
 import { HostingFormData } from "@/types/hosting";
 import KeyValue from "@/components/Form/KeyValue";
+import DistanceTimeField from "@/components/Form/DistanceTimeField";
 
 const formColor = "bg-secondary after:bg-secondary";
 
@@ -106,15 +102,26 @@ const GeneralInfos = ({
         </div>
       </BlockSelect>
       <BlockSelect
-        icon={<Building className="w-5 h-5" />}
+        icon={<MapPin className="w-5 h-5" />}
         color="#C7B198"
         classNames={{
           title: "text-black font-bold pr-2",
           subContainer: "justify-start gap-2",
         }}
-        title={`Informations`}
+        title="Distances"
       >
-        ouech
+        <div className="grid grid-cols-1 gap-4">
+          <DistanceTimeField
+            register={register}
+            control={control}
+            name="distances"
+            errors={errors}
+            className={{
+              container: "w-full",
+              content: "bg-white",
+            }}
+          />
+        </div>
       </BlockSelect>
       <BlockSelect
         icon={<Building className="w-5 h-5" />}

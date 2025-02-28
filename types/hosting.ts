@@ -43,6 +43,20 @@ export const keyValueSchema = z.array(
 
 export type KeyValue = z.infer<typeof keyValueSchema>;
 
+export const distanceSchema = z.array(
+  z.object({
+    id: z.string().optional(),
+    dbId: z.string().optional(),
+    place: z.string().min(1, "Le lieu est requis"),
+    distance: z.string().min(1, "La distance est requise"),
+    hours: z.string().min(1, "L'heure est requise"),
+    minutes: z.string().min(1, "Les minutes sont requises"),
+    toDelete: z.boolean().optional(),
+  })
+);
+
+export type Distance = z.infer<typeof distanceSchema>;
+
 export type GeneralInfosFormData = z.infer<typeof generalInfosSchema>;
 
 export const hostingSchema = z.object({
@@ -69,6 +83,7 @@ export const hostingSchema = z.object({
   organizationId: z.string().optional(),
   ...generalInfosSchema.shape,
   variousInfos: keyValueSchema.optional().default([]),
+  distances: distanceSchema.optional().default([]),
 });
 
 export type HostingFormData = z.infer<typeof hostingSchema>;

@@ -54,18 +54,13 @@ const Hebergement = ({
     try {
       setIsSubmitting(true);
       const parsedData = hostingSchema.parse(data);
-
-      const { variousInfos } = parsedData;
-
       const formData = new FormData();
-
-      console.log("variousInfos", variousInfos);
 
       Object.entries(parsedData).forEach(([key, value]) => {
         if (value !== undefined && value !== null) {
-          if (key === "variousInfos") {
+          if (key === "variousInfos" || key === "distances") {
             formData.append(key, JSON.stringify(value));
-          } else {
+          } else if (key === "distances") {
             formData.append(key, value.toString());
           }
         }

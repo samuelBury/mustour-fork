@@ -11,6 +11,7 @@ import {
   generalInfosRepository,
   hostingRepository,
   variousInfosRepository,
+  distanceRepository,
 } from "@/lib/database";
 import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
 
@@ -71,11 +72,18 @@ const putRoute = async (
     numberOfMaxPeople,
     numberOfBabyBeds,
     variousInfos,
+    distances,
     ...rest
   } = data;
 
+  console.log("distances", distances);
+
   if (variousInfos && variousInfos.length > 0) {
     await variousInfosRepository.upsertOrDelete(id, variousInfos);
+  }
+
+  if (distances && distances.length > 0) {
+    await distanceRepository.upsertOrDelete(id, distances);
   }
 
   await hostingRepository.update(id, {

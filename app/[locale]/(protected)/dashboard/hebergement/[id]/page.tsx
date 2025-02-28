@@ -11,6 +11,7 @@ const HebergementPage = async (props: { params: Promise<{ id: string }> }) => {
     hostingRepository.findById(params.id, {
       generalInfos: true,
       variousInfos: true,
+      distances: true,
     }),
     db.settings.findFirst({
       where: {

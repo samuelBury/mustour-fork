@@ -4,11 +4,11 @@ import SelectBlock from "./SelectBlock";
 import { Control, UseFormRegister, useFieldArray } from "react-hook-form";
 import { twMerge } from "tailwind-merge";
 
-// Définissez une interface pour vos champs
 interface DynamicField {
   key: string;
   value: string;
   id?: string;
+  dbId?: string;
   toDelete?: boolean;
 }
 
@@ -48,7 +48,7 @@ function DynamicKeyValueFields({
   };
 
   const handleRemoveField = (indexToRemove: number) => {
-    if (fields[indexToRemove].id === undefined) {
+    if (fields[indexToRemove].dbId === undefined) {
       remove(indexToRemove);
     } else {
       update(indexToRemove, {
