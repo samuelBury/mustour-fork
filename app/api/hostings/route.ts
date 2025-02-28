@@ -3,10 +3,11 @@ import { validateSession } from "@/lib/lucia";
 import { db } from "@/lib/database/db";
 import { logger } from "@/utils/logger";
 import { uploadPhoto } from "@/lib/storageUtilities/photo";
-import { HostingType } from "@/types/hosting";
 import { formDataToObject } from "@/app/api/hostings/util";
-import { hostingRepository } from "@/lib/database";
-export async function POST(request: Request) {
+import { handlePrismaError } from "@/lib/handlers/prismaErrorHandler";
+import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
+
+export const POST = withErrorHandling(async (request: Request) => {
   try {
     const { user } = await validateSession();
 
@@ -21,7 +22,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Extraire les données du formulaire
     const { data, photo } = await formDataToObject(request);
 
     const {
@@ -29,22 +29,10 @@ export async function POST(request: Request) {
       numberOfBeds,
       numberOfMaxPeople,
       numberOfBabyBeds,
+      variousInfos,
       ...rest
     } = data;
 
-    // Vérifier si un hébergement avec le même nom et la même adresse existe déjà
-    const existingHosting = await hostingRepository.findByOrganization(
-      user.organizationId
-    );
-
-    if (existingHosting) {
-      return NextResponse.json(
-        { error: "Un hébergement avec ce nom et cette adresse existe déjà" },
-        { status: 409 }
-      );
-    }
-
-    // Créer le nouvel hébergement
     const hosting = await db.hosting.create({
       data: {
         title: data.title,
@@ -66,6 +54,12 @@ export async function POST(request: Request) {
             numberOfMaxPeople,
             numberOfBabyBeds,
           },
+        },
+        variousInfos: {
+          create: variousInfos.map((info: { key: string; value: string }) => ({
+            key: info.key,
+            value: info.value,
+          })),
         },
       },
     });
@@ -92,6 +86,13 @@ export async function POST(request: Request) {
 
     return NextResponse.json(hosting);
   } catch (error) {
+    const errorHandler = handlePrismaError(error);
+    if (errorHandler) {
+      return NextResponse.json(errorHandler.error, {
+        status: errorHandler.status,
+      });
+    }
+
     logger({
       message: "Error creating hosting",
       context: error,
@@ -102,4 +103,4 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
-}
+});

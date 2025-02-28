@@ -13,8 +13,14 @@ export const formDataToObject = async (request: Request) => {
 
   formData.forEach((value, key) => {
     if (key !== "photo") {
-      // Vérifier si la valeur est un nombre valide et la convertir
-      if (
+      if (key === "variousInfos") {
+        try {
+          data[key] = JSON.parse(value.toString());
+        } catch (error) {
+          console.error("Error parsing variousInfos:", error);
+          data[key] = [];
+        }
+      } else if (
         typeof value === "string" &&
         !isAPhone(key) &&
         !isNaN(Number(value)) &&

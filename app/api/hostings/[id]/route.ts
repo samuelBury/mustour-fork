@@ -7,96 +7,94 @@ import {
   deletePhoto,
 } from "@/lib/storageUtilities/photo";
 import { formDataToObject } from "@/app/api/hostings/util";
-import { generalInfosRepository, hostingRepository } from "@/lib/database";
+import {
+  generalInfosRepository,
+  hostingRepository,
+  variousInfosRepository,
+} from "@/lib/database";
+import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
 
-export async function PUT(
+const putRoute = async (
   request: Request,
   { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const { id } = await params;
+) => {
+  const { id } = await params;
 
-    const { user } = await validateSession();
+  const { user } = await validateSession();
 
-    const existingHosting = await hostingRepository.findById(id);
-    if (!existingHosting) {
-      return NextResponse.json(
-        { error: "Hébergement non trouvé" },
-        { status: 404 }
-      );
-    }
-
-    if (existingHosting.organizationId !== user.organizationId) {
-      return NextResponse.json(
-        { error: "Vous n'avez pas l'autorisation de modifier cet hébergement" },
-        { status: 403 }
-      );
-    }
-
-    const { data, photo } = await formDataToObject(request);
-
-    if (photo instanceof File) {
-      const url = await deleteAndUploadPhoto({
-        photoFile: photo,
-        entityId: id,
-        entityType: "hosting",
-        createdBy: user.id,
-        prisma: db,
-      });
-
-      if (url) {
-        data.photo = url;
-      }
-    } else if (data.deletePhoto === "true") {
-      if (existingHosting.photo) {
-        await deletePhoto({
-          entityId: id,
-          entityType: "hosting",
-          prisma: db,
-        });
-        data.photo = null;
-      }
-    }
-
-    delete data.deletePhoto;
-    delete data.organizationId;
-
-    const {
-      numberOfRooms,
-      numberOfBeds,
-      numberOfMaxPeople,
-      numberOfBabyBeds,
-      ...rest
-    } = data;
-
-    try {
-      const hosting = await hostingRepository.update(id, {
-        ...rest,
-        organizationId: user.organizationId,
-      });
-
-      await generalInfosRepository.upsert(id, {
-        numberOfRooms,
-        numberOfBeds,
-        numberOfMaxPeople,
-        numberOfBabyBeds,
-      });
-
-      return NextResponse.json(hosting, { status: 200 });
-    } catch (error) {
-      logger({
-        message: "Error updating hosting",
-        context: error,
-      }).error();
-    }
-  } catch (error) {
-    logger({
-      message: "Error updating hosting",
-      context: error,
-    }).error();
+  const existingHosting = await hostingRepository.findById(id);
+  if (!existingHosting) {
     return NextResponse.json(
-      { error: "Internal server error", details: error.message },
-      { status: 500 }
+      { error: "Hébergement non trouvé" },
+      { status: 404 }
     );
   }
-}
+
+  if (existingHosting.organizationId !== user.organizationId) {
+    return NextResponse.json(
+      { error: "Vous n'avez pas l'autorisation de modifier cet hébergement" },
+      { status: 403 }
+    );
+  }
+
+  const { data, photo } = await formDataToObject(request);
+
+  if (photo instanceof File) {
+    const url = await deleteAndUploadPhoto({
+      photoFile: photo,
+      entityId: id,
+      entityType: "hosting",
+      createdBy: user.id,
+      prisma: db,
+    });
+
+    if (url) {
+      data.photo = url;
+    }
+  } else if (data.deletePhoto === "true") {
+    if (existingHosting.photo) {
+      await deletePhoto({
+        entityId: id,
+        entityType: "hosting",
+        prisma: db,
+      });
+      data.photo = null;
+    }
+  }
+
+  delete data.deletePhoto;
+  delete data.organizationId;
+
+  const {
+    numberOfRooms,
+    numberOfBeds,
+    numberOfMaxPeople,
+    numberOfBabyBeds,
+    variousInfos,
+    ...rest
+  } = data;
+
+  if (variousInfos && variousInfos.length > 0) {
+    await variousInfosRepository.upsertOrDelete(id, variousInfos);
+  }
+
+  await hostingRepository.update(id, {
+    ...rest,
+    organizationId: user.organizationId,
+  });
+
+  await generalInfosRepository.upsert(id, {
+    numberOfRooms,
+    numberOfBeds,
+    numberOfMaxPeople,
+    numberOfBabyBeds,
+  });
+
+  const updatedHosting = await hostingRepository.findById(id, {
+    generalInfos: true,
+  });
+
+  return NextResponse.json(updatedHosting, { status: 200 });
+};
+
+export const PUT = withErrorHandling(putRoute);

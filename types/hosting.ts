@@ -35,6 +35,9 @@ export const keyValueSchema = z.array(
   z.object({
     key: z.string(),
     value: z.string(),
+    dbId: z.string().optional(),
+    id: z.string().optional(),
+    toDelete: z.boolean().optional(),
   })
 );
 
@@ -65,7 +68,7 @@ export const hostingSchema = z.object({
   deletePhoto: z.boolean().optional(),
   organizationId: z.string().optional(),
   ...generalInfosSchema.shape,
-  keyValues: keyValueSchema.optional(),
+  variousInfos: keyValueSchema.optional().default([]),
 });
 
 export type HostingFormData = z.infer<typeof hostingSchema>;

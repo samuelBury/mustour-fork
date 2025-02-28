@@ -30,6 +30,11 @@ export class PrismaHostingRepository implements HostingRepository {
       });
       const formattedResult = {
         ...result,
+        variousInfos:
+          result?.variousInfos?.map((info) => ({
+            ...info,
+            dbId: info.id,
+          })) || [],
         stars: result?.stars?.toString(),
         postalCode: result?.postalCode?.toString(),
         numberOfRooms: result?.generalInfos?.numberOfRooms,

@@ -8,6 +8,8 @@ import { twMerge } from "tailwind-merge";
 interface DynamicField {
   key: string;
   value: string;
+  id?: string;
+  toDelete?: boolean;
 }
 
 interface DynamicKeyValueFieldsProps {
@@ -34,7 +36,7 @@ function DynamicKeyValueFields({
   keyOptions,
   className,
 }: DynamicKeyValueFieldsProps) {
-  const { fields, append, remove } = useFieldArray<{
+  const { fields, append, remove, update } = useFieldArray<{
     [key: string]: DynamicField[];
   }>({
     control,
@@ -46,7 +48,14 @@ function DynamicKeyValueFields({
   };
 
   const handleRemoveField = (indexToRemove: number) => {
-    remove(indexToRemove);
+    if (fields[indexToRemove].id === undefined) {
+      remove(indexToRemove);
+    } else {
+      update(indexToRemove, {
+        ...fields[indexToRemove],
+        toDelete: true,
+      });
+    }
   };
 
   return (
@@ -66,53 +75,58 @@ function DynamicKeyValueFields({
         </button>
       </div>
 
-      {fields.map((field, index) => (
-        <div
-          key={field.id}
-          className={twMerge(
-            "flex items-center space-x-2 mb-2",
-            className?.content
-          )}
-        >
-          <SelectBlock
-            options={keyOptions}
-            value={(field as DynamicField).key}
-            onChange={() => {}}
-            error={errors?.[name]?.[index]?.key?.message}
-            className={{
-              label: className?.label,
-              content: className?.content,
-              select: className?.select,
-            }}
+      {fields.map((field, index) => {
+        if (field.toDelete) {
+          return null;
+        }
+        return (
+          <div
+            key={field.id}
+            className={twMerge(
+              "flex items-center space-x-2 mb-2",
+              className?.content
+            )}
           >
-            <div
-              className={twMerge(
-                "flex items-center w-full space-x-2",
-                className?.inputContainer
-              )}
+            <SelectBlock
+              options={keyOptions}
+              value={(field as DynamicField).key}
+              onChange={() => {}}
+              error={errors?.[name]?.[index]?.key?.message}
+              className={{
+                label: className?.label,
+                content: className?.content,
+                select: className?.select,
+              }}
             >
-              <input
-                type="text"
-                className="flex-grow py-2 px-3 outline-none"
-                placeholder="Valeur"
-                {...register(`${name}.${index}.value`)}
-              />
-              <input type="hidden" {...register(`${name}.${index}.key`)} />
-              <div className="flex items-center space-x-2">
-                {fields.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveField(index)}
-                    className="text-red-500 hover:text-red-700 pr-2"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+              <div
+                className={twMerge(
+                  "flex items-center w-full space-x-2",
+                  className?.inputContainer
                 )}
+              >
+                <input
+                  type="text"
+                  className="flex-grow py-2 px-3 outline-none"
+                  placeholder="Valeur"
+                  {...register(`${name}.${index}.value`)}
+                />
+                <input type="hidden" {...register(`${name}.${index}.key`)} />
+                <div className="flex items-center space-x-2">
+                  {fields.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveField(index)}
+                      className="text-red-500 hover:text-red-700 pr-2"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          </SelectBlock>
-        </div>
-      ))}
+            </SelectBlock>
+          </div>
+        );
+      })}
     </div>
   );
 }

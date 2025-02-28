@@ -1,13 +1,12 @@
 "use client";
 import BlockSelect from "@/components/BlockSelect";
 import LabelBlock from "@/components/Form/LabelBlock";
-import { Building, MapPin, Bed, Sofa, Users, Baby } from "lucide-react";
+import { Building, Bed, Sofa, Users, Baby } from "lucide-react";
 import {
   FieldErrors,
   UseFormRegister,
   UseFormSetValue,
   Control,
-  useFieldArray,
 } from "react-hook-form";
 import { HostingFormData } from "@/types/hosting";
 import KeyValue from "@/components/Form/KeyValue";
@@ -18,22 +17,17 @@ type GeneralInfosProps = {
   register: UseFormRegister<HostingFormData>;
   errors: FieldErrors<HostingFormData>;
   values: HostingFormData;
-  setValue?: UseFormSetValue<HostingFormData>;
   control: Control<HostingFormData>;
+  keyOptions?: Array<{ value: string; label: string }>;
 };
 
 const GeneralInfos = ({
   register,
   errors,
   values,
-  setValue,
   control,
+  keyOptions,
 }: GeneralInfosProps) => {
-  const { remove, append } = useFieldArray({
-    control,
-    name: "keyValues",
-  });
-
   return (
     <div className="grid grid-cols-[60%_40%] gap-4">
       <BlockSelect
@@ -135,15 +129,9 @@ const GeneralInfos = ({
           <KeyValue
             register={register}
             control={control}
-            name="keyValues"
+            name="variousInfos"
             errors={errors}
-            keyOptions={[
-              { value: "Animaux autorisés", label: "Animaux autorisés" },
-              {
-                value: "Animaux non autorisés",
-                label: "Animaux non autorisés",
-              },
-            ]}
+            keyOptions={keyOptions}
             className={{
               label: `${formColor}`,
               select: `${formColor}`,

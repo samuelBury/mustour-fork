@@ -265,7 +265,8 @@ model Hosting {
   organizationId String?
 
   generalInfos GeneralInfos?
-
+  variousInfos VariousInfos[]
+  
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -283,6 +284,17 @@ model GeneralInfos {
   hosting Hosting @relation(fields: [hostingId], references: [id])
 
   @@unique([hostingId])
+}
+
+model VariousInfos {
+  id String @id @default(uuid())
+  key String
+  value String
+
+  hostingId String
+  hosting Hosting @relation(fields: [hostingId], references: [id])
+
+  @@unique([hostingId, key])
 }
 
 

@@ -16,7 +16,13 @@ import Button from "@/components/Button";
 import { toast } from "@/components/ui/use-toast";
 import GeneralInfos from "./GeneralInfos";
 
-const Hebergement = ({ hosting }: { hosting?: HostingFormData }) => {
+const Hebergement = ({
+  hosting,
+  keyOptions,
+}: {
+  hosting?: HostingFormData;
+  keyOptions?: Array<{ value: string; label: string }>;
+}) => {
   const [hotelImage, setHotelImage] = useState<File | string | null>(
     hosting?.photo || null
   );
@@ -49,11 +55,19 @@ const Hebergement = ({ hosting }: { hosting?: HostingFormData }) => {
       setIsSubmitting(true);
       const parsedData = hostingSchema.parse(data);
 
+      const { variousInfos } = parsedData;
+
       const formData = new FormData();
+
+      console.log("variousInfos", variousInfos);
 
       Object.entries(parsedData).forEach(([key, value]) => {
         if (value !== undefined && value !== null) {
-          formData.append(key, value.toString());
+          if (key === "variousInfos") {
+            formData.append(key, JSON.stringify(value));
+          } else {
+            formData.append(key, value.toString());
+          }
         }
       });
 
@@ -209,8 +223,8 @@ const Hebergement = ({ hosting }: { hosting?: HostingFormData }) => {
         register={register}
         errors={errors}
         values={values}
-        setValue={setValue}
         control={control}
+        keyOptions={keyOptions}
       />
       <div className="flex justify-end mt-4">
         <Button

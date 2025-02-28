@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { Key, Trash2, Pencil, Check, X, Loader2 } from "lucide-react";
 import { useState } from "react";
-import Button from "@/components/ui/Button";
+import Button from "@/components/Button";
 import { toast } from "@/components/ui/use-toast";
 
 const variousInfosHostingSchema = z.object({
@@ -201,19 +201,11 @@ const VariousInfosHostingForm = ({
         </LabelBlock>
         <Button
           type="submit"
-          text="Ajouter"
           className="btn-primary"
-          isLoading={isLoading}
           disabled={actionInProgress}
-          children={null}
-          icon={null}
-          link={null}
-          onClick={null}
-          div={false}
-          loadingClass=""
-          iconPosition="left"
-          iconClass=""
-        />
+        >
+          Ajouter
+        </Button>
       </form>
 
       <div className="mt-8">

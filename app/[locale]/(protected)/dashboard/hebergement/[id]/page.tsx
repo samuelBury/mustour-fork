@@ -1,15 +1,35 @@
 import Hebergement from "@/components/Hosting";
 import { hostingRepository } from "@/lib/database";
+import { db } from "@/lib/database/db";
+import { validateSession } from "@/lib/lucia";
 
 const HebergementPage = async (props: { params: Promise<{ id: string }> }) => {
   const params = await props.params;
-  const hosting = await hostingRepository.findById(params.id, {
-    generalInfos: true,
-  });
+  const { user } = await validateSession();
 
-  console.log("hosting", hosting);
+  const [hosting, settings] = await Promise.all([
+    hostingRepository.findById(params.id, {
+      generalInfos: true,
+      variousInfos: true,
+    }),
+    db.settings.findFirst({
+      where: {
+        key: "variousInfosHosting",
+        organizationId: user.organizationId,
+      },
+      include: {
+        variousInfosHosting: true,
+      },
+    }),
+  ]);
 
-  return <Hebergement hosting={hosting} />;
+  const keyOptions =
+    settings?.variousInfosHosting.map((key) => ({
+      value: key.key,
+      label: key.key,
+    })) || [];
+
+  return <Hebergement hosting={hosting} keyOptions={keyOptions} />;
 };
 
 export default HebergementPage;
