@@ -105,6 +105,12 @@ export const menuItems = [
     role: ["ADMIN"],
   },
   {
+    title: "Informations diverses hébergement",
+    // icon: "heroicons-outline:map",
+    link: "various-infos-hosting",
+    role: ["ADMIN"],
+  },
+  {
     isHeadr: true,
     title: "Pages",
   },

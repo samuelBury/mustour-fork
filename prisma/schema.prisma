@@ -56,7 +56,20 @@ model Settings {
   organization Organization @relation(fields: [organizationId], references: [id])
 
   reference SettingValue_Reference?
+
+  variousInfosHosting SettingValue_variousInfosHosting[]
+
   @@unique([organizationId, key])
+}
+
+model SettingValue_variousInfosHosting {
+  id String @id @default(uuid())
+  key String
+
+  settingsId String
+  settings Settings @relation(fields: [settingsId], references: [id])
+
+  @@unique([settingsId, key])
 }
 
 model SettingValue_Reference {

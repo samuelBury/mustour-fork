@@ -82,7 +82,7 @@ export default function RootLayout({ children }) {
       )}
       <Settings />
       <div
-        className={`content-wrapper transition-all duration-150 ${
+        className={`content-wrapper transition-all duration-150 z-[40] relative ${
           width > 1280 ? switchHeaderClass() : ""
         }`}
       >

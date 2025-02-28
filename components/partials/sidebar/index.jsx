@@ -32,10 +32,10 @@ const Sidebar = () => {
   return (
     <div className={isSemiDark ? "dark" : ""}>
       <div
-        className={`sidebar-wrapper bg-white dark:bg-slate-800${
+        className={`sidebar-wrapper bg-white dark:bg-slate-800 fixed h-full top-0 ${
           collapsed ? "w-[72px] close_sidebar" : "w-[248px]"
         }
-      ${menuHover ? "sidebar-hovered" : ""}
+      ${menuHover ? "sidebar-hovered z-[60]" : "z-[50]"}
       ${
         skin === "bordered"
           ? "border-r border-slate-200 dark:border-slate-700"
