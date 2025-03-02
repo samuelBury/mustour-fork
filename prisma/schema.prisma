@@ -249,6 +249,8 @@ model Hosting {
   postalCode   String 
   region       String
   country      String
+  latitude     Float?
+  longitude    Float?
   phone1       String?
   phone2       String?
   fax          String?

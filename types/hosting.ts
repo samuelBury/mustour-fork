@@ -67,6 +67,8 @@ export const hostingSchema = z.object({
   postalCode: z.string().min(1, "Le code postal est requis"),
   region: z.string().min(1, "La région est requise"),
   country: z.string().min(1, "Le pays est requis"),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
   phone1: z.string().optional(),
   phone2: z.string().optional(),
   fax: z.string().optional(),

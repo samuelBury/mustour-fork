@@ -13,6 +13,7 @@ import {
 import Select from "@/components/Form/Select";
 import { FieldErrors, UseFormRegister, UseFormSetValue } from "react-hook-form";
 import { HostingFormData, HostingType } from "@/types/hosting";
+import { useLocationContext } from "@/contexts/hostingContext";
 import { nationalities } from "@/app/constants/country";
 import Flag from "@/components/Flag";
 import {
@@ -39,6 +40,7 @@ const GlobalInfo = ({
   values,
   setValue,
 }: GlobalInfoProps) => {
+  const { setLatitude, setLongitude } = useLocationContext();
   const onSelectedHostingType = (value: string) => {
     if (setValue) {
       setValue("hostingType", value as HostingType, { shouldValidate: true });
@@ -57,6 +59,10 @@ const GlobalInfo = ({
     setValue("address", address.streetAddress, { shouldValidate: true });
     setValue("postalCode", address.postalCode, { shouldValidate: true });
     setValue("city", address.city, { shouldValidate: true });
+    setValue("latitude", address.lat, { shouldValidate: true });
+    setValue("longitude", address.lng, { shouldValidate: true });
+    setLatitude(address.lat);
+    setLongitude(address.lng);
   };
 
   return (

@@ -6,7 +6,8 @@ import { FieldErrors, UseFormRegister, Control } from "react-hook-form";
 import { HostingFormData } from "@/types/hosting";
 import KeyValue from "@/components/Form/KeyValue";
 import DistanceTimeField from "@/components/Form/DistanceTimeField";
-
+import AddressMap from "@/components/AddressMap";
+import { useLocationContext } from "@/contexts/hostingContext";
 const formColor = "bg-secondary after:bg-secondary";
 
 type GeneralInfosProps = {
@@ -24,6 +25,10 @@ const GeneralInfos = ({
   control,
   keyOptions,
 }: GeneralInfosProps) => {
+  const { latitude, longitude } = useLocationContext();
+  const displayMap =
+    (values.latitude && values.longitude) || (latitude && longitude);
+
   return (
     <div className="grid grid-cols-[60%_40%] gap-4">
       <BlockSelect
@@ -121,6 +126,13 @@ const GeneralInfos = ({
               content: "bg-white",
             }}
           />
+          {displayMap && (
+            <AddressMap
+              lat={latitude || values.latitude}
+              lng={longitude || values.longitude}
+              className="w-full h-40"
+            />
+          )}
         </div>
       </BlockSelect>
       <BlockSelect
