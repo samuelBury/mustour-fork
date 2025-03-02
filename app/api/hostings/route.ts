@@ -30,6 +30,8 @@ export const POST = withErrorHandling(async (request: Request) => {
       numberOfMaxPeople,
       numberOfBabyBeds,
       variousInfos,
+      distances,
+      postalCode,
       ...rest
     } = data;
 
@@ -38,11 +40,11 @@ export const POST = withErrorHandling(async (request: Request) => {
         title: data.title,
         address: data.address,
         city: data.city,
-        postalCode: data.postalCode,
+        postalCode: postalCode.toString(),
         country: data.country,
         region: data.region,
-        stars: data.stars,
         hostingType: data.hostingType,
+        stars: data.stars,
         ...rest,
         organization: {
           connect: { id: user.organizationId },

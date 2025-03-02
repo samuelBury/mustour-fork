@@ -60,7 +60,7 @@ const Hebergement = ({
         if (value !== undefined && value !== null) {
           if (key === "variousInfos" || key === "distances") {
             formData.append(key, JSON.stringify(value));
-          } else if (key === "distances") {
+          } else {
             formData.append(key, value.toString());
           }
         }

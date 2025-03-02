@@ -57,6 +57,11 @@ export default async function LocaleLayout(
           src={`https://www.google.com/recaptcha/api.js?render=${env.NEXT_PUBLIC_GOOGLE_RECAPTCHA_KEY}`}
           strategy="beforeInteractive"
         />
+        <Script
+          async
+          strategy="beforeInteractive"
+          src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&libraries=places,marker,geometry`}
+        />
       </body>
     </html>
   );

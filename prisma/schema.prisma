@@ -246,7 +246,7 @@ model Hosting {
   title        String
   address      String
   city         String
-  postalCode   Int 
+  postalCode   String 
   region       String
   country      String
   phone1       String?

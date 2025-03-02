@@ -1,10 +1,11 @@
-import { PrismaClient, Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { HostingRepository } from "../interfaces/hostingRepository";
 import { HostingFormData, HostingType } from "@/types/hosting";
 import { logger } from "@/utils/logger";
+import { db } from "@/lib/database/db";
 
 export class PrismaHostingRepository implements HostingRepository {
-  constructor(private prisma: PrismaClient) {}
+  constructor(private prisma: typeof db) {}
 
   private mapToHostingFormData(hosting: any): HostingFormData | null {
     if (!hosting) return null;

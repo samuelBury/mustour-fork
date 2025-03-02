@@ -22,6 +22,8 @@ import {
   hostingTypeSelectOptions,
   starsOptions,
 } from "@/app/constants/hosting";
+import GoogleAddressAutocomplete from "@/components/GoogleAddressAutocomplete";
+
 const formColor = "bg-secondary after:bg-secondary";
 
 type GlobalInfoProps = {
@@ -41,6 +43,20 @@ const GlobalInfo = ({
     if (setValue) {
       setValue("hostingType", value as HostingType, { shouldValidate: true });
     }
+  };
+
+  const handleAddressSelect = (address: {
+    fullAddress: string;
+    lat: number;
+    lng: number;
+    postalCode: string;
+    city: string;
+    country: string;
+    streetAddress: string;
+  }) => {
+    setValue("address", address.streetAddress, { shouldValidate: true });
+    setValue("postalCode", address.postalCode, { shouldValidate: true });
+    setValue("city", address.city, { shouldValidate: true });
   };
 
   return (
@@ -114,8 +130,9 @@ const GlobalInfo = ({
             label="Adresse"
             icon={MapPin}
           >
-            <input
-              {...register("address")}
+            <GoogleAddressAutocomplete
+              onAddressSelected={handleAddressSelect}
+              defaultValue={values.address || ""}
               className="w-full p-2 outline-none"
               placeholder="Milatos Lasithiou"
             />
@@ -131,7 +148,6 @@ const GlobalInfo = ({
           >
             <input
               {...register("postalCode")}
-              type="number"
               className="w-full p-2 outline-none"
               placeholder="72400"
             />

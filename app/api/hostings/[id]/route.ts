@@ -73,10 +73,9 @@ const putRoute = async (
     numberOfBabyBeds,
     variousInfos,
     distances,
+    postalCode,
     ...rest
   } = data;
-
-  console.log("distances", distances);
 
   if (variousInfos && variousInfos.length > 0) {
     await variousInfosRepository.upsertOrDelete(id, variousInfos);
@@ -88,6 +87,7 @@ const putRoute = async (
 
   await hostingRepository.update(id, {
     ...rest,
+    postalCode: postalCode.toString(),
     organizationId: user.organizationId,
   });
 
