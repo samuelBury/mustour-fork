@@ -32,13 +32,18 @@ export const generalInfosSchema = z.object({
 });
 
 export const keyValueSchema = z.array(
-  z.object({
-    key: z.string(),
-    value: z.string(),
-    dbId: z.string().optional(),
-    id: z.string().optional(),
-    toDelete: z.boolean().optional(),
-  })
+  z
+    .object({
+      key: z.string(),
+      value: z.string(),
+      dbId: z.string().optional(),
+      id: z.string().optional(),
+      toDelete: z.boolean().optional(),
+    })
+    .refine((data) => data.key.trim() === "" || data.value.trim() !== "", {
+      message: "La valeur est requise si la clé est renseignée",
+      path: ["value"],
+    })
 );
 
 export type KeyValue = z.infer<typeof keyValueSchema>;

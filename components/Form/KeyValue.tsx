@@ -90,8 +90,13 @@ function DynamicKeyValueFields({
             <SelectBlock
               options={keyOptions}
               value={(field as DynamicField).key}
-              onChange={() => {}}
-              error={errors?.[name]?.[index]?.key?.message}
+              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                update(index, { ...field, key: e.target.value });
+              }}
+              error={
+                errors?.[name]?.[index]?.key?.message ||
+                errors?.[name]?.[index]?.value?.message
+              }
               className={{
                 label: className?.label,
                 content: className?.content,

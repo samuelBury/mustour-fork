@@ -64,7 +64,6 @@ export class PrismaVariousInfosRepository implements VariousInfosRepository {
     }>
   ): Promise<void> {
     try {
-      // Vérifier si data est un tableau
       if (!Array.isArray(data)) {
         logger({
           message: "Data is not an array in upsert VariousInfos",
