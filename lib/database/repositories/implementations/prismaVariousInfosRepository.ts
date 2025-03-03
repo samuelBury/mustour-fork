@@ -72,9 +72,6 @@ export class PrismaVariousInfosRepository implements VariousInfosRepository {
         throw new Error("Data must be an array");
       }
 
-      console.log("data", data);
-
-      // Traiter chaque élément individuellement
       await Promise.all(
         data.map((item) => {
           if (item.dbId) {
@@ -120,6 +117,28 @@ export class PrismaVariousInfosRepository implements VariousInfosRepository {
         message: "Error in upsert VariousInfos:",
         context: error,
       }).error();
+
+      // Gestion spécifique des erreurs de duplication
+      if (error.code === "P2002") {
+        const duplicateInfo = {
+          target: error.meta?.target,
+          fields: Array.isArray(error.meta?.target)
+            ? error.meta.target.join(", ")
+            : error.meta?.target,
+        };
+
+        logger({
+          message: "Duplication error in VariousInfos:",
+          context: duplicateInfo,
+        }).error();
+
+        throw {
+          type: "DUPLICATE_ERROR",
+          message: "Une information avec cette clé existe déjà",
+          details: duplicateInfo,
+        };
+      }
+
       throw error;
     }
   }

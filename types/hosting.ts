@@ -31,20 +31,34 @@ export const generalInfosSchema = z.object({
   ),
 });
 
-export const keyValueSchema = z.array(
-  z
-    .object({
-      key: z.string(),
-      value: z.string(),
-      dbId: z.string().optional(),
-      id: z.string().optional(),
-      toDelete: z.boolean().optional(),
-    })
-    .refine((data) => data.key.trim() === "" || data.value.trim() !== "", {
-      message: "La valeur est requise si la clé est renseignée",
-      path: ["value"],
-    })
-);
+export const keyValueSchema = z
+  .array(
+    z
+      .object({
+        key: z.string(),
+        value: z.string(),
+        dbId: z.string().optional(),
+        id: z.string().optional(),
+        toDelete: z.boolean().optional(),
+      })
+      .refine((data) => data.key.trim() === "" || data.value.trim() !== "", {
+        message: "La valeur est requise si la clé est renseignée",
+        path: ["value"],
+      })
+  )
+  .superRefine((items, ctx) => {
+    const keys = new Set();
+    items.forEach((item, index) => {
+      if (keys.has(item.key)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `La clé "${item.key}" est en double.`,
+          path: [index, "key"],
+        });
+      }
+      keys.add(item.key);
+    });
+  });
 
 export type KeyValue = z.infer<typeof keyValueSchema>;
 
@@ -72,8 +86,8 @@ export const hostingSchema = z.object({
   postalCode: z.string().min(1, "Le code postal est requis"),
   region: z.string().min(1, "La région est requise"),
   country: z.string().min(1, "Le pays est requis"),
-  latitude: z.number().optional(),
-  longitude: z.number().optional(),
+  latitude: z.union([z.number(), z.null()]).optional(),
+  longitude: z.union([z.number(), z.null()]).optional(),
   phone1: z.string().optional(),
   phone2: z.string().optional(),
   fax: z.string().optional(),

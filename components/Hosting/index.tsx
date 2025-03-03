@@ -15,6 +15,7 @@ import GlobalInfo from "./GlobalInfo";
 import Button from "@/components/Button";
 import { toast } from "@/components/ui/use-toast";
 import GeneralInfos from "./GeneralInfos";
+import { useRouter } from "next/navigation";
 
 const Hebergement = ({
   hosting,
@@ -23,6 +24,7 @@ const Hebergement = ({
   hosting?: HostingFormData;
   keyOptions?: Array<{ value: string; label: string }>;
 }) => {
+  const router = useRouter();
   const [hotelImage, setHotelImage] = useState<File | string | null>(
     hosting?.photo || null
   );
@@ -95,14 +97,15 @@ const Hebergement = ({
           : "Hôtel enregistré avec succès",
         status: "success",
       });
+      const jsonResponse = await response.json();
 
       if (!isUpdate) {
         reset();
         setHotelImage(null);
+        router.push(`/dashboard/hebergement/${jsonResponse.id}`);
       } else {
-        const updatedHosting = await response.json();
-        if (updatedHosting.photo) {
-          setHotelImage(updatedHosting.photo);
+        if (jsonResponse.photo) {
+          setHotelImage(jsonResponse.photo);
         }
         setDeletePhoto(false);
       }
@@ -138,7 +141,7 @@ const Hebergement = ({
   return (
     <form
       onSubmit={handleSubmit(onSubmit, (errors) => {
-        console.log(errors);
+        console.log("errors", errors);
         toast({
           title: "Veuillez corriger les erreurs dans le formulaire.",
           status: "error",
