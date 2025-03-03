@@ -1,5 +1,6 @@
 import { ClientAndDBData } from "@/types/client";
-import Autocomplete from "@/components/Form/Autocomplete";
+
+import ClientSearch from "./ClientSearch";
 
 interface TopProps {
   client: ClientAndDBData;
@@ -14,12 +15,6 @@ const Top = ({ client }: TopProps) => {
   const creationDate = client
     ? client.createdAt?.toLocaleDateString("fr-FR")
     : null;
-
-  const suggestions = [
-    { value: "John Doe", label: "John Doe" },
-    { value: "Jane Doe", label: "Jane Doe" },
-    { value: "John Smith", label: "John Smith" },
-  ];
 
   return (
     <div className="bg-teal-800 text-white p-4 flex flex-wrap items-center justify-between w-full">
@@ -54,13 +49,7 @@ const Top = ({ client }: TopProps) => {
 
       <div className="flex items-center gap-8">
         <div className="flex items-center gap-2">
-          <Autocomplete
-            suggestions={[]}
-            renderItem={(item) => <div>{item}</div>}
-            onSelect={(item) => {
-              console.log(item);
-            }}
-          />
+          <ClientSearch />
         </div>
       </div>
     </div>

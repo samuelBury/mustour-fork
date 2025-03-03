@@ -1,69 +1,58 @@
 import React, { useState } from "react";
 
+interface AutocompleteProps {
+  suggestions: { label: string; link: string }[];
+  renderItem: (item: { label: string; link: string }) => React.ReactNode;
+  onSelect: (item: { label: string; link: string }) => void;
+  onSearch: (query: string) => void;
+  placeholder?: string;
+}
+
 const Autocomplete = ({
   suggestions = [],
   renderItem,
   onSelect,
+  onSearch,
   placeholder = "Tapez pour chercher...",
-}) => {
+}: AutocompleteProps) => {
   const [inputValue, setInputValue] = useState("");
   const [isOpen, setIsOpen] = useState(false);
 
-  const filteredSuggestions = suggestions.filter((item) => {
-    const value = typeof item === "string" ? item : item.value || "";
-    return value.toLowerCase().includes(inputValue.toLowerCase());
-  });
-
-  const handleChange = (e) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setInputValue(value);
-    setIsOpen(!!value);
+    if (value) {
+      onSearch(value);
+      setIsOpen(true);
+    } else {
+      setIsOpen(false);
+    }
   };
 
-  const handleSelect = (item) => {
-    const value = typeof item === "string" ? item : item.value || "";
-    setInputValue(value);
+  const handleSelect = (item: { label: string; link: string }) => {
+    setInputValue(item.label || "");
     setIsOpen(false);
     if (onSelect) onSelect(item);
   };
 
   return (
-    <div
-      className="autocomplete"
-      style={{ position: "relative", width: "300px" }}
-    >
+    <div className="autocomplete relative w-full">
       <input
         type="text"
         value={inputValue}
         onChange={handleChange}
         placeholder={placeholder}
-        style={{ width: "100%", boxSizing: "border-box" }}
+        className="w-full border-2 border-gray-300 rounded-md p-2 text-black-500"
       />
-      {isOpen && filteredSuggestions.length > 0 && (
-        <ul
-          className="autocomplete-list"
-          style={{
-            listStyle: "none",
-            margin: 0,
-            padding: 0,
-            border: "1px solid #ccc",
-            position: "absolute",
-            width: "100%",
-            backgroundColor: "#fff",
-            zIndex: 1000,
-          }}
-        >
-          {filteredSuggestions.map((item, index) => (
+      {isOpen && suggestions.length > 0 && (
+        <ul className="autocomplete-list z-10 absolute top-full left-0 w-full bg-white border-2 border-gray-300 rounded-md shadow-md">
+          {suggestions.map((item, index) => (
             <li
               key={index}
               onClick={() => handleSelect(item)}
-              style={{ padding: "8px", cursor: "pointer" }}
+              className="p-2 cursor-pointer hover:bg-gray-100 text-black-500"
             >
-              {renderItem
-                ? renderItem(item)
-                : typeof item === "string"
-                ? item
-                : item.value}
+              {renderItem ? renderItem(item) : item.label}
             </li>
           ))}
         </ul>
