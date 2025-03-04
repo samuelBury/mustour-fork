@@ -42,10 +42,7 @@ const BlockSelect = ({
     >
       <div className="flex w-full flex-col">
         <div
-          className={twMerge(
-            "flex justify-between items-center",
-            classNames?.subContainer
-          )}
+          className={twMerge("flex justify-between ", classNames?.subContainer)}
         >
           <div
             style={{ backgroundColor: color }}

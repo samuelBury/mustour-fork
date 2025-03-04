@@ -142,6 +142,60 @@ export const floorSchema = z.object({
   corridors: z.array(corridorSchema),
 });
 
+const photoSchema = z.object({
+  file: z.union([z.instanceof(File), z.string(), z.null()]),
+  description: z.string().optional(),
+  id: z.string().optional(),
+  toDelete: z.boolean().optional(),
+});
+
+export const photosSchema = z.array(photoSchema);
+
+export const bedSchema = z.object({
+  bedType: z.string(), // e.g. "single" ou "double"
+  bedCount: z.number(), // Nombre de lits
+  persons: z.number(), // Nombre de personnes par configuration
+});
+
+const optionSchema = z.object({
+  label: z.string(),
+});
+
+const supplyEquipmentSchema = z.object({
+  label: z.string(),
+});
+
+export const roomTypeSchema = z.object({
+  name: z.string().optional(),
+  type: z.string().optional(),
+  numberOfRooms: z.number().optional(),
+  size: z.number().optional(),
+  cleaningTimeStart: z.string().optional(),
+  cleaningTimeEnd: z.string().optional(),
+  maxOccupancy: z.number().optional(),
+  adults: z.number().optional(),
+  children: z.number().optional(),
+  infants: z.number().optional(),
+  arrivalTime: z.string().optional(),
+  minStay: z.number().optional(),
+  maxStay: z.number().optional(),
+  departureTime: z.string().optional(),
+  description: z.string().optional(),
+  price: z.number().optional(),
+  capacity: z.number().optional(),
+  photo: z.union([z.string(), z.instanceof(File), z.null()]).optional(),
+  deletePhoto: z.boolean().optional(),
+  toDelete: z.boolean().optional(),
+  photos: photosSchema.optional().default([]),
+  regularBeds: z.array(bedSchema).optional().default([]),
+  extraBeds: z.array(bedSchema).optional().default([]),
+  equipmentOptions: z.record(z.boolean()).optional(),
+  options: z.array(optionSchema).optional().default([]),
+  supplyEquipment: z.array(supplyEquipmentSchema).optional().default([]),
+});
+
+export type RoomTypeFormData = z.infer<typeof roomTypeSchema>;
+
 export const buildingSchema = z
   .object({
     name: z.string().optional(),

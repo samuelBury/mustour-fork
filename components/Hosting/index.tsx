@@ -25,8 +25,9 @@ import {
   contactOptions,
   hostingTypeSelectOptions,
 } from "@/app/constants/hosting";
-import Link from "next/link";
 import HostingPlan from "./HostingPlan";
+import RoomTypeListing from "./RoomTypeListing";
+import TabButtons, { TabButtonConfig } from "../Buttons/TabButton";
 const formColor = "bg-secondary after:bg-secondary";
 
 const Hebergement = ({
@@ -154,13 +155,11 @@ const Hebergement = ({
     setDeletePhoto(true);
   };
 
-  const handleTabChange = (newTab: string) => {
+  const handleTabChange = (newTab: "global" | "roomType" | "plan") => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", newTab);
     router.push(`?${params.toString()}`, { scroll: false });
   };
-
-  const tabToDisplay = tab === "global" || tab === null ? "global" : tab;
 
   const triggerFileInput = () => {
     fileInputRef.current?.click();
@@ -244,7 +243,7 @@ const Hebergement = ({
         icon={<Building className="w-5 h-5" />}
         color="#C7B198"
         rightElement={
-          <div className="flex gap-2 border border-black-500 rounded-md">
+          <div className="flex gap-2 justify-around w-full items-center border border-black-500 rounded-md">
             <LabelBlock
               className={{
                 label: formColor,
@@ -275,24 +274,15 @@ const Hebergement = ({
                 options={contactOptions}
               />
             </LabelBlock>
-            {(tab !== "global" || tab !== null) && (
-              <Button
-                type="button"
-                onClick={() => handleTabChange("global")}
-                className="bg-lightGray hover:bg-lightGray/80 text-black-500 flex items-center gap-2 px-2 py-1 rounded-md border border-black-500"
-              >
-                <Building2 className="w-4 h-4" />
-                Informations générales
-              </Button>
-            )}
-            <Button
-              type="button"
-              onClick={() => handleTabChange("plan")}
-              className="bg-lightGray hover:bg-lightGray/80 text-black-500 flex items-center gap-2 px-2 py-1 rounded-md border border-black-500"
-            >
-              <Building2 className="w-4 h-4" />
-              Plan de l'hotel
-            </Button>
+            <div className="p-2">
+              <TabButtons
+                currentTab={tab || "global"}
+                buttons={tabButtons}
+                onTabChange={(newTab) =>
+                  handleTabChange(newTab as "global" | "roomType" | "plan")
+                }
+              />
+            </div>
           </div>
         }
         classNames={{
@@ -303,7 +293,7 @@ const Hebergement = ({
         selectedValue={values.hostingType}
         onSelectChange={onSelectedHostingType}
       >
-        {tabToDisplay === "global" && (
+        {(tab === "global" || tab === null) && (
           <>
             <GlobalInfo
               values={values}
@@ -336,10 +326,29 @@ const Hebergement = ({
             </div>
           </>
         )}
-        {tabToDisplay === "plan" && <HostingPlan hosting={values} />}
+        {tab === "plan" && <HostingPlan hosting={values} />}
+        {tab === "roomType" && <RoomTypeListing />}
       </BlockSelect>
     </form>
   );
 };
 
 export default Hebergement;
+
+const tabButtons: TabButtonConfig[] = [
+  {
+    value: "global",
+    label: "Informations générales",
+    icon: <Building2 className="w-4 h-4" />,
+  },
+  {
+    value: "roomType",
+    label: "Types de chambres",
+    icon: <Building2 className="w-4 h-4" />,
+  },
+  {
+    value: "plan",
+    label: "Plan de l'hotel",
+    icon: <Building2 className="w-4 h-4" />,
+  },
+];

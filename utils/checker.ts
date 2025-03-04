@@ -3,6 +3,10 @@ export const isEmpty = (obj: unknown): boolean => {
     return true;
   }
 
+  if (obj instanceof File) {
+    return obj.size === 0;
+  }
+
   if (typeof obj === "object") {
     if (Array.isArray(obj)) {
       return obj.length === 0 || obj.every((element) => element === null);
