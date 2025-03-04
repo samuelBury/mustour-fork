@@ -40,7 +40,7 @@ const LabelBlock = ({
         {children && (
           <div
             className={twMerge(
-              "flex items-center flex-1 bg-white w-full  pl-4",
+              "flex items-center flex-1 bg-white w-full outline-none pl-4",
               className?.content
             )}
           >

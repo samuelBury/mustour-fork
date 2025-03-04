@@ -8,6 +8,7 @@ import { Upload, Camera, Trash2 } from "lucide-react";
 import Image from "next/image";
 import {
   hostingSchema,
+  HostingType,
   hostingTypeOptions,
   type HostingFormData,
 } from "@/types/hosting";
@@ -15,7 +16,18 @@ import GlobalInfo from "./GlobalInfo";
 import Button from "@/components/Button";
 import { toast } from "@/components/ui/use-toast";
 import GeneralInfos from "./GeneralInfos";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import BlockSelect from "@/components/BlockSelect";
+import LabelBlock from "@/components/Form/LabelBlock";
+import { Building, User, Building2 } from "lucide-react";
+import Select from "@/components/Form/Select";
+import {
+  contactOptions,
+  hostingTypeSelectOptions,
+} from "@/app/constants/hosting";
+import Link from "next/link";
+import HostingPlan from "./HostingPlan";
+const formColor = "bg-secondary after:bg-secondary";
 
 const Hebergement = ({
   hosting,
@@ -25,6 +37,10 @@ const Hebergement = ({
   keyOptions?: Array<{ value: string; label: string }>;
 }) => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const tab = searchParams.get("tab");
+
   const [hotelImage, setHotelImage] = useState<File | string | null>(
     hosting?.photo || null
   );
@@ -51,6 +67,12 @@ const Hebergement = ({
   });
 
   const ratingValue = watch("stars");
+
+  const onSelectedHostingType = (value: string) => {
+    if (setValue) {
+      setValue("hostingType", value as HostingType, { shouldValidate: true });
+    }
+  };
 
   const onSubmit = async (data: HostingFormData) => {
     try {
@@ -132,6 +154,14 @@ const Hebergement = ({
     setDeletePhoto(true);
   };
 
+  const handleTabChange = (newTab: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", newTab);
+    router.push(`?${params.toString()}`, { scroll: false });
+  };
+
+  const tabToDisplay = tab === "global" || tab === null ? "global" : tab;
+
   const triggerFileInput = () => {
     fileInputRef.current?.click();
   };
@@ -210,34 +240,104 @@ const Hebergement = ({
           </div>
         </div>
       </div>
-      <GlobalInfo
-        values={values}
-        register={register}
-        errors={errors}
-        setValue={setValue}
-      />
+      <BlockSelect
+        icon={<Building className="w-5 h-5" />}
+        color="#C7B198"
+        rightElement={
+          <div className="flex gap-2 border border-black-500 rounded-md">
+            <LabelBlock
+              className={{
+                label: formColor,
+              }}
+              label="Responsable"
+              error={errors.responsible?.message}
+              icon={User}
+            >
+              <input
+                {...register("responsible")}
+                className="w-full p-2 outline-none"
+                placeholder="Laurent Blanc"
+              />
+            </LabelBlock>
 
-      <GeneralInfos
-        register={register}
-        errors={errors}
-        values={values}
-        control={control}
-        keyOptions={keyOptions}
-      />
-      <div className="flex justify-end mt-4">
-        <Button
-          type="submit"
-          variant="primary"
-          className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          disabled={isSubmitting}
-        >
-          {isSubmitting
-            ? "Enregistrement..."
-            : isUpdate
-            ? "Mettre à jour"
-            : "Enregistrer"}
-        </Button>
-      </div>
+            <LabelBlock
+              className={{
+                label: formColor,
+                content: "bg-[#e4e4e4]",
+              }}
+              label="Interlocuteur"
+              error={errors.contact?.message}
+              icon={User}
+            >
+              <Select
+                {...register("contact")}
+                className="w-full p-2 outline-none"
+                options={contactOptions}
+              />
+            </LabelBlock>
+            {(tab !== "global" || tab !== null) && (
+              <Button
+                type="button"
+                onClick={() => handleTabChange("global")}
+                className="bg-lightGray hover:bg-lightGray/80 text-black-500 flex items-center gap-2 px-2 py-1 rounded-md border border-black-500"
+              >
+                <Building2 className="w-4 h-4" />
+                Informations générales
+              </Button>
+            )}
+            <Button
+              type="button"
+              onClick={() => handleTabChange("plan")}
+              className="bg-lightGray hover:bg-lightGray/80 text-black-500 flex items-center gap-2 px-2 py-1 rounded-md border border-black-500"
+            >
+              <Building2 className="w-4 h-4" />
+              Plan de l'hotel
+            </Button>
+          </div>
+        }
+        classNames={{
+          title: "text-black font-bold",
+          subContainer: "justify-start gap-2",
+        }}
+        selectOptions={hostingTypeSelectOptions}
+        selectedValue={values.hostingType}
+        onSelectChange={onSelectedHostingType}
+      >
+        {tabToDisplay === "global" && (
+          <>
+            <GlobalInfo
+              values={values}
+              register={register}
+              errors={errors}
+              setValue={setValue}
+            />
+
+            <GeneralInfos
+              register={register}
+              errors={errors}
+              values={values}
+              control={control}
+              keyOptions={keyOptions}
+            />
+
+            <div className="flex justify-end mt-4">
+              <Button
+                type="submit"
+                variant="primary"
+                className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={isSubmitting}
+              >
+                {isSubmitting
+                  ? "Enregistrement..."
+                  : isUpdate
+                  ? "Mettre à jour"
+                  : "Enregistrer"}
+              </Button>
+            </div>
+          </>
+        )}
+        {tabToDisplay === "plan" && <HostingPlan hosting={values} />}
+      </BlockSelect>
     </form>
   );
 };

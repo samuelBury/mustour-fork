@@ -36,7 +36,7 @@ const GoogleAddressAutocomplete = forwardRef<
     },
     ref
   ) => {
-    const handlePlaceSelected = (place: any) => {
+    const handlePlaceSelected = (place: google.maps.places.PlaceResult) => {
       if (!place?.address_components || !place.geometry?.location) return;
 
       let postalCode = "";

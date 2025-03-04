@@ -22,7 +22,7 @@ const Select = ({
       {...props}
       style={style}
       className={twMerge(
-        "w-fit text-black h-full outline-none bg-[#e4e4e4]",
+        "w-fit text-black h-full outline-none bg-lightGray2",
         className
       )}
       onChange={onChange}

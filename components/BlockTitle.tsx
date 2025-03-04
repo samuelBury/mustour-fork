@@ -11,10 +11,13 @@ interface BlockTitleProps {
   classNames?: {
     title?: string;
     content?: string;
+    hr?: string;
+    rightElement?: string;
   };
   actionButton?: React.ReactNode;
   defaultFolded?: boolean;
   forceCanBeFolded?: boolean;
+  rightElement?: React.ReactNode;
 }
 
 const BlockTitle = ({
@@ -26,6 +29,7 @@ const BlockTitle = ({
   actionButton,
   defaultFolded = true,
   forceCanBeFolded = false,
+  rightElement,
 }: BlockTitleProps) => {
   const [isFolded, setIsFolded] = useState(defaultFolded);
 
@@ -42,17 +46,22 @@ const BlockTitle = ({
     <>
       <div className="flex flex-col gap-2 w-full pt-2 pb-4 rounded-t-md">
         <div className="flex w-full flex-col">
-          <div className="flex  items-center">
+          <div className="flex w-full items-center">
             <div
+              style={{ backgroundColor: color }}
               className={twMerge(
-                `text-lg flex items-center gap-2 w-fit bg-[${color}] pl-5 py-2 font-medium rounded-tl-[30px]`,
+                `text-lg flex items-center gap-2 w-fit pl-5 py-2 font-medium rounded-tl-[30px]`,
                 classNames?.title,
                 canBeFolded ? "cursor-pointer" : "cursor-default"
               )}
             >
               {icon || <MapPin className="w-5 h-5" />}
               <span className="pr-5">{title}</span>
-
+              {rightElement && (
+                <div className={twMerge("flex pr-5", classNames?.rightElement)}>
+                  {rightElement}
+                </div>
+              )}
               {actionButton}
             </div>
             {canBeFolded && (
@@ -71,7 +80,7 @@ const BlockTitle = ({
               </Button>
             )}
           </div>
-          <hr className={`w-full border-t border-2 border-[${color}]`} />
+          <hr className={twMerge("w-full border-t border-2", classNames?.hr)} />
         </div>
         {(!isFolded || !canBeFolded) && (
           <div

@@ -108,3 +108,61 @@ export const hostingSchema = z.object({
 });
 
 export type HostingFormData = z.infer<typeof hostingSchema>;
+
+export const sideSchema = z.object({
+  type: z.enum(["suivis", "pair", "impair"], {
+    required_error: "Le type de numérotation est obligatoire.",
+  }),
+  from: z.number({ required_error: "Le numéro de départ est obligatoire." }),
+  to: z.number({ required_error: "Le numéro de fin est obligatoire." }),
+  view: z.string().optional(),
+  side: z.enum(["droit", "gauche", "rien"], {
+    required_error: "Le côté est obligatoire.",
+  }),
+});
+
+export type SideSchema = z.infer<typeof sideSchema>;
+
+const CommunicatingRoomsSchema = z.array(
+  z.array(z.number({ required_error: "Le numéro de chambre est obligatoire." }))
+);
+
+export const corridorSchema = z.object({
+  sides: z.array(sideSchema).max(2, {
+    message: "Un couloir ne peut avoir que deux côtés (gauche et droit).",
+  }),
+  communicatingRooms: CommunicatingRoomsSchema,
+});
+
+export const floorSchema = z.object({
+  number: z.number({ required_error: "Le numéro de l'étage est obligatoire." }),
+  name: z.string().optional(),
+  totalRooms: z.number().optional(),
+  totalCorridors: z.number().optional(),
+  corridors: z.array(corridorSchema),
+});
+
+export const buildingSchema = z
+  .object({
+    name: z.string().optional(),
+    number: z.number().optional(),
+    type: z.string().optional(),
+    totalRooms: z.number({
+      required_error: "Le nombre total de chambres est obligatoire.",
+    }),
+    totalFloors: z.number({
+      required_error: "Le nombre total d'étages est obligatoire.",
+    }),
+    floors: z.array(floorSchema),
+  })
+  .refine((data) => data.name || data.number, {
+    message: "Le bâtiment doit avoir soit un nom, soit un numéro.",
+    path: ["name", "number"],
+  });
+
+export const planSchema = z.object({
+  building: buildingSchema,
+  numberOfBuildings: z.number().optional(),
+});
+
+export type PlanFormData = z.infer<typeof planSchema>;
