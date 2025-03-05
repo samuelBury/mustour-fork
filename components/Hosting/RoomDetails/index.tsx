@@ -24,10 +24,14 @@ const RoomDetails = ({
   photo,
   defaultValues,
   hostingId,
+  isSubmitting: isSubmittingProp,
+  setIsSubmitting,
 }: {
   photo?: File | string | null;
   defaultValues?: RoomTypeFormData;
   hostingId?: string;
+  isSubmitting: boolean;
+  setIsSubmitting: (isSubmitting: boolean) => void;
 }) => {
   // State
   const [roomPhoto, setRoomPhoto] = useState<File | string | null>(
@@ -111,6 +115,7 @@ const RoomDetails = ({
           : "Chambre enregistrée avec succès",
         status: "success",
       });
+      setIsSubmitting(false);
     } catch (error) {
       console.error("Erreur:", error);
       toast({

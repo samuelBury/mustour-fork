@@ -16,17 +16,9 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
   const [selectedRoomType, setSelectedRoomType] =
     useState<RoomTypeFormData | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [notification, setNotification] = useState<{
-    message: string;
-    type: "success" | "error";
-  } | null>(null);
-  const [formChanged, setFormChanged] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(true);
 
-  // Afficher une notification
-  const showNotification = (message: string, type: "success" | "error") => {
-    setNotification({ message, type });
-    setTimeout(() => setNotification(null), 3000);
-  };
+  const [formChanged, setFormChanged] = useState(false);
 
   // Charger les types de chambres
   const fetchRoomTypes = useCallback(async () => {
@@ -48,10 +40,6 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
       setRoomTypes(data);
     } catch (error) {
       console.error("Erreur:", error);
-      showNotification(
-        "Erreur lors du chargement des types de chambres",
-        "error"
-      );
     } finally {
       setLoading(false);
     }
@@ -83,11 +71,8 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
 
       // Mettre à jour la liste
       setRoomTypes(roomTypes.filter((room) => room.id !== roomTypeId));
-
-      showNotification("Type de chambre supprimé avec succès", "success");
     } catch (error) {
       console.error("Erreur:", error);
-      showNotification("Erreur lors de la suppression", "error");
     }
   };
 
@@ -152,7 +137,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
   // Retour à la liste et rafraîchissement des données
   const handleBackToList = async () => {
     // Si le formulaire a été modifié, demander confirmation
-    if (formChanged) {
+    if (formChanged && isSubmitting) {
       const confirmLeave = confirm(
         "Des modifications non sauvegardées seront perdues. Voulez-vous vraiment quitter ?"
       );
@@ -164,7 +149,6 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
     setShowForm(false);
     setSelectedRoomType(null);
     await fetchRoomTypes();
-    showNotification("Liste des types de chambres mise à jour", "success");
   };
 
   // Fonction pour suivre les changements du formulaire
@@ -188,6 +172,8 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
         </div>
         <div onChange={handleFormChange}>
           <RoomDetails
+            isSubmitting={isSubmitting}
+            setIsSubmitting={setIsSubmitting}
             hostingId={hostingId}
             defaultValues={selectedRoomType || undefined}
             photo={selectedRoomType?.photo || null}
@@ -199,18 +185,6 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
 
   return (
     <div className="flex flex-col gap-4">
-      {notification && (
-        <div
-          className={`p-3 rounded-md mb-4 ${
-            notification.type === "success"
-              ? "bg-green-100 text-green-800"
-              : "bg-red-100 text-red-800"
-          }`}
-        >
-          {notification.message}
-        </div>
-      )}
-
       <div className="flex justify-between items-center gap-2">
         <h2 className="text-[2.5rem] font-bold">Types de chambres</h2>
         <Button
