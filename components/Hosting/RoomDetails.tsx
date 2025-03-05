@@ -10,6 +10,8 @@ import { RoomTypeFormData, roomTypeSchema } from "@/types/hosting";
 import { useFieldArray } from "react-hook-form";
 import RowsManager from "@/components/RowsManager";
 import Checkbox from "@/components/Form/Checkbox";
+import { toast } from "@/components/ui/use-toast";
+import Button from "../Button";
 const formColor = "bg-secondary after:bg-secondary";
 
 const RoomDetails = ({
@@ -40,9 +42,7 @@ const RoomDetails = ({
       ],
       extraBeds: [
         {
-          bedType: "couchage",
-          bedCount: 1,
-          persons: 1,
+          bedType: "",
         },
       ],
       equipmentOptions:
@@ -61,6 +61,84 @@ const RoomDetails = ({
       ...defaultValues,
     },
   });
+
+  const onSubmit = async (data: RoomTypeFormData) => {
+    console.log("oeuch", data);
+    try {
+      const parsedData = roomTypeSchema.parse(data);
+      const formData = new FormData();
+
+      // Ajout des champs simples
+      Object.entries(parsedData).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          if (
+            key === "regularBeds" ||
+            key === "extraBeds" ||
+            key === "options" ||
+            key === "supplyEquipment" ||
+            key === "equipmentOptions"
+          ) {
+            formData.append(key, JSON.stringify(value));
+          } else if (key !== "photos" && key !== "photo") {
+            formData.append(key, value.toString());
+          }
+        }
+      });
+
+      // Gestion de la photo principale
+      if (roomPhoto instanceof File) {
+        formData.append("photo", roomPhoto);
+      } else if (roomPhoto === null && defaultValues?.photo) {
+        formData.append("deletePhoto", "true");
+      }
+
+      if (roomPlanPhoto instanceof File) {
+        formData.append("roomPlanPhoto", roomPlanPhoto);
+      } else if (roomPlanPhoto === null && defaultValues?.roomPlanPhoto) {
+        formData.append("deleteRoomPlanPhoto", "true");
+      }
+
+      // Gestion des photos additionnelles
+      data.photos?.forEach((photo, index) => {
+        if (photo.file instanceof File) {
+          formData.append(`photos.${index}`, photo.file);
+        }
+        if (photo.description) {
+          formData.append(`photos.${index}.description`, photo.description);
+        }
+        if (photo.toDelete) {
+          formData.append(`photos.${index}.toDelete`, "true");
+        }
+      });
+
+      const method = defaultValues?.dbId ? "PUT" : "POST";
+      const url = defaultValues?.dbId
+        ? `/api/hostings/roomType/${defaultValues.dbId}`
+        : "/api/hostings/roomType";
+
+      const response = await fetch(url, {
+        method,
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Erreur lors de l'enregistrement: ${response.status}`);
+      }
+
+      toast({
+        title: defaultValues?.id
+          ? "Chambre mise à jour avec succès"
+          : "Chambre enregistrée avec succès",
+        status: "success",
+      });
+    } catch (error) {
+      console.error("Erreur:", error);
+      toast({
+        title: "Une erreur est survenue lors de l'enregistrement.",
+        status: "error",
+      });
+    }
+  };
 
   // Pour les photos
   const {
@@ -137,15 +215,19 @@ const RoomDetails = ({
             />
             <span className="text-black-500">Nuit minimum</span>
             <input
-              type="number"
+              type="text"
               className="border max-w-24 border-black-500 rounded-md"
-              {...register("minStay", { valueAsNumber: true })}
+              {...register("minStay", {
+                setValueAs: (v) => (v === "" ? null : Number(v)),
+              })}
             />
             <span className="text-black-500">Nuit maximum</span>
             <input
-              type="number"
+              type="text"
               className="border max-w-24 border-black-500 rounded-md"
-              {...register("maxStay", { valueAsNumber: true })}
+              {...register("maxStay", {
+                setValueAs: (v) => (v === "" ? null : Number(v)),
+              })}
             />
           </div>
         }
@@ -166,6 +248,7 @@ const RoomDetails = ({
                   container: "lg:w-[700px]",
                 }}
                 label="Nom de la chambre"
+                error={errors.name?.message}
               >
                 <input
                   type="text"
@@ -181,6 +264,7 @@ const RoomDetails = ({
                   container: "lg:w-[500px]",
                 }}
                 label="Type de la chambre"
+                error={errors.type?.message}
               >
                 <Select
                   className="bg-white w-full"
@@ -198,24 +282,30 @@ const RoomDetails = ({
               <LabelBlock
                 className={{ label: formColor }}
                 label="Nombre de chambres"
+                error={errors.numberOfRooms?.message}
               >
                 <input
-                  type="number"
+                  type="text"
                   className="w-24 h-full border-none outline-none"
                   placeholder="12"
-                  {...register("numberOfRooms", { valueAsNumber: true })}
+                  {...register("numberOfRooms", {
+                    setValueAs: (v) => (v === "" ? null : Number(v)),
+                  })}
                 />
               </LabelBlock>
 
               <LabelBlock
                 className={{ label: formColor }}
                 label="Taille de la chambre"
+                error={errors.size?.message}
               >
                 <input
-                  type="number"
+                  type="text"
                   className="h-full w-24 border-none outline-none"
                   placeholder="12"
-                  {...register("size", { valueAsNumber: true })}
+                  {...register("size", {
+                    setValueAs: (v) => (v === "" ? null : Number(v)),
+                  })}
                 />
                 <span className="text-black-500">m²</span>
               </LabelBlock>
@@ -223,6 +313,10 @@ const RoomDetails = ({
               <LabelBlock
                 className={{ label: formColor }}
                 label="Heure de nettoyage"
+                error={
+                  errors.cleaningTimeStart?.message ||
+                  errors.cleaningTimeEnd?.message
+                }
               >
                 <Select
                   className="bg-white w-16"
@@ -251,13 +345,14 @@ const RoomDetails = ({
                   key={input.label}
                   className={{ label: formColor }}
                   label={input.label}
+                  error={errors[input.name]?.message}
                 >
                   <input
-                    type={input.type}
+                    type="text"
                     className="h-full w-24 border-none outline-none"
                     placeholder={input.placeholder}
                     {...register(input.name as keyof RoomTypeFormData, {
-                      valueAsNumber: true,
+                      setValueAs: (v) => (v === "" ? null : Number(v)),
                     })}
                   />
                 </LabelBlock>
@@ -304,6 +399,7 @@ const RoomDetails = ({
         <span className="text-lg min-w-[200px] font-bold text-black-500">
           Description de la chambre et informations
         </span>
+        <span className="text-red-500">{errors.description?.message}</span>
         <textarea
           className="w-full min-h-[200px] rounded-md h-full border-none outline-none"
           {...register("description")}
@@ -327,7 +423,11 @@ const RoomDetails = ({
           onRemove={(index) => bedRemove(index)}
           renderRow={(_field, index) => (
             <div className="flex items-end gap-4 w-full">
-              <LabelBlock label="Type de lits" className={{ label: formColor }}>
+              <LabelBlock
+                error={errors.regularBeds?.[index]?.bedType?.message}
+                label="Type de lits"
+                className={{ label: formColor }}
+              >
                 <Select
                   className="bg-white w-full"
                   {...register(`regularBeds.${index}.bedType` as const)}
@@ -339,16 +439,17 @@ const RoomDetails = ({
               </LabelBlock>
               <LabelBlock
                 label="Nombre de lits"
+                error={errors.regularBeds?.[index]?.bedCount?.message}
                 className={{
                   label: `${formColor} p-1`,
                   container: "flex-col gap-2",
                 }}
               >
                 <input
-                  type="number"
+                  type="text"
                   placeholder="2"
                   {...register(`regularBeds.${index}.bedCount`, {
-                    valueAsNumber: true,
+                    setValueAs: (v) => (v === "" ? null : Number(v)),
                   })}
                   className="w-24 h-full min-h-10 border-none outline-none"
                 />
@@ -357,16 +458,17 @@ const RoomDetails = ({
               {/* Nombre de personnes */}
               <LabelBlock
                 label="Nombre de personnes"
+                error={errors.regularBeds?.[index]?.persons?.message}
                 className={{
                   label: `${formColor} p-1`,
                   container: "flex-col gap-2",
                 }}
               >
                 <input
-                  type="number"
+                  type="text"
                   placeholder="2"
                   {...register(`regularBeds.${index}.persons`, {
-                    valueAsNumber: true,
+                    setValueAs: (v) => (v === "" ? null : Number(v)),
                   })}
                   className="w-24 h-full min-h-10 border-none outline-none"
                 />
@@ -384,7 +486,11 @@ const RoomDetails = ({
           renderRow={(_field, index) => (
             <div className="flex items-end gap-4 w-full">
               {/* Type de lits */}
-              <LabelBlock label="Type de lits" className={{ label: formColor }}>
+              <LabelBlock
+                error={errors.extraBeds?.[index]?.bedType?.message}
+                label="Autre types"
+                className={{ label: formColor }}
+              >
                 <Select
                   className="bg-white w-full"
                   {...register(`extraBeds.${index}.bedType` as const)}
@@ -398,16 +504,17 @@ const RoomDetails = ({
               {/* Nombre de lits */}
               <LabelBlock
                 label="Nombre de lits"
+                error={errors.extraBeds?.[index]?.bedCount?.message}
                 className={{
                   label: `${formColor} p-1`,
                   container: "flex-col gap-2",
                 }}
               >
                 <input
-                  type="number"
+                  type="text"
                   placeholder="2"
                   {...register(`extraBeds.${index}.bedCount`, {
-                    valueAsNumber: true,
+                    setValueAs: (v) => (v === "" ? null : Number(v)),
                   })}
                   className="w-24 h-full min-h-10 border-none outline-none"
                 />
@@ -416,16 +523,17 @@ const RoomDetails = ({
               {/* Nombre de personnes */}
               <LabelBlock
                 label="Nombre de personnes"
+                error={errors.extraBeds?.[index]?.persons?.message}
                 className={{
                   label: `${formColor} p-1`,
                   container: "flex-col gap-2",
                 }}
               >
                 <input
-                  type="number"
+                  type="text"
                   placeholder="2"
                   {...register(`extraBeds.${index}.persons`, {
-                    valueAsNumber: true,
+                    setValueAs: (v) => (v === "" ? null : Number(v)),
                   })}
                   className="w-24 h-full min-h-10 border-none outline-none"
                 />
@@ -520,6 +628,20 @@ const RoomDetails = ({
           </div>
         </div>
       </BlockTitle>
+      <div className="flex justify-end gap-4">
+        <Button variant="transparent" className="bg-red-400" type="button">
+          Annuler
+        </Button>
+        <Button
+          variant="secondary"
+          type="button"
+          onClick={handleSubmit(onSubmit, (errors) => {
+            console.log("errors", errors);
+          })}
+        >
+          Enregistrer
+        </Button>
+      </div>
     </div>
   );
 };
@@ -537,25 +659,25 @@ const minutesOptions = Array.from({ length: 60 }, (_, i) =>
 const occupancyInputs = [
   {
     label: "Nbre max de personnes",
-    type: "number",
+    type: "text",
     placeholder: "4",
     name: "maxOccupancy",
   },
   {
     label: "Nbre max d'adultes",
-    type: "number",
+    type: "text",
     placeholder: "2",
     name: "adults",
   },
   {
     label: "Nbre max d'enfants",
-    type: "number",
+    type: "text",
     placeholder: "2",
     name: "children",
   },
   {
     label: "Nbre max de bébés",
-    type: "number",
+    type: "text",
     placeholder: "1",
     name: "infants",
   },

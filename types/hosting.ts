@@ -113,8 +113,8 @@ export const sideSchema = z.object({
   type: z.enum(["suivis", "pair", "impair"], {
     required_error: "Le type de numérotation est obligatoire.",
   }),
-  from: z.number({ required_error: "Le numéro de départ est obligatoire." }),
-  to: z.number({ required_error: "Le numéro de fin est obligatoire." }),
+  from: createNumberSchema("Le numéro de départ doit être un nombre"),
+  to: createNumberSchema("Le numéro de fin doit être un nombre"),
   view: z.string().optional(),
   side: z.enum(["droit", "gauche", "rien"], {
     required_error: "Le côté est obligatoire.",
@@ -124,7 +124,7 @@ export const sideSchema = z.object({
 export type SideSchema = z.infer<typeof sideSchema>;
 
 const CommunicatingRoomsSchema = z.array(
-  z.array(z.number({ required_error: "Le numéro de chambre est obligatoire." }))
+  z.array(createNumberSchema("Le numéro de chambre doit être un nombre"))
 );
 
 export const corridorSchema = z.object({
@@ -135,10 +135,14 @@ export const corridorSchema = z.object({
 });
 
 export const floorSchema = z.object({
-  number: z.number({ required_error: "Le numéro de l'étage est obligatoire." }),
+  number: createNumberSchema("Le numéro de l'étage doit être un nombre"),
   name: z.string().optional(),
-  totalRooms: z.number().optional(),
-  totalCorridors: z.number().optional(),
+  totalRooms: createNumberSchema(
+    "Le nombre total de chambres doit être un nombre"
+  ).optional(),
+  totalCorridors: createNumberSchema(
+    "Le nombre total de couloirs doit être un nombre"
+  ).optional(),
   corridors: z.array(corridorSchema),
 });
 
@@ -152,9 +156,9 @@ const photoSchema = z.object({
 export const photosSchema = z.array(photoSchema);
 
 export const bedSchema = z.object({
-  bedType: z.string(), // e.g. "single" ou "double"
-  bedCount: z.number(), // Nombre de lits
-  persons: z.number(), // Nombre de personnes par configuration
+  bedType: z.string(),
+  bedCount: createNumberSchema("Le nombre de lits doit être un nombre"),
+  persons: createNumberSchema("Le nombre de personnes doit être un nombre"),
 });
 
 const optionSchema = z.object({
@@ -166,25 +170,33 @@ const supplyEquipmentSchema = z.object({
 });
 
 export const roomTypeSchema = z.object({
+  id: z.string().optional(),
+  dbId: z.string().optional(),
   name: z.string().optional(),
   type: z.string().optional(),
-  numberOfRooms: z.number().optional(),
-  size: z.number().optional(),
+  numberOfRooms: createNumberSchema(
+    "Le nombre de chambres doit être un nombre"
+  ),
+  size: createNumberSchema("La taille doit être un nombre"),
   cleaningTimeStart: z.string().optional(),
   cleaningTimeEnd: z.string().optional(),
-  maxOccupancy: z.number().optional(),
-  adults: z.number().optional(),
-  children: z.number().optional(),
-  infants: z.number().optional(),
+  maxOccupancy: createNumberSchema(
+    "Le nombre maximum d'occupants doit être un nombre"
+  ),
+  adults: createNumberSchema("Le nombre d'adultes doit être un nombre"),
+  children: createNumberSchema("Le nombre d'enfants doit être un nombre"),
+  infants: createNumberSchema("Le nombre de bébés doit être un nombre"),
   arrivalTime: z.string().optional(),
-  minStay: z.number().optional(),
-  maxStay: z.number().optional(),
+  minStay: createNumberSchema("Le nombre minimum de nuits doit être un nombre"),
+  maxStay: createNumberSchema("Le nombre maximum de nuits doit être un nombre"),
   departureTime: z.string().optional(),
   description: z.string().optional(),
-  price: z.number().optional(),
-  capacity: z.number().optional(),
+  price: createNumberSchema("Le prix doit être un nombre").optional(),
+  capacity: createNumberSchema("La capacité doit être un nombre").optional(),
   photo: z.union([z.string(), z.instanceof(File), z.null()]).optional(),
   deletePhoto: z.boolean().optional(),
+  roomPlanPhoto: z.union([z.string(), z.instanceof(File), z.null()]).optional(),
+  deleteRoomPlanPhoto: z.boolean().optional(),
   toDelete: z.boolean().optional(),
   photos: photosSchema.optional().default([]),
   regularBeds: z.array(bedSchema).optional().default([]),
@@ -199,14 +211,16 @@ export type RoomTypeFormData = z.infer<typeof roomTypeSchema>;
 export const buildingSchema = z
   .object({
     name: z.string().optional(),
-    number: z.number().optional(),
+    number: createNumberSchema(
+      "Le numéro du bâtiment doit être un nombre"
+    ).optional(),
     type: z.string().optional(),
-    totalRooms: z.number({
-      required_error: "Le nombre total de chambres est obligatoire.",
-    }),
-    totalFloors: z.number({
-      required_error: "Le nombre total d'étages est obligatoire.",
-    }),
+    totalRooms: createNumberSchema(
+      "Le nombre total de chambres doit être un nombre"
+    ),
+    totalFloors: createNumberSchema(
+      "Le nombre total d'étages doit être un nombre"
+    ),
     floors: z.array(floorSchema),
   })
   .refine((data) => data.name || data.number, {
@@ -216,7 +230,9 @@ export const buildingSchema = z
 
 export const planSchema = z.object({
   building: buildingSchema,
-  numberOfBuildings: z.number().optional(),
+  numberOfBuildings: createNumberSchema(
+    "Le nombre de bâtiments doit être un nombre"
+  ).optional(),
 });
 
 export type PlanFormData = z.infer<typeof planSchema>;

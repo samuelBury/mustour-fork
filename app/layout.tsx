@@ -1,5 +1,5 @@
 const Layout = ({ children }: { children: React.ReactNode }) => {
-  return <html>{children}</html>;
+  return <>{children}</>;
 };
 
 export default Layout;
