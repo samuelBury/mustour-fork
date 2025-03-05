@@ -1,0 +1,339 @@
+import {
+  UseFormRegister,
+  FieldErrors,
+  Control,
+  useFieldArray,
+} from "react-hook-form";
+import { RoomTypeFormData } from "@/types/hosting";
+import LabelBlock from "../../Form/LabelBlock";
+import Select from "../../Form/Select";
+import Photo from "../../Form/Photo";
+import PhotosInput from "@/components/Form/PhotoInputs";
+import RowsManager from "@/components/RowsManager";
+import Checkbox from "@/components/Form/Checkbox";
+import { roomTypeOptions } from "./RoomDetailsService";
+import {
+  FormInput,
+  TimeSelector,
+  BedRow as UtilsBedRow,
+  SelectOptions,
+  formColor,
+  blockTitleBaseClassNames,
+  RoomDetailsHeader as UtilsRoomDetailsHeader,
+  convertToNumber,
+  type FormInputProps,
+  type BedRowProps,
+  type TimeSelectProps,
+  type SelectOptionsProps,
+} from "./RoomDetailsUtils";
+
+// Types
+export type FormProps = {
+  register: UseFormRegister<RoomTypeFormData>;
+  errors: FieldErrors<RoomTypeFormData>;
+  control: Control<RoomTypeFormData>;
+};
+
+export type PhotoProps = FormProps & {
+  roomPhoto: File | string | null;
+  setRoomPhoto: (photo: File | string | null) => void;
+};
+
+export type RoomPlanPhotoProps = FormProps & {
+  roomPlanPhoto: File | string | null;
+  setRoomPlanPhoto: (photo: File | string | null) => void;
+};
+
+// Components
+export const RoomDetailsHeader = UtilsRoomDetailsHeader;
+
+export const RoomDetailsForm = ({
+  register,
+  errors,
+  roomPhoto,
+  setRoomPhoto,
+}: PhotoProps) => (
+  <div className="flex flex-wrap lg:flex-nowrap gap-4 w-full">
+    <Photo
+      photo={roomPhoto}
+      setPhoto={setRoomPhoto}
+      handleDeletePhoto={() => setRoomPhoto(null)}
+    />
+
+    <div className="flex w-full pr-20 flex-col gap-10">
+      <div className="flex justify-between gap-4">
+        <FormInput
+          register={register}
+          errors={errors}
+          name="name"
+          label="Nom de la chambre"
+          placeholder="Nom de la chambre"
+          className="w-full min-w-400 h-full border-none outline-none"
+          containerClassName="lg:w-[700px]"
+        />
+
+        <LabelBlock
+          className={{
+            label: formColor,
+            container: "lg:w-[500px]",
+          }}
+          label="Type de la chambre"
+          error={errors.type?.message}
+        >
+          <Select
+            className="bg-white w-full"
+            {...register("type")}
+            options={roomTypeOptions.roomTypes}
+          />
+        </LabelBlock>
+      </div>
+
+      <div className="flex justify-between gap-4">
+        <FormInput
+          register={register}
+          errors={errors}
+          name="numberOfRooms"
+          label="Nombre de chambres"
+          placeholder="12"
+          isNumber
+        />
+
+        <FormInput
+          register={register}
+          errors={errors}
+          name="size"
+          label="Taille de la chambre"
+          placeholder="12"
+          isNumber
+          suffix="m²"
+        />
+
+        <TimeSelector
+          register={register}
+          errors={errors}
+          startName="cleaningTimeStart"
+          endName="cleaningTimeEnd"
+        />
+      </div>
+
+      <div className="flex justify-between gap-4">
+        {roomTypeOptions.occupancyInputs.map((input) => (
+          <FormInput
+            key={input.label}
+            register={register}
+            errors={errors}
+            name={input.name}
+            label={input.label}
+            placeholder={input.placeholder}
+            isNumber
+          />
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
+export const RoomPhotosSection = ({ register, control }: FormProps) => {
+  const {
+    fields: photoFields,
+    append: photoAppend,
+    remove: photoRemove,
+  } = useFieldArray({
+    control,
+    name: "photos",
+  });
+
+  return (
+    <>
+      <span className="text-lg min-w-[200px] font-bold text-black-500">
+        Ajouter les photos de la chambre
+      </span>
+      <PhotosInput
+        photos={photoFields.map((field) => ({
+          file: field.file,
+          id: field.id,
+          toDelete: field.toDelete,
+          description: field.description,
+        }))}
+        onAddPhoto={(file: File) => photoAppend({ file })}
+        removePhoto={photoRemove}
+        register={register}
+      />
+    </>
+  );
+};
+
+export const RoomDescriptionSection = ({
+  register,
+  errors,
+}: {
+  register: UseFormRegister<RoomTypeFormData>;
+  errors: FieldErrors<RoomTypeFormData>;
+}) => (
+  <>
+    <span className="text-lg min-w-[200px] font-bold text-black-500">
+      Description de la chambre et informations
+    </span>
+    <span className="text-red-500">{errors.description?.message}</span>
+    <textarea
+      className="w-full min-h-[200px] rounded-md h-full border-none outline-none"
+      {...register("description")}
+    />
+  </>
+);
+
+export const BedRow = ({
+  register,
+  errors,
+  index,
+  prefix,
+  bedTypeOptions,
+}: BedRowProps) => (
+  <UtilsBedRow
+    register={register}
+    errors={errors}
+    index={index}
+    prefix={prefix}
+    bedTypeOptions={bedTypeOptions}
+  />
+);
+
+export const BedsSection = ({ register, errors, control }: FormProps) => {
+  const {
+    fields: bedFields,
+    append: bedAppend,
+    remove: bedRemove,
+  } = useFieldArray({
+    control,
+    name: "regularBeds",
+  });
+
+  const {
+    fields: extraBedFields,
+    append: extraBedAppend,
+    remove: extraBedRemove,
+  } = useFieldArray({
+    control,
+    name: "extraBeds",
+  });
+
+  return (
+    <>
+      <RowsManager
+        values={bedFields}
+        onAdd={() => bedAppend({ bedType: "single", bedCount: 1, persons: 1 })}
+        onRemove={bedRemove}
+        renderRow={(_field, index) => (
+          <BedRow
+            register={register}
+            errors={errors}
+            index={index}
+            prefix="regularBeds"
+            bedTypeOptions={roomTypeOptions.regularBedTypes}
+          />
+        )}
+      />
+
+      <RowsManager
+        values={extraBedFields}
+        onAdd={() =>
+          extraBedAppend({ bedType: "couchage", bedCount: 1, persons: 1 })
+        }
+        onRemove={extraBedRemove}
+        renderRow={(_field, index) => (
+          <BedRow
+            register={register}
+            errors={errors}
+            index={index}
+            prefix="extraBeds"
+            bedTypeOptions={roomTypeOptions.extraBedTypes}
+          />
+        )}
+      />
+    </>
+  );
+};
+
+export const EquipmentSection = ({
+  register,
+  errors,
+  control,
+  roomPlanPhoto,
+  setRoomPlanPhoto,
+}: RoomPlanPhotoProps) => {
+  const {
+    fields: supplyEquipmentFields,
+    append: supplyEquipmentAppend,
+    remove: supplyEquipmentRemove,
+  } = useFieldArray({
+    control,
+    name: "supplyEquipment",
+  });
+
+  const {
+    fields: optionsFields,
+    append: optionsAppend,
+    remove: optionsRemove,
+  } = useFieldArray({
+    control,
+    name: "options",
+  });
+
+  return (
+    <>
+      <Photo
+        classNames={{
+          container: "min-w-[20%]",
+        }}
+        photo={roomPlanPhoto}
+        setPhoto={setRoomPlanPhoto}
+        handleDeletePhoto={() => setRoomPlanPhoto(null)}
+        label="Plans de la chambres"
+      />
+      <div className="flex flex-col gap-4 w-full">
+        <div className="grid grid-cols-4 gap-4 w-full">
+          {roomTypeOptions.equipmentOptions.map((option) => (
+            <Checkbox
+              className={{
+                label: "text-2xl",
+                input: "w-5 h-5",
+              }}
+              key={option.label}
+              label={option.label}
+              {...register(`equipmentOptions.${option.value}` as const)}
+            />
+          ))}
+        </div>
+        <div className="flex justify-between gap-4 w-full">
+          <RowsManager
+            values={optionsFields}
+            onAdd={() => optionsAppend({ label: "" })}
+            onRemove={optionsRemove}
+            renderRow={(_field, index) => (
+              <SelectOptions
+                register={register}
+                name={`options.${index}.label`}
+                options={roomTypeOptions.options}
+                label="Options"
+              />
+            )}
+          />
+
+          <RowsManager
+            values={supplyEquipmentFields}
+            onAdd={() => supplyEquipmentAppend({ label: "" })}
+            onRemove={supplyEquipmentRemove}
+            renderRow={(_field, index) => (
+              <SelectOptions
+                register={register}
+                name={`supplyEquipment.${index}.label`}
+                options={roomTypeOptions.supplyEquipmentOptions}
+                label="Equipements supplémentaires"
+              />
+            )}
+          />
+        </div>
+      </div>
+    </>
+  );
+};
