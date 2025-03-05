@@ -1,5 +1,8 @@
 import { RoomTypeFormData } from "@/types/hosting";
 
+// Constantes
+export const TO_DELETE = "TO_DELETE";
+
 /**
  * Crée un FormData à partir des données du formulaire et des photos
  */
@@ -11,53 +14,63 @@ export const createFormData = (
 ): FormData => {
   const formData = new FormData();
 
-  // Ajout des champs simples
-  Object.entries(data).forEach(([key, value]) => {
-    if (value !== undefined && value !== null) {
-      if (
-        key === "regularBeds" ||
-        key === "extraBeds" ||
-        key === "options" ||
-        key === "supplyEquipment" ||
-        key === "equipmentOptions"
-      ) {
-        formData.append(key, JSON.stringify(value));
-      } else if (
-        key !== "photos" &&
-        key !== "photo" &&
-        key !== "roomPlanPhoto"
-      ) {
-        formData.append(key, value.toString());
-      }
-    }
-  });
+  // Convertir les données principales en JSON et les ajouter au FormData
+  formData.append("data", JSON.stringify(data));
 
-  // Gestion de la photo principale
+  // Gestion des photos principales
   if (roomPhoto instanceof File) {
-    formData.append("photo", roomPhoto);
-  } else if (roomPhoto === null && defaultValues?.photo) {
+    formData.append("roomPhoto", roomPhoto);
+  } else if (roomPhoto === TO_DELETE || data.deletePhoto) {
     formData.append("deletePhoto", "true");
   }
 
-  // Gestion de la photo du plan
   if (roomPlanPhoto instanceof File) {
     formData.append("roomPlanPhoto", roomPlanPhoto);
-  } else if (roomPlanPhoto === null && defaultValues?.roomPlanPhoto) {
+  } else if (roomPlanPhoto === TO_DELETE || data.deleteRoomPlanPhoto) {
     formData.append("deleteRoomPlanPhoto", "true");
   }
 
+  // Gestion des lits réguliers et supplémentaires
+  if (data.regularBeds) {
+    formData.append("regularBeds", JSON.stringify(data.regularBeds));
+  }
+
+  if (data.extraBeds) {
+    formData.append("extraBeds", JSON.stringify(data.extraBeds));
+  }
+
+  // Gestion des options d'équipement
+  if (data.equipmentOptions) {
+    formData.append("equipmentOptions", JSON.stringify(data.equipmentOptions));
+  }
+
+  // Gestion des options génériques
+  if (data.options) {
+    formData.append("options", JSON.stringify(data.options));
+  }
+
+  // Gestion des équipements supplémentaires
+  if (data.supplyEquipment) {
+    formData.append("supplyEquipment", JSON.stringify(data.supplyEquipment));
+  }
+
   // Gestion des photos additionnelles
-  data.photos?.forEach((photo, index) => {
-    if (photo.file instanceof File) {
-      formData.append(`photos.${index}`, photo.file);
-    }
-    if (photo.description) {
-      formData.append(`photos.${index}.description`, photo.description);
-    }
-    if (photo.toDelete) {
-      formData.append(`photos.${index}.toDelete`, "true");
-    }
-  });
+  if (data.photos && data.photos.length > 0) {
+    // Ajouter les métadonnées des photos
+    const photosData = data.photos.map((photo) => ({
+      id: photo.id,
+      description: photo.description,
+      toDelete: photo.toDelete,
+    }));
+    formData.append("photosData", JSON.stringify(photosData));
+
+    // Ajouter les fichiers des photos
+    data.photos.forEach((photo, index) => {
+      if (photo.file instanceof File) {
+        formData.append("photos", photo.file);
+      }
+    });
+  }
 
   return formData;
 };
@@ -67,15 +80,14 @@ export const createFormData = (
  */
 export const saveRoomType = async (
   formData: FormData,
+  hostingId: string,
   dbId?: string
 ): Promise<Response> => {
-  const method = dbId ? "PUT" : "POST";
-  const url = dbId
-    ? `/api/hostings/roomType/${dbId}`
-    : "/api/hostings/roomType";
+  // Construire l'URL avec l'ID de l'hébergement en paramètre de requête
+  const url = `/api/hostings/roomType?hostingId=${hostingId}`;
 
   return fetch(url, {
-    method,
+    method: "POST",
     body: formData,
   });
 };

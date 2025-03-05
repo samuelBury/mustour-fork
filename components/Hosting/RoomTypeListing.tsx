@@ -1,7 +1,7 @@
 import Button from "@/components/Button";
 import { File } from "lucide-react";
-import RoomDetails from "./RoomDetails";
-const RoomTypeListing = () => {
+import RoomDetails from "./RoomDetails/index";
+const RoomTypeListing = ({ hostingId }: { hostingId: string }) => {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex justify-between items-center gap-2">
@@ -11,7 +11,7 @@ const RoomTypeListing = () => {
           Ajouter un type de chambre
         </Button>
       </div>
-      <RoomDetails />
+      <RoomDetails hostingId={hostingId} />
     </div>
   );
 };

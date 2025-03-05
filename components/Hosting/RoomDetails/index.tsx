@@ -23,9 +23,11 @@ import { blockTitleBaseClassNames } from "./RoomDetailsUtils";
 const RoomDetails = ({
   photo,
   defaultValues,
+  hostingId,
 }: {
   photo?: File | string | null;
   defaultValues?: RoomTypeFormData;
+  hostingId?: string;
 }) => {
   // State
   const [roomPhoto, setRoomPhoto] = useState<File | string | null>(
@@ -75,10 +77,24 @@ const RoomDetails = ({
         defaultValues
       );
 
-      const response = await saveRoomType(formData, defaultValues?.dbId);
+      // Vérifier que l'ID de l'hébergement est disponible
+      const roomHostingId = parsedData.hostingId || hostingId;
+      if (!roomHostingId) {
+        throw new Error("L'ID de l'hébergement est requis");
+      }
+
+      const response = await saveRoomType(
+        formData,
+        roomHostingId,
+        defaultValues?.dbId
+      );
 
       if (!response.ok) {
-        throw new Error(`Erreur lors de l'enregistrement: ${response.status}`);
+        const errorData = await response.json();
+        throw new Error(
+          errorData.message ||
+            `Erreur lors de l'enregistrement: ${response.status}`
+        );
       }
 
       toast({

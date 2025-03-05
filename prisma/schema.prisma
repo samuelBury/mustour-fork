@@ -1,5 +1,6 @@
 generator client {
   provider = "prisma-client-js"
+  previewFeatures = ["extendedWhereUnique"]
 }
 
 datasource db {
@@ -269,6 +270,7 @@ model Hosting {
   generalInfos GeneralInfos?
   variousInfos VariousInfos[]
   distances Distance[]
+  roomTypes RoomType[]
   
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -394,4 +396,110 @@ enum Role {
   ADMIN
   USER
   MANAGER
+}
+
+model RoomType {
+  id              String   @id @default(uuid())
+  name            String?
+  type            String?
+  numberOfRooms   Int?
+  size            Int?
+  cleaningTimeStart String?
+  cleaningTimeEnd String?
+  maxOccupancy    Int?
+  adults          Int?
+  children        Int?
+  infants         Int?
+  arrivalTime     String?
+  departureTime   String?
+  minStay         Int?
+  maxStay         Int?
+  description     String?
+  price           Float?
+  capacity        Int?
+  photo           String?
+  roomPlanPhoto   String?
+  
+  // Relations
+  hosting         Hosting  @relation(fields: [hostingId], references: [id], onDelete: Cascade)
+  hostingId       String
+  regularBeds     Bed[]    @relation("RegularBeds")
+  extraBeds       Bed[]    @relation("ExtraBeds")
+  photos          RoomPhoto[]
+  equipmentOptions EquipmentOption[]
+  options         Option[]
+  supplyEquipment SupplyEquipment[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Bed {
+  id          String   @id @default(uuid())
+  bedType     String
+  bedCount    Int?
+  persons     Int?
+  
+  // Relations pour les lits réguliers
+  roomTypeRegular RoomType? @relation("RegularBeds", fields: [roomTypeRegularId], references: [id], onDelete: Cascade)
+  roomTypeRegularId String?
+  
+  // Relations pour les lits supplémentaires
+  roomTypeExtra RoomType? @relation("ExtraBeds", fields: [roomTypeExtraId], references: [id], onDelete: Cascade)
+  roomTypeExtraId String?
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model RoomPhoto {
+  id          String   @id @default(uuid())
+  fileUrl     String
+  description String?
+  
+  // Relation
+  roomType    RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  roomTypeId  String
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model EquipmentOption {
+  id          String   @id @default(uuid())
+  name        String
+  value       Boolean  @default(false)
+  
+  // Relation
+  roomType    RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  roomTypeId  String
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([roomTypeId, name])
+}
+
+model Option {
+  id          String   @id @default(uuid())
+  label       String
+  
+  // Relation
+  roomType    RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  roomTypeId  String
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SupplyEquipment {
+  id          String   @id @default(uuid())
+  label       String
+  
+  // Relation
+  roomType    RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  roomTypeId  String
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }

@@ -327,7 +327,7 @@ const Hebergement = ({
           </>
         )}
         {tab === "plan" && <HostingPlan hosting={values} />}
-        {tab === "roomType" && <RoomTypeListing />}
+        {tab === "roomType" && <RoomTypeListing hostingId={values.id} />}
       </BlockSelect>
     </form>
   );

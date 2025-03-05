@@ -172,6 +172,7 @@ const supplyEquipmentSchema = z.object({
 export const roomTypeSchema = z.object({
   id: z.string().optional(),
   dbId: z.string().optional(),
+  hostingId: z.string().optional(),
   name: z.string().optional(),
   type: z.string().optional(),
   numberOfRooms: createNumberSchema(
