@@ -59,17 +59,15 @@ export const formDataToRoomTypeInput = async (
   const photos: FileData[] = [];
 
   // Traiter les photos existantes (à conserver ou supprimer)
-  photosData.forEach((data: any) => {
+  photosData.forEach((data: FileData) => {
     if (data.id) {
-      // Photo existante
       photos.push({
         id: data.id,
-        file: data.id, // Pour les photos existantes, on utilise l'ID comme référence
+        file: data.file,
         description: data.description || "",
         toDelete: data.toDelete || false,
       });
     } else if (data.isNew) {
-      // Nouvelle photo
       const fileIndex = photos.length;
       if (fileIndex < photoFiles.length) {
         photos.push({

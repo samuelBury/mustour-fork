@@ -1,4 +1,4 @@
-import { RoomTypeFormData } from "@/types/hosting";
+import { RoomTypeFormData, FileData } from "@/types/hosting";
 
 // Constantes
 export const TO_DELETE = "TO_DELETE";
@@ -76,10 +76,11 @@ export const createFormData = (
   // Gestion des photos additionnelles
   if (data.photos && data.photos.length > 0) {
     // Filtrer les photos vides et traiter correctement les suppressions
-    const photosData = data.photos.map((photo) => ({
-      id: photo.id,
+    const photosData: FileData[] = data.photos.map((photo) => ({
+      id: photo.dbId,
       description: photo.description || "",
       toDelete: photo.toDelete || false,
+      file: photo.file,
       isNew: photo.file instanceof File,
     }));
 

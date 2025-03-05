@@ -4,6 +4,7 @@ import { validateSession } from "@/lib/lucia";
 import { logger } from "@/utils/logger";
 import { RoomTypeService } from "./service";
 import { formDataToRoomTypeInput } from "./util";
+import { PhotoProps } from "@/types/hosting";
 
 // Constantes pour les codes d'erreur
 const ERRORS = {
@@ -120,6 +121,13 @@ export async function GET(request: NextRequest) {
         },
       });
 
+      const roomTypeWithDbId = {
+        ...roomType,
+        photos: roomType?.photos.map((photo: PhotoProps) => ({
+          ...photo,
+          dbId: photo.id,
+        })),
+      };
       if (!roomType) {
         return NextResponse.json(
           { error: ERRORS.ROOM_TYPE_NOT_FOUND },
@@ -127,7 +135,7 @@ export async function GET(request: NextRequest) {
         );
       }
 
-      return NextResponse.json(roomType);
+      return NextResponse.json(roomTypeWithDbId);
     } else {
       // Extraire l'ID de l'hébergement
       const hostingId = request.nextUrl.searchParams.get("hostingId");
@@ -171,7 +179,15 @@ export async function GET(request: NextRequest) {
         },
       });
 
-      return NextResponse.json(roomTypes);
+      const roomTypesWithDbId = roomTypes.map((roomType) => ({
+        ...roomType,
+        photos: roomType.photos.map((photo: PhotoProps) => ({
+          ...photo,
+          dbId: photo.id,
+        })),
+      }));
+
+      return NextResponse.json(roomTypesWithDbId);
     }
   } catch (error) {
     logger({

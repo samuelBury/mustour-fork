@@ -132,6 +132,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
           id: photo.id,
           description: photo.description || "",
           file: photo.fileUrl,
+          dbId: photo.id,
         })) || [],
       hostingId: hostingId,
     };

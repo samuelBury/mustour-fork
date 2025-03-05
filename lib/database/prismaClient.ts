@@ -5,9 +5,7 @@ declare global {
 }
 
 const log: Object =
-  process.env.NODE_ENV === "production"
-    ? {}
-    : { log: ["query", "info", "warn", "error"] };
+  process.env.NODE_ENV === "production" ? {} : { log: ["warn", "error"] };
 
 const client = globalThis.prisma || new PrismaClient(log);
 

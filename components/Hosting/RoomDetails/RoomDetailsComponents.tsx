@@ -18,13 +18,8 @@ import {
   BedRow as UtilsBedRow,
   SelectOptions,
   formColor,
-  blockTitleBaseClassNames,
   RoomDetailsHeader as UtilsRoomDetailsHeader,
-  convertToNumber,
-  type FormInputProps,
   type BedRowProps,
-  type TimeSelectProps,
-  type SelectOptionsProps,
 } from "./RoomDetailsUtils";
 
 // Types
@@ -169,6 +164,7 @@ export const RoomPhotosSection = ({ register, control }: FormProps) => {
         photos={photoFields.map((field) => ({
           file: field.file,
           id: field.id,
+          dbId: field.dbId,
           toDelete: field.toDelete,
           description: field.description,
         }))}

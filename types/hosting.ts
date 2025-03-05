@@ -150,10 +150,13 @@ const photoSchema = z.object({
   file: z.union([z.instanceof(File), z.string(), z.null()]),
   description: z.string().optional(),
   id: z.string().optional(),
+  dbId: z.string().optional(),
   toDelete: z.boolean().optional(),
 });
 
 export const photosSchema = z.array(photoSchema);
+
+export type PhotoProps = z.infer<typeof photoSchema>;
 
 export const bedSchema = z.object({
   bedType: z.string(),
@@ -239,10 +242,12 @@ export const planSchema = z.object({
 export type PlanFormData = z.infer<typeof planSchema>;
 
 export interface FileData {
-  file: File;
+  file: File | string;
   description?: string;
   id?: string;
+  dbId?: string;
   toDelete?: boolean;
+  isNew?: boolean;
 }
 
 export interface RoomTypeServiceInput {

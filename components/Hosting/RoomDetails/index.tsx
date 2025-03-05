@@ -45,7 +45,7 @@ const RoomDetails = ({
     register,
     handleSubmit,
     control,
-    formState: { errors },
+    formState: { errors, isSubmitting },
     watch,
   } = useForm<RoomTypeFormData>({
     resolver: zodResolver(roomTypeSchema),
@@ -211,11 +211,13 @@ const RoomDetails = ({
         <Button
           variant="secondary"
           type="button"
+          className="disabled:opacity-50 disabled:cursor-not-allowed"
+          disabled={isSubmitting}
           onClick={handleSubmit(onSubmit, (errors) => {
             console.log("errors", errors);
           })}
         >
-          Enregistrer
+          {isSubmitting ? "Enregistrement..." : "Enregistrer"}
         </Button>
       </div>
     </div>
