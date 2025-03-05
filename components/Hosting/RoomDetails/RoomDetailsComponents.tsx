@@ -11,7 +11,7 @@ import Photo from "../../Form/Photo";
 import PhotosInput from "@/components/Form/PhotoInputs";
 import RowsManager from "@/components/RowsManager";
 import Checkbox from "@/components/Form/Checkbox";
-import { roomTypeOptions } from "./RoomDetailsService";
+import { roomTypeOptions, TO_DELETE } from "./RoomDetailsService";
 import {
   FormInput,
   TimeSelector,
@@ -53,14 +53,18 @@ export const RoomDetailsForm = ({
   roomPhoto,
   setRoomPhoto,
 }: PhotoProps) => (
-  <div className="flex flex-wrap lg:flex-nowrap gap-4 w-full">
+  <div className="flex flex gap-20">
     <Photo
       photo={roomPhoto}
       setPhoto={setRoomPhoto}
-      handleDeletePhoto={() => setRoomPhoto(null)}
+      classNames={{
+        container: "w-[15%] justify-between",
+      }}
+      handleDeletePhoto={() => setRoomPhoto(TO_DELETE)}
+      label="Photo principale"
     />
 
-    <div className="flex w-full pr-20 flex-col gap-10">
+    <div className="flex flex-col justify-around gap-10">
       <div className="flex justify-between gap-4">
         <FormInput
           register={register}
@@ -138,10 +142,23 @@ export const RoomPhotosSection = ({ register, control }: FormProps) => {
     fields: photoFields,
     append: photoAppend,
     remove: photoRemove,
+    update: photoUpdate,
   } = useFieldArray({
     control,
     name: "photos",
   });
+  console.log("photos", photoFields);
+
+  const handleRemovePhoto = (index: number) => {
+    const photo = photoFields[index];
+    if (photo.id) {
+      // Si la photo a un ID (existe déjà en base), la marquer comme à supprimer
+      photoUpdate(index, { ...photo, toDelete: true });
+    } else {
+      // Sinon, la supprimer directement du tableau
+      photoRemove(index);
+    }
+  };
 
   return (
     <>
@@ -156,7 +173,7 @@ export const RoomPhotosSection = ({ register, control }: FormProps) => {
           description: field.description,
         }))}
         onAddPhoto={(file: File) => photoAppend({ file })}
-        removePhoto={photoRemove}
+        removePhoto={handleRemovePhoto}
         register={register}
       />
     </>
@@ -256,7 +273,6 @@ export const BedsSection = ({ register, errors, control }: FormProps) => {
 
 export const EquipmentSection = ({
   register,
-  errors,
   control,
   roomPlanPhoto,
   setRoomPlanPhoto,
@@ -280,17 +296,18 @@ export const EquipmentSection = ({
   });
 
   return (
-    <>
+    <div className="flex justify-between w-full gap-4">
       <Photo
-        classNames={{
-          container: "min-w-[20%]",
-        }}
+        label="Plan de la chambre"
         photo={roomPlanPhoto}
+        classNames={{
+          container: "w-[15%]",
+        }}
         setPhoto={setRoomPlanPhoto}
-        handleDeletePhoto={() => setRoomPlanPhoto(null)}
-        label="Plans de la chambres"
+        handleDeletePhoto={() => setRoomPlanPhoto(TO_DELETE)}
       />
-      <div className="flex flex-col gap-4 w-full">
+
+      <div className="ml-20 justify-around flex flex-col gap-4 w-full">
         <div className="grid grid-cols-4 gap-4 w-full">
           {roomTypeOptions.equipmentOptions.map((option) => (
             <Checkbox
@@ -334,6 +351,6 @@ export const EquipmentSection = ({
           />
         </div>
       </div>
-    </>
+    </div>
   );
 };

@@ -31,12 +31,12 @@ const InputFilePhoto = ({
         onChange={onChange}
         className={twMerge("hidden", classNames?.input)}
       />
-      <div className="flex items-center bg-teal-700 text-white px-3 py-1 rounded-sm">
+      <div className="flex items-center bg-teal-700 font-bold px-3 py-1 rounded-sm">
         <Camera size={18} className={twMerge("mr-2", classNames?.camera)} />
         <span className={twMerge("text-sm", classNames?.span)}>{label}</span>
         <div
           className={twMerge(
-            "absolute top-0 right-0 h-full w-4 bg-white transform skew-x-[20deg] translate-x-2",
+            "absolute top-0 right-0 h-full w-5 bg-white transform skew-x-[20deg] translate-x-2",
             classNames?.div
           )}
         />

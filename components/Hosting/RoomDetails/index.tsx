@@ -31,11 +31,14 @@ const RoomDetails = ({
 }) => {
   // State
   const [roomPhoto, setRoomPhoto] = useState<File | string | null>(
-    photo || null
+    photo || defaultValues?.photo || null
   );
   const [roomPlanPhoto, setRoomPlanPhoto] = useState<File | string | null>(
     defaultValues?.roomPlanPhoto || null
   );
+
+  // Déterminer si c'est une mise à jour ou une création
+  const isUpdate = !!defaultValues?.id;
 
   // Form
   const {
@@ -43,12 +46,17 @@ const RoomDetails = ({
     handleSubmit,
     control,
     formState: { errors },
+    watch,
   } = useForm<RoomTypeFormData>({
     resolver: zodResolver(roomTypeSchema),
     defaultValues: {
-      photos: [],
-      regularBeds: [{ bedType: "" }],
-      extraBeds: [{ bedType: "" }],
+      photos: defaultValues?.photos || [],
+      regularBeds: defaultValues?.regularBeds?.length
+        ? defaultValues.regularBeds
+        : [{ bedType: "" }],
+      extraBeds: defaultValues?.extraBeds?.length
+        ? defaultValues.extraBeds
+        : [{ bedType: "" }],
       equipmentOptions:
         defaultValues?.equipmentOptions ||
         roomTypeOptions.equipmentOptions.reduce(
@@ -58,10 +66,10 @@ const RoomDetails = ({
           }),
           {}
         ),
-      options: defaultValues?.options || [roomTypeOptions.options[0]],
-      supplyEquipment: defaultValues?.supplyEquipment || [
-        roomTypeOptions.supplyEquipmentOptions[0],
-      ],
+      options: defaultValues?.options || [{ label: "" }],
+      supplyEquipment: defaultValues?.supplyEquipment || [{ label: "" }],
+      id: defaultValues?.id || undefined,
+      hostingId: defaultValues?.hostingId || hostingId,
       ...defaultValues,
     },
   });
@@ -86,7 +94,7 @@ const RoomDetails = ({
       const response = await saveRoomType(
         formData,
         roomHostingId,
-        defaultValues?.dbId
+        parsedData.id // Utiliser l'ID du type de chambre pour la mise à jour
       );
 
       if (!response.ok) {
@@ -98,7 +106,7 @@ const RoomDetails = ({
       }
 
       toast({
-        title: defaultValues?.id
+        title: isUpdate
           ? "Chambre mise à jour avec succès"
           : "Chambre enregistrée avec succès",
         status: "success",
@@ -111,6 +119,8 @@ const RoomDetails = ({
       });
     }
   };
+
+  console.log("watch", watch());
 
   return (
     <div className="flex flex-col gap-10 my-10">

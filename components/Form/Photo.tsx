@@ -3,6 +3,8 @@ import { Trash } from "lucide-react";
 import Image from "next/image";
 import InputFilePhoto from "./InputFilePhoto";
 import { twMerge } from "tailwind-merge";
+import { TO_DELETE } from "../Hosting/RoomDetails/RoomDetailsService";
+
 const Photo = ({
   photo,
   handleDeletePhoto,
@@ -24,24 +26,30 @@ const Photo = ({
   const photoUrl =
     photo instanceof File
       ? URL.createObjectURL(photo)
-      : isEmpty(photo)
+      : isEmpty(photo) || photo === TO_DELETE
       ? "/images/addImg.png"
       : photo;
 
+  const handleDelete = () => {
+    handleDeletePhoto();
+  };
+
   return (
-    <div className={twMerge("flex flex-col gap-4", classNames?.container)}>
+    <div
+      className={twMerge("flex flex-col w-fit gap-4", classNames?.container)}
+    >
       <div className="relative">
         <Image
           src={photoUrl}
           alt="Client"
           width={400}
           height={100}
-          className="h-40 w-40 object-cover"
+          className="object-cover h-full"
         />
-        {!isEmpty(photo) && (
+        {!isEmpty(photo) && photo !== TO_DELETE && (
           <button
             type="button"
-            onClick={handleDeletePhoto}
+            onClick={handleDelete}
             className={twMerge(
               "absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600 transition-colors",
               classNames?.button
@@ -52,11 +60,15 @@ const Photo = ({
           </button>
         )}
       </div>
-      <div className="max-w-[80%] flex justify-center">
+      <div className="flex justify-center">
         <InputFilePhoto
           label={label}
-          classNames={{ label: "w-full", div: "w-[30%]" }}
-          onChange={(e) => setPhoto(e.target.files?.[0])}
+          classNames={{ label: "w-full text-white" }}
+          onChange={(e) => {
+            if (e.target.files && e.target.files.length > 0) {
+              setPhoto(e.target.files[0]);
+            }
+          }}
         />
       </div>
     </div>

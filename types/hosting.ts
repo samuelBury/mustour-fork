@@ -237,3 +237,19 @@ export const planSchema = z.object({
 });
 
 export type PlanFormData = z.infer<typeof planSchema>;
+
+export interface FileData {
+  file: File;
+  description?: string;
+  id?: string;
+  toDelete?: boolean;
+}
+
+export interface RoomTypeServiceInput {
+  formData: RoomTypeFormData;
+  roomPhoto: File | string | null;
+  roomPlanPhoto: File | string | null;
+  photos: FileData[];
+  hostingId: string;
+  userId: string;
+}

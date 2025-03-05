@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
 import { logger } from "@/utils/logger";
-import { RoomTypeService, formDataToRoomTypeInput } from "./service";
-
+import { RoomTypeService } from "./service";
+import { formDataToRoomTypeInput } from "./util";
 
 // Constantes pour les codes d'erreur
 const ERRORS = {
@@ -106,6 +106,9 @@ export async function GET(request: NextRequest) {
           hosting: {
             organizationId: user.organizationId,
           },
+        },
+        orderBy: {
+          createdAt: "desc",
         },
         include: {
           regularBeds: true,
@@ -234,6 +237,84 @@ export async function DELETE(request: NextRequest) {
   } catch (error) {
     logger({
       message: "Error deleting room type",
+      context: error,
+    }).error();
+
+    return NextResponse.json(
+      {
+        error: ERRORS.SERVER_ERROR,
+        message:
+          error instanceof Error ? error.message : "Une erreur est survenue",
+      },
+      { status: 500 }
+    );
+  }
+}
+
+// Mettre à jour un type de chambre
+export async function PUT(request: NextRequest) {
+  try {
+    // Valider la session
+    const { user } = await validateSession();
+    if (!user) {
+      return NextResponse.json({ error: ERRORS.UNAUTHORIZED }, { status: 401 });
+    }
+
+    // Extraire l'ID du type de chambre
+    const roomTypeId = request.nextUrl.searchParams.get("id");
+    if (!roomTypeId) {
+      return NextResponse.json(
+        {
+          error: ERRORS.INVALID_REQUEST,
+          message: "L'ID du type de chambre est requis",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Vérifier que le type de chambre existe et appartient à l'organisation de l'utilisateur
+    const roomType = await db.roomType.findFirst({
+      where: {
+        id: roomTypeId,
+        hosting: {
+          organizationId: user.organizationId,
+        },
+      },
+      include: {
+        hosting: {
+          select: {
+            id: true,
+          },
+        },
+      },
+    });
+
+    if (!roomType) {
+      return NextResponse.json(
+        { error: ERRORS.ROOM_TYPE_NOT_FOUND },
+        { status: 404 }
+      );
+    }
+
+    // Convertir les données du formulaire
+    const roomTypeInput = await formDataToRoomTypeInput(
+      request,
+      roomType.hosting.id,
+      user.id
+    );
+
+    // S'assurer que l'ID du type de chambre est défini dans les données du formulaire
+    roomTypeInput.formData.id = roomTypeId;
+
+    // Mettre à jour le type de chambre
+    const roomTypeService = new RoomTypeService(db);
+    const result = await roomTypeService.saveRoomType(roomTypeInput);
+
+    // Retourner le résultat
+    return NextResponse.json(result);
+  } catch (error) {
+    logger({
+      message: "Error updating room type",
       context: error,
     }).error();
 

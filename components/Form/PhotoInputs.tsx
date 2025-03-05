@@ -1,14 +1,14 @@
-import React, { useRef } from "react";
+import { useState, useRef } from "react";
+import { UseFormRegister, FieldValues } from "react-hook-form";
+import { twMerge } from "tailwind-merge";
 import Image from "next/image";
 import { Trash } from "lucide-react";
-import { FieldValues, UseFormRegister } from "react-hook-form";
-import { twMerge } from "tailwind-merge";
 
 interface PhotoItem {
   file: File | string | null;
-  id: string;
-  toDelete: boolean;
-  description: string;
+  id?: string;
+  toDelete?: boolean;
+  description?: string;
 }
 
 interface ClassNames {
@@ -38,21 +38,56 @@ function PhotosInput({
   classnames = {},
 }: PhotosInputProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (files) {
-      // Itère sur tous les fichiers sélectionnés et les ajoute
-      Array.from(files).forEach((file) => {
-        onAddPhoto(file);
-      });
+    if (!files || files.length === 0) return;
+
+    setIsUploading(true);
+    setProgress(0);
+
+    // Traiter les fichiers par lots pour éviter les problèmes de performance
+    const batchSize = 5; // Traiter 5 fichiers à la fois
+    const totalFiles = files.length;
+    let processedFiles = 0;
+
+    for (let i = 0; i < totalFiles; i += batchSize) {
+      const batch = Array.from(files).slice(i, i + batchSize);
+
+      // Traiter chaque fichier du lot
+      await Promise.all(
+        batch.map(async (file) => {
+          // Vérifier la taille du fichier (max 5MB)
+          if (file.size > 5 * 1024 * 1024) {
+            console.warn(
+              `Le fichier ${file.name} est trop volumineux (max 5MB)`
+            );
+            return;
+          }
+
+          // Ajouter le fichier
+          onAddPhoto(file);
+        })
+      );
+
+      // Mettre à jour la progression
+      processedFiles += batch.length;
+      setProgress(Math.round((processedFiles / totalFiles) * 100));
     }
+
+    setIsUploading(false);
+    // Réinitialiser l'input pour permettre de sélectionner à nouveau les mêmes fichiers
     e.target.value = "";
   };
 
   const handleRemovePhoto = (index: number) => {
     removePhoto(index);
   };
+
+  // Filtrer les photos supprimées
+  const visiblePhotos = photos.filter((photo) => !photo.toDelete);
 
   return (
     <div
@@ -64,19 +99,21 @@ function PhotosInput({
       {/* Bouton Ajouter au-dessus */}
       <div
         className={twMerge(
-          "flex justify-center",
+          "flex justify-center w-full",
           classnames.addButtonContainer
         )}
       >
         <button
           type="button"
+          disabled={isUploading}
           onClick={() => fileInputRef.current?.click()}
           className={twMerge(
-            "px-4 py-2 bg-blue-500 text-white rounded-md shadow-md",
+            "px-4 py-2 bg-blue-500 text-white rounded-md shadow-md hover:bg-blue-600 transition-colors",
+            isUploading ? "opacity-50 cursor-not-allowed" : "",
             classnames.addButton
           )}
         >
-          + Ajouter une photo
+          {isUploading ? `Chargement... ${progress}%` : "+ Ajouter des photos"}
         </button>
         <input
           type="file"
@@ -88,6 +125,16 @@ function PhotosInput({
         />
       </div>
 
+      {/* Affichage de la progression pendant le chargement */}
+      {isUploading && (
+        <div className="w-full max-w-md bg-gray-200 rounded-full h-2.5 mb-4">
+          <div
+            className="bg-blue-600 h-2.5 rounded-full"
+            style={{ width: `${progress}%` }}
+          ></div>
+        </div>
+      )}
+
       {/* Wrapper pour éviter l'élargissement infini et bien gérer le scroll */}
       <div className="relative w-full lg:max-w-[1500px] md:max-w-[1000px] sm:max-w-[800px] max-w-[200px] overflow-hidden">
         <div
@@ -96,7 +143,7 @@ function PhotosInput({
             scrollPaddingLeft: "1rem", // Permet d'avoir un léger padding au début du scroll
           }}
         >
-          {photos.map((photo, index) => {
+          {visiblePhotos.map((photo, index) => {
             if (!photo.file) return null;
 
             const imageUrl =

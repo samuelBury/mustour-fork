@@ -1,84 +1,92 @@
-import { LinkedClientFormData } from "@/types/client";
-import { RoomTypeFormData } from "@/types/hosting";
+import {
+  FileData,
+  RoomTypeFormData,
+  RoomTypeServiceInput,
+} from "@/types/hosting";
+import { TO_DELETE } from "./service";
 
-export const formDataToObject = async (
-  request: Request
-): Promise<RoomTypeFormData & { photoFile: File | null }> => {
-  const input = await request.formData();
+// Fonction utilitaire pour convertir les données du formulaire
+export const formDataToRoomTypeInput = async (
+  request: Request,
+  hostingId: string,
+  userId: string
+): Promise<RoomTypeServiceInput> => {
+  const formData = await request.formData();
 
-  // Créer un objet pour stocker les données
-  const formData: Partial<RoomTypeFormData> & { photoFile: File | null } = {
-    photoFile: null,
-  };
+  // Récupérer les données principales
+  const dataJson = formData.get("data");
+  if (!dataJson || typeof dataJson !== "string") {
+    throw new Error("Données du formulaire manquantes");
+  }
 
-  // Traiter les champs simples
-  for (const [key, value] of input.entries()) {
-    if (key === "photo" && value instanceof File) {
-      formData.photoFile = value;
-    } else if (
-      key === "regularBeds" ||
-      key === "extraBeds" ||
-      key === "options" ||
-      key === "supplyEquipment" ||
-      key === "equipmentOptions"
-    ) {
-      // Traiter les objets JSON
-      try {
-        formData[key] = JSON.parse(value.toString());
-      } catch (error) {
-        console.error(`Erreur lors du parsing de ${key}:`, error);
+  const formDataObj: RoomTypeFormData = JSON.parse(dataJson);
+
+  // Récupérer les photos principales
+  const roomPhotoFile = formData.get("roomPhoto") as File | null;
+  const deletePhoto = formData.get("deletePhoto") === "true";
+  const keepPhoto = formData.get("keepPhoto") as string | null;
+
+  const roomPlanPhotoFile = formData.get("roomPlanPhoto") as File | null;
+  const deleteRoomPlanPhoto = formData.get("deleteRoomPlanPhoto") === "true";
+  const keepRoomPlanPhoto = formData.get("keepRoomPlanPhoto") as string | null;
+
+  // Déterminer les valeurs finales des photos
+  let roomPhoto: File | string | null = roomPhotoFile;
+  if (deletePhoto) {
+    roomPhoto = TO_DELETE;
+  } else if (!roomPhotoFile && keepPhoto) {
+    roomPhoto = keepPhoto;
+  }
+
+  let roomPlanPhoto: File | string | null = roomPlanPhotoFile;
+  if (deleteRoomPlanPhoto) {
+    roomPlanPhoto = TO_DELETE;
+  } else if (!roomPlanPhotoFile && keepRoomPlanPhoto) {
+    roomPlanPhoto = keepRoomPlanPhoto;
+  }
+
+  // Récupérer les métadonnées des photos additionnelles
+  const photosDataJson = formData.get("photosData");
+  const photosData =
+    photosDataJson && typeof photosDataJson === "string"
+      ? JSON.parse(photosDataJson)
+      : [];
+
+  // Récupérer les fichiers des photos additionnelles
+  const photoFiles = formData.getAll("photos") as File[];
+
+  // Combiner les métadonnées et les fichiers
+  const photos: FileData[] = [];
+
+  // Traiter les photos existantes (à conserver ou supprimer)
+  photosData.forEach((data: any) => {
+    if (data.id) {
+      // Photo existante
+      photos.push({
+        id: data.id,
+        file: data.id, // Pour les photos existantes, on utilise l'ID comme référence
+        description: data.description || "",
+        toDelete: data.toDelete || false,
+      });
+    } else if (data.isNew) {
+      // Nouvelle photo
+      const fileIndex = photos.length;
+      if (fileIndex < photoFiles.length) {
+        photos.push({
+          file: photoFiles[fileIndex],
+          description: data.description || "",
+          toDelete: false,
+        });
       }
-    } else if (key !== "photos" && !key.startsWith("photos.")) {
-      // Traiter les champs simples
-      formData[key] = value.toString();
     }
-  }
+  });
 
-  // Traiter les photos
-  const photos = [];
-  const photoKeys = Array.from(input.keys()).filter((key) =>
-    key.startsWith("photos.")
-  );
-
-  // Regrouper les clés par index
-  const photoIndexes = new Set(
-    photoKeys
-      .map((key) => {
-        const match = key.match(/photos\.(\d+)/);
-        return match ? match[1] : null;
-      })
-      .filter(Boolean)
-  );
-
-  // Traiter chaque photo
-  for (const index of photoIndexes) {
-    const photo: any = {};
-
-    const file = input.get(`photos.${index}`);
-    if (file instanceof File) {
-      photo.file = file;
-    }
-
-    const description = input.get(`photos.${index}.description`);
-    if (description) {
-      photo.description = description.toString();
-    }
-
-    const toDelete = input.get(`photos.${index}.toDelete`);
-    if (toDelete) {
-      photo.toDelete = toDelete.toString() === "true";
-    }
-
-    photos.push(photo);
-  }
-
-  formData.photos = photos;
-
-  // Vérifier si la photo doit être supprimée
-  const deletePhoto = input.get("deletePhoto");
-  if (deletePhoto && deletePhoto.toString() === "true") {
-    formData.deletePhoto = true;
-  }
-
-  return formData as RoomTypeFormData & { photoFile: File | null };
+  return {
+    formData: formDataObj,
+    roomPhoto,
+    roomPlanPhoto,
+    photos,
+    hostingId,
+    userId,
+  };
 };

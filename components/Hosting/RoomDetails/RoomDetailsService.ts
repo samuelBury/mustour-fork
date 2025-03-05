@@ -13,6 +13,12 @@ export const createFormData = (
   defaultValues?: RoomTypeFormData
 ): FormData => {
   const formData = new FormData();
+  const isUpdate = !!data.id;
+
+  // Ajouter l'ID si c'est une mise à jour
+  if (isUpdate) {
+    formData.append("id", data.id);
+  }
 
   // Convertir les données principales en JSON et les ajouter au FormData
   formData.append("data", JSON.stringify(data));
@@ -22,21 +28,30 @@ export const createFormData = (
     formData.append("roomPhoto", roomPhoto);
   } else if (roomPhoto === TO_DELETE || data.deletePhoto) {
     formData.append("deletePhoto", "true");
+  } else if (typeof roomPhoto === "string" && roomPhoto) {
+    // Conserver la photo existante
+    formData.append("keepPhoto", roomPhoto);
   }
 
   if (roomPlanPhoto instanceof File) {
     formData.append("roomPlanPhoto", roomPlanPhoto);
   } else if (roomPlanPhoto === TO_DELETE || data.deleteRoomPlanPhoto) {
     formData.append("deleteRoomPlanPhoto", "true");
+  } else if (typeof roomPlanPhoto === "string" && roomPlanPhoto) {
+    // Conserver la photo du plan existante
+    formData.append("keepRoomPlanPhoto", roomPlanPhoto);
   }
 
   // Gestion des lits réguliers et supplémentaires
+  // Filtrer les lits vides
   if (data.regularBeds) {
-    formData.append("regularBeds", JSON.stringify(data.regularBeds));
+    const validRegularBeds = data.regularBeds.filter((bed) => bed.bedType);
+    formData.append("regularBeds", JSON.stringify(validRegularBeds));
   }
 
   if (data.extraBeds) {
-    formData.append("extraBeds", JSON.stringify(data.extraBeds));
+    const validExtraBeds = data.extraBeds.filter((bed) => bed.bedType);
+    formData.append("extraBeds", JSON.stringify(validExtraBeds));
   }
 
   // Gestion des options d'équipement
@@ -46,28 +61,38 @@ export const createFormData = (
 
   // Gestion des options génériques
   if (data.options) {
-    formData.append("options", JSON.stringify(data.options));
+    const validOptions = data.options.filter((option) => option.label);
+    formData.append("options", JSON.stringify(validOptions));
   }
 
   // Gestion des équipements supplémentaires
   if (data.supplyEquipment) {
-    formData.append("supplyEquipment", JSON.stringify(data.supplyEquipment));
+    const validSupplyEquipment = data.supplyEquipment.filter(
+      (equipment) => equipment.label
+    );
+    formData.append("supplyEquipment", JSON.stringify(validSupplyEquipment));
   }
 
   // Gestion des photos additionnelles
   if (data.photos && data.photos.length > 0) {
-    // Ajouter les métadonnées des photos
+    // Filtrer les photos vides et traiter correctement les suppressions
     const photosData = data.photos.map((photo) => ({
       id: photo.id,
-      description: photo.description,
-      toDelete: photo.toDelete,
+      description: photo.description || "",
+      toDelete: photo.toDelete || false,
+      isNew: photo.file instanceof File,
     }));
+
+    // Ajouter les métadonnées de toutes les photos (y compris celles à supprimer)
     formData.append("photosData", JSON.stringify(photosData));
 
-    // Ajouter les fichiers des photos
-    data.photos.forEach((photo, index) => {
+    // Ajouter uniquement les fichiers des nouvelles photos
+    const newPhotoFiles = data.photos.filter(
+      (photo) => photo.file instanceof File && !photo.toDelete
+    );
+    newPhotoFiles.forEach((photo, index) => {
       if (photo.file instanceof File) {
-        formData.append("photos", photo.file);
+        formData.append(`photos`, photo.file);
       }
     });
   }
@@ -83,11 +108,18 @@ export const saveRoomType = async (
   hostingId: string,
   dbId?: string
 ): Promise<Response> => {
-  // Construire l'URL avec l'ID de l'hébergement en paramètre de requête
-  const url = `/api/hostings/roomType?hostingId=${hostingId}`;
+  // Construire l'URL avec l'ID approprié en paramètre de requête
+  let url = `/api/hostings/roomType?hostingId=${hostingId}`;
+  let method = "POST";
+
+  // Si un ID est fourni, utiliser la méthode PUT pour la mise à jour
+  if (dbId) {
+    url = `/api/hostings/roomType?id=${dbId}`;
+    method = "PUT";
+  }
 
   return fetch(url, {
-    method: "POST",
+    method,
     body: formData,
   });
 };
