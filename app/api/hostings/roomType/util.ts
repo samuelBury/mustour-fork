@@ -52,24 +52,34 @@ export const formDataToRoomTypeInput = async (
       ? JSON.parse(photosDataJson)
       : [];
 
-  // Récupérer les fichiers des photos additionnelles
-  const photoFiles = formData.getAll("photos") as File[];
+  // Récupérer tous les fichiers de photos additionnelles
+  // Rechercher tous les champs qui commencent par "photo_"
+  const photoFiles: File[] = [];
+  for (const [key, value] of formData.entries()) {
+    if (key.startsWith("photo_") && value instanceof File) {
+      photoFiles.push(value);
+    }
+  }
+
+  console.log(`Nombre de fichiers de photos trouvés: ${photoFiles.length}`);
 
   // Combiner les métadonnées et les fichiers
   const photos: FileData[] = [];
 
   // Traiter les photos existantes (à conserver ou supprimer)
-  photosData.forEach((data: FileData) => {
+  photosData.forEach((data: any, index: number) => {
     if (data.id) {
+      // Photo existante
       photos.push({
         id: data.id,
-        file: data.file,
+        file: data.id, // Pour les photos existantes, on utilise l'ID comme référence
         description: data.description || "",
         toDelete: data.toDelete || false,
       });
     } else if (data.isNew) {
-      const fileIndex = photos.length;
-      if (fileIndex < photoFiles.length) {
+      // Nouvelle photo - trouver le fichier correspondant
+      const fileIndex = photos.length - photosData.filter((p) => p.id).length;
+      if (fileIndex >= 0 && fileIndex < photoFiles.length) {
         photos.push({
           file: photoFiles[fileIndex],
           description: data.description || "",
@@ -78,6 +88,21 @@ export const formDataToRoomTypeInput = async (
       }
     }
   });
+
+  // Ajouter les fichiers qui n'ont pas été associés à des métadonnées
+  // Cela peut arriver si l'utilisateur ajoute des photos après avoir supprimé d'autres
+  const existingFileCount = photos.filter((p) => p.file instanceof File).length;
+  if (existingFileCount < photoFiles.length) {
+    for (let i = existingFileCount; i < photoFiles.length; i++) {
+      photos.push({
+        file: photoFiles[i],
+        description: "",
+        toDelete: false,
+      });
+    }
+  }
+
+  console.log(`Photos traitées: ${photos.length}`);
 
   return {
     formData: formDataObj,

@@ -76,12 +76,12 @@ export const createFormData = (
   // Gestion des photos additionnelles
   if (data.photos && data.photos.length > 0) {
     // Filtrer les photos vides et traiter correctement les suppressions
-    const photosData: FileData[] = data.photos.map((photo) => ({
+    const photosData = data.photos.map((photo) => ({
       id: photo.dbId,
       description: photo.description || "",
       toDelete: photo.toDelete || false,
-      file: photo.file,
       isNew: photo.file instanceof File,
+      // Ne pas inclure le fichier lui-même dans les métadonnées JSON
     }));
 
     // Ajouter les métadonnées de toutes les photos (y compris celles à supprimer)
@@ -91,9 +91,12 @@ export const createFormData = (
     const newPhotoFiles = data.photos.filter(
       (photo) => photo.file instanceof File && !photo.toDelete
     );
+
+    // Ajouter chaque fichier individuellement avec un index pour maintenir l'ordre
     newPhotoFiles.forEach((photo, index) => {
       if (photo.file instanceof File) {
-        formData.append(`photos`, photo.file);
+        // Utiliser un nom unique pour chaque fichier pour éviter les conflits
+        formData.append(`photo_${index}`, photo.file);
       }
     });
   }

@@ -230,6 +230,8 @@ export const BedsSection = ({ register, errors, control }: FormProps) => {
     name: "extraBeds",
   });
 
+  console.log("bedFields", bedFields);
+
   return (
     <>
       <RowsManager

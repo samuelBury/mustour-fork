@@ -19,6 +19,7 @@ import {
   EquipmentSection,
 } from "./RoomDetailsComponents";
 import { blockTitleBaseClassNames } from "./RoomDetailsUtils";
+import { isEmpty } from "@/utils/checker";
 
 const RoomDetails = ({
   photo,
@@ -52,13 +53,14 @@ const RoomDetails = ({
   } = useForm<RoomTypeFormData>({
     resolver: zodResolver(roomTypeSchema),
     defaultValues: {
+      ...defaultValues,
       photos: defaultValues?.photos || [],
-      regularBeds: defaultValues?.regularBeds?.length
-        ? defaultValues.regularBeds
-        : [{ bedType: "" }],
-      extraBeds: defaultValues?.extraBeds?.length
-        ? defaultValues.extraBeds
-        : [{ bedType: "" }],
+      regularBeds: isEmpty(defaultValues?.regularBeds)
+        ? [{ bedType: "" }]
+        : defaultValues?.regularBeds,
+      extraBeds: isEmpty(defaultValues?.extraBeds)
+        ? [{ bedType: "" }]
+        : defaultValues?.extraBeds,
       equipmentOptions:
         defaultValues?.equipmentOptions ||
         roomTypeOptions.equipmentOptions.reduce(
@@ -72,7 +74,6 @@ const RoomDetails = ({
       supplyEquipment: defaultValues?.supplyEquipment || [{ label: "" }],
       id: defaultValues?.id || undefined,
       hostingId: defaultValues?.hostingId || hostingId,
-      ...defaultValues,
     },
   });
 
@@ -123,7 +124,7 @@ const RoomDetails = ({
     }
   };
 
-  console.log("watch", watch());
+  console.log("watch", defaultValues, isEmpty(defaultValues?.regularBeds));
 
   return (
     <div className="flex flex-col gap-10 my-10">

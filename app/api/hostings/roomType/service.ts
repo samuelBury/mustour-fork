@@ -2,34 +2,27 @@ import { PrismaClient } from "@prisma/client";
 import { FirebaseStorageService } from "@/lib/storage/FirebaseStorageService";
 import { logger } from "@/utils/logger";
 import { RoomTypeFormData, RoomTypeServiceInput } from "@/types/hosting";
+import { fileUtils } from "@/lib/utils/fileUtils";
+import { photoUtils } from "@/lib/utils/photoUtils";
 
 // Constantes
 export const TO_DELETE = "TO_DELETE";
 
-// Type pour la transaction Prisma
-type TransactionClient = Omit<
-  PrismaClient,
-  "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends"
-> & {
-  roomType: PrismaClient["roomType"];
-  bed: PrismaClient["bed"];
-  equipmentOption: PrismaClient["equipmentOption"];
-  option: PrismaClient["option"];
-  supplyEquipment: PrismaClient["supplyEquipment"];
-  roomPhoto: PrismaClient["roomPhoto"];
-};
-
-// Service pour gérer les types de chambres
+/**
+ * Classe de service pour les types de chambres
+ * Cette classe est un wrapper autour du service RoomTypeServiceImpl
+ * pour maintenir la compatibilité avec le code existant
+ */
 export class RoomTypeService {
   private prisma: PrismaClient;
-  private storageService: FirebaseStorageService;
 
   constructor(prisma: PrismaClient) {
     this.prisma = prisma;
-    this.storageService = new FirebaseStorageService();
   }
 
-  // Créer ou mettre à jour un type de chambre
+  /**
+   * Crée ou met à jour un type de chambre
+   */
   async saveRoomType({
     formData,
     roomPhoto,
@@ -41,186 +34,112 @@ export class RoomTypeService {
     const isUpdate = !!formData.id;
 
     try {
-      // Stocker les fichiers à uploader après la transaction
-      const filesToUpload = {
-        mainPhoto: roomPhoto instanceof File ? roomPhoto : null,
-        planPhoto: roomPlanPhoto instanceof File ? roomPlanPhoto : null,
-        additionalPhotos: photos.filter(
-          (photo) => photo.file instanceof File && !photo.toDelete
-        ),
-      };
-
-      // Identifier les photos à supprimer
-      const photosToDelete = photos.filter(
-        (photo) => photo.toDelete && photo.id
+      // 1. Créer ou mettre à jour le type de chambre (sans les photos)
+      const roomTypeData = await this.createOrUpdateRoomType(
+        formData,
+        hostingId,
+        isUpdate
       );
 
-      // 1. Créer ou mettre à jour les données dans la base avec une transaction
-      const roomType = await this.prisma.$transaction(
-        async (tx) => {
-          // Créer ou mettre à jour le type de chambre (sans les photos)
-          const roomTypeData = await this.createOrUpdateRoomType(
-            tx as any,
-            formData,
-            hostingId,
-            isUpdate
-          );
-
-          // Gérer les suppressions de photos
-          if (roomPhoto === TO_DELETE) {
-            await this.deletePhoto(tx as any, roomTypeData.id, "photo");
+      // 2. Gérer les photos principales
+      if (roomPhoto instanceof File) {
+        await photoUtils.uploadMainPhoto(
+          this.prisma,
+          roomPhoto,
+          roomTypeData.id,
+          userId,
+          {
+            entityType: "roomType",
+            field: "photo",
+            folder: "rooms",
+            modelName: "roomType",
           }
-
-          if (roomPlanPhoto === TO_DELETE) {
-            await this.deletePhoto(tx as any, roomTypeData.id, "roomPlanPhoto");
-          }
-
-          // Gérer les lits réguliers et supplémentaires
-          await this.handleBeds(tx as any, roomTypeData.id, formData);
-
-          // Gérer les options d'équipement
-          await this.handleEquipmentOptions(
-            tx as any,
-            roomTypeData.id,
-            formData
-          );
-
-          // Gérer les options génériques
-          await this.handleOptions(tx as any, roomTypeData.id, formData);
-
-          // Gérer les équipements supplémentaires
-          await this.handleSupplyEquipment(
-            tx as any,
-            roomTypeData.id,
-            formData
-          );
-
-          // Traiter les photos à supprimer
-          if (photosToDelete.length > 0) {
-            const photoIds = photosToDelete
-              .map((photo) => photo.id)
-              .filter(Boolean) as string[];
-
-            if (photoIds.length > 0) {
-              const existingPhotos = await tx.roomPhoto.findMany({
-                where: {
-                  id: {
-                    in: photoIds,
-                  },
-                },
-                select: {
-                  id: true,
-                  fileUrl: true,
-                },
-              });
-
-              // Supprimer les fichiers de Firebase
-              for (const photo of existingPhotos) {
-                await this.storageService.deleteFile(photo.fileUrl);
-              }
-
-              // Supprimer les enregistrements de la base de données
-              await tx.roomPhoto.deleteMany({
-                where: {
-                  id: {
-                    in: photoIds,
-                  },
-                },
-              });
-            }
-          }
-
-          return roomTypeData;
-        },
-        {
-          timeout: 15000, // Délai d'expiration de 15 secondes
-        }
-      );
-
-      // 2. Uploader les fichiers après la transaction réussie
-      const updatedFields: Record<string, string> = {};
-
-      // Uploader la photo principale si nécessaire
-      if (filesToUpload.mainPhoto) {
-        try {
-          const photoUrl = await this.uploadPhoto(
-            filesToUpload.mainPhoto,
-            roomType.id,
-            "roomType",
-            userId
-          );
-          updatedFields.photo = photoUrl;
-        } catch (error) {
-          logger({
-            message: "Error uploading main photo",
-            context: error,
-          }).error();
-        }
-      }
-
-      // Uploader la photo du plan si nécessaire
-      if (filesToUpload.planPhoto) {
-        try {
-          const photoUrl = await this.uploadPhoto(
-            filesToUpload.planPhoto,
-            roomType.id,
-            "roomType",
-            userId
-          );
-          updatedFields.roomPlanPhoto = photoUrl;
-        } catch (error) {
-          logger({
-            message: "Error uploading room plan photo",
-            context: error,
-          }).error();
-        }
-      }
-
-      // 3. Mettre à jour le type de chambre avec les URLs des photos
-      if (Object.keys(updatedFields).length > 0) {
-        await this.prisma.roomType.update({
-          where: { id: roomType.id },
-          data: updatedFields,
+        );
+      } else if (roomPhoto === TO_DELETE) {
+        await photoUtils.deleteMainPhoto(this.prisma, roomTypeData.id, {
+          field: "photo",
+          modelName: "roomType",
         });
       }
 
-      // 4. Uploader les photos additionnelles
-      if (filesToUpload.additionalPhotos.length > 0) {
-        for (const photo of filesToUpload.additionalPhotos) {
-          if (photo.file instanceof File) {
-            try {
-              const result = await this.storageService.uploadFile(
-                photo.file as File,
-                {
-                  entityId: roomType.id,
-                  entityType: "roomType",
-                  createdBy: userId,
-                },
-                "photos"
-              );
+      if (roomPlanPhoto instanceof File) {
+        await photoUtils.uploadMainPhoto(
+          this.prisma,
+          roomPlanPhoto,
+          roomTypeData.id,
+          userId,
+          {
+            entityType: "roomType",
+            field: "roomPlanPhoto",
+            folder: "rooms",
+            modelName: "roomType",
+          }
+        );
+      } else if (roomPlanPhoto === TO_DELETE) {
+        await photoUtils.deleteMainPhoto(this.prisma, roomTypeData.id, {
+          field: "roomPlanPhoto",
+          modelName: "roomType",
+        });
+      }
 
-              await this.prisma.roomPhoto.create({
-                data: {
-                  fileUrl: result.url,
-                  description: photo.description || "",
-                  roomType: {
-                    connect: { id: roomType.id },
-                  },
-                },
-              });
-            } catch (error) {
-              logger({
-                message: "Error uploading additional photo",
-                context: error,
-              }).error();
-            }
+      // 3. Gérer les photos additionnelles
+      // Supprimer les photos marquées pour suppression
+      const photosToDelete = photos
+        .filter((photo) => photo.toDelete && photo.id)
+        .map((photo) => photo.id)
+        .filter(Boolean) as string[];
+
+      console.log(`Photos à supprimer: ${photosToDelete.length}`);
+
+      for (const photoId of photosToDelete) {
+        await photoUtils.deleteAdditionalPhoto(this.prisma, photoId, {
+          photoModel: "roomPhoto",
+        });
+      }
+
+      // Ajouter les nouvelles photos
+      const newPhotos = photos.filter(
+        (photo) => photo.file instanceof File && !photo.toDelete
+      );
+
+      console.log(`Nouvelles photos à ajouter: ${newPhotos.length}`);
+
+      // Traiter les photos une par une pour éviter les problèmes
+      for (const photo of newPhotos) {
+        if (photo.file instanceof File) {
+          try {
+            await photoUtils.uploadAdditionalPhoto(
+              this.prisma,
+              photo.file,
+              roomTypeData.id,
+              userId,
+              {
+                entityType: "roomType",
+                folder: "rooms",
+                description: photo.description || "",
+                relationField: "roomTypeId",
+                photoModel: "roomPhoto",
+              }
+            );
+          } catch (error) {
+            logger({
+              message: "Erreur lors de l'upload d'une photo additionnelle",
+              context: error,
+            }).error();
+            // Continuer avec les autres photos même en cas d'erreur
           }
         }
       }
 
+      // 4. Gérer les relations
+      await this.handleBeds(roomTypeData.id, formData);
+      await this.handleEquipmentOptions(roomTypeData.id, formData);
+      await this.handleOptions(roomTypeData.id, formData);
+      await this.handleSupplyEquipment(roomTypeData.id, formData);
+
       // 5. Récupérer et retourner le type de chambre mis à jour avec toutes les relations
       return await this.prisma.roomType.findUnique({
-        where: { id: roomType.id },
+        where: { id: roomTypeData.id },
         include: {
           regularBeds: true,
           extraBeds: true,
@@ -232,38 +151,48 @@ export class RoomTypeService {
       });
     } catch (error) {
       logger({
-        message: `Error ${isUpdate ? "updating" : "creating"} room type`,
+        message: "Erreur lors de la sauvegarde du type de chambre",
         context: error,
       }).error();
       throw error;
     }
   }
 
-  // Supprimer un type de chambre
+  /**
+   * Supprime un type de chambre
+   */
   async deleteRoomType(roomTypeId: string) {
     try {
-      // Récupérer les URLs des photos à supprimer
+      // Récupérer le type de chambre
       const roomType = await this.prisma.roomType.findUnique({
         where: { id: roomTypeId },
         select: {
+          id: true,
           photo: true,
           roomPlanPhoto: true,
-          photos: {
-            select: {
-              fileUrl: true,
-            },
-          },
         },
       });
 
       if (!roomType) {
-        throw new Error("Room type not found");
+        throw new Error("Type de chambre non trouvé");
       }
 
-      // Supprimer les fichiers de Firebase
-      await this.deleteRoomTypeFiles(roomType);
+      // Supprimer les photos principales
+      if (roomType.photo) {
+        await fileUtils.deleteFile(roomType.photo);
+      }
 
-      // Supprimer le type de chambre et toutes ses relations (cascade)
+      if (roomType.roomPlanPhoto) {
+        await fileUtils.deleteFile(roomType.roomPlanPhoto);
+      }
+
+      // Supprimer les photos additionnelles
+      await photoUtils.deleteAllAdditionalPhotos(this.prisma, roomTypeId, {
+        photoModel: "roomPhoto",
+        relationField: "roomTypeId",
+      });
+
+      // Supprimer le type de chambre (les relations seront supprimées en cascade)
       await this.prisma.roomType.delete({
         where: { id: roomTypeId },
       });
@@ -271,117 +200,139 @@ export class RoomTypeService {
       return { success: true };
     } catch (error) {
       logger({
-        message: "Error deleting room type",
+        message: "Erreur lors de la suppression du type de chambre",
         context: error,
       }).error();
       throw error;
     }
   }
 
-  // Méthodes privées
+  /**
+   * Crée ou met à jour les données de base d'un type de chambre
+   */
   private async createOrUpdateRoomType(
-    tx: TransactionClient,
     formData: RoomTypeFormData,
     hostingId: string,
     isUpdate: boolean
   ) {
-    const roomTypeData = {
-      name: formData.name,
-      type: formData.type,
-      numberOfRooms: formData.numberOfRooms,
-      size: formData.size,
-      cleaningTimeStart: formData.cleaningTimeStart,
-      cleaningTimeEnd: formData.cleaningTimeEnd,
-      maxOccupancy: formData.maxOccupancy,
-      adults: formData.adults,
-      children: formData.children,
-      infants: formData.infants,
-      arrivalTime: formData.arrivalTime,
-      departureTime: formData.departureTime,
-      minStay: formData.minStay,
-      maxStay: formData.maxStay,
-      description: formData.description,
-      price: formData.price,
-      capacity: formData.capacity,
+    const {
+      id,
+      name,
+      type,
+      numberOfRooms,
+      size,
+      maxOccupancy,
+      adults,
+      children,
+      infants,
+      cleaningTimeStart,
+      cleaningTimeEnd,
+      description,
+      arrivalTime,
+      minStay,
+      maxStay,
+      departureTime,
+    } = formData;
+
+    const data = {
+      name,
+      type,
+      numberOfRooms,
+      size,
+      maxOccupancy,
+      adults,
+      children,
+      infants,
+      cleaningTimeStart,
+      cleaningTimeEnd,
+      description,
+      arrivalTime,
+      minStay,
+      maxStay,
+      departureTime,
+      hosting: {
+        connect: { id: hostingId },
+      },
     };
 
     if (isUpdate) {
-      return await tx.roomType.update({
-        where: { id: formData.id },
-        data: roomTypeData,
+      return await this.prisma.roomType.update({
+        where: { id },
+        data,
       });
     } else {
-      return await tx.roomType.create({
-        data: {
-          ...roomTypeData,
-          hosting: {
-            connect: { id: hostingId },
-          },
-        },
+      return await this.prisma.roomType.create({
+        data,
       });
     }
   }
 
+  /**
+   * Gère les lits réguliers et supplémentaires
+   */
   private async handleBeds(
-    tx: TransactionClient,
     roomTypeId: string,
     formData: RoomTypeFormData
-  ) {
-    // Supprimer les lits existants
-    await tx.bed.deleteMany({
+  ): Promise<void> {
+    // Supprimer les lits existants (réguliers)
+    await this.prisma.bed.deleteMany({
       where: {
-        OR: [
-          { roomTypeRegularId: roomTypeId },
-          { roomTypeExtraId: roomTypeId },
-        ],
-      },
+        roomTypeRegularId: roomTypeId,
+      } as any,
     });
 
-    // Créer les lits réguliers
+    // Supprimer les lits existants (supplémentaires)
+    await this.prisma.bed.deleteMany({
+      where: {
+        roomTypeExtraId: roomTypeId,
+      } as any,
+    });
+
+    // Créer les nouveaux lits réguliers
     if (formData.regularBeds && formData.regularBeds.length > 0) {
-      await Promise.all(
-        formData.regularBeds.map((bed) =>
-          tx.bed.create({
-            data: {
-              bedType: bed.bedType,
-              bedCount: bed.bedCount,
-              persons: bed.persons,
-              roomTypeRegular: {
-                connect: { id: roomTypeId },
-              },
-            },
-          })
-        )
+      const validRegularBeds = formData.regularBeds.filter(
+        (bed) => bed.bedType
       );
+
+      if (validRegularBeds.length > 0) {
+        await this.prisma.bed.createMany({
+          data: validRegularBeds.map((bed) => ({
+            bedType: bed.bedType,
+            isRegular: true,
+            roomTypeRegularId: roomTypeId,
+          })),
+        });
+      }
     }
 
-    // Créer les lits supplémentaires
+    // Créer les nouveaux lits supplémentaires
     if (formData.extraBeds && formData.extraBeds.length > 0) {
-      await Promise.all(
-        formData.extraBeds.map((bed) =>
-          tx.bed.create({
-            data: {
-              bedType: bed.bedType,
-              bedCount: bed.bedCount,
-              persons: bed.persons,
-              roomTypeExtra: {
-                connect: { id: roomTypeId },
-              },
-            },
-          })
-        )
-      );
+      const validExtraBeds = formData.extraBeds.filter((bed) => bed.bedType);
+
+      if (validExtraBeds.length > 0) {
+        await this.prisma.bed.createMany({
+          data: validExtraBeds.map((bed) => ({
+            bedType: bed.bedType,
+            isRegular: false,
+            roomTypeExtraId: roomTypeId,
+          })),
+        });
+      }
     }
   }
 
+  /**
+   * Gère les options d'équipement
+   */
   private async handleEquipmentOptions(
-    tx: TransactionClient,
     roomTypeId: string,
     formData: RoomTypeFormData
-  ) {
+  ): Promise<void> {
     // Supprimer les options d'équipement existantes
-    await tx.equipmentOption.deleteMany({
-      where: { roomTypeId },
+    await this.prisma.equipmentOption.deleteMany({
+      where: {
+        roomTypeId: roomTypeId,
+      } as any,
     });
 
     // Créer les nouvelles options d'équipement
@@ -390,118 +341,75 @@ export class RoomTypeService {
         ([name, value]) => ({
           name,
           value,
-          roomTypeId,
+          roomTypeId: roomTypeId,
         })
       );
 
-      await tx.equipmentOption.createMany({
-        data: options,
-      });
+      if (options.length > 0) {
+        await this.prisma.equipmentOption.createMany({
+          data: options,
+        });
+      }
     }
   }
 
+  /**
+   * Gère les options génériques
+   */
   private async handleOptions(
-    tx: TransactionClient,
     roomTypeId: string,
     formData: RoomTypeFormData
-  ) {
+  ): Promise<void> {
     // Supprimer les options existantes
-    await tx.option.deleteMany({
-      where: { roomTypeId },
+    await this.prisma.option.deleteMany({
+      where: {
+        roomTypeId: roomTypeId,
+      } as any,
     });
 
     // Créer les nouvelles options
     if (formData.options && formData.options.length > 0) {
-      await tx.option.createMany({
-        data: formData.options.map((option) => ({
-          label: option.label,
-          roomTypeId,
-        })),
-      });
+      const validOptions = formData.options.filter((option) => option.label);
+
+      if (validOptions.length > 0) {
+        await this.prisma.option.createMany({
+          data: validOptions.map((option) => ({
+            label: option.label,
+            roomTypeId: roomTypeId,
+          })),
+        });
+      }
     }
   }
 
+  /**
+   * Gère les équipements supplémentaires
+   */
   private async handleSupplyEquipment(
-    tx: TransactionClient,
     roomTypeId: string,
     formData: RoomTypeFormData
-  ) {
+  ): Promise<void> {
     // Supprimer les équipements supplémentaires existants
-    await tx.supplyEquipment.deleteMany({
-      where: { roomTypeId },
+    await this.prisma.supplyEquipment.deleteMany({
+      where: {
+        roomTypeId: roomTypeId,
+      } as any,
     });
 
     // Créer les nouveaux équipements supplémentaires
     if (formData.supplyEquipment && formData.supplyEquipment.length > 0) {
-      await tx.supplyEquipment.createMany({
-        data: formData.supplyEquipment.map((equipment) => ({
-          label: equipment.label,
-          roomTypeId,
-        })),
-      });
+      const validSupplyEquipment = formData.supplyEquipment.filter(
+        (equipment) => equipment.label
+      );
+
+      if (validSupplyEquipment.length > 0) {
+        await this.prisma.supplyEquipment.createMany({
+          data: validSupplyEquipment.map((equipment) => ({
+            label: equipment.label,
+            roomTypeId: roomTypeId,
+          })),
+        });
+      }
     }
-  }
-
-  private async uploadPhoto(
-    file: File,
-    entityId: string,
-    entityType: string,
-    createdBy: string
-  ) {
-    const result = await this.storageService.uploadFile(
-      file,
-      {
-        entityId,
-        entityType,
-        createdBy,
-      },
-      "photos"
-    );
-
-    return result.url;
-  }
-
-  private async deletePhoto(
-    tx: TransactionClient,
-    roomTypeId: string,
-    field: "photo" | "roomPlanPhoto"
-  ) {
-    const roomType = await tx.roomType.findUnique({
-      where: { id: roomTypeId },
-      select: { [field]: true },
-    });
-
-    const photoUrl = roomType?.[field];
-
-    if (photoUrl && typeof photoUrl === "string") {
-      await this.storageService.deleteFile(photoUrl);
-      await tx.roomType.update({
-        where: { id: roomTypeId },
-        data: { [field]: null },
-      });
-    }
-  }
-
-  private async deleteRoomTypeFiles(roomType: {
-    photo: string | null;
-    roomPlanPhoto: string | null;
-    photos: { fileUrl: string }[];
-  }) {
-    // Supprimer la photo principale
-    if (roomType.photo) {
-      await this.storageService.deleteFile(roomType.photo);
-    }
-
-    // Supprimer la photo du plan
-    if (roomType.roomPlanPhoto) {
-      await this.storageService.deleteFile(roomType.roomPlanPhoto);
-    }
-
-    // Supprimer les photos additionnelles
-    await Promise.all(
-      roomType.photos.map(async (photo) => {
-        await this.storageService.deleteFile(photo.fileUrl);
-      })
-    );
   }
 }
