@@ -173,6 +173,8 @@ export class RoomTypeService {
         },
       });
 
+      console.log("roomType", roomType);
+
       if (!roomType) {
         throw new Error("Type de chambre non trouvé");
       }
@@ -182,9 +184,13 @@ export class RoomTypeService {
         await fileUtils.deleteFile(roomType.photo);
       }
 
+      console.log("roomType.roomPlanPhoto", roomType.roomPlanPhoto);
+
       if (roomType.roomPlanPhoto) {
         await fileUtils.deleteFile(roomType.roomPlanPhoto);
       }
+
+      console.log("roomType.roomPlanPhoto", roomType.roomPlanPhoto);
 
       // Supprimer les photos additionnelles
       await photoUtils.deleteAllAdditionalPhotos(this.prisma, roomTypeId, {
@@ -196,6 +202,8 @@ export class RoomTypeService {
       await this.prisma.roomType.delete({
         where: { id: roomTypeId },
       });
+
+      console.log("success");
 
       return { success: true };
     } catch (error) {

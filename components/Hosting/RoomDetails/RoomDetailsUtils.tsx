@@ -256,6 +256,9 @@ export type SelectOptionsProps = {
   options: { label: string; value: string }[];
   label: string;
   className?: string;
+  index: number;
+  prefix: "options" | "supplyEquipment";
+  errors: FieldErrors<RoomTypeFormData>;
 };
 
 export const SelectOptions = ({
@@ -263,9 +266,16 @@ export const SelectOptions = ({
   name,
   options,
   label,
+  index,
+  prefix,
   className,
+  errors,
 }: SelectOptionsProps) => (
-  <LabelBlock label={label} className={{ label: formColor }}>
+  <LabelBlock
+    error={errors[prefix]?.[index]?.label?.message as string}
+    label={label}
+    className={{ label: formColor }}
+  >
     <Select
       {...register(name as keyof RoomTypeFormData)}
       className={`bg-white w-full ${className || ""}`}

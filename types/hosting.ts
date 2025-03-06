@@ -172,43 +172,107 @@ const supplyEquipmentSchema = z.object({
   label: z.string(),
 });
 
-export const roomTypeSchema = z.object({
-  id: z.string().optional(),
-  dbId: z.string().optional(),
-  hostingId: z.string().optional(),
-  name: z.string().optional(),
-  type: z.string().optional(),
-  numberOfRooms: createNumberSchema(
-    "Le nombre de chambres doit être un nombre"
-  ),
-  size: createNumberSchema("La taille doit être un nombre"),
-  cleaningTimeStart: z.string().optional(),
-  cleaningTimeEnd: z.string().optional(),
-  maxOccupancy: createNumberSchema(
-    "Le nombre maximum d'occupants doit être un nombre"
-  ),
-  adults: createNumberSchema("Le nombre d'adultes doit être un nombre"),
-  children: createNumberSchema("Le nombre d'enfants doit être un nombre"),
-  infants: createNumberSchema("Le nombre de bébés doit être un nombre"),
-  arrivalTime: z.string().optional(),
-  minStay: createNumberSchema("Le nombre minimum de nuits doit être un nombre"),
-  maxStay: createNumberSchema("Le nombre maximum de nuits doit être un nombre"),
-  departureTime: z.string().optional(),
-  description: z.string().optional(),
-  price: createNumberSchema("Le prix doit être un nombre").optional(),
-  capacity: createNumberSchema("La capacité doit être un nombre").optional(),
-  photo: z.union([z.string(), z.instanceof(File), z.null()]).optional(),
-  deletePhoto: z.boolean().optional(),
-  roomPlanPhoto: z.union([z.string(), z.instanceof(File), z.null()]).optional(),
-  deleteRoomPlanPhoto: z.boolean().optional(),
-  toDelete: z.boolean().optional(),
-  photos: photosSchema.optional().default([]),
-  regularBeds: z.array(bedSchema).optional().default([]),
-  extraBeds: z.array(bedSchema).optional().default([]),
-  equipmentOptions: z.record(z.boolean()).optional(),
-  options: z.array(optionSchema).optional().default([]),
-  supplyEquipment: z.array(supplyEquipmentSchema).optional().default([]),
-});
+export const roomTypeSchema = z
+  .object({
+    id: z.string().optional(),
+    dbId: z.string().optional(),
+    hostingId: z.string().optional(),
+    name: z.string().optional(),
+    type: z.string().optional(),
+    numberOfRooms: createNumberSchema(
+      "Le nombre de chambres doit être un nombre"
+    ),
+    size: createNumberSchema("La taille doit être un nombre"),
+    cleaningTimeStart: z.string().optional(),
+    cleaningTimeEnd: z.string().optional(),
+    maxOccupancy: createNumberSchema(
+      "Le nombre maximum d'occupants doit être un nombre"
+    ),
+    adults: createNumberSchema("Le nombre d'adultes doit être un nombre"),
+    children: createNumberSchema("Le nombre d'enfants doit être un nombre"),
+    infants: createNumberSchema("Le nombre de bébés doit être un nombre"),
+    arrivalTime: z.string().optional(),
+    minStay: createNumberSchema(
+      "Le nombre minimum de nuits doit être un nombre"
+    ),
+    maxStay: createNumberSchema(
+      "Le nombre maximum de nuits doit être un nombre"
+    ),
+    departureTime: z.string().optional(),
+    description: z.string().optional(),
+    price: createNumberSchema("Le prix doit être un nombre").optional(),
+    capacity: createNumberSchema("La capacité doit être un nombre").optional(),
+    photo: z.union([z.string(), z.instanceof(File), z.null()]).optional(),
+    deletePhoto: z.boolean().optional(),
+    roomPlanPhoto: z
+      .union([z.string(), z.instanceof(File), z.null()])
+      .optional(),
+    deleteRoomPlanPhoto: z.boolean().optional(),
+    toDelete: z.boolean().optional(),
+    photos: photosSchema.optional().default([]),
+    regularBeds: z.array(bedSchema).optional().default([]),
+    extraBeds: z.array(bedSchema).optional().default([]),
+    equipmentOptions: z.record(z.boolean()).optional(),
+    options: z.array(optionSchema).optional().default([]),
+    supplyEquipment: z.array(supplyEquipmentSchema).optional().default([]),
+  })
+  .superRefine((data, ctx) => {
+    // Vérification de l'unicité des `bedType` dans `regularBeds`
+    const seenRegularBeds = new Map();
+    data.regularBeds?.forEach((bed, index) => {
+      if (seenRegularBeds.has(bed.bedType)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Ce type de lit est déjà sélectionné.",
+          path: ["regularBeds", index, "bedType"],
+        });
+      } else {
+        seenRegularBeds.set(bed.bedType, index);
+      }
+    });
+
+    // Vérification de l'unicité des `bedType` dans `extraBeds`
+    const seenExtraBeds = new Map();
+    data.extraBeds?.forEach((bed, index) => {
+      if (seenExtraBeds.has(bed.bedType)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Ce type de lit est déjà sélectionné.",
+          path: ["extraBeds", index, "bedType"],
+        });
+      } else {
+        seenExtraBeds.set(bed.bedType, index);
+      }
+    });
+
+    // Vérification de l'unicité des `label` dans `options`
+    const seenOptions = new Map();
+    data.options?.forEach((option, index) => {
+      if (seenOptions.has(option.label)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Cette option est déjà sélectionnée.",
+          path: ["options", index, "label"],
+        });
+      } else {
+        seenOptions.set(option.label, index);
+      }
+    });
+
+    // Vérification de l'unicité des `label` dans `supplyEquipment`
+    const seenSupplyEquipment = new Map();
+    data.supplyEquipment?.forEach((equipment, index) => {
+      if (seenSupplyEquipment.has(equipment.label)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Cet équipement est déjà sélectionné.",
+          path: ["supplyEquipment", index, "label"],
+        });
+      } else {
+        seenSupplyEquipment.set(equipment.label, index);
+      }
+    });
+  });
 
 export type RoomTypeFormData = z.infer<typeof roomTypeSchema>;
 

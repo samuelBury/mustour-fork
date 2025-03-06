@@ -53,7 +53,8 @@ export const RoomDetailsForm = ({
       photo={roomPhoto}
       setPhoto={setRoomPhoto}
       classNames={{
-        container: "w-[15%] justify-between",
+        container: "w-[15%]",
+        image: "max-h-[200px]",
       }}
       handleDeletePhoto={() => setRoomPhoto(TO_DELETE)}
       label="Photo principale"
@@ -230,8 +231,6 @@ export const BedsSection = ({ register, errors, control }: FormProps) => {
     name: "extraBeds",
   });
 
-  console.log("bedFields", bedFields);
-
   return (
     <>
       <RowsManager
@@ -272,6 +271,7 @@ export const BedsSection = ({ register, errors, control }: FormProps) => {
 export const EquipmentSection = ({
   register,
   control,
+  errors,
   roomPlanPhoto,
   setRoomPlanPhoto,
 }: RoomPlanPhotoProps) => {
@@ -300,6 +300,7 @@ export const EquipmentSection = ({
         photo={roomPlanPhoto}
         classNames={{
           container: "w-[15%]",
+          image: "max-h-[200px]",
         }}
         setPhoto={setRoomPlanPhoto}
         handleDeletePhoto={() => setRoomPlanPhoto(TO_DELETE)}
@@ -327,6 +328,9 @@ export const EquipmentSection = ({
             renderRow={(_field, index) => (
               <SelectOptions
                 register={register}
+                errors={errors}
+                prefix="options"
+                index={index}
                 name={`options.${index}.label`}
                 options={roomTypeOptions.options}
                 label="Options"
@@ -341,6 +345,9 @@ export const EquipmentSection = ({
             renderRow={(_field, index) => (
               <SelectOptions
                 register={register}
+                errors={errors}
+                prefix="supplyEquipment"
+                index={index}
                 name={`supplyEquipment.${index}.label`}
                 options={roomTypeOptions.supplyEquipmentOptions}
                 label="Equipements supplémentaires"

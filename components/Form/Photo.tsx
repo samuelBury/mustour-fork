@@ -20,6 +20,7 @@ const Photo = ({
     label?: string;
     div?: string;
     button?: string;
+    image?: string;
   };
   label?: string;
 }) => {
@@ -44,7 +45,7 @@ const Photo = ({
           alt="Client"
           width={400}
           height={100}
-          className="object-cover h-full"
+          className={twMerge("object-cover h-full", classNames?.image)}
         />
         {!isEmpty(photo) && photo !== TO_DELETE && (
           <button
