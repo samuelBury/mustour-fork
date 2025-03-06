@@ -322,3 +322,11 @@ export interface RoomTypeServiceInput {
   hostingId: string;
   userId: string;
 }
+
+export interface GroupedSettings {
+  bedTypes: { label: string; value: string }[];
+  extraBedTypes: { label: string; value: string }[];
+  roomTypes: { label: string; value: string }[];
+  options: { label: string; value: string }[];
+  supplyEquipment: { label: string; value: string }[];
+}

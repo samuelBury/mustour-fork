@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import ConnectedHeader from "@/components/Header/ConnectedHeader";
-import { LocationProvider } from "@/contexts/hostingContext";
+import { HostingProvider } from "@/contexts/hostingContext";
 
 export const metadata: Metadata = {
   title: "Create Next App",
@@ -16,7 +16,7 @@ export default async function RootLayout({
     <>
       <ConnectedHeader />
       <div className="mt-20 px-4 py-8">
-        <LocationProvider>{children}</LocationProvider>
+        <HostingProvider>{children}</HostingProvider>
       </div>
     </>
   );

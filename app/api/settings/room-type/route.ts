@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
 import { SettingType } from "@prisma/client";
+import { GroupedSettings } from "@/types/hosting";
 
-// 📌 GET : Récupérer tous les paramètres existants
 export async function GET() {
   try {
     const { user } = await validateSession();
@@ -19,10 +19,9 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json(
-      { settings: settings?.roomType || [] },
-      { status: 200 }
-    );
+    const groupedSettings = groupSettings(settings?.roomType || []);
+
+    return NextResponse.json({ settings: groupedSettings }, { status: 200 });
   } catch (error) {
     return NextResponse.json(
       { error: "Erreur lors de la récupération des paramètres" },
@@ -129,4 +128,65 @@ export async function DELETE(req: Request) {
       { status: 500 }
     );
   }
+}
+
+// utils/groupSettings.ts
+
+export interface Setting {
+  id: string;
+  label: string;
+  type:
+    | "BED_TYPE"
+    | "ROOM_TYPE"
+    | "OPTIONS"
+    | "SUPPLY_EQUIP"
+    | "EXTRA_BED_TYPE";
+  settingsId: string;
+  extraBedType?: boolean;
+}
+
+function groupSettings(settings: Setting[]): GroupedSettings {
+  const grouped: GroupedSettings = {
+    bedTypes: [],
+    extraBedTypes: [],
+    roomTypes: [],
+    options: [],
+    supplyEquipment: [],
+  };
+
+  settings.forEach((setting) => {
+    // Créer un objet option standard
+    const option = {
+      label: setting.label,
+      value: setting.label,
+    };
+
+    switch (setting.type) {
+      case "BED_TYPE":
+        // Si c'est un lit extra, l'ajouter aux extraBedTypes
+        if (setting.extraBedType) {
+          grouped.extraBedTypes.push(option);
+        } else {
+          // Sinon, l'ajouter aux bedTypes normaux
+          grouped.bedTypes.push(option);
+        }
+        break;
+      case "EXTRA_BED_TYPE":
+        grouped.extraBedTypes.push(option);
+        break;
+      case "ROOM_TYPE":
+        grouped.roomTypes.push(option);
+        break;
+      case "OPTIONS":
+        grouped.options.push(option);
+        break;
+      case "SUPPLY_EQUIP":
+        grouped.supplyEquipment.push(option);
+        break;
+      default:
+        break;
+    }
+  });
+
+  return grouped;
 }

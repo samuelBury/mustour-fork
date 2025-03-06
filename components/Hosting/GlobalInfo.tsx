@@ -11,7 +11,7 @@ import {
 import Select from "@/components/Form/Select";
 import { FieldErrors, UseFormRegister, UseFormSetValue } from "react-hook-form";
 import { HostingFormData } from "@/types/hosting";
-import { useLocationContext } from "@/contexts/hostingContext";
+import { useHostingContext } from "@/contexts/hostingContext";
 import { nationalities } from "@/app/constants/country";
 import Flag from "@/components/Flag";
 import {
@@ -36,7 +36,7 @@ const GlobalInfo = ({
   values,
   setValue,
 }: GlobalInfoProps) => {
-  const { setLatitude, setLongitude } = useLocationContext();
+  const { setLatitude, setLongitude } = useHostingContext();
 
   const handleAddressSelect = (address: {
     fullAddress: string;

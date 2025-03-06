@@ -306,7 +306,8 @@ export class RoomTypeService {
         await this.prisma.bed.createMany({
           data: validRegularBeds.map((bed) => ({
             bedType: bed.bedType,
-            isRegular: true,
+            bedCount: bed.bedCount,
+            persons: bed.persons,
             roomTypeRegularId: roomTypeId,
           })),
         });
@@ -321,7 +322,8 @@ export class RoomTypeService {
         await this.prisma.bed.createMany({
           data: validExtraBeds.map((bed) => ({
             bedType: bed.bedType,
-            isRegular: false,
+            bedCount: bed.bedCount,
+            persons: bed.persons,
             roomTypeExtraId: roomTypeId,
           })),
         });

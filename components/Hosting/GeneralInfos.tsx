@@ -7,7 +7,7 @@ import { HostingFormData } from "@/types/hosting";
 import KeyValue from "@/components/Form/KeyValue";
 import DistanceTimeField from "@/components/Form/DistanceTimeField";
 import AddressMap from "@/components/AddressMap";
-import { useLocationContext } from "@/contexts/hostingContext";
+import { useHostingContext } from "@/contexts/hostingContext";
 const formColor = "bg-secondary after:bg-secondary";
 
 type GeneralInfosProps = {
@@ -25,7 +25,7 @@ const GeneralInfos = ({
   control,
   keyOptions,
 }: GeneralInfosProps) => {
-  const { latitude, longitude } = useLocationContext();
+  const { latitude, longitude } = useHostingContext();
   const displayMap =
     (values.latitude && values.longitude) || (latitude && longitude);
 

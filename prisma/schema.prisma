@@ -77,6 +77,7 @@ model SettingValue_roomType {
 
 enum SettingType {
   BED_TYPE       // Types de lits (King, Queen, etc.)
+  EXTRA_BED_TYPE // Types de lits supplémentaires (Couchage, etc.)
   ROOM_TYPE      // Types de chambres (Suite, Standard, etc.)
   OPTIONS        // Options diverses
   SUPPLY_EQUIP   // Équipements supplémentaires

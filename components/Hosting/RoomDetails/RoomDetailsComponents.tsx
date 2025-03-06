@@ -4,7 +4,7 @@ import {
   Control,
   useFieldArray,
 } from "react-hook-form";
-import { RoomTypeFormData } from "@/types/hosting";
+import { RoomTypeFormData, GroupedSettings } from "@/types/hosting";
 import LabelBlock from "../../Form/LabelBlock";
 import Select from "../../Form/Select";
 import Photo from "../../Form/Photo";
@@ -21,6 +21,7 @@ import {
   RoomDetailsHeader as UtilsRoomDetailsHeader,
   type BedRowProps,
 } from "./RoomDetailsUtils";
+import { useHostingContext } from "@/contexts/hostingContext";
 
 // Types
 export type FormProps = {
@@ -47,91 +48,94 @@ export const RoomDetailsForm = ({
   errors,
   roomPhoto,
   setRoomPhoto,
-}: PhotoProps) => (
-  <div className="flex flex gap-20">
-    <Photo
-      photo={roomPhoto}
-      setPhoto={setRoomPhoto}
-      classNames={{
-        container: "w-[15%]",
-        image: "max-h-[200px]",
-      }}
-      handleDeletePhoto={() => setRoomPhoto(TO_DELETE)}
-      label="Photo principale"
-    />
+}: PhotoProps) => {
+  const { settings } = useHostingContext();
+  return (
+    <div className="flex flex gap-20">
+      <Photo
+        photo={roomPhoto}
+        setPhoto={setRoomPhoto}
+        classNames={{
+          container: "w-[15%]",
+          image: "max-h-[200px]",
+        }}
+        handleDeletePhoto={() => setRoomPhoto(TO_DELETE)}
+        label="Photo principale"
+      />
 
-    <div className="flex flex-col justify-around gap-10">
-      <div className="flex justify-between gap-4">
-        <FormInput
-          register={register}
-          errors={errors}
-          name="name"
-          label="Nom de la chambre"
-          placeholder="Nom de la chambre"
-          className="w-full min-w-400 h-full border-none outline-none"
-          containerClassName="lg:w-[700px]"
-        />
-
-        <LabelBlock
-          className={{
-            label: formColor,
-            container: "lg:w-[500px]",
-          }}
-          label="Type de la chambre"
-          error={errors.type?.message}
-        >
-          <Select
-            className="bg-white w-full"
-            {...register("type")}
-            options={roomTypeOptions.roomTypes}
-          />
-        </LabelBlock>
-      </div>
-
-      <div className="flex justify-between gap-4">
-        <FormInput
-          register={register}
-          errors={errors}
-          name="numberOfRooms"
-          label="Nombre de chambres"
-          placeholder="12"
-          isNumber
-        />
-
-        <FormInput
-          register={register}
-          errors={errors}
-          name="size"
-          label="Taille de la chambre"
-          placeholder="12"
-          isNumber
-          suffix="m²"
-        />
-
-        <TimeSelector
-          register={register}
-          errors={errors}
-          startName="cleaningTimeStart"
-          endName="cleaningTimeEnd"
-        />
-      </div>
-
-      <div className="flex justify-between gap-4">
-        {roomTypeOptions.occupancyInputs.map((input) => (
+      <div className="flex flex-col justify-around gap-10">
+        <div className="flex justify-between gap-4">
           <FormInput
-            key={input.label}
             register={register}
             errors={errors}
-            name={input.name}
-            label={input.label}
-            placeholder={input.placeholder}
+            name="name"
+            label="Nom de la chambre"
+            placeholder="Nom de la chambre"
+            className="w-full min-w-400 h-full border-none outline-none"
+            containerClassName="lg:w-[700px]"
+          />
+
+          <LabelBlock
+            className={{
+              label: formColor,
+              container: "lg:w-[500px]",
+            }}
+            label="Type de la chambre"
+            error={errors.type?.message}
+          >
+            <Select
+              className="bg-white w-full"
+              {...register("type")}
+              options={settings?.roomTypes}
+            />
+          </LabelBlock>
+        </div>
+
+        <div className="flex justify-between gap-4">
+          <FormInput
+            register={register}
+            errors={errors}
+            name="numberOfRooms"
+            label="Nombre de chambres"
+            placeholder="12"
             isNumber
           />
-        ))}
+
+          <FormInput
+            register={register}
+            errors={errors}
+            name="size"
+            label="Taille de la chambre"
+            placeholder="12"
+            isNumber
+            suffix="m²"
+          />
+
+          <TimeSelector
+            register={register}
+            errors={errors}
+            startName="cleaningTimeStart"
+            endName="cleaningTimeEnd"
+          />
+        </div>
+
+        <div className="flex justify-between gap-4">
+          {roomTypeOptions.occupancyInputs.map((input) => (
+            <FormInput
+              key={input.label}
+              register={register}
+              errors={errors}
+              name={input.name}
+              label={input.label}
+              placeholder={input.placeholder}
+              isNumber
+            />
+          ))}
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const RoomPhotosSection = ({ register, control }: FormProps) => {
   const {
@@ -143,7 +147,6 @@ export const RoomPhotosSection = ({ register, control }: FormProps) => {
     control,
     name: "photos",
   });
-  console.log("photos", photoFields);
 
   const handleRemovePhoto = (index: number) => {
     const photo = photoFields[index];
@@ -213,6 +216,7 @@ export const BedRow = ({
 );
 
 export const BedsSection = ({ register, errors, control }: FormProps) => {
+  const { settings } = useHostingContext();
   const {
     fields: bedFields,
     append: bedAppend,
@@ -231,6 +235,8 @@ export const BedsSection = ({ register, errors, control }: FormProps) => {
     name: "extraBeds",
   });
 
+  const bedTypeOptions = settings?.bedTypes || [];
+  const extraBedTypeOptions = settings?.extraBedTypes || [];
   return (
     <>
       <RowsManager
@@ -243,7 +249,7 @@ export const BedsSection = ({ register, errors, control }: FormProps) => {
             errors={errors}
             index={index}
             prefix="regularBeds"
-            bedTypeOptions={roomTypeOptions.regularBedTypes}
+            bedTypeOptions={bedTypeOptions}
           />
         )}
       />
@@ -260,7 +266,7 @@ export const BedsSection = ({ register, errors, control }: FormProps) => {
             errors={errors}
             index={index}
             prefix="extraBeds"
-            bedTypeOptions={roomTypeOptions.extraBedTypes}
+            bedTypeOptions={extraBedTypeOptions}
           />
         )}
       />
@@ -275,6 +281,7 @@ export const EquipmentSection = ({
   roomPlanPhoto,
   setRoomPlanPhoto,
 }: RoomPlanPhotoProps) => {
+  const { settings } = useHostingContext();
   const {
     fields: supplyEquipmentFields,
     append: supplyEquipmentAppend,
@@ -332,7 +339,7 @@ export const EquipmentSection = ({
                 prefix="options"
                 index={index}
                 name={`options.${index}.label`}
-                options={roomTypeOptions.options}
+                options={settings?.options}
                 label="Options"
               />
             )}
@@ -349,7 +356,7 @@ export const EquipmentSection = ({
                 prefix="supplyEquipment"
                 index={index}
                 name={`supplyEquipment.${index}.label`}
-                options={roomTypeOptions.supplyEquipmentOptions}
+                options={settings?.supplyEquipment}
                 label="Equipements supplémentaires"
               />
             )}
