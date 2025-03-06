@@ -13,6 +13,7 @@ interface SettingsManagerProps {
     roomTypes: string[];
     options: string[];
     supplyEquipment: string[];
+    extraBedTypes: string[];
   };
 }
 
@@ -22,6 +23,9 @@ const SettingsManager: React.FC<SettingsManagerProps> = ({ initialValues }) => {
   const [options, setOptions] = useState<string[]>(initialValues.options);
   const [supplyEquipment, setSupplyEquipment] = useState<string[]>(
     initialValues.supplyEquipment
+  );
+  const [extraBedTypes, setExtraBedTypes] = useState<string[]>(
+    initialValues.extraBedTypes
   );
 
   // 🔥 Nouvelle gestion des états de chargement par type de setting
@@ -41,10 +45,19 @@ const SettingsManager: React.FC<SettingsManagerProps> = ({ initialValues }) => {
       JSON.stringify(roomTypes) !== JSON.stringify(initialValues.roomTypes) ||
       JSON.stringify(options) !== JSON.stringify(initialValues.options) ||
       JSON.stringify(supplyEquipment) !==
-        JSON.stringify(initialValues.supplyEquipment);
+        JSON.stringify(initialValues.supplyEquipment) ||
+      JSON.stringify(extraBedTypes) !==
+        JSON.stringify(initialValues.extraBedTypes);
 
     setIsDirty(hasChanges);
-  }, [bedTypes, roomTypes, options, supplyEquipment, initialValues]);
+  }, [
+    bedTypes,
+    roomTypes,
+    options,
+    supplyEquipment,
+    extraBedTypes,
+    initialValues,
+  ]);
 
   // 📌 Utilisation du hook pour prévenir la fermeture accidentelle
   useUnsavedChangesWarning({ isDirty });
@@ -96,7 +109,7 @@ const SettingsManager: React.FC<SettingsManagerProps> = ({ initialValues }) => {
 
       {/* Paramètre : Types de lits */}
       <div>
-        <h2 className="text-lg font-semibold">Types de lits</h2>
+        <h2 className="text-lg font-semibold">Types de lits réguliers</h2>
         <TagInput
           value={bedTypes}
           onChange={setBedTypes}
@@ -108,6 +121,22 @@ const SettingsManager: React.FC<SettingsManagerProps> = ({ initialValues }) => {
           disabled={isLoading.BED_TYPE}
         >
           {isLoading.BED_TYPE ? "Enregistrement..." : "Enregistrer"}
+        </Button>
+      </div>
+
+      <div>
+        <h2 className="text-lg font-semibold">Types de lits extra</h2>
+        <TagInput
+          value={extraBedTypes}
+          onChange={setExtraBedTypes}
+          placeholder="Ex: Canapé, lit clic-clac..."
+        />
+        <Button
+          onClick={() => handleSave("EXTRA_BED_TYPE", extraBedTypes)}
+          className="mt-2"
+          disabled={isLoading.EXTRA_BED_TYPE}
+        >
+          {isLoading.EXTRA_BED_TYPE ? "Enregistrement..." : "Enregistrer"}
         </Button>
       </div>
 
@@ -187,5 +216,10 @@ const typeOfSettings = [
     label: "Équipements supplémentaires",
     type: "SUPPLY_EQUIP",
     placeholder: "Ex: Mini Bar, Coffre-fort...",
+  },
+  {
+    label: "Types de lits extra",
+    type: "EXTRA_BED_TYPE",
+    placeholder: "Ex: Canapé, lit clic-clac...",
   },
 ];

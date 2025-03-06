@@ -23,6 +23,7 @@ export default async function AdminSettingsPage() {
   const roomTypes: string[] = [];
   const options: string[] = [];
   const supplyEquipment: string[] = [];
+  const extraBedTypes: string[] = [];
 
   settings?.roomType.forEach((setting: SettingValue_roomType) => {
     switch (setting.type) {
@@ -34,6 +35,9 @@ export default async function AdminSettingsPage() {
         break;
       case SettingType.OPTIONS:
         options.push(setting.label);
+        break;
+      case SettingType.EXTRA_BED_TYPE:
+        extraBedTypes.push(setting.label);
         break;
       case SettingType.SUPPLY_EQUIP:
         supplyEquipment.push(setting.label);
@@ -48,6 +52,7 @@ export default async function AdminSettingsPage() {
         roomTypes,
         options,
         supplyEquipment,
+        extraBedTypes,
       }}
     />
   );
