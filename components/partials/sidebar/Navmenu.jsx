@@ -112,6 +112,7 @@ const Navmenu = ({ menus }) => {
               )}
 
               <Submenu
+                role={user.role}
                 activeSubmenu={activeSubmenu}
                 item={item}
                 i={i}

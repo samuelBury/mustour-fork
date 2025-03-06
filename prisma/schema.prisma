@@ -58,8 +58,28 @@ model Settings {
   reference SettingValue_Reference?
 
   variousInfosHosting SettingValue_variousInfosHosting[]
+  roomType SettingValue_roomType[]
 
   @@unique([organizationId, key])
+}
+
+
+model SettingValue_roomType {
+  id        String   @id @default(uuid())
+  label     String   // Nom du setting, ex: "Lit King Size"
+  type      SettingType
+
+  settingsId String
+  settings Settings @relation(fields: [settingsId], references: [id])
+
+  @@unique([settingsId, label, type]) 
+}
+
+enum SettingType {
+  BED_TYPE       // Types de lits (King, Queen, etc.)
+  ROOM_TYPE      // Types de chambres (Suite, Standard, etc.)
+  OPTIONS        // Options diverses
+  SUPPLY_EQUIP   // Équipements supplémentaires
 }
 
 model SettingValue_variousInfosHosting {

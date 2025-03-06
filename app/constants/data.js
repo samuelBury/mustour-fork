@@ -96,20 +96,29 @@ export const menuItems = [
   // },
   {
     isHeadr: true,
-    title: "Admin",
+    title: "Paramètrage",
+    child: [
+      {
+        childtitle: "References",
+        // icon: "heroicons-outline:map",
+        childlink: "reference",
+        role: ["ADMIN"],
+      },
+      {
+        childtitle: "Informations diverses hébergement",
+        // icon: "heroicons-outline:map",
+        childlink: "various-infos-hosting",
+        role: ["ADMIN"],
+      },
+      {
+        childtitle: "Paramètrage des types de chambres",
+        // icon: "heroicons-outline:map",
+        childlink: "room-type-settings",
+        role: ["ADMIN"],
+      },
+    ],
   },
-  {
-    title: "References",
-    // icon: "heroicons-outline:map",
-    link: "reference",
-    role: ["ADMIN"],
-  },
-  {
-    title: "Informations diverses hébergement",
-    // icon: "heroicons-outline:map",
-    link: "various-infos-hosting",
-    role: ["ADMIN"],
-  },
+
   {
     isHeadr: true,
     title: "Pages",
@@ -152,7 +161,7 @@ export const menuItems = [
   //       childlink: "/admin/forgot-password2",
   //     },
   //     {
-  //       childtitle: "Forget Password Three",
+  //  Paramètrage     childtitle: "Forget Password Three",
   //       childlink: "/admin/forgot-password3",
   //     },
   //     {
