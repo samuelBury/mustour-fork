@@ -172,7 +172,6 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
         </div>
         <div onChange={handleFormChange}>
           <RoomDetails
-            isSubmitting={isSubmitting}
             setIsSubmitting={setIsSubmitting}
             hostingId={hostingId}
             defaultValues={selectedRoomType || undefined}
