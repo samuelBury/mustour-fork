@@ -20,6 +20,7 @@ import {
   formColor,
   RoomDetailsHeader as UtilsRoomDetailsHeader,
   type BedRowProps,
+  SettingsLink,
 } from "./RoomDetailsUtils";
 import { useHostingContext } from "@/contexts/hostingContext";
 
@@ -83,6 +84,7 @@ export const RoomDetailsForm = ({
             label="Type de la chambre"
             error={errors.type?.message}
           >
+            <SettingsLink title="Ajouter un type de chambre" />
             <Select
               className="bg-white w-full"
               {...register("type")}
@@ -341,7 +343,9 @@ export const EquipmentSection = ({
                 name={`options.${index}.label`}
                 options={settings?.options}
                 label="Options"
-              />
+              >
+                <SettingsLink title="Ajouter une option" />
+              </SelectOptions>
             )}
           />
 
@@ -358,7 +362,9 @@ export const EquipmentSection = ({
                 name={`supplyEquipment.${index}.label`}
                 options={settings?.supplyEquipment}
                 label="Equipements supplémentaires"
-              />
+              >
+                <SettingsLink title="Ajouter un équipement supplémentaire" />
+              </SelectOptions>
             )}
           />
         </div>

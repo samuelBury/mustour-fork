@@ -18,7 +18,7 @@ import {
   BedsSection,
   EquipmentSection,
 } from "./RoomDetailsComponents";
-import { blockTitleBaseClassNames } from "./RoomDetailsUtils";
+import { blockTitleBaseClassNames, SettingsLink } from "./RoomDetailsUtils";
 import { isEmpty } from "@/utils/checker";
 
 const RoomDetails = ({
@@ -179,9 +179,13 @@ const RoomDetails = ({
         classNames={{
           ...blockTitleBaseClassNames,
           content:
-            "bg-lightBrown flex-row justify-between items-end gap-4 border border-lightGray2 rounded-b-lg bg-cover bg-center overflow-hidden",
+            "bg-lightBrown relative flex-row justify-between items-end gap-4 border border-lightGray2 rounded-b-lg bg-cover bg-center overflow-hidden",
         }}
       >
+        <SettingsLink
+          className="absolute top-2 left-2"
+          title="Ajouter un type de lit"
+        />
         <BedsSection register={register} errors={errors} control={control} />
       </BlockTitle>
 

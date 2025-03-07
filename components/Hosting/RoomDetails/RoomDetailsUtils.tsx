@@ -2,7 +2,9 @@ import { UseFormRegister, FieldErrors } from "react-hook-form";
 import { RoomTypeFormData } from "@/types/hosting";
 import LabelBlock from "../../Form/LabelBlock";
 import Select from "../../Form/Select";
-
+import Link from "next/link";
+import { Settings } from "lucide-react";
+import { twMerge } from "tailwind-merge";
 // Constants
 export const formColor = "bg-secondary after:bg-secondary";
 
@@ -259,6 +261,7 @@ export type SelectOptionsProps = {
   index: number;
   prefix: "options" | "supplyEquipment";
   errors: FieldErrors<RoomTypeFormData>;
+  children?: React.ReactNode;
 };
 
 export const SelectOptions = ({
@@ -270,12 +273,14 @@ export const SelectOptions = ({
   prefix,
   className,
   errors,
+  children,
 }: SelectOptionsProps) => (
   <LabelBlock
     error={errors[prefix]?.[index]?.label?.message as string}
     label={label}
     className={{ label: formColor }}
   >
+    {children}
     <Select
       {...register(name as keyof RoomTypeFormData)}
       className={`bg-white w-full ${className || ""}`}
@@ -322,4 +327,21 @@ export const RoomDetailsHeader = ({
       })}
     />
   </div>
+);
+
+export const SettingsLink = ({
+  title,
+  className,
+}: {
+  title: string;
+  className?: string;
+}) => (
+  <Link
+    target="_blank"
+    href="/admin/room-type-settings"
+    className={twMerge("bg-white p-2 rounded-md", className)}
+    title={title}
+  >
+    <Settings className="w-4 h-4" />
+  </Link>
 );
