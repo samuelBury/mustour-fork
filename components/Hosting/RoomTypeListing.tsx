@@ -1,74 +1,57 @@
 "use client";
 
+import useSWR from "swr";
 import Button from "@/components/Button";
 import { File, Edit, Trash2, Home, Bed } from "lucide-react";
 import RoomDetails from "./RoomDetails/index";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { GroupedSettings, RoomTypeFormData } from "@/types/hosting";
 import LabelBlock from "../Form/LabelBlock";
 import Image from "next/image";
 import { useHostingContext } from "@/contexts/hostingContext";
+
+const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
 type RoomTypeListingProps = {
   hostingId: string;
 };
 
 const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
-  // Si aucun hostingId n'est fourni, on retourne immédiatement
   const { settings, setSettings } = useHostingContext();
-  const [roomTypes, setRoomTypes] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [selectedRoomType, setSelectedRoomType] =
     useState<RoomTypeFormData | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formChanged, setFormChanged] = useState(false);
 
-  const fetchSettings = useCallback(async () => {
-    try {
-      const response = await fetch(`/api/settings/room-type`);
-      if (!response.ok) {
-        throw new Error(`Erreur lors de la récupération des settings.`);
-      }
-      const data = await response.json();
-      setSettings(data.settings);
-    } catch (error) {
-      console.error("Erreur settings:", error);
+  const {
+    data: settingsData,
+    error: settingsError,
+    isLoading: settingsLoading,
+    mutate: mutateSettings,
+  } = useSWR("/api/settings/room-type", fetcher, {
+    revalidateOnFocus: true,
+  });
+
+  const {
+    data: roomTypesData,
+    error: roomTypesError,
+    isLoading: roomTypesLoading,
+    mutate: mutateRoomTypes,
+  } = useSWR(
+    hostingId ? `/api/hostings/roomType?hostingId=${hostingId}` : null,
+    fetcher,
+    {
+      revalidateOnFocus: true,
     }
-  }, []);
-
-  // Charger les types de chambres
-  const fetchRoomTypes = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await fetch(
-        `/api/hostings/roomType?hostingId=${hostingId}`
-      );
-
-      if (!response.ok) {
-        throw new Error(
-          `Erreur lors du chargement des types de chambres: ${response.status}`
-        );
-      }
-
-      const data = await response.json();
-      setRoomTypes(data);
-    } catch (error) {
-      console.error("Erreur:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [hostingId]);
+  );
 
   useEffect(() => {
-    fetchRoomTypes();
-  }, [fetchRoomTypes]);
+    if (settingsData && !settingsLoading) {
+      setSettings(settingsData.settings);
+    }
+  }, [settingsData, settingsLoading, setSettings]);
 
-  useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
-
-  // Supprimer un type de chambre
   const handleDelete = async (roomTypeId: string) => {
     if (!confirm("Êtes-vous sûr de vouloir supprimer ce type de chambre ?")) {
       return;
@@ -81,20 +64,15 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(
-          errorData.message ||
-            `Erreur lors de la suppression: ${response.status}`
-        );
+        throw new Error(errorData.message || `Erreur lors de la suppression.`);
       }
 
-      // Mettre à jour la liste
-      setRoomTypes((prev) => prev.filter((room) => room.id !== roomTypeId));
+      mutateRoomTypes();
     } catch (error) {
       console.error("Erreur lors de la suppression:", error);
     }
   };
 
-  // Éditer un type de chambre
   const handleEdit = (roomType: any) => {
     const formData: RoomTypeFormData = {
       id: roomType.id,
@@ -144,14 +122,12 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
     setFormChanged(false);
   };
 
-  // Ajouter un nouveau type de chambre
   const handleAddNew = () => {
     setSelectedRoomType(null);
     setShowForm(true);
     setFormChanged(false);
   };
 
-  // Retour à la liste et rafraîchissement des données
   const handleBackToList = async () => {
     if (formChanged && isSubmitting) {
       const confirmLeave = confirm(
@@ -164,10 +140,9 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
 
     setShowForm(false);
     setSelectedRoomType(null);
-    await fetchRoomTypes();
+    mutateRoomTypes();
   };
 
-  // Suivi des changements dans le formulaire
   const handleFormChange = () => {
     setFormChanged(true);
   };
@@ -175,14 +150,13 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
   if (!hostingId) {
     return (
       <div className="text-center py-8">
-        Veullez enregistrer un hébergement avant de pouvoir ajouter des types de
-        chambre.
+        Veuillez enregistrer un hébergement avant de pouvoir ajouter des types
+        de chambre.
       </div>
     );
   }
 
   if (showForm) {
-    console.log("settings dans le listing", settings);
     return (
       <div className="flex flex-col gap-4">
         <div className="flex justify-between items-center">
@@ -222,14 +196,14 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
         </Button>
       </div>
 
-      {loading ? (
+      {roomTypesLoading ? (
         <div className="text-center py-8">
           Chargement des types de chambres...
         </div>
-      ) : roomTypes.length === 0 ? (
+      ) : roomTypesData?.length === 0 ? (
         <div className="text-center py-8 bg-gray-50 rounded-lg">
           <p className="text-gray-500">
-            Aucun type de chambre n'a été ajouté pour cet hébergement.
+            Aucun type de chambre ajouté pour cet hébergement.
           </p>
           <p className="text-gray-500 mt-2">
             Cliquez sur "Ajouter un type de chambre" pour commencer.
@@ -237,7 +211,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          {roomTypes.map((roomType) => (
+          {roomTypesData?.map((roomType) => (
             <div
               key={roomType.id}
               className="border rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow"

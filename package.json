@@ -94,6 +94,7 @@
     "stripe": "^16.2.0",
     "superjson": "^2.2.2",
     "swiper": "^9.1.0",
+    "swr": "^2.3.2",
     "tailwind-merge": "^2.2.1",
     "tailwindcss-animate": "^1.0.7",
     "usehooks-ts": "^2.15.0",

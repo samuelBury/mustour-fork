@@ -49,7 +49,6 @@ const RoomDetails = ({
     handleSubmit,
     control,
     formState: { errors, isSubmitting },
-    watch,
   } = useForm<RoomTypeFormData>({
     resolver: zodResolver(roomTypeSchema),
     defaultValues: {

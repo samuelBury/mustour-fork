@@ -180,6 +180,8 @@ export const roomTypeOptions = {
     { label: "Douche", value: "douche" },
     { label: "Jacuzzi", value: "jacuzzi" },
     { label: "Piscine", value: "piscine" },
+    { label: "Terrace", value: "terrace" },
+    { label: "Balcon", value: "balcony" },
   ],
 
   options: [
