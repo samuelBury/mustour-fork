@@ -1,23 +1,9 @@
 "use client";
 import { HostingFormData } from "@/types/hosting";
-import BlockTitle from "../BlockTitle";
-import KeyValue from "@/components/Form/KeyValue";
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { PlanFormData } from "@/types/hosting";
 import Building from "./Building";
 
 const HostingPlan = ({ hosting }: { hosting: HostingFormData }) => {
   const { title } = hosting;
-  const {
-    control,
-    register,
-    formState: { errors },
-    watch,
-  } = useForm<PlanFormData>();
-  const values = watch();
-  console.log("values", values);
-
   return (
     <div className="w-full h-full ">
       {/* à voir si besoin de ce key values */}
