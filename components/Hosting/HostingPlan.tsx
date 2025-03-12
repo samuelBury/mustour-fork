@@ -1,22 +1,58 @@
 "use client";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { HostingFormData } from "@/types/hosting";
 import Building from "./Building";
 import Button from "@/components/Button";
-import { Building as BuildingType, buildingSchema } from "@/types/building";
-import { Plus } from "lucide-react";
+import { Building as BuildingType } from "@/types/building";
+import { Plus, Loader } from "lucide-react";
+import useBuildings from "@/hooks/useBuildings";
 
 const HostingPlan = ({ hosting }: { hosting: HostingFormData }) => {
   const { title, id } = hosting;
-  const [buildings, setBuildings] = useState<BuildingType[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [submissionSuccess, setSubmissionSuccess] = useState<string | null>(
     null
   );
 
-  // Références pour accéder aux méthodes des formulaires des bâtiments
   const buildingRefsMap = useRef<Map<string, any>>(new Map());
+
+  const [localBuildings, setLocalBuildings] = useState<BuildingType[]>([]);
+
+  const {
+    buildings: apiBuildings,
+    isLoading,
+    isSubmitting,
+    error: apiError,
+    success: apiSuccess,
+    saveBuildingsBatch,
+    deleteBuilding,
+    revalidate,
+  } = useBuildings(id, {
+    onError: (err) => {
+      console.error("Erreur lors de la récupération des bâtiments:", err);
+      setSubmissionError("Erreur lors de la récupération des bâtiments");
+    },
+  });
+
+  const allBuildings = [...apiBuildings, ...localBuildings];
+
+  useEffect(() => {
+    if (apiError) {
+      setSubmissionError(apiError);
+    }
+    if (apiSuccess) {
+      setSubmissionSuccess(apiSuccess);
+    }
+  }, [apiError, apiSuccess]);
+
+  useEffect(() => {
+    const currentIds = new Set(allBuildings.map((b) => b.id || b.dbId));
+    Array.from(buildingRefsMap.current.keys()).forEach((id) => {
+      if (!currentIds.has(id)) {
+        buildingRefsMap.current.delete(id);
+      }
+    });
+  }, [allBuildings]);
 
   const registerBuildingRef = (id: string, methods: any) => {
     buildingRefsMap.current.set(id, methods);
@@ -26,78 +62,49 @@ const HostingPlan = ({ hosting }: { hosting: HostingFormData }) => {
     buildingRefsMap.current.delete(id);
   };
 
-  const handleBuildingSubmit = (buildingData: BuildingType) => {
-    try {
-      // Valider les données avec Zod
-      const validatedData = buildingSchema.parse(buildingData);
+  const handleRemoveBuilding = async (buildingId: string) => {
+    const buildingToRemove = allBuildings.find(
+      (b) => b.id === buildingId || b.dbId === buildingId
+    );
 
-      // Si le bâtiment existe déjà (mise à jour)
-      if (validatedData.dbId) {
-        setBuildings(
-          buildings.map((building) =>
-            building.dbId === validatedData.dbId ? validatedData : building
-          )
-        );
-        setSubmissionSuccess(
-          `Bâtiment "${validatedData.name}" mis à jour avec succès`
-        );
-      } else {
-        // Nouveau bâtiment
-        const newBuilding = {
-          ...validatedData,
-          dbId: `temp-${Date.now()}`, // ID temporaire, sera remplacé lors de la sauvegarde en BDD
-          hostingId: id, // Utilise l'ID de l'hébergement si disponible
-        };
-        setBuildings([...buildings, newBuilding]);
-        setSubmissionSuccess(
-          `Bâtiment "${newBuilding.name}" ajouté avec succès`
-        );
-      }
-
-      // Effacer le message après 3 secondes
-      setTimeout(() => {
-        setSubmissionSuccess(null);
-      }, 3000);
-    } catch (error) {
-      console.error("Erreur lors de la validation du bâtiment:", error);
-      setSubmissionError("Erreur lors de la validation du bâtiment");
-
-      // Effacer le message après 3 secondes
-      setTimeout(() => {
-        setSubmissionError(null);
-      }, 3000);
+    if (!buildingToRemove) {
+      setSubmissionError("Bâtiment non trouvé");
+      return;
     }
-  };
 
-  const handleRemoveBuilding = (buildingId: string) => {
-    setBuildings(buildings.filter((building) => building.id !== buildingId));
+    if (buildingId.startsWith("temp-") || !buildingToRemove.dbId) {
+      setLocalBuildings(localBuildings.filter((b) => b.id !== buildingId));
+      setSubmissionSuccess("Bâtiment supprimé localement");
+    } else {
+      const success = await deleteBuilding(buildingToRemove.dbId);
+
+      if (!success) {
+        setSubmissionError("Erreur lors de la suppression du bâtiment");
+      }
+    }
+
     unregisterBuildingRef(buildingId);
-    setSubmissionSuccess("Bâtiment supprimé avec succès");
 
-    // Effacer le message après 3 secondes
     setTimeout(() => {
       setSubmissionSuccess(null);
+      setSubmissionError(null);
     }, 3000);
   };
 
   const handleSubmitAllBuildings = async () => {
-    setIsSubmitting(true);
     setSubmissionError(null);
     setSubmissionSuccess(null);
 
     try {
-      // Récupérer toutes les méthodes de formulaire enregistrées
       const buildingMethods = Array.from(buildingRefsMap.current.values());
 
       if (buildingMethods.length === 0) {
         throw new Error("Aucun bâtiment n'a été ajouté");
       }
 
-      // Vérifier la validité de chaque formulaire
       let hasErrors = false;
       let firstErrorBuildingIndex = -1;
 
-      // Déclencher la validation sur chaque formulaire
       const validationPromises = buildingMethods.map((methods, index) => {
         return new Promise<boolean>((resolve) => {
           methods.trigger().then((isValid: boolean) => {
@@ -110,7 +117,6 @@ const HostingPlan = ({ hosting }: { hosting: HostingFormData }) => {
         });
       });
 
-      // Attendre que toutes les validations soient terminées
       await Promise.all(validationPromises);
 
       if (hasErrors) {
@@ -119,53 +125,44 @@ const HostingPlan = ({ hosting }: { hosting: HostingFormData }) => {
             firstErrorBuildingIndex + 1
           }`
         );
+
+        const buildingElement = document.getElementById(
+          `building-${firstErrorBuildingIndex}`
+        );
+        if (buildingElement) {
+          buildingElement.scrollIntoView({ behavior: "smooth" });
+        }
+
         return;
       }
 
-      // Récupérer les données de tous les formulaires
-      const validatedBuildings = buildingMethods.map((methods) =>
-        methods.getValues()
-      );
+      const allFormData = buildingMethods.map((methods) => methods.getValues());
 
-      console.log(
-        "Données de tous les bâtiments validées, prêtes à être envoyées:",
-        validatedBuildings
-      );
+      const success = await saveBuildingsBatch(allFormData);
 
-      // Simulation d'une requête API (à remplacer par une vraie requête)
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (!success) {
+        return;
+      }
 
-      setSubmissionSuccess(
-        "Tous les bâtiments ont été enregistrés avec succès"
-      );
+      revalidate();
 
-      // Effacer le message après 3 secondes
-      setTimeout(() => {
-        setSubmissionSuccess(null);
-      }, 3000);
-    } catch (error: any) {
-      console.error("Erreur lors de la validation des bâtiments:", error);
+      setLocalBuildings([]);
+    } catch (error: Error | unknown) {
+      console.error("Erreur lors de l'enregistrement des bâtiments:", error);
       setSubmissionError(
-        error.message ||
-          "Une erreur est survenue lors de la validation des bâtiments"
+        error instanceof Error
+          ? error.message
+          : "Une erreur est survenue lors de l'enregistrement des bâtiments"
       );
-
-      // Effacer le message après 3 secondes
-      setTimeout(() => {
-        setSubmissionError(null);
-      }, 3000);
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   const handleAddNewBuilding = () => {
-    // Créer un nouveau bâtiment vide
     const newBuilding: BuildingType = {
       id: `temp-${Date.now()}`,
       type: "",
-      name: `Bâtiment ${buildings.length + 1}`,
-      buildingNumber: buildings.length + 1,
+      name: `Bâtiment ${allBuildings.length + 1}`,
+      buildingNumber: allBuildings.length + 1,
       totalRooms: 1,
       floorsCount: 1,
       floors: [
@@ -181,10 +178,37 @@ const HostingPlan = ({ hosting }: { hosting: HostingFormData }) => {
       hostingId: id,
     };
 
-    setBuildings([...buildings, newBuilding]);
+    setLocalBuildings([...localBuildings, newBuilding]);
   };
 
-  console.log("buildings", buildings);
+  if (isLoading) {
+    return (
+      <div className="w-full h-64 flex items-center justify-center">
+        <Loader className="w-8 h-8 animate-spin text-blue-500" />
+        <span className="ml-3 text-lg">Chargement des bâtiments...</span>
+      </div>
+    );
+  }
+
+  if (apiError && !allBuildings.length) {
+    return (
+      <div className="w-full p-6 bg-red-50 rounded-md">
+        <h3 className="text-lg font-semibold text-red-600 mb-2">
+          Erreur de chargement
+        </h3>
+        <p className="text-red-500">
+          Impossible de charger les bâtiments. Veuillez réessayer plus tard.
+        </p>
+        <Button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-4 bg-red-500 text-white hover:bg-red-600"
+        >
+          Réessayer
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full h-full flex flex-col gap-6">
@@ -192,14 +216,17 @@ const HostingPlan = ({ hosting }: { hosting: HostingFormData }) => {
         <h2 className="text-xl font-semibold">Plan d'hébergement: {title}</h2>
         <div className="flex items-center gap-4">
           {isSubmitting && (
-            <span className="text-blue-500">Traitement en cours...</span>
+            <span className="text-blue-500 flex items-center">
+              <Loader className="w-4 h-4 animate-spin mr-2" />
+              Traitement en cours...
+            </span>
           )}
 
           <Button
             type="button"
             onClick={() => handleSubmitAllBuildings()}
             className="bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
-            disabled={isSubmitting || buildings.length === 0}
+            disabled={isSubmitting || allBuildings.length === 0}
           >
             Enregistrer tous les bâtiments
           </Button>
@@ -218,28 +245,46 @@ const HostingPlan = ({ hosting }: { hosting: HostingFormData }) => {
         </div>
       )}
 
-      {/* Afficher les bâtiments existants */}
-      {buildings.map((building, index) => (
-        <div key={index} className="mb-6">
+      {allBuildings.map((building, index) => (
+        <div key={building.id || building.dbId || index} className="mb-6">
           <Building
+            index={index}
             initialData={building}
-            onSubmit={handleBuildingSubmit}
-            onRemove={() => handleRemoveBuilding(building.id || "")}
+            onRemove={() =>
+              handleRemoveBuilding(building.id || building.dbId || "")
+            }
             registerMethods={(methods) =>
-              registerBuildingRef(building.id || "", methods)
+              registerBuildingRef(building.id || building.dbId || "", methods)
             }
           />
         </div>
       ))}
 
-      {buildings.length === 0 && (
+      {allBuildings.length === 0 && (
         <div className="bg-gray-100 p-6 rounded-md text-center text-gray-600">
           Aucun bâtiment n'a été ajouté. Cliquez sur "Ajouter un nouveau
           bâtiment" pour commencer.
         </div>
       )}
 
-      {/* Bouton pour ajouter un nouveau bâtiment */}
+      <div className="flex items-center justify-end gap-4">
+        {isSubmitting && (
+          <span className="text-blue-500 flex items-center">
+            <Loader className="w-4 h-4 animate-spin mr-2" />
+            Traitement en cours...
+          </span>
+        )}
+
+        <Button
+          type="button"
+          onClick={() => handleSubmitAllBuildings()}
+          className="bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          disabled={isSubmitting || allBuildings.length === 0}
+        >
+          Enregistrer tous les bâtiments
+        </Button>
+      </div>
+
       <div className="flex justify-center mt-4">
         <Button
           type="button"

@@ -6,9 +6,6 @@ import { validateSession } from "@/lib/lucia";
 const HebergementPage = async (props: { params: Promise<{ id: string }> }) => {
   const params = await props.params;
   const { user } = await validateSession();
-  if (!user) {
-    return <div>Not found</div>;
-  }
 
   const [hosting, settings] = await Promise.all([
     hostingRepository.findById(params.id, {
@@ -26,6 +23,10 @@ const HebergementPage = async (props: { params: Promise<{ id: string }> }) => {
       },
     }),
   ]);
+
+  if (!hosting.id) {
+    return <div>Aucun hébergement trouvé</div>;
+  }
 
   const keyOptions =
     settings?.variousInfosHosting.map((key) => ({

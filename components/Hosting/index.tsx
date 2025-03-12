@@ -166,7 +166,7 @@ const Hebergement = ({
   };
 
   const values = watch();
-  console.log("values", values);
+
   return (
     <form
       onSubmit={handleSubmit(onSubmit, (errors) => {

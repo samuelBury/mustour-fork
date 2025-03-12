@@ -291,6 +291,7 @@ model Hosting {
   variousInfos VariousInfos[]
   distances Distance[]
   roomTypes RoomType[]
+  buildings Building[]
   
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -522,4 +523,77 @@ model SupplyEquipment {
   
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+model Building {
+  id              String   @id @default(uuid())
+  type            String?
+  name            String?
+  buildingNumber  Int?
+  totalRooms      Int?
+  floorsCount     Int?
+  
+  // Relations
+  hosting         Hosting  @relation(fields: [hostingId], references: [id], onDelete: Cascade)
+  hostingId       String
+  floors          Floor[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Floor {
+  id              String   @id @default(uuid())
+  number          Int?
+  side            String?  // "left" ou "right"
+  roomsCount      Int?
+  corridorsCount  Int?
+  
+  // Relations
+  building        Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  buildingId      String
+  corridors       Corridor[]
+  connectingRooms ConnectingRooms[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+model Corridor {
+  id            String           @id @default(uuid())
+  floor         Floor            @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  floorId       String
+  // Un corridor peut avoir plusieurs enregistrements dans CorridorSide
+  corridorSides CorridorSide[]
+  
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+}
+
+model CorridorSide {
+  id         String   @id @default(uuid())
+  type       String   // "suivis", "pair", "impair"
+  // Ce champ permettra d'indiquer le côté : "left", "right" ou "na"
+  side       String?  
+  fromRoom   Int?
+  toRoom     Int?
+  view       String?
+  
+  // Relation vers le corridor
+  corridor   Corridor  @relation(fields: [corridorId], references: [id], onDelete: Cascade)
+  corridorId String
+  
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model ConnectingRooms {
+  id              String   @id @default(uuid())
+  rooms           Int[]    // Tableau de numéros de chambres
+  
+  // Relations
+  floor           Floor    @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  floorId         String
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }

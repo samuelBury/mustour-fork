@@ -6,7 +6,6 @@ import { useFieldArray, useFormContext } from "react-hook-form";
 import { Building } from "@/types/building";
 import Corridor from "./Corridor";
 import ConnectingRoomsInput from "./ConnectingRoom";
-import { useEffect } from "react";
 import BlockTitle from "@/components/BlockTitle";
 import { convertToNumber } from "@/utils/format";
 import Button from "@/components/Button";
@@ -23,8 +22,6 @@ const Floor = ({ floorIndex, removeFloor }: FloorProps) => {
   const {
     register,
     control,
-    watch,
-    setValue,
     formState: { errors },
   } = useFormContext<Building>();
 
@@ -36,38 +33,6 @@ const Floor = ({ floorIndex, removeFloor }: FloorProps) => {
     control,
     name: `floors.${floorIndex}.corridors`,
   });
-
-  const corridorsCount = watch(`floors.${floorIndex}.corridorsCount`) || 0;
-
-  // // Mettre à jour le nombre de couloirs lorsque corridorsCount change
-  // useEffect(() => {
-  //   const currentCorridorsCount = corridorFields.length;
-
-  //   if (corridorsCount > currentCorridorsCount) {
-  //     // Ajouter des couloirs
-  //     for (let i = 0; i < corridorsCount - currentCorridorsCount; i++) {
-  //       appendCorridor({
-  //         leftSide: {
-  //           type: "suivis",
-  //           fromRoom: undefined,
-  //           toRoom: undefined,
-  //           view: "",
-  //         },
-  //         rightSide: {
-  //           type: "suivis",
-  //           fromRoom: undefined,
-  //           toRoom: undefined,
-  //           view: "",
-  //         },
-  //       });
-  //     }
-  //   } else if (corridorsCount < currentCorridorsCount) {
-  //     // Supprimer des couloirs
-  //     for (let i = currentCorridorsCount - 1; i >= corridorsCount; i--) {
-  //       removeCorridor(i);
-  //     }
-  //   }
-  // }, [corridorsCount, corridorFields.length, appendCorridor, removeCorridor]);
 
   return (
     <BlockTitle
@@ -173,18 +138,22 @@ const Floor = ({ floorIndex, removeFloor }: FloorProps) => {
         type="button"
         onClick={() => {
           appendCorridor({
-            leftSide: {
-              type: "suivis",
-              fromRoom: undefined,
-              toRoom: undefined,
-              view: "",
-            },
-            rightSide: {
-              type: "suivis",
-              fromRoom: undefined,
-              toRoom: undefined,
-              view: "",
-            },
+            corridorSides: [
+              {
+                side: "left",
+                type: "following",
+                fromRoom: 0,
+                toRoom: 0,
+                view: "",
+              },
+              {
+                side: "right",
+                type: "following",
+                fromRoom: 0,
+                toRoom: 0,
+                view: "",
+              },
+            ],
           });
         }}
       >

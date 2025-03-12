@@ -22,7 +22,7 @@ export const connectingRoomsSchema = z.object({
 export const corridorSideSchema = z
   .object({
     dbId: z.string().optional(),
-    type: z.enum(["suivis", "pair", "impair"], {
+    type: z.enum(["following", "even", "odd"], {
       errorMap: () => ({
         message: "Le type doit être 'suivis', 'pair' ou 'impair'",
       }),
@@ -47,7 +47,7 @@ export const corridorSideSchema = z
     view: z.string().optional(),
   })
   .superRefine((data, ctx) => {
-    // Si side n'est pas "na", fromRoom et toRoom sont obligatoires
+    // Si le côté n'est pas "na", fromRoom et toRoom sont obligatoires
     if (data.side !== "na") {
       if (data.fromRoom === undefined || data.fromRoom === null) {
         ctx.addIssue({
@@ -64,7 +64,6 @@ export const corridorSideSchema = z
         });
       }
     }
-
     // Vérifier que fromRoom < toRoom
     if (
       data.fromRoom !== undefined &&
@@ -80,9 +79,8 @@ export const corridorSideSchema = z
         path: ["toRoom"],
       });
     }
-
-    // Vérifier que si le type est "pair", les numéros sont pairs
-    if (data.type === "pair") {
+    // Pour un type pair, les numéros doivent être pairs
+    if (data.type === "even") {
       if (
         data.fromRoom !== undefined &&
         data.fromRoom !== null &&
@@ -108,9 +106,8 @@ export const corridorSideSchema = z
         });
       }
     }
-
-    // Vérifier que si le type est "impair", les numéros sont impairs
-    if (data.type === "impair") {
+    // Pour un type impair, les numéros doivent être impairs
+    if (data.type === "odd") {
       if (
         data.fromRoom !== undefined &&
         data.fromRoom !== null &&
@@ -138,21 +135,14 @@ export const corridorSideSchema = z
     }
   });
 
-// Schéma de corridor qui permet d'avoir soit les deux côtés, soit un seul côté
-export const corridorSchema = z
-  .object({
-    leftSide: corridorSideSchema.optional().nullable(),
-    rightSide: corridorSideSchema.optional().nullable(),
-  })
-  .superRefine((data, ctx) => {
-    if (!data.leftSide && !data.rightSide) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Un couloir doit avoir au moins un côté (gauche ou droit)",
-        path: ["leftSide", "rightSide", "side"],
-      });
-    }
-  });
+// Nouveau schéma de corridor compatible avec Prisma
+export const corridorSchema = z.object({
+  dbId: z.string().optional(), // Ajout du champ optionnel dbId
+
+  corridorSides: z
+    .array(corridorSideSchema)
+    .min(1, "Un couloir doit avoir au moins un côté (gauche ou droit)"),
+});
 
 export const floorSchema = z
   .object({
@@ -169,54 +159,29 @@ export const floorSchema = z
     connectingRooms: z.array(connectingRoomsSchema),
   })
   .superRefine((data, ctx) => {
-    // Vérifier que le nombre total de chambres dans les corridors correspond au roomsCount
     if (data.roomsCount !== undefined && data.roomsCount !== null) {
       let totalRoomsInCorridors = 0;
-
-      // Calculer le nombre total de chambres dans tous les corridors
+      // Parcourir tous les corridors et leurs côtés
       data.corridors.forEach((corridor) => {
-        // Côté gauche
-        if (corridor.leftSide) {
-          const { fromRoom, toRoom, type } = corridor.leftSide;
+        corridor.corridorSides.forEach((side) => {
           if (
-            fromRoom !== undefined &&
-            toRoom !== undefined &&
-            fromRoom !== null &&
-            toRoom !== null
+            side.fromRoom !== undefined &&
+            side.fromRoom !== null &&
+            side.toRoom !== undefined &&
+            side.toRoom !== null
           ) {
-            if (type === "suivis") {
-              totalRoomsInCorridors += toRoom - fromRoom + 1;
-            } else if (type === "pair") {
-              // Pour les pairs, on compte les nombres pairs entre fromRoom et toRoom
-              totalRoomsInCorridors += Math.floor((toRoom - fromRoom) / 2) + 1;
-            } else if (type === "impair") {
-              // Pour les impairs, on compte les nombres impairs entre fromRoom et toRoom
-              totalRoomsInCorridors += Math.floor((toRoom - fromRoom) / 2) + 1;
+            if (side.type === "following") {
+              totalRoomsInCorridors += side.toRoom - side.fromRoom + 1;
+            } else if (side.type === "even") {
+              totalRoomsInCorridors +=
+                Math.floor((side.toRoom - side.fromRoom) / 2) + 1;
+            } else if (side.type === "odd") {
+              totalRoomsInCorridors +=
+                Math.floor((side.toRoom - side.fromRoom) / 2) + 1;
             }
           }
-        }
-
-        // Côté droit
-        if (corridor.rightSide) {
-          const { fromRoom, toRoom, type } = corridor.rightSide;
-          if (
-            fromRoom !== undefined &&
-            toRoom !== undefined &&
-            fromRoom !== null &&
-            toRoom !== null
-          ) {
-            if (type === "suivis") {
-              totalRoomsInCorridors += toRoom - fromRoom + 1;
-            } else if (type === "pair") {
-              totalRoomsInCorridors += Math.floor((toRoom - fromRoom) / 2) + 1;
-            } else if (type === "impair") {
-              totalRoomsInCorridors += Math.floor((toRoom - fromRoom) / 2) + 1;
-            }
-          }
-        }
+        });
       });
-
-      // Vérifier si le total correspond au roomsCount
       if (
         totalRoomsInCorridors !== 0 &&
         totalRoomsInCorridors !== data.roomsCount
