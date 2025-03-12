@@ -1,4 +1,4 @@
-import { RoomTypeFormData, FileData } from "@/types/hosting";
+import { RoomTypeFormData } from "@/types/hosting";
 
 // Constantes
 export const TO_DELETE = "TO_DELETE";

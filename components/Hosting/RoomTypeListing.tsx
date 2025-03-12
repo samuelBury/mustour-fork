@@ -2,13 +2,13 @@
 
 import useSWR from "swr";
 import Button from "@/components/Button";
-import { File, Edit, Trash2, Home, Bed } from "lucide-react";
+import { File } from "lucide-react";
 import RoomDetails from "./RoomDetails/index";
 import { useState, useEffect } from "react";
-import { GroupedSettings, RoomTypeFormData } from "@/types/hosting";
-import LabelBlock from "../Form/LabelBlock";
-import Image from "next/image";
+import { RoomTypeFormData } from "@/types/hosting";
+
 import { useHostingContext } from "@/contexts/hostingContext";
+import RoomTypeCard from "./RoomTypeCard";
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
@@ -17,25 +17,26 @@ type RoomTypeListingProps = {
 };
 
 const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
-  const { settings, setSettings } = useHostingContext();
+  const { setSettings } = useHostingContext();
+
   const [selectedRoomType, setSelectedRoomType] =
     useState<RoomTypeFormData | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmited, setIsSubmited] = useState(false);
   const [formChanged, setFormChanged] = useState(false);
 
-  const {
-    data: settingsData,
-    error: settingsError,
-    isLoading: settingsLoading,
-    mutate: mutateSettings,
-  } = useSWR("/api/settings/room-type", fetcher, {
+  const { data: settingsData } = useSWR("/api/settings/room-type", fetcher, {
     revalidateOnFocus: true,
   });
 
+  useEffect(() => {
+    if (settingsData) {
+      setSettings(settingsData);
+    }
+  }, [settingsData, setSettings]);
+
   const {
     data: roomTypesData,
-    error: roomTypesError,
     isLoading: roomTypesLoading,
     mutate: mutateRoomTypes,
   } = useSWR(
@@ -45,12 +46,6 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
       revalidateOnFocus: true,
     }
   );
-
-  useEffect(() => {
-    if (settingsData && !settingsLoading) {
-      setSettings(settingsData.settings);
-    }
-  }, [settingsData, settingsLoading, setSettings]);
 
   const handleDelete = async (roomTypeId: string) => {
     if (!confirm("Êtes-vous sûr de vouloir supprimer ce type de chambre ?")) {
@@ -73,7 +68,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
     }
   };
 
-  const handleEdit = (roomType: any) => {
+  const handleEdit = (roomType: RoomTypeFormData) => {
     const formData: RoomTypeFormData = {
       id: roomType.id,
       name: roomType.name || "",
@@ -98,7 +93,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
       regularBeds: roomType.regularBeds || [],
       extraBeds: roomType.extraBeds || [],
       equipmentOptions:
-        roomType.equipmentOptions?.reduce(
+        roomType.equipementOptionValues?.reduce(
           (acc: Record<string, boolean>, option: any) => ({
             ...acc,
             [option.name]: option.value,
@@ -119,17 +114,17 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
 
     setSelectedRoomType(formData);
     setShowForm(true);
-    setFormChanged(false);
+    setFormChanged(true);
   };
 
   const handleAddNew = () => {
     setSelectedRoomType(null);
     setShowForm(true);
-    setFormChanged(false);
+    setFormChanged(true);
   };
 
   const handleBackToList = async () => {
-    if (formChanged && isSubmitting) {
+    if (formChanged && !isSubmited) {
       const confirmLeave = confirm(
         "Des modifications non sauvegardées seront perdues. Voulez-vous vraiment quitter ?"
       );
@@ -160,7 +155,12 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
     return (
       <div className="flex flex-col gap-4">
         <div className="flex justify-between items-center">
-          <Button onClick={handleBackToList} variant="outline" className="mb-4">
+          <Button
+            type="button"
+            onClick={handleBackToList}
+            variant="outline"
+            className="mb-4"
+          >
             ← Retour à la liste
           </Button>
           <h2 className="text-[2rem] font-bold">
@@ -171,7 +171,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
         </div>
         <div onChange={handleFormChange}>
           <RoomDetails
-            setIsSubmitting={setIsSubmitting}
+            setIsSubmited={setIsSubmited}
             hostingId={hostingId}
             defaultValues={selectedRoomType || undefined}
             photo={selectedRoomType?.photo || null}
@@ -211,86 +211,44 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          {roomTypesData?.map((roomType) => (
-            <div
-              key={roomType.id}
-              className="border rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow"
-            >
-              <div className="flex">
-                <div className="relative w-[200px] h-[150px] flex-shrink-0">
-                  {roomType.photo ? (
-                    <Image
-                      src={roomType.photo}
-                      alt={roomType.name || "Type de chambre"}
-                      fill
-                      style={{ objectFit: "cover" }}
-                    />
-                  ) : (
-                    <div className="flex items-center justify-center h-full bg-gray-200">
-                      <Home className="w-8 h-8 text-gray-400" />
-                    </div>
-                  )}
-                </div>
+          {roomTypesData?.map((roomType: RoomTypeFormData) => {
+            const regularBed =
+              roomType?.regularBeds && roomType?.regularBeds?.length > 0
+                ? {
+                    bedType: roomType.regularBeds[0].bedType || "",
+                    bedCount: roomType.regularBeds[0].bedCount || 0,
+                    persons: roomType.regularBeds[0].persons || 0,
+                  }
+                : null;
 
-                <div className="flex-1 p-4">
-                  <div className="flex justify-between items-start">
-                    <h3 className="text-2xl font-bold">
-                      {roomType.name || "Sans nom"}
-                    </h3>
-                    <div className="flex gap-2">
-                      <LabelBlock
-                        label="Type"
-                        className={{
-                          container: "text-sm",
-                          label: "bg-slate-600 after:bg-slate-600",
-                          content: "min-w-[100px]",
-                        }}
-                      >
-                        <span className="px-2">
-                          {roomType.type || "Non spécifié"}
-                        </span>
-                      </LabelBlock>
-                    </div>
-                  </div>
+            const extraBed =
+              roomType?.extraBeds && roomType?.extraBeds?.length > 0
+                ? {
+                    bedType: roomType.extraBeds[0].bedType || "",
+                    bedCount: roomType.extraBeds[0].bedCount || 0,
+                    persons: roomType.extraBeds[0].persons || 0,
+                  }
+                : null;
 
-                  <div className="mt-2 flex items-center text-gray-600">
-                    <div className="flex items-center mr-6">
-                      <Bed className="w-4 h-4 mr-1" />
-                      <span>
-                        Nombre total de Chambres:{" "}
-                        {roomType.numberOfRooms || "0"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-2 text-gray-600">
-                    <span className="text-red-500">Reste à paramétrer : </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col justify-between p-4 border-l">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mb-2"
-                    onClick={() => handleEdit(roomType)}
-                  >
-                    <Edit className="w-4 h-4 mr-1" />
-                    Modifier
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="bg-red-500 hover:bg-red-600 text-white"
-                    onClick={() => handleDelete(roomType.id)}
-                  >
-                    <Trash2 className="w-4 h-4 mr-1" />
-                    Supprimer
-                  </Button>
-                </div>
-              </div>
-            </div>
-          ))}
+            return (
+              <RoomTypeCard
+                key={roomType.id}
+                id={roomType.id}
+                name={roomType.name || ""}
+                type={roomType.type || ""}
+                photo={roomType.photo as string | null}
+                numberOfRooms={roomType.numberOfRooms || 0}
+                regularBed={regularBed}
+                extraBed={extraBed}
+                options={roomType?.equipementOptionValues?.map((option) => ({
+                  label: option.name,
+                  value: option.value,
+                }))}
+                onEdit={() => handleEdit(roomType)}
+                onDelete={() => handleDelete(roomType.id)}
+              />
+            );
+          })}
         </div>
       )}
     </div>

@@ -25,14 +25,13 @@ const RoomDetails = ({
   photo,
   defaultValues,
   hostingId,
-  setIsSubmitting,
+  setIsSubmited,
 }: {
   photo?: File | string | null;
   defaultValues?: RoomTypeFormData;
   hostingId?: string;
-  setIsSubmitting: (isSubmitting: boolean) => void;
+  setIsSubmited: (isSubmited: boolean) => void;
 }) => {
-  // State
   const [roomPhoto, setRoomPhoto] = useState<File | string | null>(
     photo || defaultValues?.photo || null
   );
@@ -40,7 +39,6 @@ const RoomDetails = ({
     defaultValues?.roomPlanPhoto || null
   );
 
-  // Déterminer si c'est une mise à jour ou une création
   const isUpdate = !!defaultValues?.id;
 
   // Form
@@ -113,7 +111,7 @@ const RoomDetails = ({
           : "Chambre enregistrée avec succès",
         status: "success",
       });
-      setIsSubmitting(false);
+      setIsSubmited(true);
     } catch (error) {
       console.error("Erreur:", error);
       toast({
@@ -189,7 +187,6 @@ const RoomDetails = ({
         <BedsSection register={register} errors={errors} control={control} />
       </BlockTitle>
 
-      {/* Equipements et Options */}
       <BlockTitle
         color="#C7B198"
         title="Equipements et Options"

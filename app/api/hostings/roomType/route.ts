@@ -185,6 +185,10 @@ export async function GET(request: NextRequest) {
           ...photo,
           dbId: photo.id,
         })),
+        equipementOptionValues: roomType?.equipmentOptions.map((option) => ({
+          name: option.name,
+          value: option.value,
+        })),
       }));
 
       return NextResponse.json(roomTypesWithDbId);

@@ -284,7 +284,7 @@ export const SelectOptions = ({
     <Select
       {...register(name as keyof RoomTypeFormData)}
       className={`bg-white w-full ${className || ""}`}
-      options={options.map((option) => ({
+      options={options?.map((option) => ({
         label: option.label,
         value: option.value,
       }))}

@@ -28,11 +28,12 @@ const Select = ({
       onChange={onChange}
       defaultValue={value}
     >
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
+      {Array.isArray(options) &&
+        options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
     </select>
   );
 };

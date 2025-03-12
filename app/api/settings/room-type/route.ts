@@ -21,7 +21,7 @@ export async function GET() {
 
     const groupedSettings = groupSettings(settings?.roomType || []);
 
-    return NextResponse.json({ settings: groupedSettings }, { status: 200 });
+    return NextResponse.json({ ...groupedSettings }, { status: 200 });
   } catch (error) {
     return NextResponse.json(
       { error: "Erreur lors de la récupération des paramètres" },

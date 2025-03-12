@@ -172,6 +172,11 @@ const supplyEquipmentSchema = z.object({
   label: z.string(),
 });
 
+const equipementOptionSchema = z.object({
+  name: z.string(),
+  value: z.string(),
+});
+
 export const roomTypeSchema = z
   .object({
     id: z.string().optional(),
@@ -213,6 +218,10 @@ export const roomTypeSchema = z
     regularBeds: z.array(bedSchema).optional().default([]),
     extraBeds: z.array(bedSchema).optional().default([]),
     equipmentOptions: z.record(z.boolean()).optional(),
+    equipementOptionValues: z
+      .array(equipementOptionSchema)
+      .optional()
+      .default([]),
     options: z.array(optionSchema).optional().default([]),
     supplyEquipment: z.array(supplyEquipmentSchema).optional().default([]),
   })

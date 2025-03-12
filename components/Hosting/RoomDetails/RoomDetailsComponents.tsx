@@ -51,6 +51,7 @@ export const RoomDetailsForm = ({
   setRoomPhoto,
 }: PhotoProps) => {
   const { settings } = useHostingContext();
+
   return (
     <div className="flex flex gap-20">
       <Photo
@@ -88,7 +89,10 @@ export const RoomDetailsForm = ({
             <Select
               className="bg-white w-full"
               {...register("type")}
-              options={settings?.roomTypes}
+              options={settings?.roomTypes?.map((type) => ({
+                label: type.label,
+                value: type.value,
+              }))}
             />
           </LabelBlock>
         </div>
