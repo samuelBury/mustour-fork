@@ -31,3 +31,25 @@
     @apply opacity-100;
   }
 }
+
+/* Conteneur principal des suggestions */
+.pac-container {
+  background-color: #fff !important;
+  border: 1px solid #ccc !important;
+  border-radius: 4px !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3) !important;
+  width: 25rem !important;
+  z-index: 1000 !important; /* Assurez-vous que le conteneur est au-dessus des autres éléments */
+}
+
+/* Chaque élément de suggestion */
+.pac-item {
+  font-size: 14px !important;
+  padding: 10px !important;
+  cursor: pointer !important;
+}
+
+/* Élément de suggestion survolé */
+.pac-item:hover {
+  background-color: #f0f0f0 !important;
+}

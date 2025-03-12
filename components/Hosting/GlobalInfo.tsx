@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Select from "@/components/Form/Select";
 import { FieldErrors, UseFormRegister, UseFormSetValue } from "react-hook-form";
-import { HostingFormData } from "@/types/hosting";
+import { HostingFormData, AddressData } from "@/types/hosting";
 import { useHostingContext } from "@/contexts/hostingContext";
 import { nationalities } from "@/app/constants/country";
 import Flag from "@/components/Flag";
@@ -19,8 +19,8 @@ import {
   exchangeRateOptions,
   starsOptions,
 } from "@/app/constants/hosting";
-import GoogleAddressAutocomplete from "@/components/GoogleAddressAutocomplete";
 
+import GoogleAutocompletCustom from "@/components/GoogleAutocompletCustom";
 const formColor = "bg-secondary after:bg-secondary";
 
 type GlobalInfoProps = {
@@ -38,20 +38,14 @@ const GlobalInfo = ({
 }: GlobalInfoProps) => {
   const { setLatitude, setLongitude } = useHostingContext();
 
-  const handleAddressSelect = (address: {
-    fullAddress: string;
-    lat: number;
-    lng: number;
-    postalCode: string;
-    city: string;
-    country: string;
-    streetAddress: string;
-  }) => {
+  const handleAddressSelectedEstablishment = (address: AddressData) => {
     setValue("address", address.streetAddress, { shouldValidate: true });
     setValue("postalCode", address.postalCode, { shouldValidate: true });
     setValue("city", address.city, { shouldValidate: true });
     setValue("latitude", address.lat, { shouldValidate: true });
     setValue("longitude", address.lng, { shouldValidate: true });
+    setValue("title", address.establishmentName, { shouldValidate: true });
+    setValue("region", address.region, { shouldValidate: true });
     setLatitude(address.lat);
     setLongitude(address.lng);
   };
@@ -67,11 +61,18 @@ const GlobalInfo = ({
           label="Nom Hébergement"
           icon={Building}
         >
-          <input
+          <GoogleAutocompletCustom
+            onAddressSelected={handleAddressSelectedEstablishment}
+            searchMode="establishment" // Mode établissement
+            selectedCountry={values.country} // Restriction optionnelle à la France
+            className="border p-2 rounded w-full"
+            placeholder="Recherchez un restaurant, un hôtel, une entreprise..."
+          />
+          {/* <input
             {...register("title")}
             className="w-full p-2 outline-none"
             placeholder="RADISSON BLU MILATOS"
-          />
+          /> */}
         </LabelBlock>
 
         <LabelBlock
@@ -82,11 +83,10 @@ const GlobalInfo = ({
           label="Adresse"
           icon={MapPin}
         >
-          <GoogleAddressAutocomplete
-            onAddressSelected={handleAddressSelect}
-            defaultValue={values.address || ""}
+          <input
+            {...register("address")}
             className="w-full p-2 outline-none"
-            placeholder="Milatos Lasithiou"
+            placeholder="21 rue de la paix"
           />
         </LabelBlock>
 

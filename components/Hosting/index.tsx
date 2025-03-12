@@ -158,7 +158,9 @@ const Hebergement = ({
   const handleTabChange = (newTab: "global" | "roomType" | "plan") => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", newTab);
-    router.push(`?${params.toString()}`, { scroll: false });
+    router.push(`?${params.toString()}`, {
+      scroll: false,
+    });
   };
 
   const triggerFileInput = () => {

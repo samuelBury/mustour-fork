@@ -339,3 +339,15 @@ export interface GroupedSettings {
   options: { label: string; value: string }[];
   supplyEquipment: { label: string; value: string }[];
 }
+
+export interface AddressData {
+  fullAddress: string;
+  streetAddress: string;
+  postalCode: string;
+  city: string;
+  country: string;
+  lat: number;
+  lng: number;
+  establishmentName?: string;
+  region?: string;
+}
