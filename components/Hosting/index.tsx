@@ -236,9 +236,6 @@ const Hebergement = ({
           <h1 className="text-4xl font-bold text-white drop-shadow-lg">
             {values.title}
           </h1>
-          <div className="mt-2 flex justify-center">
-            <Rating name="rating" value={Number(ratingValue)} />
-          </div>
         </div>
       </div>
       <BlockSelect
@@ -246,6 +243,13 @@ const Hebergement = ({
         color="#C7B198"
         rightElement={
           <div className="flex gap-2 justify-around w-full items-center border border-black-500 rounded-md">
+            <Rating
+              name="rating"
+              value={Number(ratingValue)}
+              className={{
+                root: "ml-2",
+              }}
+            />
             <LabelBlock
               className={{
                 label: formColor,

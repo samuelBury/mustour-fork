@@ -1,13 +1,23 @@
 "use client";
 import BlockSelect from "@/components/BlockSelect";
 import LabelBlock from "@/components/Form/LabelBlock";
-import { Building, Bed, Sofa, Users, Baby, MapPin } from "lucide-react";
+import {
+  Building,
+  Bed,
+  Sofa,
+  Users,
+  Baby,
+  MapPin,
+  Settings,
+} from "lucide-react";
 import { FieldErrors, UseFormRegister, Control } from "react-hook-form";
 import { HostingFormData } from "@/types/hosting";
 import KeyValue from "@/components/Form/KeyValue";
 import DistanceTimeField from "@/components/Form/DistanceTimeField";
 import AddressMap from "@/components/AddressMap";
 import { useHostingContext } from "@/contexts/hostingContext";
+import useSWR from "swr";
+import Link from "next/link";
 const formColor = "bg-secondary after:bg-secondary";
 
 type GeneralInfosProps = {
@@ -18,16 +28,28 @@ type GeneralInfosProps = {
   keyOptions?: Array<{ value: string; label: string }>;
 };
 
+const fetcher = (url: string) => fetch(url).then((res) => res.json());
+
 const GeneralInfos = ({
   register,
   errors,
   values,
   control,
-  keyOptions,
-}: GeneralInfosProps) => {
+}: // keyOptions,
+GeneralInfosProps) => {
   const { latitude, longitude } = useHostingContext();
   const displayMap =
     (values.latitude && values.longitude) || (latitude && longitude);
+
+  const { data: keyOptionsData } = useSWR(
+    "/api/settings/various-infos-hosting",
+    fetcher,
+    {
+      revalidateOnFocus: true,
+    }
+  );
+
+  const keyOptions = keyOptionsData?.keys || [];
 
   return (
     <div className="grid grid-cols-[60%_40%] gap-4">
@@ -142,6 +164,11 @@ const GeneralInfos = ({
           title: "text-black font-bold pr-2",
           subContainer: "justify-start gap-2",
         }}
+        rightElement={
+          <Link href="/admin/various-infos-hosting" target="_blank">
+            <Settings className="w-5 h-5" />
+          </Link>
+        }
         title="Informations diverses"
       >
         <div className="grid grid-cols-1 center gap-4">
@@ -150,7 +177,10 @@ const GeneralInfos = ({
             control={control}
             name="variousInfos"
             errors={errors}
-            keyOptions={keyOptions}
+            keyOptions={keyOptions.map((option) => ({
+              value: option.key,
+              label: option.key,
+            }))}
             className={{
               label: `${formColor}`,
               select: `${formColor}`,

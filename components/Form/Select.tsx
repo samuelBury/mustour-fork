@@ -26,7 +26,7 @@ const Select = ({
         className
       )}
       onChange={onChange}
-      defaultValue={value}
+      value={value}
     >
       {Array.isArray(options) &&
         options.map((option) => (

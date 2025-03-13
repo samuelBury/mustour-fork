@@ -76,23 +76,15 @@ export class PrismaVariousInfosRepository implements VariousInfosRepository {
         data.map((item) => {
           if (item.dbId) {
             if (item.toDelete) {
-              console.log("delete", item.dbId);
               return this.prisma.variousInfos.delete({
                 where: { id: item.dbId },
               });
             }
-            return this.prisma.variousInfos.upsert({
+            return this.prisma.variousInfos.update({
               where: {
-                hostingId_key: {
-                  hostingId,
-                  key: item.key,
-                },
+                id: item.dbId,
               },
-              update: {
-                value: item.value,
-              },
-              create: {
-                hostingId,
+              data: {
                 key: item.key,
                 value: item.value,
               },

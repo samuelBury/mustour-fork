@@ -51,7 +51,7 @@ function DynamicKeyValueFields({
   });
 
   const handleAddField = () => {
-    append({ key: keyOptions[0].value, value: "" });
+    append({ key: keyOptions[0]?.value, value: "" });
   };
 
   const handleRemoveField = (indexToRemove: number) => {
