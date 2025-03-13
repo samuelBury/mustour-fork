@@ -284,6 +284,7 @@ model Hosting {
   typeOfPlace  String?
   photo        String?
   hostingType  String
+  parking      Boolean? 
   organization   Organization?  @relation(fields: [organizationId], references: [id])
   organizationId String?
 

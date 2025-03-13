@@ -38,6 +38,9 @@ export const formDataToObject = async (request: Request) => {
         data[key] = value;
       }
     }
+    if (key === "parking") {
+      data[key] = value === "true" ? true : false;
+    }
   });
 
   // Récupérer la photo séparément

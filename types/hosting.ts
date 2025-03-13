@@ -100,6 +100,7 @@ export const hostingSchema = z.object({
   typeOfPlace: z.string().optional(),
   hostingType: z.enum(hostingTypeOptions),
   photo: z.union([z.string(), z.instanceof(File), z.null()]).optional(),
+  parking: z.boolean().optional(),
   deletePhoto: z.boolean().optional(),
   organizationId: z.string().optional(),
   ...generalInfosSchema.shape,

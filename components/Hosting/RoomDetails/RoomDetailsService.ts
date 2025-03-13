@@ -173,7 +173,6 @@ export const roomTypeOptions = {
     { label: "Wi-Fi", value: "wifi" },
     { label: "Mini-bar", value: "mini-bar" },
     { label: "Climatisation", value: "climatisation" },
-    { label: "Parking", value: "parking" },
     { label: "Lave-linge", value: "lave-linge" },
     { label: "Lave-vaisselle", value: "lave-vaisselle" },
     { label: "Baignoire", value: "baignoire" },

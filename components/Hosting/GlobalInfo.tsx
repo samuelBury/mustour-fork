@@ -1,5 +1,7 @@
 "use client";
 import LabelBlock from "@/components/Form/LabelBlock";
+import { Icon } from "@iconify/react";
+
 import {
   Building,
   MapPin,
@@ -274,6 +276,29 @@ const GlobalInfo = ({
             className="w-full p-2 outline-none"
             options={exchangeRateOptions}
           />
+        </LabelBlock>
+
+        <LabelBlock
+          className={{
+            label: formColor,
+            content: "flex items-center",
+          }}
+          label="Parking"
+          error={errors.parking?.message}
+          icon={<Icon icon="mdi:parking" className="w-4 h-4" />}
+        >
+          <div className="relative inline-block w-10 h-6 ml-2">
+            <input
+              type="checkbox"
+              {...register("parking")}
+              className="opacity-0 w-0 h-0 peer absolute"
+              id="parking-toggle"
+            />
+            <label
+              htmlFor="parking-toggle"
+              className="block absolute cursor-pointer top-0 left-0 right-0 bottom-0 bg-gray-300 rounded-full transition-all duration-300 before:content-[''] before:absolute before:h-4 before:w-4 before:left-1 before:bottom-1 before:bg-white before:rounded-full before:transition-all before:duration-300 peer-checked:bg-blue-500 peer-checked:before:translate-x-4"
+            ></label>
+          </div>
         </LabelBlock>
       </div>
     </div>
