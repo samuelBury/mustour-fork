@@ -30,6 +30,7 @@ type RoomTypeCardProps = {
   options?: Array<{ label: string; value: string }>;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
+  withInteraction?: boolean;
 };
 
 const RoomTypeCard = ({
@@ -44,6 +45,7 @@ const RoomTypeCard = ({
   options = [],
   onEdit,
   onDelete,
+  withInteraction = true,
 }: RoomTypeCardProps) => {
   console.log(options, "options");
   return (
@@ -149,26 +151,28 @@ const RoomTypeCard = ({
           </div>
         </div>
 
-        <div className="flex flex-col justify-between p-4 border-l">
-          <Button
-            variant="outline"
-            size="sm"
-            className="mb-2"
-            onClick={() => onEdit(id)}
-          >
-            <Edit className="w-4 h-4 mr-1" />
-            Modifier
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            className="bg-red-500 hover:bg-red-600 text-white"
-            onClick={() => onDelete(id)}
-          >
-            <Trash2 className="w-4 h-4 mr-1" />
-            Supprimer
-          </Button>
-        </div>
+        {withInteraction && (
+          <div className="flex flex-col justify-between p-4 border-l">
+            <Button
+              variant="outline"
+              size="sm"
+              className="mb-2"
+              onClick={() => onEdit(id)}
+            >
+              <Edit className="w-4 h-4 mr-1" />
+              Modifier
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              className="bg-red-500 hover:bg-red-600 text-white"
+              onClick={() => onDelete(id)}
+            >
+              <Trash2 className="w-4 h-4 mr-1" />
+              Supprimer
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

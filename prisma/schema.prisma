@@ -451,6 +451,7 @@ model RoomType {
   equipmentOptions EquipmentOption[]
   options         Option[]
   supplyEquipment SupplyEquipment[]
+  buildingRoomTypes BuildingRoomType[]
   
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -538,6 +539,7 @@ model Building {
   hosting         Hosting  @relation(fields: [hostingId], references: [id], onDelete: Cascade)
   hostingId       String
   floors          Floor[]
+  buildingRoomTypes BuildingRoomType[]
   
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -597,4 +599,20 @@ model ConnectingRooms {
   
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+}
+
+// Nouvelle table pour lier les bâtiments et les types de chambres
+model BuildingRoomType {
+  id              String   @id @default(uuid())
+  
+  // Relations
+  building        Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  buildingId      String
+  roomType        RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  roomTypeId      String
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([buildingId, roomTypeId])
 }

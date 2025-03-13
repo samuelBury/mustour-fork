@@ -10,6 +10,7 @@ import { convertToNumber } from "@/utils/format";
 import Button from "@/components/Button";
 import { Trash } from "lucide-react";
 import { useEffect, useState } from "react";
+import RoomTypeSelector from "./RoomTypeSelector";
 
 const formColor = "bg-secondary after:bg-secondary";
 
@@ -79,7 +80,11 @@ const Building = ({
     register,
     formState: { errors },
     reset,
+    watch,
   } = methods;
+
+  const buildingId = watch("id");
+  const hostingId = watch("hostingId");
 
   useEffect(() => {
     if (initialData) {
@@ -145,6 +150,10 @@ const Building = ({
             </LabelBlock>
           ))}
         >
+          {buildingId && hostingId && (
+            <RoomTypeSelector buildingId={buildingId} hostingId={hostingId} />
+          )}
+
           <Button
             type="button"
             onClick={() =>

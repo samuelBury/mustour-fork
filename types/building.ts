@@ -195,6 +195,13 @@ export const floorSchema = z
     }
   });
 
+export const buildingRoomTypeSchema = z.object({
+  dbId: z.string().optional(),
+  id: z.string().optional(),
+  roomTypeId: z.string(),
+  roomTypeName: z.string().optional(),
+});
+
 export const buildingSchema = z.object({
   dbId: z.string().optional(),
   id: z.string().optional(),
@@ -210,6 +217,7 @@ export const buildingSchema = z.object({
   floorsCount: z.number().optional().nullable(),
   floors: z.array(floorSchema),
   hostingId: z.string().optional(),
+  roomTypes: z.array(buildingRoomTypeSchema).optional().default([]),
 });
 
 export type Room = z.infer<typeof roomSchema>;
@@ -218,3 +226,4 @@ export type CorridorSide = z.infer<typeof corridorSideSchema>;
 export type Corridor = z.infer<typeof corridorSchema>;
 export type Floor = z.infer<typeof floorSchema>;
 export type Building = z.infer<typeof buildingSchema>;
+export type BuildingRoomType = z.infer<typeof buildingRoomTypeSchema>;
