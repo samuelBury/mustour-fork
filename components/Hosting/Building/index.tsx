@@ -9,7 +9,7 @@ import { Building as BuildingType, buildingSchema } from "@/types/building";
 import { convertToNumber } from "@/utils/format";
 import Button from "@/components/Button";
 import { Trash } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import RoomTypeSelector from "./RoomTypeSelector";
 
 const formColor = "bg-secondary after:bg-secondary";

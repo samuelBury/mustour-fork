@@ -23,6 +23,7 @@ import {
   SettingsLink,
 } from "./RoomDetailsUtils";
 import { useHostingContext } from "@/contexts/hostingContext";
+import { toast } from "@/components/ui/use-toast";
 
 // Types
 export type FormProps = {
@@ -60,6 +61,15 @@ export const RoomDetailsForm = ({
         classNames={{
           container: "w-[15%]",
           image: "max-h-[200px]",
+        }}
+        maxSize={1024 * 1024 * 5} // 1 MB maximum
+        onSizeError={(_, maxSize: number) => {
+          toast({
+            title: "Erreur lors de la téléchargement de la photo",
+            description: `Le fichier est trop lourd. La taille maximale est de ${
+              maxSize / 1024 / 1024
+            } MB.`,
+          });
         }}
         handleDeletePhoto={() => setRoomPhoto(TO_DELETE)}
         label="Photo principale"
@@ -314,6 +324,15 @@ export const EquipmentSection = ({
         classNames={{
           container: "w-[15%]",
           image: "max-h-[200px]",
+        }}
+        maxSize={1024 * 1024 * 5}
+        onSizeError={(_, maxSize: number) => {
+          toast({
+            title: "Erreur lors de la téléchargement du plan de la chambre",
+            description: `Le fichier est trop lourd. La taille maximale est de ${
+              maxSize / 1024 / 1024
+            } MB.`,
+          });
         }}
         setPhoto={setRoomPlanPhoto}
         handleDeletePhoto={() => setRoomPlanPhoto(TO_DELETE)}

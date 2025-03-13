@@ -40,6 +40,7 @@ function PhotosInput({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -47,11 +48,13 @@ function PhotosInput({
 
     setIsUploading(true);
     setProgress(0);
+    setError(null);
 
     // Traiter les fichiers par lots pour éviter les problèmes de performance
     const batchSize = 5; // Traiter 5 fichiers à la fois
     const totalFiles = files.length;
     let processedFiles = 0;
+    let errorCount = 0;
 
     for (let i = 0; i < totalFiles; i += batchSize) {
       const batch = Array.from(files).slice(i, i + batchSize);
@@ -61,6 +64,7 @@ function PhotosInput({
         batch.map(async (file) => {
           // Vérifier la taille du fichier (max 5MB)
           if (file.size > 5 * 1024 * 1024) {
+            errorCount++;
             console.warn(
               `Le fichier ${file.name} est trop volumineux (max 5MB)`
             );
@@ -75,6 +79,14 @@ function PhotosInput({
       // Mettre à jour la progression
       processedFiles += batch.length;
       setProgress(Math.round((processedFiles / totalFiles) * 100));
+    }
+
+    if (errorCount > 0) {
+      setError(
+        errorCount === 1
+          ? "1 fichier ignoré car trop volumineux (max 5MB)"
+          : `${errorCount} fichiers ignorés car trop volumineux (max 5MB)`
+      );
     }
 
     setIsUploading(false);
@@ -124,6 +136,13 @@ function PhotosInput({
           className={twMerge("hidden", classnames.fileInput)}
         />
       </div>
+
+      {/* Message d'erreur */}
+      {error && (
+        <div className="w-full max-w-md bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-2">
+          {error}
+        </div>
+      )}
 
       {/* Affichage de la progression pendant le chargement */}
       {isUploading && (

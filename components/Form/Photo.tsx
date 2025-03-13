@@ -11,6 +11,8 @@ const Photo = ({
   setPhoto,
   classNames,
   label,
+  maxSize,
+  onSizeError,
 }: {
   photo: File | string | null;
   handleDeletePhoto: () => void;
@@ -23,6 +25,8 @@ const Photo = ({
     image?: string;
   };
   label?: string;
+  maxSize?: number;
+  onSizeError?: (fileSize: number, maxSize: number) => void;
 }) => {
   const photoUrl =
     photo instanceof File
@@ -70,6 +74,8 @@ const Photo = ({
               setPhoto(e.target.files[0]);
             }
           }}
+          maxSize={maxSize}
+          onSizeError={onSizeError}
         />
       </div>
     </div>

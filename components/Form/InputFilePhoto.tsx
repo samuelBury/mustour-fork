@@ -11,13 +11,29 @@ interface InputFilePhotoProps {
     div?: string;
   };
   label?: string;
+  maxSize?: number; // Taille max en bytes
+  onSizeError?: (fileSize: number, maxSize: number) => void;
 }
 
 const InputFilePhoto = ({
   onChange,
   classNames,
   label = "Photo",
+  maxSize,
+  onSizeError,
 }: InputFilePhotoProps) => {
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+
+    if (file && maxSize && file.size > maxSize) {
+      event.target.value = "";
+      onSizeError?.(file.size, maxSize);
+      return;
+    }
+
+    onChange(event);
+  };
+
   return (
     <label
       className={twMerge(
@@ -28,7 +44,7 @@ const InputFilePhoto = ({
       <input
         type="file"
         accept="image/*"
-        onChange={onChange}
+        onChange={handleChange}
         className={twMerge("hidden", classNames?.input)}
       />
       <div className="flex items-center bg-teal-700 font-bold px-3 py-1 rounded-sm">
