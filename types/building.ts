@@ -209,23 +209,91 @@ export const buildingRoomTypeSchema = z.object({
   roomTypeName: z.string().optional(),
 });
 
-export const buildingSchema = z.object({
-  dbId: z.string().optional(),
-  id: z.string().optional(),
-  type: z
-    .string({
-      required_error: "Le type de bâtiment est obligatoire",
-    })
-    .optional()
-    .nullable(),
-  name: z.string().optional().nullable(),
-  buildingNumber: z.number().optional().nullable(),
-  totalRooms: z.number().optional().nullable(),
-  floorsCount: z.number().optional().nullable(),
-  floors: z.array(floorSchema),
-  hostingId: z.string().optional(),
-  roomTypes: z.array(buildingRoomTypeSchema).optional().default([]),
-});
+export const buildingSchema = z
+  .object({
+    dbId: z.string().optional(),
+    id: z.string().optional(),
+    type: z
+      .string({
+        required_error: "Le type de bâtiment est obligatoire",
+      })
+      .optional()
+      .nullable(),
+    name: z.string().optional().nullable(),
+    buildingNumber: z.number().optional().nullable(),
+    totalRooms: z.number().optional().nullable(),
+    floorsCount: z.number().optional().nullable(),
+    floors: z.array(floorSchema),
+    hostingId: z.string().optional(),
+    roomTypes: z.array(buildingRoomTypeSchema).optional().default([]),
+  })
+  .superRefine((data, ctx) => {
+    // Récupérer tous les numéros de chambres avec leur emplacement
+    const allRooms: Map<
+      number,
+      { floorIndex: number; corridorIndex: number; side: string }
+    > = new Map();
+
+    // Parcourir tous les étages et corridors pour collecter les numéros de chambres
+    data.floors.forEach((floor, floorIndex) => {
+      floor.corridors.forEach((corridor, corridorIndex) => {
+        corridor.corridorSides.forEach((side, sideIndex) => {
+          const from = side.fromRoom || 0;
+          const to = side.toRoom || 0;
+
+          if (from <= 0 || to <= 0 || from > to) return;
+
+          // Générer les numéros de chambres selon le type
+          const roomNumbers: number[] = [];
+
+          switch (side.type) {
+            case "following":
+              for (let i = from; i <= to; i++) {
+                roomNumbers.push(i);
+              }
+              break;
+            case "even":
+              for (let i = from; i <= to; i++) {
+                if (i % 2 === 0) roomNumbers.push(i);
+              }
+              break;
+            case "odd":
+              for (let i = from; i <= to; i++) {
+                if (i % 2 !== 0) roomNumbers.push(i);
+              }
+              break;
+          }
+
+          // Vérifier les doublons
+          roomNumbers.forEach((num) => {
+            if (allRooms.has(num)) {
+              // On a trouvé un doublon
+              const existing = allRooms.get(num)!;
+
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: `La chambre ${num} est déjà utilisée à l'étage ${
+                  existing.floorIndex + 1
+                }, couloir ${existing.corridorIndex + 1}, côté ${
+                  existing.side === "left" ? "gauche" : "droit"
+                }`,
+                path: [
+                  `floors.${floorIndex}.corridors.${corridorIndex}.corridorSides.${sideIndex}.fromRoom`,
+                ],
+              });
+            } else {
+              // Ajouter ce numéro à notre Map
+              allRooms.set(num, {
+                floorIndex,
+                corridorIndex,
+                side: side.side || (sideIndex === 0 ? "left" : "right"),
+              });
+            }
+          });
+        });
+      });
+    });
+  });
 
 export type Room = z.infer<typeof roomSchema>;
 export type ConnectingRooms = z.infer<typeof connectingRoomsSchema>;

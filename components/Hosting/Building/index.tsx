@@ -3,7 +3,13 @@
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import Floor from "./Floor";
-import { useFieldArray, useForm, FormProvider } from "react-hook-form";
+import {
+  useFieldArray,
+  useForm,
+  FormProvider,
+  useWatch,
+  useFormContext,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Building as BuildingType, buildingSchema } from "@/types/building";
 import { convertToNumber } from "@/utils/format";
@@ -11,6 +17,7 @@ import Button from "@/components/Button";
 import { Trash } from "lucide-react";
 import { useEffect } from "react";
 import RoomTypeSelector from "./RoomTypeSelector";
+import { useRoomNumberDuplicateChecker } from "./useRoomNumberDuplicateChecker";
 
 const formColor = "bg-secondary after:bg-secondary";
 
@@ -112,6 +119,7 @@ const Building = ({
   return (
     <div id={`building-${index}`} className="border rounded-lg overflow-hidden">
       <FormProvider {...methods}>
+        <BuildingFormWatcher />
         <BlockTitle
           title="Batiment"
           color="#D8D7C3"
@@ -186,3 +194,28 @@ const Building = ({
 };
 
 export default Building;
+
+// Composant pour surveiller les changements sans interférer avec le rendu principal
+const BuildingFormWatcher = () => {
+  const { control } = useFormContext<BuildingType>();
+  const { checkDuplicateRoomNumbers } = useRoomNumberDuplicateChecker();
+
+  // Surveiller tous les changements dans les étages
+  const allFloors = useWatch({
+    control,
+    name: "floors",
+  });
+
+  // Vérifier les doublons lorsque les données changent
+  useEffect(() => {
+    // Utiliser un debounce plus long pour réduire la fréquence des vérifications
+    const timeoutId = setTimeout(() => {
+      checkDuplicateRoomNumbers();
+    }, 500); // Debounce de 500ms
+
+    return () => clearTimeout(timeoutId);
+  }, [allFloors, checkDuplicateRoomNumbers]);
+
+  // Ce composant ne rend rien
+  return null;
+};

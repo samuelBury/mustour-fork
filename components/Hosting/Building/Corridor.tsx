@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormContext, useFieldArray } from "react-hook-form";
+import { useFormContext, useFieldArray, useWatch } from "react-hook-form";
 import { Building } from "@/types/building";
 import Select from "@/components/Form/Select";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -8,6 +8,8 @@ import BlockTitle from "@/components/BlockTitle";
 import Button from "@/components/Button";
 import { Trash } from "lucide-react";
 import { twMerge } from "tailwind-merge";
+import { useEffect } from "react";
+import { useRoomNumberDuplicateChecker } from "./useRoomNumberDuplicateChecker";
 
 const formColor = "bg-secondary after:bg-secondary";
 
@@ -94,6 +96,21 @@ const Corridor = ({
 
   const corridorError =
     errors?.floors?.[floorIndex]?.corridors?.[corridorIndex];
+
+  // Utiliser le hook personnalisé de vérification des doublons
+  const { checkDuplicateRoomNumbers } = useRoomNumberDuplicateChecker();
+
+  // Surveiller les changements dans ce couloir spécifique pour déclencher la vérification
+  const currentCorridorSides = useWatch({
+    name: `floors.${floorIndex}.corridors.${corridorIndex}.corridorSides`,
+  });
+
+  // Vérifier les doublons à chaque changement de ce couloir spécifique
+  useEffect(() => {
+    if (currentCorridorSides) {
+      checkDuplicateRoomNumbers();
+    }
+  }, [currentCorridorSides, checkDuplicateRoomNumbers]);
 
   return (
     <BlockTitle
