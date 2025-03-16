@@ -10,19 +10,22 @@ import BlockTitle from "@/components/BlockTitle";
 import { convertToNumber } from "@/utils/format";
 import Button from "@/components/Button";
 import { Trash } from "lucide-react";
+import RoomTypeAssignement from "./RoomTypeAssignement";
 
 const formColor = "bg-secondary after:bg-secondary";
 
 interface FloorProps {
   floorIndex: number;
   removeFloor: (index: number) => void;
+  hostingId: string;
 }
 
-const Floor = ({ floorIndex, removeFloor }: FloorProps) => {
+const Floor = ({ floorIndex, removeFloor, hostingId }: FloorProps) => {
   const {
     register,
     control,
     formState: { errors },
+    watch,
   } = useFormContext<Building>();
 
   const {
@@ -167,6 +170,12 @@ const Floor = ({ floorIndex, removeFloor }: FloorProps) => {
           corridorIndex={corridorIndex}
         />
       ))}
+
+      <RoomTypeAssignement
+        hostingId={hostingId}
+        floorIndex={floorIndex}
+        roomsCount={watch(`floors.${floorIndex}.roomsCount`) || 0}
+      />
 
       {/* Chambres communicantes */}
       <ConnectingRoomsInput floorIndex={floorIndex} />

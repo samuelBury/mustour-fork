@@ -144,6 +144,12 @@ export const corridorSchema = z.object({
     .min(1, "Un couloir doit avoir au moins un côté (gauche ou droit)"),
 });
 
+// Définition pour les associations de types de chambres par numéro de chambre
+export const floorRoomTypeSchema = z.object({
+  roomNumber: z.number().min(1, "Le numéro de chambre doit être supérieur à 0"),
+  roomTypeId: z.string().min(1, "Le type de chambre est requis"),
+});
+
 export const floorSchema = z
   .object({
     dbId: z.string().optional(),
@@ -157,6 +163,7 @@ export const floorSchema = z
     corridorsCount: z.number().nullable().optional(),
     corridors: z.array(corridorSchema),
     connectingRooms: z.array(connectingRoomsSchema),
+    roomTypeAssignments: z.array(floorRoomTypeSchema).optional().default([]),
   })
   .superRefine((data, ctx) => {
     if (data.roomsCount !== undefined && data.roomsCount !== null) {
@@ -227,3 +234,4 @@ export type Corridor = z.infer<typeof corridorSchema>;
 export type Floor = z.infer<typeof floorSchema>;
 export type Building = z.infer<typeof buildingSchema>;
 export type BuildingRoomType = z.infer<typeof buildingRoomTypeSchema>;
+export type FloorRoomType = z.infer<typeof floorRoomTypeSchema>;

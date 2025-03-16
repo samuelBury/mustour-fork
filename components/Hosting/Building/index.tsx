@@ -107,6 +107,8 @@ const Building = ({
     }
   }, [methods, registerMethods]);
 
+  console.log("building", watch());
+
   return (
     <div id={`building-${index}`} className="border rounded-lg overflow-hidden">
       <FormProvider {...methods}>
@@ -172,6 +174,7 @@ const Building = ({
           {floorFields.map((field, index) => (
             <Floor
               key={field.id}
+              hostingId={hostingId}
               floorIndex={index}
               removeFloor={removeFloor}
             />

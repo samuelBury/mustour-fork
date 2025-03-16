@@ -452,6 +452,7 @@ model RoomType {
   options         Option[]
   supplyEquipment SupplyEquipment[]
   buildingRoomTypes BuildingRoomType[]
+  floorRoomAssignments FloorRoomAssignment[]
   
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -557,10 +558,12 @@ model Floor {
   buildingId      String
   corridors       Corridor[]
   connectingRooms ConnectingRooms[]
+  floorRoomAssignments FloorRoomAssignment[]
   
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }
+
 model Corridor {
   id            String           @id @default(uuid())
   floor         Floor            @relation(fields: [floorId], references: [id], onDelete: Cascade)
@@ -601,7 +604,7 @@ model ConnectingRooms {
   updatedAt       DateTime @updatedAt
 }
 
-// Nouvelle table pour lier les bâtiments et les types de chambres
+// Association entre un bâtiment et les types de chambres disponibles
 model BuildingRoomType {
   id              String   @id @default(uuid())
   
@@ -615,4 +618,21 @@ model BuildingRoomType {
   updatedAt       DateTime @updatedAt
 
   @@unique([buildingId, roomTypeId])
+}
+
+// Association entre un numéro de chambre à un étage et un type de chambre
+model FloorRoomAssignment {
+  id              String   @id @default(uuid())
+  roomNumber      Int
+  
+  // Relations
+  floor           Floor    @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  floorId         String
+  roomType        RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  roomTypeId      String
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([floorId, roomNumber])
 }

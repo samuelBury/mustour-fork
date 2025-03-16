@@ -182,9 +182,6 @@ export default function RoomTypeSelector({
                           value: option.value,
                         })
                       )}
-                      withInteraction={false}
-                      onEdit={() => {}} // Fonctions vides car non utilisées ici
-                      onDelete={() => {}}
                     />
                   </div>
                 );

@@ -28,9 +28,8 @@ type RoomTypeCardProps = {
   regularBed?: { bedType: string; bedCount: number; persons: number } | null;
   extraBed?: { bedType: string; bedCount: number; persons: number } | null;
   options?: Array<{ label: string; value: string }>;
-  onEdit: (id: string) => void;
-  onDelete: (id: string) => void;
-  withInteraction?: boolean;
+  onEdit?: (id: string) => void;
+  onDelete?: (id: string) => void;
 };
 
 const RoomTypeCard = ({
@@ -45,7 +44,6 @@ const RoomTypeCard = ({
   options = [],
   onEdit,
   onDelete,
-  withInteraction = true,
 }: RoomTypeCardProps) => {
   console.log(options, "options");
   return (
@@ -151,7 +149,7 @@ const RoomTypeCard = ({
           </div>
         </div>
 
-        {withInteraction && (
+        {onEdit && onDelete && (
           <div className="flex flex-col justify-between p-4 border-l">
             <Button
               variant="outline"
