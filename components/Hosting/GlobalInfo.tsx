@@ -68,6 +68,7 @@ const GlobalInfo = ({
             searchMode="establishment" // Mode établissement
             selectedCountry={values.country} // Restriction optionnelle à la France
             className="border p-2 rounded w-full"
+            defaultValue={values.title}
             placeholder="Recherchez un restaurant, un hôtel, une entreprise..."
           />
           {/* <input
