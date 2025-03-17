@@ -5,6 +5,17 @@ import { generateCodeVerifier, generateState } from "arctic";
 import { facebook, github, google } from "@/lib/lucia/oauth";
 import { logger } from "@/utils/logger";
 import { checkAndRenewQuotas } from "./quotas";
+import { db } from "@/lib/database/db";
+import {
+  SignInSchema,
+  ForgotPasswordSchema,
+  ResetPasswordSchema,
+} from "@/types";
+import { z } from "zod";
+import bcrypt from "bcrypt";
+import { verifyRecaptcha } from "@/utils/recaptcha";
+import jwt from "jsonwebtoken";
+import { sendEmail } from "@/lib/sendGrid";
 
 export const signOut = async () => {
   try {
@@ -123,7 +134,8 @@ export const createFacebookAuthorizationURL = async () => {
 };
 
 export async function updateSessionCookie() {
-  const sessionId = (await cookies()).get(lucia.sessionCookieName)?.value ?? null;
+  const sessionId =
+    (await cookies()).get(lucia.sessionCookieName)?.value ?? null;
 
   if (sessionId) {
     const { session, user } = await lucia.validateSession(sessionId);
@@ -155,3 +167,195 @@ export async function updateSessionCookie() {
     }
   }
 }
+
+export const signIn = async (values: z.infer<typeof SignInSchema>) => {
+  try {
+    SignInSchema.parse(values);
+
+    const isVerified = await verifyRecaptcha();
+    if (!isVerified) {
+      return {
+        success: false,
+        message: "reCAPTCHA verification failed",
+        data: null,
+      };
+    }
+
+    const user = await db.user.findUnique({
+      where: { email: values.email },
+    });
+
+    if (!user || !user.passwordHash) {
+      return {
+        success: false,
+        message: "Email ou mot de passe incorrect",
+        data: null,
+      };
+    }
+
+    const passwordMatch = await bcrypt.compare(
+      values.password,
+      user.passwordHash
+    );
+    if (!passwordMatch) {
+      return {
+        success: false,
+        message: "Email ou mot de passe incorrect",
+        data: null,
+      };
+    }
+
+    const session = await lucia.createSession(user.id, {
+      expiresIn: 60 * 60 * 24 * 30,
+    });
+
+    const sessionCookie = lucia.createSessionCookie(session.id);
+
+    (await cookies()).set(
+      sessionCookie.name,
+      sessionCookie.value,
+      sessionCookie.attributes
+    );
+
+    return {
+      success: true,
+      message: "Connexion réussie",
+      data: null,
+    };
+  } catch (error: any) {
+    logger({
+      message: "Failed to sign in",
+      context: error,
+    }).error();
+    return {
+      success: false,
+      message: error?.message,
+      data: null,
+    };
+  }
+};
+
+export const sendPasswordResetLink = async (
+  values: z.infer<typeof ForgotPasswordSchema>
+) => {
+  try {
+    ForgotPasswordSchema.parse(values);
+
+    const isVerified = await verifyRecaptcha();
+    if (!isVerified) {
+      return {
+        success: false,
+        message: "reCAPTCHA verification failed",
+        data: null,
+      };
+    }
+
+    const user = await db.user.findUnique({
+      where: { email: values.email },
+    });
+
+    if (!user) {
+      // Pour des raisons de sécurité, ne pas révéler si l'utilisateur existe ou non
+      return {
+        success: true,
+        message:
+          "Si votre email est enregistré, vous recevrez un lien pour réinitialiser votre mot de passe",
+        data: null,
+      };
+    }
+
+    // Générer un token de réinitialisation de mot de passe
+    const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET!, {
+      expiresIn: "1h",
+    });
+
+    // Construire l'URL de réinitialisation
+    const resetUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/reset-password?token=${token}`;
+
+    // Envoyer l'email
+    await sendEmail({
+      to: user.email,
+      subject: "Réinitialisation de mot de passe",
+      html: `<div>Cliquez sur ce lien pour réinitialiser votre mot de passe : <a href="${resetUrl}">Réinitialiser le mot de passe</a>. Ce lien expire dans 1 heure.</div>`,
+    });
+
+    return {
+      success: true,
+      message:
+        "Si votre email est enregistré, vous recevrez un lien pour réinitialiser votre mot de passe",
+      data: null,
+    };
+  } catch (error: any) {
+    logger({
+      message: "Failed to send password reset link",
+      context: error,
+    }).error();
+    return {
+      success: false,
+      message: error?.message,
+      data: null,
+    };
+  }
+};
+
+export const resetPassword = async (
+  values: z.infer<typeof ResetPasswordSchema> & { token: string }
+) => {
+  try {
+    const { password, token } = values;
+
+    // Vérifier et décoder le token
+    let decoded: { userId: string };
+    try {
+      decoded = jwt.verify(token, process.env.JWT_SECRET!) as {
+        userId: string;
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: "Le lien de réinitialisation est invalide ou a expiré",
+        data: null,
+      };
+    }
+
+    // Rechercher l'utilisateur
+    const user = await db.user.findUnique({
+      where: { id: decoded.userId },
+    });
+
+    if (!user) {
+      return {
+        success: false,
+        message: "Utilisateur introuvable",
+        data: null,
+      };
+    }
+
+    // Hacher le nouveau mot de passe
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    // Mettre à jour le mot de passe de l'utilisateur
+    await db.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash,
+      },
+    });
+
+    return {
+      success: true,
+      message: "Votre mot de passe a été réinitialisé avec succès",
+      data: null,
+    };
+  } catch (error: any) {
+    logger({
+      message: "Failed to reset password",
+      context: error,
+    }).error();
+    return {
+      success: false,
+      message: error?.message,
+      data: null,
+    };
+  }
+};

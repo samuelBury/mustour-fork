@@ -15,31 +15,38 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { SignInSchema } from "../types";
-import { signIn } from "@/actions/magic-link.actions";
+import { signIn } from "@/actions/auth.actions";
 import { toast } from "@/components/ui/use-toast";
 import { useRouter } from "next/navigation";
 import SignUpGoogle from "./Buttons/SIgnUpGoogle";
 import SignUpGithub from "./Buttons/SignUpGithub";
 import SignUpFacebook from "./Buttons/SignUpFacebook";
 import env from "@/lib/env";
-import { Loader2 } from "lucide-react";
+import { Loader2, Eye, EyeOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { createGoogleAuthorizationURL } from "@/actions/auth.actions";
 import { createFacebookAuthorizationURL } from "@/actions/auth.actions";
 import { createGithubAuthorizationURL } from "@/actions/auth.actions";
 import { logger } from "@/utils/logger";
+import Link from "next/link";
 
 export function SignForm() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const t = useTranslations("SignForm");
 
   const form = useForm<z.infer<typeof SignInSchema>>({
     resolver: zodResolver(SignInSchema),
     defaultValues: {
       email: "",
+      password: "",
     },
   });
+
+  const togglePasswordVisibility = () => {
+    setShowPassword(!showPassword);
+  };
 
   async function onSubmit(values: z.infer<typeof SignInSchema>) {
     setIsLoading(true);
@@ -66,7 +73,7 @@ export function SignForm() {
         if (!token) {
           toast({
             variant: "destructive",
-            description: "Unable to verify reCAPTCHA. Please try again.",
+            description: "Erreur lors de la connexion",
           });
           return;
         }
@@ -82,7 +89,7 @@ export function SignForm() {
         if (!recaptchaData.success) {
           toast({
             variant: "destructive",
-            description: "reCAPTCHA verification failed. Please try again.",
+            description: "Erreur lors de la connexion",
           });
           return;
         }
@@ -93,12 +100,14 @@ export function SignForm() {
       if (!res.success) {
         toast({
           variant: "destructive",
-          description: t("recaptchaError"),
+          description: res.message || "Erreur lors de la connexion",
+          status: "error",
         });
       } else if (res.success) {
         toast({
           variant: "default",
-          description: t("successMessage"),
+          description: "Connexion réussie",
+          status: "success",
         });
 
         router.push("/");
@@ -110,7 +119,8 @@ export function SignForm() {
       }).error();
       toast({
         variant: "destructive",
-        description: t("errorMessage"),
+        description: "Erreur lors de la connexion",
+        status: "error",
       });
     } finally {
       setIsLoading(false);
@@ -191,23 +201,57 @@ export function SignForm() {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t("email")}</FormLabel>
+                <FormLabel>Email</FormLabel>
                 <FormControl>
-                  <Input placeholder={t("emailPlaceholder")} {...field} />
+                  <Input placeholder="Email" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem className="mt-4">
+                <FormLabel>Mot de passe</FormLabel>
+                <FormControl>
+                  <div className="relative">
+                    <Input
+                      type={showPassword ? "text" : "password"}
+                      placeholder="Mot de passe"
+                      {...field}
+                    />
+                    <button
+                      type="button"
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+                      onClick={togglePasswordVisibility}
+                    >
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
+                  </div>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <div className="flex justify-end mt-2">
+            <Link
+              href="/forgot-password"
+              className="text-sm text-blue-600 hover:underline dark:text-blue-400"
+            >
+              Mot de passe oublié ?
+            </Link>
+          </div>
           <div className="mb-6 mt-6">
-            <Button type="submit" disabled={isLoading}>
+            <Button type="submit" disabled={isLoading} className="w-full">
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t("loading")}
+                  Chargement...
                 </>
               ) : (
-                t("signIn")
+                "Connexion"
               )}
             </Button>
           </div>

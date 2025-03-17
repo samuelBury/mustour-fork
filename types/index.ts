@@ -6,7 +6,28 @@ export const SignUpSchema = z.object({
 
 export const SignInSchema = z.object({
   email: z.string().email({ message: "Invalid email address" }),
+  password: z
+    .string()
+    .min(6, { message: "Le mot de passe doit contenir au moins 6 caractères" }),
 });
+
+export const ForgotPasswordSchema = z.object({
+  email: z.string().email({ message: "Invalid email address" }),
+});
+
+export const ResetPasswordSchema = z
+  .object({
+    password: z.string().min(6, {
+      message: "Le mot de passe doit contenir au moins 6 caractères",
+    }),
+    confirmPassword: z.string().min(6, {
+      message: "Le mot de passe doit contenir au moins 6 caractères",
+    }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Les mots de passe ne correspondent pas",
+    path: ["confirmPassword"],
+  });
 
 export type Navigation = {
   name: string;
