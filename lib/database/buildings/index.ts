@@ -138,12 +138,11 @@ async function updateFloor(
       corridorsCount: floorData.corridorsCount,
     },
   });
+  await updateCorridors(tx, floorData);
 
   await updateRoomTypeAssignments(tx, floorData);
 
   await updateConnectingRooms(tx, floorData);
-
-  await updateCorridors(tx, floorData);
 }
 
 async function updateRoomTypeAssignments(
@@ -152,39 +151,97 @@ async function updateRoomTypeAssignments(
 ): Promise<void> {
   const floorId = floorData.dbId as string;
 
+  // Récupérer les corridors avec leurs côtés (sides)
+  const corridors = await tx.corridor.findMany({
+    where: { floorId },
+    include: { corridorSides: true },
+  });
+
+  // Utiliser un Set pour collecter les numéros de chambres valides
+  const validRoomNumbersSet = new Set<number>();
+
+  for (const corridor of corridors) {
+    for (const side of corridor.corridorSides) {
+      const from = side.fromRoom || 0;
+      const to = side.toRoom || 0;
+
+      if (from <= 0 || to <= 0 || from > to) continue;
+
+      switch (side.type) {
+        case "following":
+          for (let i = from; i <= to; i++) {
+            validRoomNumbersSet.add(i);
+          }
+          break;
+        case "even":
+          for (let i = from; i <= to; i++) {
+            if (i % 2 === 0) validRoomNumbersSet.add(i);
+          }
+          break;
+        case "odd":
+          for (let i = from; i <= to; i++) {
+            if (i % 2 !== 0) validRoomNumbersSet.add(i);
+          }
+          break;
+      }
+    }
+  }
+
+  const validRoomNumbers = Array.from(validRoomNumbersSet);
+
+  // Récupérer les affectations existantes pour le floor
   const existingAssignments = await tx.floorRoomType.findMany({
     where: { floorId },
   });
 
-  const updatedAssignmentIds = (floorData.roomTypeAssignments || [])
-    .filter((rta) => rta.dbId)
-    .map((rta) => rta.dbId as string);
+  // Construire un ensemble d'IDs pour les affectations mises à jour
+  const updatedAssignmentIds = new Set<string>(
+    (floorData.roomTypeAssignments || [])
+      .filter((rta) => rta.dbId)
+      .map((rta) => rta.dbId as string)
+  );
 
-  for (const assignment of existingAssignments) {
-    if (!updatedAssignmentIds.includes(assignment.id)) {
-      await tx.floorRoomType.delete({ where: { id: assignment.id } });
-    }
-  }
+  // Identifier les affectations à supprimer
+  const assignmentsToDelete = existingAssignments.filter(
+    (assignment) =>
+      !validRoomNumbers.includes(assignment.roomNumber) ||
+      (!updatedAssignmentIds.has(assignment.id) &&
+        validRoomNumbers.includes(assignment.roomNumber))
+  );
 
-  for (const assignmentData of floorData.roomTypeAssignments || []) {
-    if (assignmentData.dbId) {
-      await tx.floorRoomType.update({
-        where: { id: assignmentData.dbId },
-        data: {
-          roomNumber: assignmentData.roomNumber,
-          roomTypeId: assignmentData.roomTypeId,
-        },
-      });
-    } else {
-      await tx.floorRoomType.create({
-        data: {
-          roomNumber: assignmentData.roomNumber,
-          roomTypeId: assignmentData.roomTypeId,
-          floor: { connect: { id: floorId } },
-        },
-      });
-    }
-  }
+  // Supprimer les affectations en parallèle
+  await Promise.all(
+    assignmentsToDelete.map((assignment) =>
+      tx.floorRoomType.delete({ where: { id: assignment.id } })
+    )
+  );
+
+  // Traiter les affectations à créer ou mettre à jour
+  await Promise.all(
+    (floorData.roomTypeAssignments || [])
+      .filter((assignmentData) =>
+        validRoomNumbers.includes(assignmentData.roomNumber)
+      )
+      .map((assignmentData) => {
+        if (assignmentData.dbId) {
+          return tx.floorRoomType.update({
+            where: { id: assignmentData.dbId },
+            data: {
+              roomNumber: assignmentData.roomNumber,
+              roomTypeId: assignmentData.roomTypeId,
+            },
+          });
+        } else {
+          return tx.floorRoomType.create({
+            data: {
+              roomNumber: assignmentData.roomNumber,
+              roomTypeId: assignmentData.roomTypeId,
+              floor: { connect: { id: floorId } },
+            },
+          });
+        }
+      })
+  );
 }
 
 async function updateConnectingRooms(

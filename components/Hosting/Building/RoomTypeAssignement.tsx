@@ -4,7 +4,7 @@ import RoomTypeCard from "@/components/Hosting/RoomTypeCard";
 import { RoomTypeFormData } from "@/types/hosting";
 import useSWR from "swr";
 import BlockTitle from "@/components/BlockTitle";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { Building } from "@/types/building";
 import { useAtom } from "jotai";
@@ -46,7 +46,7 @@ const RoomTypeAssignement = ({
       setRoomBuildingsNotification(false);
       mutate();
     }
-  }, [roomBuildingsNotification]);
+  }, [roomBuildingsNotification, setRoomBuildingsNotification, mutate]);
 
   // États pour gérer l'UI
   const [expandedRoomType, setExpandedRoomType] = useState<string | null>(null);
@@ -93,14 +93,30 @@ const RoomTypeAssignement = ({
       });
     }
 
-    // Sinon, utiliser uniquement les chambres définies dans les corridors
-    return [...corridorSpecificRooms]
-      .filter((value, index, self) => self.indexOf(value) === index)
-      .sort((a, b) => a - b);
+    // Retourner la liste triée sans doublons
+    return [...new Set(corridorSpecificRooms)].sort((a, b) => a - b);
   };
 
-  // Calculer les numéros de chambres disponibles
-  const roomNumbers = generateRoomNumbers();
+  // Créer un effet pour synchroniser les assignations avec les chambres disponibles
+  useEffect(() => {
+    const validRoomNumbers = generateRoomNumbers();
+    const assignments =
+      getValues(`floors.${floorIndex}.roomTypeAssignments`) || [];
+    let hasInvalidAssignments = false;
+
+    // Rechercher seulement, sans modifier (pour éviter de perturber l'interface)
+    assignments.forEach((assignment) => {
+      if (!validRoomNumbers.includes(assignment.roomNumber)) {
+        hasInvalidAssignments = true;
+      }
+    });
+  }, [JSON.stringify(watchedCorridors)]); // Utiliser JSON.stringify pour détecter les changements internes
+
+  // Mémoriser les numéros de chambres pour éviter les recalculs inutiles
+  const roomNumbers = useMemo(
+    () => generateRoomNumbers(),
+    [JSON.stringify(watchedCorridors)]
+  );
 
   // Configurer le field array pour les assignations de types de chambres
   const { fields, append, remove } = useFieldArray({
@@ -125,28 +141,12 @@ const RoomTypeAssignement = ({
     return assignment ? assignment.roomTypeId : null;
   };
 
-  // Gérer la sélection/désélection d'une chambre
-  const handleRoomSelection = (roomNumber: number, roomTypeId: string) => {
-    const assignments =
-      getValues(`floors.${floorIndex}.roomTypeAssignments`) || [];
-    const existingIndex = assignments.findIndex(
-      (a) => a.roomNumber === roomNumber
-    );
-
-    if (existingIndex >= 0) {
-      // Si la chambre est déjà assignée à ce type, la désélectionner
-      if (assignments[existingIndex].roomTypeId === roomTypeId) {
-        remove(existingIndex);
-      } else {
-        // Si déjà assignée à un autre type, ignorer
-      }
-    } else {
-      // Ajouter une nouvelle assignation
-      append({ roomNumber, roomTypeId });
-    }
+  // Fonction pour basculer l'affichage des détails du type de chambre
+  const toggleRoomTypeDetails = (roomTypeId: string) => {
+    setExpandedRoomType(expandedRoomType === roomTypeId ? null : roomTypeId);
   };
 
-  // Afficher/masquer le sélecteur de chambres pour un type spécifique
+  // Fonction pour basculer l'affichage du sélecteur de chambres
   const toggleRoomSelector = (roomTypeId: string) => {
     setShowSelector((prev) => ({
       ...prev,
@@ -154,42 +154,40 @@ const RoomTypeAssignement = ({
     }));
   };
 
-  // Afficher/masquer les détails du type de chambre
-  const toggleRoomTypeDetails = (roomTypeId: string) => {
-    setExpandedRoomType(expandedRoomType === roomTypeId ? null : roomTypeId);
+  // Fonction pour gérer la sélection d'un numéro de chambre pour un type spécifique
+  const handleRoomSelection = (roomNumber: number, roomTypeId: string) => {
+    // Vérifier si cette chambre est déjà assignée à ce type
+    const assignmentIndex = fields.findIndex(
+      (f) => f.roomNumber === roomNumber && f.roomTypeId === roomTypeId
+    );
+
+    if (assignmentIndex >= 0) {
+      // La chambre est déjà assignée à ce type, donc supprimer l'assignation
+      remove(assignmentIndex);
+    } else {
+      // La chambre est assignée à un autre type, vérifier et supprimer cette assignation
+      const otherTypeAssignmentIndex = fields.findIndex(
+        (f) => f.roomNumber === roomNumber
+      );
+
+      if (otherTypeAssignmentIndex >= 0) {
+        remove(otherTypeAssignmentIndex);
+      }
+
+      // Ajouter une nouvelle assignation pour ce type
+      append({
+        roomNumber,
+        roomTypeId,
+      });
+    }
   };
 
-  console.log("roomTypesData", roomTypesData);
-
-  if (error) {
-    return (
-      <div className="py-2 text-gray-500">
-        Erreur lors du chargement des types de chambres.
-      </div>
-    );
-  }
-
-  if (!roomTypesData) {
-    return (
-      <div className="py-2 text-gray-500">
-        Chargement des types de chambres...
-      </div>
-    );
-  }
-
-  if (roomTypesData.length === 0) {
-    return (
-      <div className="py-2 text-gray-500">
-        Aucun type de chambre disponible pour cet hébergement.
-      </div>
-    );
-  }
+  if (error) return <div className="text-red-500">Erreur de chargement</div>;
+  if (!roomTypesData) return <div className="text-gray-400">Chargement...</div>;
 
   return (
-    <div className="mb-6">
-      <h3 className="text-lg font-semibold mb-4">
-        Attribution des types de chambres
-      </h3>
+    <div className="mt-4">
+      <h2 className="text-xl font-bold mb-4">Types de Chambres</h2>
 
       {roomTypesData?.map((roomType: RoomTypeFormData) => {
         // Calculer les chambres déjà assignées à ce type
@@ -197,6 +195,11 @@ const RoomTypeAssignement = ({
           .filter((f) => f.roomTypeId === roomType.id)
           .map((f) => f.roomNumber)
           .sort((a, b) => a - b);
+
+        // Filtrer pour ne considérer que les chambres valides
+        const validAssignedRooms = assignedRooms.filter((roomNum) =>
+          roomNumbers.includes(roomNum)
+        );
 
         return (
           <div key={roomType.id} className="relative mb-4">
@@ -211,7 +214,7 @@ const RoomTypeAssignement = ({
                     className="flex cursor-pointer items-center gap-1"
                     onClick={() => toggleRoomSelector(roomType.id || "")}
                   >
-                    <span>{assignedRooms.length} chambres</span>
+                    <span>{validAssignedRooms.length} chambres</span>
                     <button
                       type="button"
                       className="bg-primary text-white p-1 rounded-md"
@@ -309,8 +312,6 @@ const RoomTypeAssignement = ({
                   : "Voir les détails"}
               </button>
             </BlockTitle>
-
-            {/* Sélecteur de chambres - style inspiré de l'image de référence */}
           </div>
         );
       })}
