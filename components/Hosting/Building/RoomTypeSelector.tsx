@@ -7,6 +7,8 @@ import { toast } from "@/components/ui/use-toast";
 import { RoomTypeFormData } from "@/types/hosting";
 import axios from "axios";
 import RoomTypeCard from "../RoomTypeCard";
+import { roomBuildingsNotificationAtom } from "@/atoms/hostings";
+import { useAtom } from "jotai";
 
 interface RoomTypeSelectorProps {
   buildingId: string;
@@ -17,6 +19,9 @@ export default function RoomTypeSelector({
   buildingId,
   hostingId,
 }: RoomTypeSelectorProps) {
+  const [_, setRoomBuildingsNotification] = useAtom(
+    roomBuildingsNotificationAtom
+  );
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [roomTypes, setRoomTypes] = useState<RoomTypeFormData[]>([]);
@@ -41,9 +46,11 @@ export default function RoomTypeSelector({
   const fetchBuildingRoomTypes = async () => {
     try {
       const response = await axios.get(
-        `/api/hostings/buildings/roomTypes?buildingId=${buildingId}`
+        `/api/hostings/buildings/roomTypes?buildingId=${buildingId}&hostingId=${hostingId}`
       );
-      const selectedIds = response.data.map((item: any) => item.roomTypeId);
+      const selectedIds = response.data.map(
+        (item: RoomTypeFormData) => item.id
+      );
       setSelectedRoomTypeIds(selectedIds);
     } catch (error) {
       console.error(error);
@@ -67,14 +74,6 @@ export default function RoomTypeSelector({
     });
   };
 
-  // Gestionnaire d'événement pour la case à cocher avec stopPropagation
-  const handleCheckboxChange = (e: React.MouseEvent, roomTypeId: string) => {
-    e.stopPropagation(); // Empêche la propagation au div parent
-    handleToggleRoomType(roomTypeId);
-  };
-
-  console.log("selectedRoomTypeIds", selectedRoomTypeIds, buildingId);
-
   const handleSave = async () => {
     setLoading(true);
     try {
@@ -82,11 +81,13 @@ export default function RoomTypeSelector({
         buildingId,
         roomTypeIds: selectedRoomTypeIds,
       });
+
       toast({
         title: "Types de chambres assignés avec succès",
         status: "success",
       });
       setIsOpen(false);
+      setRoomBuildingsNotification(true);
     } catch (error) {
       toast({
         title: "Erreur lors de l'assignation des types de chambres",

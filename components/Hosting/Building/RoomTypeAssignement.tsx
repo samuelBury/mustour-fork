@@ -4,9 +4,11 @@ import RoomTypeCard from "@/components/Hosting/RoomTypeCard";
 import { RoomTypeFormData } from "@/types/hosting";
 import useSWR from "swr";
 import BlockTitle from "@/components/BlockTitle";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { Building } from "@/types/building";
+import { useAtom } from "jotai";
+import { roomBuildingsNotificationAtom } from "@/atoms/hostings";
 
 interface RoomTypeAssignementProps {
   buildingId: string;
@@ -24,13 +26,27 @@ const RoomTypeAssignement = ({
   roomsCount,
 }: RoomTypeAssignementProps) => {
   // Charger les données des types de chambres depuis l'API
-  const { data: roomTypesData, error } = useSWR(
+  const [roomBuildingsNotification, setRoomBuildingsNotification] = useAtom(
+    roomBuildingsNotificationAtom
+  );
+  const {
+    data: roomTypesData,
+    error,
+    mutate,
+  } = useSWR(
     `/api/hostings/buildings/roomTypes?buildingId=${buildingId}&hostingId=${hostingId}`,
     fetcher,
     {
       revalidateOnFocus: true,
     }
   );
+
+  useEffect(() => {
+    if (roomBuildingsNotification) {
+      setRoomBuildingsNotification(false);
+      mutate();
+    }
+  }, [roomBuildingsNotification]);
 
   // États pour gérer l'UI
   const [expandedRoomType, setExpandedRoomType] = useState<string | null>(null);
@@ -75,11 +91,6 @@ const RoomTypeAssignement = ({
           }
         });
       });
-    }
-
-    // Si aucune chambre n'est définie dans les corridors, utiliser les chambres de base
-    if (corridorSpecificRooms.length === 0) {
-      return Array.from({ length: roomsCount }, (_, i) => i + 1);
     }
 
     // Sinon, utiliser uniquement les chambres définies dans les corridors

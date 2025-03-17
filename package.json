@@ -54,6 +54,7 @@
     "dayjs": "^1.11.7",
     "firebase": "^11.3.1",
     "framer-motion": "^10.10.0",
+    "jotai": "^2.12.2",
     "jsonwebtoken": "^9.0.2",
     "leaflet": "^1.9.3",
     "lucia": "^3.0.1",

@@ -4,6 +4,7 @@ import { logger } from "@/utils/logger";
 import { z } from "zod";
 import { validateSession } from "@/lib/lucia";
 import { errors } from "@/app/constants/errors";
+import { isEmpty } from "@/utils/checker";
 
 const assignRoomTypesSchema = z.object({
   buildingId: z.string(),
@@ -108,6 +109,9 @@ export async function GET(request: NextRequest) {
         },
       },
     });
+
+    console.log("building", building);
+
     if (!buildingId || !building) {
       const hostingId = request.nextUrl.searchParams.get("hostingId");
       if (!hostingId) {
@@ -131,6 +135,16 @@ export async function GET(request: NextRequest) {
     });
 
     console.log("buildingRoomTypes", buildingRoomTypes, buildingId);
+
+    if (isEmpty(buildingRoomTypes)) {
+      const roomTypes = await db.roomType.findMany({
+        where: {
+          hostingId: building.hostingId,
+        },
+      });
+
+      return NextResponse.json(roomTypes);
+    }
 
     const formattedRoomTypes = buildingRoomTypes.map((brt) => ({
       id: brt.id,

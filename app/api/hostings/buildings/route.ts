@@ -6,7 +6,13 @@ import { handlePrismaError } from "@/lib/handlers/prismaErrorHandler";
 import { logger } from "@/utils/logger";
 import { db } from "@/lib/database/db";
 
-import { Building } from "@prisma/client";
+import {
+  Building,
+  Floor,
+  Corridor,
+  ConnectingRooms,
+  FloorRoomType,
+} from "@prisma/client";
 import { updateBuildingComplex } from "@/lib/database/buildings";
 
 export async function GET(request: NextRequest) {
@@ -44,34 +50,47 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const buildingsWithDbId = buildings.map((building: Building) => ({
-      ...building,
-      dbId: building.id,
-      floors: building.floors.map((floor) => ({
-        ...floor,
-        dbId: floor.id,
-        corridors: floor.corridors.map((corridor) => ({
-          ...corridor,
-          dbId: corridor.id,
-          corridorSides: corridor.corridorSides.map((side) => ({
-            ...side,
-            dbId: side.id,
+    const buildingsWithDbId = buildings.map(
+      (
+        building: Building & {
+          floors: (Floor & {
+            corridors: (Corridor & {
+              corridorSides: any[];
+            })[];
+            connectingRooms: ConnectingRooms[];
+            roomTypeAssignments: FloorRoomType[];
+          })[];
+          buildingRoomTypes: any[];
+        }
+      ) => ({
+        ...building,
+        dbId: building.id,
+        floors: building.floors.map((floor) => ({
+          ...floor,
+          dbId: floor.id,
+          corridors: floor.corridors.map((corridor) => ({
+            ...corridor,
+            dbId: corridor.id,
+            corridorSides: corridor.corridorSides.map((side) => ({
+              ...side,
+              dbId: side.id,
+            })),
+          })),
+          connectingRooms: floor.connectingRooms.map((connectingRoom) => ({
+            ...connectingRoom,
+            dbId: connectingRoom.id,
+          })),
+          roomTypeAssignments: floor.roomTypeAssignments.map((assignment) => ({
+            ...assignment,
+            dbId: assignment.id,
           })),
         })),
-        connectingRooms: floor.connectingRooms.map((connectingRoom) => ({
-          ...connectingRoom,
-          dbId: connectingRoom.id,
+        roomTypes: building.buildingRoomTypes.map((roomType) => ({
+          ...roomType,
+          dbId: roomType.id,
         })),
-        roomTypeAssignments: floor.roomTypeAssignments.map((assignment) => ({
-          ...assignment,
-          dbId: assignment.id,
-        })),
-      })),
-      roomTypes: building.buildingRoomTypes.map((roomType) => ({
-        ...roomType,
-        dbId: roomType.id,
-      })),
-    }));
+      })
+    );
 
     return NextResponse.json(buildingsWithDbId);
   } catch (error) {

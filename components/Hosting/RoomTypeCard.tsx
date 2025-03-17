@@ -45,7 +45,6 @@ const RoomTypeCard = ({
   onEdit,
   onDelete,
 }: RoomTypeCardProps) => {
-  console.log(options, "options");
   return (
     <div className="border rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow">
       <div className="flex">

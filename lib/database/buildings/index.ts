@@ -5,7 +5,6 @@ import type {
   CorridorSide as InputCorridorSide,
   ConnectingRooms as InputConnectingRooms,
   FloorRoomType as InputRoomTypeAssignment,
-  BuildingRoomType as InputBuildingRoomType,
 } from "@/types/building";
 import { Prisma, Building, Floor } from "@prisma/client";
 import { db } from "../db";
@@ -26,12 +25,6 @@ export async function updateBuildingComplex(
         floorsCount: updatedData.floorsCount,
       },
     });
-
-    await updateBuildingRoomTypes(
-      tx,
-      buildingId,
-      updatedData.buildingRoomTypes || []
-    );
 
     const existingFloors = await tx.floor.findMany({
       where: { buildingId },
@@ -63,42 +56,6 @@ export async function updateBuildingComplex(
       },
     });
   });
-}
-
-async function updateBuildingRoomTypes(
-  tx: Prisma.TransactionClient,
-  buildingId: string,
-  buildingRoomTypes: InputBuildingRoomType[]
-): Promise<void> {
-  const existingBuildingRoomTypes = await tx.buildingRoomType.findMany({
-    where: { buildingId },
-  });
-
-  const updatedBuildingRoomTypeIds = buildingRoomTypes
-    .filter((rt) => rt.dbId)
-    .map((rt) => rt.dbId as string);
-
-  for (const rt of existingBuildingRoomTypes) {
-    if (!updatedBuildingRoomTypeIds.includes(rt.id)) {
-      await tx.buildingRoomType.delete({ where: { id: rt.id } });
-    }
-  }
-
-  for (const rt of buildingRoomTypes) {
-    if (rt.dbId) {
-      await tx.buildingRoomType.update({
-        where: { id: rt.dbId },
-        data: { roomTypeId: rt.roomTypeId },
-      });
-    } else {
-      await tx.buildingRoomType.create({
-        data: {
-          building: { connect: { id: buildingId } },
-          roomTypeId: rt.roomTypeId,
-        },
-      });
-    }
-  }
 }
 
 async function updateFloors(

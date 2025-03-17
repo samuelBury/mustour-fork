@@ -90,7 +90,7 @@ const Building = ({
     watch,
   } = methods;
 
-  const buildingId = watch("id");
+  const buildingId = watch("dbId");
   const hostingId = watch("hostingId");
 
   useEffect(() => {
