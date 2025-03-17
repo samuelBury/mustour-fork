@@ -3,7 +3,7 @@ import * as React from "react";
 import type { ToastActionElement, ToastProps } from "@/components/ui/toast";
 
 const TOAST_LIMIT = 1;
-const TOAST_REMOVE_DELAY = 1000000;
+const TOAST_REMOVE_DELAY = 5000;
 
 type ToasterToast = ToastProps & {
   id: string;
@@ -87,6 +87,11 @@ export const reducer = (state: State, action: Action): State => {
 
     case "DISMISS_TOAST": {
       const { toastId } = action;
+
+      // Vérifions d'abord si le toast existe
+      if (toastId && !state.toasts.some((t) => t.id === toastId)) {
+        return state;
+      }
 
       if (toastId) {
         addToRemoveQueue(toastId);
@@ -177,10 +182,25 @@ function useToast() {
     };
   }, [state]);
 
+  // Renforçons la fonction dismiss pour s'assurer qu'elle fonctionne correctement
+  const dismiss = React.useCallback((toastId?: string) => {
+    // Si toastId est undefined mais qu'il y a des toasts, prenons le premier
+    if (toastId === undefined && memoryState.toasts.length > 0) {
+      toastId = memoryState.toasts[0].id;
+    }
+
+    // Vérifier que le toast existe toujours
+    if (toastId && !memoryState.toasts.some((t) => t.id === toastId)) {
+      return;
+    }
+
+    dispatch({ type: "REMOVE_TOAST", toastId });
+  }, []);
+
   return {
     ...state,
     toast,
-    dismiss: (toastId?: string) => dispatch({ type: "DISMISS_TOAST", toastId }),
+    dismiss,
   };
 }
 

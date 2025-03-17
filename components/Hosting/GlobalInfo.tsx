@@ -71,11 +71,6 @@ const GlobalInfo = ({
             defaultValue={values.title}
             placeholder="Recherchez un restaurant, un hôtel, une entreprise..."
           />
-          {/* <input
-            {...register("title")}
-            className="w-full p-2 outline-none"
-            placeholder="RADISSON BLU MILATOS"
-          /> */}
         </LabelBlock>
 
         <LabelBlock
@@ -137,7 +132,6 @@ const GlobalInfo = ({
         >
           <Select
             {...register("stars")}
-            value={starsOptions[3].value}
             className="w-fit p-2 bg-white border border-black-500 rounded-md outline-none"
             options={starsOptions}
           />
