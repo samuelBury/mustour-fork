@@ -73,6 +73,8 @@ export default function RoomTypeSelector({
     handleToggleRoomType(roomTypeId);
   };
 
+  console.log("selectedRoomTypeIds", selectedRoomTypeIds, buildingId);
+
   const handleSave = async () => {
     setLoading(true);
     try {

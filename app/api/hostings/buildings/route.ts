@@ -37,12 +37,14 @@ export async function GET(request: NextRequest) {
               },
             },
             connectingRooms: true,
+            roomTypeAssignments: true,
           },
         },
+        buildingRoomTypes: true,
       },
     });
 
-    const buildingsWithDbId = buildings.map((building) => ({
+    const buildingsWithDbId = buildings.map((building: Building) => ({
       ...building,
       dbId: building.id,
       floors: building.floors.map((floor) => ({
@@ -51,14 +53,24 @@ export async function GET(request: NextRequest) {
         corridors: floor.corridors.map((corridor) => ({
           ...corridor,
           dbId: corridor.id,
+          corridorSides: corridor.corridorSides.map((side) => ({
+            ...side,
+            dbId: side.id,
+          })),
         })),
-      })),
-      connectingRooms: building.floors.map((floor) =>
-        floor.connectingRooms.map((connectingRoom) => ({
+        connectingRooms: floor.connectingRooms.map((connectingRoom) => ({
           ...connectingRoom,
           dbId: connectingRoom.id,
-        }))
-      ),
+        })),
+        roomTypeAssignments: floor.roomTypeAssignments.map((assignment) => ({
+          ...assignment,
+          dbId: assignment.id,
+        })),
+      })),
+      roomTypes: building.buildingRoomTypes.map((roomType) => ({
+        ...roomType,
+        dbId: roomType.id,
+      })),
     }));
 
     return NextResponse.json(buildingsWithDbId);
@@ -106,6 +118,7 @@ export async function POST(request: NextRequest) {
         totalRooms: validatedData.totalRooms,
         floorsCount: validatedData.floorsCount,
         hostingId: validatedData.hostingId,
+
         floors: {
           create: validatedData.floors.map((floor) => ({
             number: floor.number,
@@ -124,6 +137,13 @@ export async function POST(request: NextRequest) {
                 },
               })),
             },
+            roomTypeAssignments: {
+              create:
+                floor.roomTypeAssignments?.map((assignment) => ({
+                  roomNumber: assignment.roomNumber,
+                  roomTypeId: assignment.roomTypeId,
+                })) || [],
+            },
           })),
         },
       };
@@ -139,6 +159,7 @@ export async function POST(request: NextRequest) {
                 },
               },
               connectingRooms: true,
+              roomTypeAssignments: true,
             },
           },
         },

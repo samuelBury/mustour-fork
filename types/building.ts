@@ -146,6 +146,7 @@ export const corridorSchema = z.object({
 
 // Définition pour les associations de types de chambres par numéro de chambre
 export const floorRoomTypeSchema = z.object({
+  dbId: z.string().optional(),
   roomNumber: z.number().min(1, "Le numéro de chambre doit être supérieur à 0"),
   roomTypeId: z.string().min(1, "Le type de chambre est requis"),
 });

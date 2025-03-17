@@ -9,6 +9,7 @@ import { useFieldArray, useFormContext } from "react-hook-form";
 import { Building } from "@/types/building";
 
 interface RoomTypeAssignementProps {
+  buildingId: string;
   hostingId: string;
   floorIndex: number;
   roomsCount: number;
@@ -17,13 +18,14 @@ interface RoomTypeAssignementProps {
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
 const RoomTypeAssignement = ({
+  buildingId,
   hostingId,
   floorIndex,
   roomsCount,
 }: RoomTypeAssignementProps) => {
   // Charger les données des types de chambres depuis l'API
-  const { data: roomTypesData } = useSWR(
-    `/api/hostings/roomType?hostingId=${hostingId}`,
+  const { data: roomTypesData, error } = useSWR(
+    `/api/hostings/buildings/roomTypes?buildingId=${buildingId}&hostingId=${hostingId}`,
     fetcher,
     {
       revalidateOnFocus: true,
@@ -145,6 +147,16 @@ const RoomTypeAssignement = ({
   const toggleRoomTypeDetails = (roomTypeId: string) => {
     setExpandedRoomType(expandedRoomType === roomTypeId ? null : roomTypeId);
   };
+
+  console.log("roomTypesData", roomTypesData);
+
+  if (error) {
+    return (
+      <div className="py-2 text-gray-500">
+        Erreur lors du chargement des types de chambres.
+      </div>
+    );
+  }
 
   if (!roomTypesData) {
     return (

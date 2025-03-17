@@ -99,53 +99,43 @@ export async function GET(request: NextRequest) {
     const { user } = await validateSession();
 
     const buildingId = request.nextUrl.searchParams.get("buildingId");
-    if (!buildingId) {
-      return NextResponse.json(
-        {
-          error: errors.INVALID_DATA.code,
-          message: "L'ID du bâtiment est requis",
-        },
-        { status: 400 }
-      );
-    }
 
-    // Vérifier que le bâtiment existe et appartient à l'organisation de l'utilisateur
     const building = await db.building.findFirst({
       where: {
-        id: buildingId,
+        id: buildingId || "",
         hosting: {
           organizationId: user.organizationId,
         },
       },
     });
+    if (!buildingId || !building) {
+      const hostingId = request.nextUrl.searchParams.get("hostingId");
+      if (!hostingId) {
+        throw new Error("L'ID de l'hébergement est requis");
+      }
+      const roomTypes = await db.roomType.findMany({
+        where: {
+          hostingId,
+        },
+      });
 
-    if (!building) {
-      return NextResponse.json(
-        { error: errors.NOT_FOUND.code },
-        { status: 404 }
-      );
+      return NextResponse.json(roomTypes);
     }
 
     // Récupérer les associations avec les informations des types de chambres
     const buildingRoomTypes = await db.buildingRoomType.findMany({
       where: { buildingId },
       include: {
-        roomType: {
-          select: {
-            id: true,
-            name: true,
-            type: true,
-          },
-        },
+        roomType: true,
       },
     });
+
+    console.log("buildingRoomTypes", buildingRoomTypes, buildingId);
 
     const formattedRoomTypes = buildingRoomTypes.map((brt) => ({
       id: brt.id,
       dbId: brt.id,
-      roomTypeId: brt.roomTypeId,
-      roomTypeName: brt.roomType.name,
-      roomType: brt.roomType,
+      ...brt.roomType,
     }));
 
     return NextResponse.json(formattedRoomTypes);

@@ -183,6 +183,7 @@ const Building = ({
             <Floor
               key={field.id}
               hostingId={hostingId}
+              buildingId={buildingId}
               floorIndex={index}
               removeFloor={removeFloor}
             />

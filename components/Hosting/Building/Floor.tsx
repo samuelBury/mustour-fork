@@ -18,9 +18,15 @@ interface FloorProps {
   floorIndex: number;
   removeFloor: (index: number) => void;
   hostingId: string;
+  buildingId: string;
 }
 
-const Floor = ({ floorIndex, removeFloor, hostingId }: FloorProps) => {
+const Floor = ({
+  floorIndex,
+  removeFloor,
+  hostingId,
+  buildingId,
+}: FloorProps) => {
   const {
     register,
     control,
@@ -173,6 +179,7 @@ const Floor = ({ floorIndex, removeFloor, hostingId }: FloorProps) => {
 
       <RoomTypeAssignement
         hostingId={hostingId}
+        buildingId={buildingId}
         floorIndex={floorIndex}
         roomsCount={watch(`floors.${floorIndex}.roomsCount`) || 0}
       />
