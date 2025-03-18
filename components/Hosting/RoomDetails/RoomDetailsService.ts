@@ -112,11 +112,9 @@ export const saveRoomType = async (
   hostingId: string,
   dbId?: string
 ): Promise<Response> => {
-  // Construire l'URL avec l'ID approprié en paramètre de requête
   let url = `/api/hostings/roomType?hostingId=${hostingId}`;
   let method = "POST";
 
-  // Si un ID est fourni, utiliser la méthode PUT pour la mise à jour
   if (dbId) {
     url = `/api/hostings/roomType?id=${dbId}`;
     method = "PUT";

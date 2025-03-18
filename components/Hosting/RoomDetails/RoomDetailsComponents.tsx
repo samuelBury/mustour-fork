@@ -54,7 +54,7 @@ export const RoomDetailsForm = ({
   const { settings } = useHostingContext();
 
   return (
-    <div className="flex flex gap-20">
+    <div className="flex flex gap-8">
       <Photo
         photo={roomPhoto}
         setPhoto={setRoomPhoto}
@@ -111,8 +111,17 @@ export const RoomDetailsForm = ({
           <FormInput
             register={register}
             errors={errors}
-            name="numberOfRooms"
-            label="Nombre de chambres"
+            name="totalRooms"
+            label="N de chambres total dans l'hotel"
+            placeholder="12"
+            isNumber
+          />
+
+          <FormInput
+            register={register}
+            errors={errors}
+            name="numberOfRoomsAllocated"
+            label="N de chambres allotés"
             placeholder="12"
             isNumber
           />

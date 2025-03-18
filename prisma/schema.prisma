@@ -425,7 +425,8 @@ model RoomType {
   id              String   @id @default(uuid())
   name            String?
   type            String?
-  numberOfRooms   Int?
+  numberOfRoomsAllocated   Int?
+  totalRooms      Int?
   size            Int?
   cleaningTimeStart String?
   cleaningTimeEnd String?
@@ -613,6 +614,8 @@ model BuildingRoomType {
   buildingId      String
   roomType        RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
   roomTypeId      String
+
+  numberOfRoomsAllocated   Int?
   
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt

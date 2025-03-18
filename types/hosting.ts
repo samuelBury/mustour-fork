@@ -185,8 +185,9 @@ export const roomTypeSchema = z
     hostingId: z.string().optional(),
     name: z.string().optional(),
     type: z.string().optional(),
-    numberOfRooms: createNumberSchema(
-      "Le nombre de chambres doit être un nombre"
+    totalRooms: createNumberSchema("Le nombre de chambres doit être un nombre"),
+    numberOfRoomsAllocated: createNumberSchema(
+      "Le nombre de chambres assignées doit être un nombre"
     ),
     size: createNumberSchema("La taille doit être un nombre"),
     cleaningTimeStart: z.string().optional(),

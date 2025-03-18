@@ -73,7 +73,8 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
       id: roomType.id,
       name: roomType.name || "",
       type: roomType.type || "",
-      numberOfRooms: roomType.numberOfRooms,
+      totalRooms: roomType.totalRooms,
+      numberOfRoomsAllocated: roomType.numberOfRoomsAllocated,
       size: roomType.size,
       cleaningTimeStart: roomType.cleaningTimeStart || "",
       cleaningTimeEnd: roomType.cleaningTimeEnd || "",
@@ -237,7 +238,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
                 name={roomType.name || ""}
                 type={roomType.type || ""}
                 photo={roomType.photo as string | null}
-                numberOfRooms={roomType.numberOfRooms || 0}
+                numberOfRooms={roomType.totalRooms || 0}
                 regularBed={regularBed}
                 extraBed={extraBed}
                 options={roomType?.equipementOptionValues?.map((option) => ({

@@ -214,7 +214,7 @@ const RoomTypeAssignement = ({
       {roomTypesData?.map((roomType: RoomTypeFormData) => {
         const totalAssignedCount =
           totalAssignmentsByRoomType[roomType.id || ""] || 0;
-        const totalRoomsForType = roomType.numberOfRooms || 0;
+        const totalRoomsForType = roomType.numberOfRoomsAllocated || 0;
         const remainingRooms = Math.max(
           0,
           totalRoomsForType - totalAssignedCount
@@ -322,7 +322,7 @@ const RoomTypeAssignement = ({
                 type={roomType.type || ""}
                 photo={roomType.photo as string | null}
                 remainingRooms={remainingRooms}
-                numberOfRooms={roomType.numberOfRooms || 0}
+                numberOfRooms={roomType.numberOfRoomsAllocated || 0}
                 options={roomType?.equipementOptionValues?.map((option) => ({
                   label: option.name,
                   value: option.value,

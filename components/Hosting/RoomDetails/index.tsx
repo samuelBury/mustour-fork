@@ -94,7 +94,7 @@ const RoomDetails = ({
       const response = await saveRoomType(
         formData,
         roomHostingId,
-        parsedData.id // Utiliser l'ID du type de chambre pour la mise à jour
+        parsedData.id
       );
 
       if (!response.ok) {
