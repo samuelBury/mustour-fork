@@ -110,8 +110,6 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    console.log("building", building);
-
     if (!buildingId || !building) {
       const hostingId = request.nextUrl.searchParams.get("hostingId");
       if (!hostingId) {
@@ -133,8 +131,6 @@ export async function GET(request: NextRequest) {
         roomType: true,
       },
     });
-
-    console.log("buildingRoomTypes", buildingRoomTypes, buildingId);
 
     if (isEmpty(buildingRoomTypes)) {
       const roomTypes = await db.roomType.findMany({

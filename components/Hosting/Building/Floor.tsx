@@ -19,6 +19,7 @@ interface FloorProps {
   removeFloor: (index: number) => void;
   hostingId: string;
   buildingId: string;
+  getAllBuildingsData: () => Building[];
 }
 
 const Floor = ({
@@ -26,6 +27,7 @@ const Floor = ({
   removeFloor,
   hostingId,
   buildingId,
+  getAllBuildingsData,
 }: FloorProps) => {
   const {
     register,
@@ -42,6 +44,8 @@ const Floor = ({
     control,
     name: `floors.${floorIndex}.corridors`,
   });
+
+  const roomsCount = watch(`floors.${floorIndex}.roomsCount`) || 0;
 
   return (
     <BlockTitle
@@ -178,10 +182,11 @@ const Floor = ({
       ))}
 
       <RoomTypeAssignement
-        hostingId={hostingId}
         buildingId={buildingId}
+        hostingId={hostingId}
         floorIndex={floorIndex}
-        roomsCount={watch(`floors.${floorIndex}.roomsCount`) || 0}
+        roomsCount={roomsCount}
+        getAllBuildingsData={getAllBuildingsData}
       />
 
       {/* Chambres communicantes */}

@@ -15,6 +15,7 @@ interface RoomTypeAssignementProps {
   hostingId: string;
   floorIndex: number;
   roomsCount: number;
+  getAllBuildingsData: () => Building[];
 }
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
@@ -24,11 +25,14 @@ const RoomTypeAssignement = ({
   hostingId,
   floorIndex,
   roomsCount,
+  getAllBuildingsData,
 }: RoomTypeAssignementProps) => {
-  // Charger les données des types de chambres depuis l'API
+  const [forceUpdate, setForceUpdate] = useState(0);
+
   const [roomBuildingsNotification, setRoomBuildingsNotification] = useAtom(
     roomBuildingsNotificationAtom
   );
+
   const {
     data: roomTypesData,
     error,
@@ -154,7 +158,6 @@ const RoomTypeAssignement = ({
     }));
   };
 
-  // Fonction pour gérer la sélection d'un numéro de chambre pour un type spécifique
   const handleRoomSelection = (roomNumber: number, roomTypeId: string) => {
     // Vérifier si cette chambre est déjà assignée à ce type
     const assignmentIndex = fields.findIndex(
@@ -180,7 +183,26 @@ const RoomTypeAssignement = ({
         roomTypeId,
       });
     }
+
+    // Après modification, forcer une mise à jour pour recalculer les totaux
+    setForceUpdate((prev) => prev + 1);
   };
+
+  const totalAssignmentsByRoomType = useMemo(() => {
+    const assignmentsMap: { [key: string]: number } = {};
+    const allBuildings = getAllBuildingsData();
+
+    allBuildings.forEach((building) => {
+      building.floors?.forEach((floor) => {
+        floor.roomTypeAssignments?.forEach((assignment) => {
+          const id = assignment.roomTypeId;
+          assignmentsMap[id] = (assignmentsMap[id] || 0) + 1;
+        });
+      });
+    });
+
+    return assignmentsMap;
+  }, [getAllBuildingsData, forceUpdate]); // forceUpdate ici si nécessaire
 
   if (error) return <div className="text-red-500">Erreur de chargement</div>;
   if (!roomTypesData) return <div className="text-gray-400">Chargement...</div>;
@@ -190,13 +212,19 @@ const RoomTypeAssignement = ({
       <h2 className="text-xl font-bold mb-4">Types de Chambres</h2>
 
       {roomTypesData?.map((roomType: RoomTypeFormData) => {
-        // Calculer les chambres déjà assignées à ce type
+        const totalAssignedCount =
+          totalAssignmentsByRoomType[roomType.id || ""] || 0;
+        const totalRoomsForType = roomType.numberOfRooms || 0;
+        const remainingRooms = Math.max(
+          0,
+          totalRoomsForType - totalAssignedCount
+        );
+
         const assignedRooms = fields
           .filter((f) => f.roomTypeId === roomType.id)
           .map((f) => f.roomNumber)
           .sort((a, b) => a - b);
 
-        // Filtrer pour ne considérer que les chambres valides
         const validAssignedRooms = assignedRooms.filter((roomNum) =>
           roomNumbers.includes(roomNum)
         );
@@ -293,6 +321,7 @@ const RoomTypeAssignement = ({
                 name={roomType.name || ""}
                 type={roomType.type || ""}
                 photo={roomType.photo as string | null}
+                remainingRooms={remainingRooms}
                 numberOfRooms={roomType.numberOfRooms || 0}
                 options={roomType?.equipementOptionValues?.map((option) => ({
                   label: option.name,

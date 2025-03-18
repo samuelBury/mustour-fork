@@ -68,6 +68,7 @@ interface BuildingProps {
   onRemove?: () => void;
   registerMethods?: (methods: any) => void;
   index: number;
+  getAllBuildingsData: () => BuildingType[];
 }
 
 const Building = ({
@@ -75,6 +76,7 @@ const Building = ({
   onRemove,
   registerMethods,
   index,
+  getAllBuildingsData,
 }: BuildingProps) => {
   const methods = useForm<BuildingType>({
     resolver: zodResolver(buildingSchema),
@@ -186,6 +188,7 @@ const Building = ({
               buildingId={buildingId}
               floorIndex={index}
               removeFloor={removeFloor}
+              getAllBuildingsData={getAllBuildingsData}
             />
           ))}
         </BlockTitle>

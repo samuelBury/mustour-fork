@@ -181,6 +181,12 @@ const HostingPlan = ({ hosting }: { hosting: HostingFormData }) => {
     setLocalBuildings([...localBuildings, newBuilding]);
   };
 
+  const getAllBuildingsData = () => {
+    return Array.from(buildingRefsMap.current.values()).map((methods) =>
+      methods.getValues()
+    );
+  };
+
   if (isLoading) {
     return (
       <div className="w-full h-64 flex items-center justify-center">
@@ -256,6 +262,7 @@ const HostingPlan = ({ hosting }: { hosting: HostingFormData }) => {
             registerMethods={(methods) =>
               registerBuildingRef(building.id || building.dbId || "", methods)
             }
+            getAllBuildingsData={getAllBuildingsData}
           />
         </div>
       ))}
