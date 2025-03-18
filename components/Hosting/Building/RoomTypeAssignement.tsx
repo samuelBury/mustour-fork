@@ -186,7 +186,7 @@ const RoomTypeAssignement = ({
   if (!roomTypesData) return <div className="text-gray-400">Chargement...</div>;
 
   return (
-    <div className="mt-4">
+    <div className="mt-4 bg-secondary-200 rounded-md p-4 max-h-96 overflow-y-auto custom-scrollbar">
       <h2 className="text-xl font-bold mb-4">Types de Chambres</h2>
 
       {roomTypesData?.map((roomType: RoomTypeFormData) => {
@@ -202,11 +202,11 @@ const RoomTypeAssignement = ({
         );
 
         return (
-          <div key={roomType.id} className="relative mb-4">
+          <div key={roomType.id} className="relative mb-6 transition-all">
             <BlockTitle
               classNames={{
                 title: "text-white font-bold",
-                content: "p-4",
+                content: "p-4 bg-white rounded-md shadow-sm",
               }}
               rightElement={
                 <div className="flex ml-4 items-center gap-2">
@@ -214,21 +214,23 @@ const RoomTypeAssignement = ({
                     className="flex cursor-pointer items-center gap-1"
                     onClick={() => toggleRoomSelector(roomType.id || "")}
                   >
-                    <span>{validAssignedRooms.length} chambres</span>
+                    <span className="bg-gray-100 px-2 py-1 rounded-full text-sm font-medium">
+                      {validAssignedRooms.length} chambres
+                    </span>
                     <button
                       type="button"
-                      className="bg-primary text-white p-1 rounded-md"
+                      className="bg-primary text-white p-1 rounded-md hover:bg-primary/90 transition-colors"
                     >
                       {showSelector[roomType.id || ""] ? "▲" : "▼"}
                     </button>
                   </div>
                   {showSelector[roomType.id || ""] && (
-                    <div className="absolute z-10 top-0 bg-gray-100 rounded-md border border-gray-300 shadow-md mt-14 w-36">
+                    <div className="absolute z-10 top-0 bg-white rounded-md border border-gray-300 shadow-lg mt-14 w-40">
                       <div className="flex flex-col">
-                        <div className="p-2 bg-gray-500 text-white font-medium text-center">
+                        <div className="p-2 bg-gray-600 text-white font-medium text-center rounded-t-md">
                           N° Chambre
                         </div>
-                        <div className="max-h-60 overflow-y-auto">
+                        <div className="max-h-60 overflow-y-auto custom-scrollbar">
                           {roomNumbers.map((num) => {
                             const isAssigned = isRoomAssigned(num);
                             const isAssignedToThisType =
@@ -239,14 +241,14 @@ const RoomTypeAssignement = ({
                             return (
                               <div
                                 key={`room-${num}`}
-                                className={`flex items-center justify-between px-4 py-1 
-                            ${isAssignedToThisType ? "bg-gray-300" : ""} 
+                                className={`flex items-center justify-between px-4 py-2 
+                            ${isAssignedToThisType ? "bg-blue-50" : ""} 
                             ${
                               isAssignedToOther
                                 ? "opacity-50"
-                                : "hover:bg-gray-200"
+                                : "hover:bg-gray-50"
                             } 
-                            cursor-pointer border-b border-gray-200`}
+                            cursor-pointer border-b border-gray-200 last:border-b-0`}
                                 onClick={() =>
                                   !isAssignedToOther &&
                                   handleRoomSelection(num, roomType.id || "")
@@ -260,7 +262,7 @@ const RoomTypeAssignement = ({
                                 <div className="font-medium mr-2">{num}</div>
                                 <input
                                   type="checkbox"
-                                  className="h-4 w-4 cursor-pointer"
+                                  className="h-4 w-4 cursor-pointer accent-primary"
                                   checked={isAssignedToThisType}
                                   onChange={() => {}}
                                   onClick={(e) => {
@@ -285,32 +287,18 @@ const RoomTypeAssignement = ({
               outside
               title={roomType.name}
             >
-              {/* Affichage du RoomTypeCard si ce type est développé */}
-              {expandedRoomType === roomType.id && (
-                <RoomTypeCard
-                  key={roomType.id}
-                  id={roomType.id || ""}
-                  name={roomType.name || ""}
-                  type={roomType.type || ""}
-                  photo={roomType.photo as string | null}
-                  numberOfRooms={roomType.numberOfRooms || 0}
-                  options={roomType?.equipementOptionValues?.map((option) => ({
-                    label: option.name,
-                    value: option.value,
-                  }))}
-                />
-              )}
-
-              {/* Bouton pour développer/réduire les détails */}
-              <button
-                type="button"
-                onClick={() => toggleRoomTypeDetails(roomType.id || "")}
-                className="mt-2 text-sm text-blue-600 underline"
-              >
-                {expandedRoomType === roomType.id
-                  ? "Masquer les détails"
-                  : "Voir les détails"}
-              </button>
+              <RoomTypeCard
+                key={roomType.id}
+                id={roomType.id || ""}
+                name={roomType.name || ""}
+                type={roomType.type || ""}
+                photo={roomType.photo as string | null}
+                numberOfRooms={roomType.numberOfRooms || 0}
+                options={roomType?.equipementOptionValues?.map((option) => ({
+                  label: option.name,
+                  value: option.value,
+                }))}
+              />
             </BlockTitle>
           </div>
         );

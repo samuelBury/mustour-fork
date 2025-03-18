@@ -13,6 +13,7 @@ interface BlockTitleProps {
     content?: string;
     hr?: string;
     rightElement?: string;
+    container?: string;
   };
   actionButton?: React.ReactNode;
   defaultFolded?: boolean;
@@ -46,7 +47,12 @@ const BlockTitle = ({
 
   return (
     <>
-      <div className="flex flex-col w-full pt-2 pb-4 rounded-t-md">
+      <div
+        className={twMerge(
+          "flex flex-col w-full pt-2 pb-4 rounded-t-md",
+          classNames?.container
+        )}
+      >
         <div className="flex w-full flex-col">
           <div className="flex w-full items-center">
             <div
