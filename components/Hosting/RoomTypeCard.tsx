@@ -54,6 +54,7 @@ const RoomTypeCard = ({
               src={photo}
               alt={name || "Type de chambre"}
               fill
+              sizes="200px"
               style={{ objectFit: "cover" }}
             />
           ) : (
