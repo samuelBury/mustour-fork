@@ -1,10 +1,11 @@
 import { UseFormRegister, FieldErrors } from "react-hook-form";
 import { RoomTypeFormData } from "@/types/hosting";
-import LabelBlock from "../../Form/LabelBlock";
-import Select from "../../Form/Select";
+import LabelBlock from "@/components/Form/LabelBlock";
+import Select from "@/components/Form/Select";
 import Link from "next/link";
 import { Settings } from "lucide-react";
 import { twMerge } from "tailwind-merge";
+import Input from "@/components/Form/Input";
 // Constants
 export const formColor = "bg-secondary after:bg-secondary";
 
@@ -112,7 +113,7 @@ export const FormInput = ({
   label,
   placeholder = "",
   isNumber = false,
-  className = "w-24 h-full border-none outline-none",
+  className = "w-24 text-center font-bold h-full border-none outline-none",
   containerClassName,
   suffix,
 }: FormInputProps) => {
@@ -130,7 +131,7 @@ export const FormInput = ({
       label={label}
       error={error as string}
     >
-      <input
+      <Input
         type="text"
         className={className}
         placeholder={placeholder}
@@ -179,7 +180,7 @@ export const BedRow = ({
         container: "flex-col gap-2",
       }}
     >
-      <input
+      <Input
         type="text"
         placeholder="2"
         {...register(`${prefix}.${index}.bedCount`, {
@@ -197,7 +198,7 @@ export const BedRow = ({
         container: "flex-col gap-2",
       }}
     >
-      <input
+      <Input
         type="text"
         placeholder="2"
         {...register(`${prefix}.${index}.persons`, {
@@ -297,21 +298,21 @@ export const RoomDetailsHeader = ({
 }: {
   register: UseFormRegister<RoomTypeFormData>;
 }) => (
-  <div className="ml-2 flex w-full justify-around border border-lightGray2 rounded-md p-2 bg-white h-full gap-12">
+  <div className="ml-2 text-lg font-bold flex w-full justify-around border border-lightGray2 rounded-md p-2 bg-white h-full gap-12">
     <span className="text-black-500">heure d'arrivée</span>
-    <input
+    <Input
       type="time"
       className="border border-black-500 rounded-md"
       {...register("arrivalTime")}
     />
     <span className="text-black-500">heure de départ</span>
-    <input
+    <Input
       type="time"
       className="border border-black-500 rounded-md"
       {...register("departureTime")}
     />
     <span className="text-black-500">Nuit minimum</span>
-    <input
+    <Input
       type="text"
       className="border max-w-24 border-black-500 rounded-md"
       {...register("minStay", {
@@ -319,7 +320,7 @@ export const RoomDetailsHeader = ({
       })}
     />
     <span className="text-black-500">Nuit maximum</span>
-    <input
+    <Input
       type="text"
       className="border max-w-24 border-black-500 rounded-md"
       {...register("maxStay", {

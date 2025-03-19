@@ -218,7 +218,7 @@ export const RoomDescriptionSection = ({
     </span>
     <span className="text-red-500">{errors.description?.message}</span>
     <textarea
-      className="w-full min-h-[200px] rounded-md h-full border-none outline-none"
+      className="w-full p-5 min-h-[200px] rounded-md h-full border-none outline-none"
       {...register("description")}
     />
   </>

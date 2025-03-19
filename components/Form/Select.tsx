@@ -22,7 +22,7 @@ const Select = ({
       {...props}
       style={style}
       className={twMerge(
-        "w-fit text-black h-full outline-none bg-lightGray2",
+        "w-fit font-bold text-black h-full outline-none bg-lightGray2",
         className
       )}
       onChange={onChange}
@@ -31,7 +31,7 @@ const Select = ({
       {Array.isArray(options) &&
         options.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {option.label.charAt(0).toUpperCase() + option.label.slice(1)}
           </option>
         ))}
     </select>

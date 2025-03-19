@@ -1,3 +1,5 @@
+import { twMerge } from "tailwind-merge";
+
 const Input = ({
   type,
   placeholder,
@@ -5,14 +7,14 @@ const Input = ({
   ...props
 }: {
   type: string;
-  placeholder: string;
+  placeholder?: string;
   className?: string;
 }) => {
   return (
     <input
       {...props}
       type={type}
-      className={`w-full h-full outline-none ${className}`}
+      className={twMerge("text-center font-bold outline-none", className)}
       placeholder={placeholder}
     />
   );
