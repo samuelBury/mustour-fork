@@ -24,8 +24,8 @@ type RoomTypeCardProps = {
   type: string;
   photo: string | null;
   totalRooms: number; // Nombre total de chambres pour ce type (roomType.totalRooms)
-  allocatedRooms: number; // Nombre de chambres allouées (calculé dans la route)
-  leftRoomsToAssign: number; // Nombre de chambres restant à assigner (fourni par la route)
+  allocatedRooms?: number; // Nombre de chambres allouées (calculé dans la route)
+  leftRoomsToAssign?: number; // Nombre de chambres restant à assigner (fourni par la route)
   regularBed?: { bedType: string; bedCount: number; persons: number } | null;
   extraBed?: { bedType: string; bedCount: number; persons: number } | null;
   options?: Array<{ label: string; value: string }>;
@@ -119,25 +119,31 @@ const RoomTypeCard = ({
                 <span className="font-medium">Total Chambres</span>
               </div>
               <div className="p-2 flex-1 border-l">{totalRooms}</div>
-              <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
-                <span className="font-medium">Disponibles</span>
-              </div>
-              <div className="p-2 flex-1 border-l">
-                {totalRooms - allocatedRooms}
-              </div>
+              {allocatedRooms && (
+                <>
+                  <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
+                    <span className="font-medium">Disponibles</span>
+                  </div>
+                  <div className="p-2 flex-1 border-l">
+                    {totalRooms - allocatedRooms}
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Deuxième ligne : Allouées et À assigner */}
-            <div className="flex border rounded-md overflow-hidden">
-              <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
-                <span className="font-medium">Allouées</span>
+            {allocatedRooms && leftRoomsToAssign && (
+              <div className="flex border rounded-md overflow-hidden">
+                <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
+                  <span className="font-medium">Allouées</span>
+                </div>
+                <div className="p-2 flex-1 border-l">{allocatedRooms}</div>
+                <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
+                  <span className="font-medium">À assigner</span>
+                </div>
+                <div className="p-2 flex-1 border-l">{leftRoomsToAssign}</div>
               </div>
-              <div className="p-2 flex-1 border-l">{allocatedRooms}</div>
-              <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
-                <span className="font-medium">À assigner</span>
-              </div>
-              <div className="p-2 flex-1 border-l">{leftRoomsToAssign}</div>
-            </div>
+            )}
           </div>
 
           {options.length > 0 &&

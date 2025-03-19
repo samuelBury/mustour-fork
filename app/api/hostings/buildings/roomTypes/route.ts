@@ -148,15 +148,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(roomTypes);
     }
 
-    // const formattedRoomTypes = buildingRoomTypes.map((brt) => ({
-    //   id: brt.id,
-    //   dbId: brt.id,
-    //   ...brt.roomType,
-    // }));
-
     const formattedRoomTypes = buildingRoomTypes.map((brt) => {
       const { numberOfRoomsAllocated, ...rest } = brt as any;
-      console.log("brt", brt);
       return {
         id: brt.id,
         dbId: brt.id,

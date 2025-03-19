@@ -321,8 +321,9 @@ const RoomTypeAssignement = ({
                 name={roomType.name || ""}
                 type={roomType.type || ""}
                 photo={roomType.photo as string | null}
-                remainingRooms={remainingRooms}
-                numberOfRooms={roomType.numberOfRoomsAllocated || 0}
+                leftRoomsToAssign={remainingRooms}
+                totalRooms={roomType.totalRooms || 0}
+                allocatedRooms={roomType.numberOfRoomsAllocatedBuilding || 0}
                 options={roomType?.equipementOptionValues?.map((option) => ({
                   label: option.name,
                   value: option.value,

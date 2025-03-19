@@ -322,8 +322,10 @@ export default function RoomTypeSelector({
                       name={roomType.name || ""}
                       type={roomType.type || ""}
                       photo={roomType.photo as string | null}
-                      numberOfRooms={roomType.numberOfRoomsAllocated || 0}
                       regularBed={regularBed}
+                      totalRooms={roomType.totalRooms}
+                      allocatedRooms={roomType.numberOfRoomsAllocated}
+                      leftRoomsToAssign={roomType.leftRoomsToAssign}
                       extraBed={extraBed}
                       options={roomType?.equipementOptionValues?.map(
                         (option) => ({

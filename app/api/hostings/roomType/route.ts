@@ -246,8 +246,6 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    console.log("roomTypesWithExtra", roomTypesWithExtra);
-
     return NextResponse.json(roomTypesWithExtra);
   } catch (error) {
     logger({
