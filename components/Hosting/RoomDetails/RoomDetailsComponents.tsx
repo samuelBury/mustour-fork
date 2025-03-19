@@ -266,7 +266,7 @@ export const BedsSection = ({ register, errors, control }: FormProps) => {
     <>
       <RowsManager
         values={bedFields}
-        onAdd={() => bedAppend({ bedType: "single", bedCount: 1, persons: 1 })}
+        onAdd={() => bedAppend({ bedType: "", bedCount: 1, persons: 1 })}
         onRemove={bedRemove}
         renderRow={(_field, index) => (
           <BedRow
@@ -281,9 +281,7 @@ export const BedsSection = ({ register, errors, control }: FormProps) => {
 
       <RowsManager
         values={extraBedFields}
-        onAdd={() =>
-          extraBedAppend({ bedType: "couchage", bedCount: 1, persons: 1 })
-        }
+        onAdd={() => extraBedAppend({ bedType: "", bedCount: 1, persons: 1 })}
         onRemove={extraBedRemove}
         renderRow={(_field, index) => (
           <BedRow

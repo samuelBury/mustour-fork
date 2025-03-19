@@ -67,8 +67,12 @@ const RoomDetails = ({
           }),
           {}
         ),
-      options: defaultValues?.options || [{ label: "" }],
-      supplyEquipment: defaultValues?.supplyEquipment || [{ label: "" }],
+      options: isEmpty(defaultValues?.options)
+        ? [{ label: "" }]
+        : defaultValues?.options,
+      supplyEquipment: isEmpty(defaultValues?.supplyEquipment)
+        ? [{ label: "" }]
+        : defaultValues?.supplyEquipment,
       id: defaultValues?.id || undefined,
       hostingId: defaultValues?.hostingId || hostingId,
     },
