@@ -67,11 +67,61 @@ const RoomTypeCard = ({
         </div>
 
         <div className="flex-1 p-4 flex flex-col">
-          <div className="flex justify-between items-start mb-3">
-            <h3 className="text-2xl font-bold">{name || "Sans nom"}</h3>
+          <div className="grid gap-10 sm:grid-cols-1 lg:grid-cols-[1fr_2fr] items-start mb-3">
             <div className="flex gap-2">
-              {regularBed && (
-                <div className="flex items-center">
+              <h3 className="text-2xl font-bold">{name || "Sans nom"}</h3>
+              <LabelBlock
+                label="Type"
+                className={{
+                  container: "text-sm",
+                  label: "bg-slate-600 after:bg-slate-600",
+                  content: "min-w-[100px]",
+                }}
+              >
+                <span className="px-2">
+                  {type?.toUpperCase() || "Non spécifié"}
+                </span>
+              </LabelBlock>
+            </div>
+            <div className="flex border rounded-md overflow-hidden">
+              <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
+                <Bed className="w-4 h-4 mr-2 text-gray-600" />
+                <span className="font-medium">TOTAL CHAMBRES</span>
+              </div>
+              <div className="p-2 flex-1 border-l">{totalRooms}</div>
+              {allocatedRooms && (
+                <>
+                  <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
+                    <span className="font-medium">CHAMBRES RESTANTES</span>
+                  </div>
+                  <div className="p-2 flex-1 border-l">
+                    {totalRooms - allocatedRooms}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="grid gap-10 sm:grid-cols-1 lg:grid-cols-[1fr_2fr] items-start">
+            {allocatedRooms && leftRoomsToAssign && (
+              <div className="flex flex-col w-fit border rounded-md overflow-hidden">
+                <div className="flex border-b">
+                  <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
+                    <span className="font-medium">Chambres Allotées</span>
+                  </div>
+                  <div className="p-2 flex-1 border-l">{allocatedRooms}</div>
+                </div>
+                <div className="flex border-b">
+                  <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
+                    <span className="font-medium">Chambres Restantes</span>
+                  </div>
+                  <div className="p-2 flex-1 border-l">{leftRoomsToAssign}</div>
+                </div>
+              </div>
+            )}
+            <div>
+              <div className="flex gap-2">
+                {regularBed && (
                   <LabelBlock
                     label="Lit principal"
                     className={{
@@ -82,86 +132,38 @@ const RoomTypeCard = ({
                   >
                     <span>{regularBed.bedType}</span>
                   </LabelBlock>
-                </div>
-              )}
-              {extraBed && (
-                <LabelBlock
-                  label="Lit supplémentaire"
-                  className={{
-                    container: "text-sm",
-                    label: "bg-slate-600 after:bg-slate-600",
-                    content: "min-w-[100px]",
-                  }}
-                >
-                  <span>{extraBed.bedType}</span>
-                </LabelBlock>
-              )}
-
-              <LabelBlock
-                label="Type"
-                className={{
-                  container: "text-sm",
-                  label: "bg-slate-600 after:bg-slate-600",
-                  content: "min-w-[100px]",
-                }}
-              >
-                <span className="px-2">{type || "Non spécifié"}</span>
-              </LabelBlock>
+                )}
+                {extraBed && (
+                  <LabelBlock
+                    label="Lit supplémentaire"
+                    className={{
+                      container: "text-sm",
+                      label: "bg-slate-600 after:bg-slate-600",
+                      content: "min-w-[100px]",
+                    }}
+                  >
+                    <span>{extraBed.bedType}</span>
+                  </LabelBlock>
+                )}
+              </div>
+              {options.length > 0 &&
+                options.filter((option) => option.value).length > 0 && (
+                  <div className="flex border border-gray-500 p-2 w-fit rounded-md flex-wrap gap-2 mt-3">
+                    {options.map((option, index) => {
+                      if (!option.value) return null;
+                      return (
+                        <div
+                          key={index}
+                          className="flex items-center text-gray-700 mr-3"
+                        >
+                          {getOptionIcon(option.label)}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
             </div>
           </div>
-
-          {/* Affichage des valeurs sur deux lignes */}
-          <div className="flex flex-col space-y-2">
-            {/* Première ligne : Total et Disponibles */}
-            <div className="flex border rounded-md overflow-hidden">
-              <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
-                <Bed className="w-4 h-4 mr-2 text-gray-600" />
-                <span className="font-medium">Total Chambres</span>
-              </div>
-              <div className="p-2 flex-1 border-l">{totalRooms}</div>
-              {allocatedRooms && (
-                <>
-                  <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
-                    <span className="font-medium">Disponibles</span>
-                  </div>
-                  <div className="p-2 flex-1 border-l">
-                    {totalRooms - allocatedRooms}
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Deuxième ligne : Allouées et À assigner */}
-            {allocatedRooms && leftRoomsToAssign && (
-              <div className="flex border rounded-md overflow-hidden">
-                <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
-                  <span className="font-medium">Allouées</span>
-                </div>
-                <div className="p-2 flex-1 border-l">{allocatedRooms}</div>
-                <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
-                  <span className="font-medium">À assigner</span>
-                </div>
-                <div className="p-2 flex-1 border-l">{leftRoomsToAssign}</div>
-              </div>
-            )}
-          </div>
-
-          {options.length > 0 &&
-            options.filter((option) => option.value).length > 0 && (
-              <div className="flex border border-gray-500 p-2 w-fit rounded-md flex-wrap gap-2 mt-3">
-                {options.map((option, index) => {
-                  if (!option.value) return null;
-                  return (
-                    <div
-                      key={index}
-                      className="flex items-center text-gray-700 mr-3"
-                    >
-                      {getOptionIcon(option.label)}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
         </div>
 
         {onEdit && onDelete && (

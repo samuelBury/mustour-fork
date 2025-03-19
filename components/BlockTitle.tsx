@@ -14,6 +14,7 @@ interface BlockTitleProps {
     hr?: string;
     rightElement?: string;
     container?: string;
+    titleContainer?: string;
   };
   actionButton?: React.ReactNode;
   defaultFolded?: boolean;
@@ -54,7 +55,12 @@ const BlockTitle = ({
         )}
       >
         <div className="flex w-full flex-col">
-          <div className="flex w-full items-center">
+          <div
+            className={twMerge(
+              "flex w-full items-center",
+              classNames?.titleContainer
+            )}
+          >
             <div
               style={{ backgroundColor: color }}
               className={twMerge(

@@ -349,7 +349,7 @@ const tabButtons: TabButtonConfig[] = [
   },
   {
     value: "roomType",
-    label: "Types de chambres",
+    label: "Listes des chambres",
     icon: <Building2 className="w-4 h-4" />,
   },
   {

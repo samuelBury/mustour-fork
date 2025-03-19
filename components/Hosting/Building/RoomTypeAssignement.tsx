@@ -233,11 +233,12 @@ const RoomTypeAssignement = ({
           <div key={roomType.id} className="relative mb-6 transition-all">
             <BlockTitle
               classNames={{
-                title: "text-white font-bold",
+                title: "text-white font-bold ",
                 content: "p-4 bg-white rounded-md shadow-sm",
+                titleContainer: "gap-[400px]",
               }}
               rightElement={
-                <div className="flex ml-4 items-center gap-2">
+                <>
                   <div
                     className="flex cursor-pointer items-center gap-1"
                     onClick={() => toggleRoomSelector(roomType.id || "")}
@@ -310,7 +311,7 @@ const RoomTypeAssignement = ({
                       </div>
                     </div>
                   )}
-                </div>
+                </>
               }
               outside
               title={roomType.name}
