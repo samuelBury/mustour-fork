@@ -238,7 +238,9 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
                 name={roomType.name || ""}
                 type={roomType.type || ""}
                 photo={roomType.photo as string | null}
-                numberOfRooms={roomType.totalRooms || 0}
+                totalRooms={roomType.totalRooms || 0}
+                allocatedRooms={roomType.numberOfRoomsAllocated || 0}
+                leftRoomsToAssign={roomType.leftRoomsToAssign || 0}
                 regularBed={regularBed}
                 extraBed={extraBed}
                 options={roomType?.equipementOptionValues?.map((option) => ({

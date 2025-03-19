@@ -192,6 +192,12 @@ export const roomTypeSchema = z
     numberOfRoomsAllocatedBuilding: createNumberSchema(
       "Le nombre de chambres assignées au bâtiment doit être un nombre"
     ).optional(),
+    allocatedRooms: createNumberSchema(
+      "Le nombre de chambres allouées doit être un nombre"
+    ).optional(),
+    leftRoomsToAssign: createNumberSchema(
+      "Le nombre de chambres restantes à assigner doit être un nombre"
+    ).optional(),
     size: createNumberSchema("La taille doit être un nombre"),
     cleaningTimeStart: z.string().optional(),
     cleaningTimeEnd: z.string().optional(),

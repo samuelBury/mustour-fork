@@ -6,7 +6,6 @@ import { RoomTypeService } from "./service";
 import { formDataToRoomTypeInput } from "./util";
 import { PhotoProps } from "@/types/hosting";
 
-// Constantes pour les codes d'erreur
 const ERRORS = {
   UNAUTHORIZED: { code: "UNAUTHORIZED", message: "Non autorisé" },
   HOSTING_NOT_FOUND: {
@@ -21,16 +20,13 @@ const ERRORS = {
   INVALID_REQUEST: { code: "INVALID_REQUEST", message: "Requête invalide" },
 };
 
-// Créer ou mettre à jour un type de chambre
 export async function POST(request: NextRequest) {
   try {
-    // Valider la session
     const { user } = await validateSession();
     if (!user) {
       return NextResponse.json({ error: ERRORS.UNAUTHORIZED }, { status: 401 });
     }
 
-    // Extraire l'ID de l'hébergement
     const hostingId = request.nextUrl.searchParams.get("hostingId");
     if (!hostingId) {
       return NextResponse.json(
@@ -42,7 +38,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Vérifier que l'hébergement existe et appartient à l'organisation de l'utilisateur
     const hosting = await db.hosting.findFirst({
       where: {
         id: hostingId,
@@ -57,18 +52,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Convertir les données du formulaire
     const roomTypeInput = await formDataToRoomTypeInput(
       request,
       hostingId,
       user.id
     );
 
-    // Créer ou mettre à jour le type de chambre
     const roomTypeService = new RoomTypeService(db);
     const result = await roomTypeService.saveRoomType(roomTypeInput);
 
-    // Retourner le résultat
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     logger({
@@ -87,30 +79,21 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// Récupérer un type de chambre
 export async function GET(request: NextRequest) {
   try {
-    // Valider la session
     const { user } = await validateSession();
     if (!user) {
       return NextResponse.json({ error: ERRORS.UNAUTHORIZED }, { status: 401 });
     }
 
-    // Extraire l'ID du type de chambre
     const roomTypeId = request.nextUrl.searchParams.get("id");
-
     if (roomTypeId) {
-      // Récupérer un type de chambre spécifique
       const roomType = await db.roomType.findFirst({
         where: {
           id: roomTypeId,
-          hosting: {
-            organizationId: user.organizationId,
-          },
+          hosting: { organizationId: user.organizationId },
         },
-        orderBy: {
-          createdAt: "desc",
-        },
+        orderBy: { createdAt: "desc" },
         include: {
           regularBeds: true,
           extraBeds: true,
@@ -120,14 +103,6 @@ export async function GET(request: NextRequest) {
           supplyEquipment: true,
         },
       });
-
-      const roomTypeWithDbId = {
-        ...roomType,
-        photos: roomType?.photos.map((photo: PhotoProps) => ({
-          ...photo,
-          dbId: photo.id,
-        })),
-      };
       if (!roomType) {
         return NextResponse.json(
           { error: ERRORS.ROOM_TYPE_NOT_FOUND },
@@ -135,64 +110,145 @@ export async function GET(request: NextRequest) {
         );
       }
 
-      return NextResponse.json(roomTypeWithDbId);
-    } else {
-      // Extraire l'ID de l'hébergement
-      const hostingId = request.nextUrl.searchParams.get("hostingId");
-      if (!hostingId) {
-        return NextResponse.json(
-          {
-            error: ERRORS.INVALID_REQUEST,
-            message: "L'ID de l'hébergement est requis",
-          },
-          { status: 400 }
-        );
-      }
-
-      // Vérifier que l'hébergement existe et appartient à l'organisation de l'utilisateur
-      const hosting = await db.hosting.findFirst({
+      const buildingAllocations = await db.buildingRoomType.groupBy({
+        by: ["roomTypeId"],
+        _sum: { numberOfRoomsAllocated: true },
         where: {
-          id: hostingId,
-          organizationId: user.organizationId,
+          roomTypeId,
+
+          building: { hostingId: roomType.hostingId },
         },
       });
-
-      if (!hosting) {
-        return NextResponse.json(
-          { error: ERRORS.HOSTING_NOT_FOUND },
-          { status: 404 }
-        );
+      let buildingAllocated = 0;
+      if (buildingAllocations.length > 0) {
+        buildingAllocated =
+          buildingAllocations[0]._sum.numberOfRoomsAllocated ?? 0;
       }
 
-      // Récupérer tous les types de chambre pour cet hébergement
-      const roomTypes = await db.roomType.findMany({
+      const floorAllocations = await db.floorRoomType.groupBy({
+        by: ["roomTypeId"],
+        _count: { roomTypeId: true },
         where: {
-          hostingId,
-        },
-        include: {
-          regularBeds: true,
-          extraBeds: true,
-          photos: true,
-          equipmentOptions: true,
-          options: true,
-          supplyEquipment: true,
+          roomTypeId,
+          floor: { building: { hostingId: roomType.hostingId } },
         },
       });
+      let floorAllocated = 0;
+      if (floorAllocations.length > 0) {
+        floorAllocated = floorAllocations[0]._count.roomTypeId;
+      }
 
-      const roomTypesWithDbId = roomTypes.map((roomType) => ({
+      const allocated =
+        buildingAllocated > 0 ? buildingAllocated : floorAllocated;
+      const totalRooms = roomType.numberOfRoomsAllocated ?? 0;
+      const roomsLeftToAllocate = Math.max(totalRooms - allocated, 0);
+
+      const roomTypeWithExtra = {
         ...roomType,
-        photos: roomType.photos.map((photo: PhotoProps) => ({
+        photos: roomType.photos.map((photo: any) => ({
           ...photo,
           dbId: photo.id,
         })),
-        equipementOptionValues: roomType?.equipmentOptions.map((option) => ({
+        equipementOptionValues: roomType.equipmentOptions.map(
+          (option: any) => ({
+            name: option.name,
+            value: option.value,
+          })
+        ),
+        allocatedRooms: allocated,
+        roomsLeftToAllocate,
+      };
+
+      return NextResponse.json(roomTypeWithExtra);
+    }
+
+    const hostingId = request.nextUrl.searchParams.get("hostingId");
+    if (!hostingId) {
+      return NextResponse.json(
+        {
+          error: ERRORS.INVALID_REQUEST,
+          message: "L'ID de l'hébergement est requis",
+        },
+        { status: 400 }
+      );
+    }
+
+    const hosting = await db.hosting.findFirst({
+      where: {
+        id: hostingId,
+        organizationId: user.organizationId,
+      },
+    });
+    if (!hosting) {
+      return NextResponse.json(
+        { error: ERRORS.HOSTING_NOT_FOUND },
+        { status: 404 }
+      );
+    }
+
+    const roomTypes = await db.roomType.findMany({
+      where: { hostingId },
+      include: {
+        regularBeds: true,
+        extraBeds: true,
+        photos: true,
+        equipmentOptions: true,
+        options: true,
+        supplyEquipment: true,
+      },
+    });
+
+    const buildingAllocations = await db.buildingRoomType.groupBy({
+      by: ["roomTypeId"],
+      _sum: { numberOfRoomsAllocated: true },
+      where: {
+        building: { hostingId },
+      },
+    });
+
+    const buildingAllocMap: Record<string, number> = {};
+    buildingAllocations.forEach((alloc) => {
+      buildingAllocMap[alloc.roomTypeId] =
+        alloc._sum.numberOfRoomsAllocated ?? 0;
+    });
+
+    const floorAllocations = await db.floorRoomType.groupBy({
+      by: ["roomTypeId"],
+      _count: { roomTypeId: true },
+      where: {
+        floor: { building: { hostingId } },
+      },
+    });
+
+    const floorAllocMap: Record<string, number> = {};
+    floorAllocations.forEach((alloc) => {
+      floorAllocMap[alloc.roomTypeId] = alloc._count.roomTypeId;
+    });
+
+    const roomTypesWithExtra = roomTypes.map((rt) => {
+      const totalRooms = rt.numberOfRoomsAllocated ?? 0;
+      const buildingAllocated = buildingAllocMap[rt.id] ?? 0;
+
+      const alreadyAssignedRooms =
+        buildingAllocated > 0 ? buildingAllocated : floorAllocMap[rt.id] ?? 0;
+      const leftRoomsToAssign = Math.max(totalRooms - alreadyAssignedRooms, 0);
+      return {
+        ...rt,
+        photos: rt.photos.map((photo: any) => ({
+          ...photo,
+          dbId: photo.id,
+        })),
+        equipementOptionValues: rt.equipmentOptions.map((option: any) => ({
           name: option.name,
           value: option.value,
         })),
-      }));
+        leftRoomsToAssign,
+      };
+    });
 
-      return NextResponse.json(roomTypesWithDbId);
-    }
+    console.log("roomTypesWithExtra", roomTypesWithExtra);
+
+    return NextResponse.json(roomTypesWithExtra);
   } catch (error) {
     logger({
       message: "Error fetching room type(s)",
@@ -210,16 +266,13 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// Supprimer un type de chambre
 export async function DELETE(request: NextRequest) {
   try {
-    // Valider la session
     const { user } = await validateSession();
     if (!user) {
       return NextResponse.json({ error: ERRORS.UNAUTHORIZED }, { status: 401 });
     }
 
-    // Extraire l'ID du type de chambre
     const roomTypeId = request.nextUrl.searchParams.get("id");
     if (!roomTypeId) {
       return NextResponse.json(
@@ -231,7 +284,6 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    // Vérifier que le type de chambre existe et appartient à l'organisation de l'utilisateur
     const roomType = await db.roomType.findFirst({
       where: {
         id: roomTypeId,
@@ -248,11 +300,9 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    // Supprimer le type de chambre
     const roomTypeService = new RoomTypeService(db);
     await roomTypeService.deleteRoomType(roomTypeId);
 
-    // Retourner le résultat
     return NextResponse.json({ success: true });
   } catch (error) {
     logger({
@@ -271,16 +321,13 @@ export async function DELETE(request: NextRequest) {
   }
 }
 
-// Mettre à jour un type de chambre
 export async function PUT(request: NextRequest) {
   try {
-    // Valider la session
     const { user } = await validateSession();
     if (!user) {
       return NextResponse.json({ error: ERRORS.UNAUTHORIZED }, { status: 401 });
     }
 
-    // Extraire l'ID du type de chambre
     const roomTypeId = request.nextUrl.searchParams.get("id");
     if (!roomTypeId) {
       return NextResponse.json(
@@ -292,7 +339,6 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    // Vérifier que le type de chambre existe et appartient à l'organisation de l'utilisateur
     const roomType = await db.roomType.findFirst({
       where: {
         id: roomTypeId,
@@ -316,21 +362,17 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    // Convertir les données du formulaire
     const roomTypeInput = await formDataToRoomTypeInput(
       request,
       roomType.hosting.id,
       user.id
     );
 
-    // S'assurer que l'ID du type de chambre est défini dans les données du formulaire
     roomTypeInput.formData.id = roomTypeId;
 
-    // Mettre à jour le type de chambre
     const roomTypeService = new RoomTypeService(db);
     const result = await roomTypeService.saveRoomType(roomTypeInput);
 
-    // Retourner le résultat
     return NextResponse.json(result);
   } catch (error) {
     logger({

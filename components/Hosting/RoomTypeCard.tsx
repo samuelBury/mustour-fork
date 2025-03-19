@@ -23,8 +23,9 @@ type RoomTypeCardProps = {
   name: string;
   type: string;
   photo: string | null;
-  numberOfRooms: number;
-  remainingRooms?: string | number;
+  totalRooms: number; // Nombre total de chambres pour ce type (roomType.totalRooms)
+  allocatedRooms: number; // Nombre de chambres allouées (calculé dans la route)
+  leftRoomsToAssign: number; // Nombre de chambres restant à assigner (fourni par la route)
   regularBed?: { bedType: string; bedCount: number; persons: number } | null;
   extraBed?: { bedType: string; bedCount: number; persons: number } | null;
   options?: Array<{ label: string; value: string }>;
@@ -37,8 +38,9 @@ const RoomTypeCard = ({
   name,
   type,
   photo,
-  numberOfRooms,
-  remainingRooms,
+  totalRooms,
+  allocatedRooms,
+  leftRoomsToAssign,
   regularBed,
   extraBed,
   options = [],
@@ -108,45 +110,52 @@ const RoomTypeCard = ({
             </div>
           </div>
 
-          <div className="flex flex-1">
-            <div className="flex-1 pr-4">
-              <div className="flex border rounded-md overflow-hidden mb-2">
-                <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
-                  <Bed className="w-4 h-4 mr-2 text-gray-600" />
-                  <span className="font-medium">Nombre de Chambres</span>
-                </div>
-                <div className="p-2 flex-1 border-l">
-                  {numberOfRooms || "0"}
-                </div>
+          {/* Affichage des valeurs sur deux lignes */}
+          <div className="flex flex-col space-y-2">
+            {/* Première ligne : Total et Disponibles */}
+            <div className="flex border rounded-md overflow-hidden">
+              <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
+                <Bed className="w-4 h-4 mr-2 text-gray-600" />
+                <span className="font-medium">Total Chambres</span>
               </div>
-
-              <div className="flex border rounded-md overflow-hidden">
-                <div className="bg-gray-50 p-2 min-w-[180px]">
-                  <span className="font-medium">Reste à paramétrer</span>
-                </div>
-                <div className="p-2 flex-1 border-l">{remainingRooms}</div>
+              <div className="p-2 flex-1 border-l">{totalRooms}</div>
+              <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
+                <span className="font-medium">Disponibles</span>
+              </div>
+              <div className="p-2 flex-1 border-l">
+                {totalRooms - allocatedRooms}
               </div>
             </div>
 
-            <div className="flex-1 pl-4">
-              {options.length > 0 &&
-                options.filter((option) => option.value).length > 0 && (
-                  <div className="flex border border-gray-500 p-2 w-fit rounded-md flex-wrap gap-2 mt-3">
-                    {options.map((option, index) => {
-                      if (!option.value) return null;
-                      return (
-                        <div
-                          key={index}
-                          className="flex items-center text-gray-700 mr-3"
-                        >
-                          {getOptionIcon(option.label)}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+            {/* Deuxième ligne : Allouées et À assigner */}
+            <div className="flex border rounded-md overflow-hidden">
+              <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
+                <span className="font-medium">Allouées</span>
+              </div>
+              <div className="p-2 flex-1 border-l">{allocatedRooms}</div>
+              <div className="bg-gray-50 p-2 flex items-center min-w-[180px]">
+                <span className="font-medium">À assigner</span>
+              </div>
+              <div className="p-2 flex-1 border-l">{leftRoomsToAssign}</div>
             </div>
           </div>
+
+          {options.length > 0 &&
+            options.filter((option) => option.value).length > 0 && (
+              <div className="flex border border-gray-500 p-2 w-fit rounded-md flex-wrap gap-2 mt-3">
+                {options.map((option, index) => {
+                  if (!option.value) return null;
+                  return (
+                    <div
+                      key={index}
+                      className="flex items-center text-gray-700 mr-3"
+                    >
+                      {getOptionIcon(option.label)}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
         </div>
 
         {onEdit && onDelete && (
@@ -208,6 +217,8 @@ const getOptionIcon = (value: string) => {
       return <Icon icon="mdi:balcony" width="26" height="26" />;
     case "balcony":
       return <Building {...iconProps} />;
+    default:
+      return null;
   }
 };
 
