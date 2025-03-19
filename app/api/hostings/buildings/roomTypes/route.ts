@@ -8,7 +8,12 @@ import { isEmpty } from "@/utils/checker";
 
 const assignRoomTypesSchema = z.object({
   buildingId: z.string(),
-  roomTypeIds: z.array(z.string()),
+  roomTypeIds: z.array(
+    z.object({
+      id: z.string(),
+      numberOfRoomsAllocatedBuilding: z.number().optional(),
+    })
+  ),
 });
 
 export async function POST(request: NextRequest) {
@@ -38,7 +43,7 @@ export async function POST(request: NextRequest) {
     // Vérifier que tous les types de chambres existent et appartiennent à l'hébergement du bâtiment
     const roomTypes = await db.roomType.findMany({
       where: {
-        id: { in: roomTypeIds },
+        id: { in: roomTypeIds.map((roomTypeId) => roomTypeId.id) },
         hostingId: building.hostingId,
       },
     });
@@ -61,7 +66,8 @@ export async function POST(request: NextRequest) {
         db.buildingRoomType.create({
           data: {
             buildingId,
-            roomTypeId,
+            roomTypeId: roomTypeId.id,
+            numberOfRoomsAllocated: roomTypeId.numberOfRoomsAllocatedBuilding,
           },
         })
       )
@@ -142,11 +148,22 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(roomTypes);
     }
 
-    const formattedRoomTypes = buildingRoomTypes.map((brt) => ({
-      id: brt.id,
-      dbId: brt.id,
-      ...brt.roomType,
-    }));
+    // const formattedRoomTypes = buildingRoomTypes.map((brt) => ({
+    //   id: brt.id,
+    //   dbId: brt.id,
+    //   ...brt.roomType,
+    // }));
+
+    const formattedRoomTypes = buildingRoomTypes.map((brt) => {
+      const { numberOfRoomsAllocated, ...rest } = brt as any;
+      console.log("brt", brt);
+      return {
+        id: brt.id,
+        dbId: brt.id,
+        numberOfRoomsAllocatedBuilding: numberOfRoomsAllocated || 0,
+        ...rest.roomType,
+      };
+    });
 
     return NextResponse.json(formattedRoomTypes);
   } catch (error) {

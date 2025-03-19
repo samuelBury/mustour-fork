@@ -9,6 +9,7 @@ import axios from "axios";
 import RoomTypeCard from "../RoomTypeCard";
 import { roomBuildingsNotificationAtom } from "@/atoms/hostings";
 import { useAtom } from "jotai";
+import LabelBlock from "@/components/Form/LabelBlock";
 
 interface RoomTypeSelectorProps {
   buildingId: string;
@@ -25,7 +26,12 @@ export default function RoomTypeSelector({
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [roomTypes, setRoomTypes] = useState<RoomTypeFormData[]>([]);
-  const [selectedRoomTypeIds, setSelectedRoomTypeIds] = useState<string[]>([]);
+
+  // On stocke la valeur des inputs comme des chaînes de caractères.
+  // Clé : roomTypeId, Valeur : string (ex. "0", "2", "", etc.)
+  const [selectedRoomTypes, setSelectedRoomTypes] = useState<{
+    [roomTypeId: string]: string;
+  }>({});
 
   const fetchRoomTypes = async () => {
     try {
@@ -33,13 +39,12 @@ export default function RoomTypeSelector({
         `/api/hostings/roomType?hostingId=${hostingId}`
       );
       setRoomTypes(response.data);
-    } catch (error) {
+    } catch (error: any) {
       toast({
         title: "Erreur lors du chargement des types de chambres",
         description: error.message,
         status: "error",
       });
-      console.error(error);
     }
   };
 
@@ -48,11 +53,23 @@ export default function RoomTypeSelector({
       const response = await axios.get(
         `/api/hostings/buildings/roomTypes?buildingId=${buildingId}&hostingId=${hostingId}`
       );
-      const selectedIds = response.data.map(
-        (item: RoomTypeFormData) => item.id
+      // Transforme le tableau en objet { [id]: "nombre sous forme de chaîne" }
+      const initialSelected: { [roomTypeId: string]: string } = {};
+      response.data.forEach(
+        (item: { id: string; numberOfRoomsAllocatedBuilding: number }) => {
+          // On convertit en string pour la cohérence
+          initialSelected[item.id] = String(
+            item.numberOfRoomsAllocatedBuilding || ""
+          );
+        }
       );
-      setSelectedRoomTypeIds(selectedIds);
-    } catch (error) {
+      setSelectedRoomTypes(initialSelected);
+    } catch (error: any) {
+      toast({
+        title: "Erreur lors du chargement des types de chambres",
+        description: error.message,
+        status: "error",
+      });
       console.error(error);
     }
   };
@@ -64,22 +81,55 @@ export default function RoomTypeSelector({
     }
   }, [isOpen, buildingId, hostingId]);
 
+  /**
+   * Ajoute ou retire un type de chambre de la sélection.
+   */
   const handleToggleRoomType = (roomTypeId: string) => {
-    setSelectedRoomTypeIds((prev) => {
-      if (prev.includes(roomTypeId)) {
-        return prev.filter((id) => id !== roomTypeId);
+    setSelectedRoomTypes((prev) => {
+      if (roomTypeId in prev) {
+        // Si déjà sélectionné, on le retire
+        const { [roomTypeId]: _, ...rest } = prev;
+        return rest;
       } else {
-        return [...prev, roomTypeId];
+        // Sinon, on l'ajoute avec une valeur vide par défaut
+        return { ...prev, [roomTypeId]: "" };
       }
     });
   };
 
+  /**
+   * Met à jour la valeur de l'input (sous forme de string) pour un type de chambre donné.
+   */
+  const handleInputChange = (roomTypeId: string, value: string) => {
+    setSelectedRoomTypes((prev) => {
+      if (roomTypeId in prev) {
+        return { ...prev, [roomTypeId]: value };
+      }
+      // S'il n'est pas déjà dans l'objet, on ne fait rien ou on l'ajoute
+      return { ...prev, [roomTypeId]: value };
+    });
+  };
+
+  /**
+   * Sauvegarde : convertit la chaîne en nombre et envoie à l'API.
+   */
   const handleSave = async () => {
     setLoading(true);
     try {
+      // On transforme l'objet { id: string } en tableau d'objets { id, numberOfRoomsAllocatedBuilding }.
+      // On convertit chaque string en nombre (ou 0 si vide ou invalide).
+      const roomTypeIds = Object.entries(selectedRoomTypes).map(
+        ([id, strVal]) => {
+          const numberOfRoomsAllocatedBuilding = parseInt(strVal, 10) || 0;
+          return {
+            id,
+            numberOfRoomsAllocatedBuilding,
+          };
+        }
+      );
       await axios.post("/api/hostings/buildings/roomTypes", {
         buildingId,
-        roomTypeIds: selectedRoomTypeIds,
+        roomTypeIds,
       });
 
       toast({
@@ -88,12 +138,11 @@ export default function RoomTypeSelector({
       });
       setIsOpen(false);
       setRoomBuildingsNotification(true);
-    } catch (error) {
+    } catch (error: any) {
       toast({
         title: "Erreur lors de l'assignation des types de chambres",
         status: "error",
       });
-      console.error(error);
     } finally {
       setLoading(false);
     }
@@ -116,7 +165,7 @@ export default function RoomTypeSelector({
       >
         <div className="space-y-4">
           <p className="text-sm text-gray-600 mb-4">
-            Sélectionnez les types de chambres disponibles dans ce bâtiment:
+            Sélectionnez les types de chambres disponibles dans ce bâtiment :
           </p>
 
           <div className="max-h-[60vh] overflow-y-auto space-y-4">
@@ -126,13 +175,10 @@ export default function RoomTypeSelector({
               </p>
             ) : (
               roomTypes.map((roomType) => {
-                const isSelected = selectedRoomTypeIds.includes(
-                  roomType.id || ""
-                );
+                const isSelected = roomType.id in selectedRoomTypes;
 
-                // Préparation des données pour RoomTypeCard
                 const regularBed =
-                  roomType?.regularBeds && roomType?.regularBeds?.length > 0
+                  roomType?.regularBeds && roomType.regularBeds.length > 0
                     ? {
                         bedType: roomType.regularBeds[0].bedType || "",
                         bedCount: roomType.regularBeds[0].bedCount || 0,
@@ -141,7 +187,7 @@ export default function RoomTypeSelector({
                     : null;
 
                 const extraBed =
-                  roomType?.extraBeds && roomType?.extraBeds?.length > 0
+                  roomType?.extraBeds && roomType.extraBeds.length > 0
                     ? {
                         bedType: roomType.extraBeds[0].bedType || "",
                         bedCount: roomType.extraBeds[0].bedCount || 0,
@@ -155,28 +201,53 @@ export default function RoomTypeSelector({
                     className={`relative cursor-pointer transition-all ${
                       isSelected ? "ring-2 ring-primary" : "hover:shadow-md"
                     }`}
-                    onClick={() => handleToggleRoomType(roomType.id || "")}
                   >
-                    <div
-                      className="absolute top-2 left-2 z-20"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={(e) => {
-                          e.stopPropagation();
-                          handleToggleRoomType(roomType.id || "");
-                        }}
-                        className="h-5 w-5"
-                      />
+                    <div className="flex items-center justify-end gap-2">
+                      <div
+                        className="absolute top-2 left-2 z-20"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={(e) => {
+                            e.stopPropagation();
+                            handleToggleRoomType(roomType.id || "");
+                          }}
+                          className="h-5 w-5"
+                        />
+                      </div>
+                      {isSelected && (
+                        <div className="flex items-center gap-2">
+                          <LabelBlock
+                            label="Nombre de chambres dans ce bâtiment"
+                            className={{
+                              label: "bg-secondary after:bg-secondary",
+                            }}
+                          >
+                            <input
+                              type="number"
+                              // On affiche la valeur telle quelle (string) ou une chaîne vide
+                              value={selectedRoomTypes[roomType.id] || ""}
+                              className="w-24"
+                              onChange={(e) => {
+                                e.stopPropagation(); // évite le toggle du checkbox
+                                handleInputChange(
+                                  roomType.id || "",
+                                  e.target.value
+                                );
+                              }}
+                            />
+                          </LabelBlock>
+                        </div>
+                      )}
                     </div>
                     <RoomTypeCard
                       id={roomType.id || ""}
                       name={roomType.name || ""}
                       type={roomType.type || ""}
                       photo={roomType.photo as string | null}
-                      numberOfRooms={roomType.numberOfRooms || 0}
+                      numberOfRooms={roomType.numberOfRoomsAllocated || 0}
                       regularBed={regularBed}
                       extraBed={extraBed}
                       options={roomType?.equipementOptionValues?.map(
