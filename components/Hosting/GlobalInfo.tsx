@@ -23,6 +23,7 @@ import {
 } from "@/app/constants/hosting";
 
 import GoogleAutocompletCustom from "@/components/GoogleAutocompletCustom";
+import Input from "@/components/Form/Input";
 const formColor = "bg-secondary after:bg-secondary";
 
 type GlobalInfoProps = {
@@ -81,8 +82,9 @@ const GlobalInfo = ({
           label="Adresse"
           icon={MapPin}
         >
-          <input
+          <Input
             {...register("address")}
+            type="text"
             className="w-full p-2 outline-none"
             placeholder="21 rue de la paix"
           />
@@ -96,8 +98,9 @@ const GlobalInfo = ({
           error={errors.postalCode?.message}
           icon={MapPin}
         >
-          <input
+          <Input
             {...register("postalCode")}
+            type="text"
             className="w-full p-2 outline-none"
             placeholder="72400"
           />
@@ -111,7 +114,7 @@ const GlobalInfo = ({
           error={errors.phone1?.message}
           icon={Phone}
         >
-          <input
+          <Input
             {...register("phone1")}
             type="phone"
             className="w-full p-2 outline-none"
@@ -150,8 +153,9 @@ const GlobalInfo = ({
           label="Ville"
           icon={Building}
         >
-          <input
+          <Input
             {...register("city")}
+            type="text"
             className="w-full p-2 outline-none"
             placeholder="Milatos"
           />
@@ -165,8 +169,9 @@ const GlobalInfo = ({
           label="Région"
           icon={MapPin}
         >
-          <input
+          <Input
             {...register("region")}
+            type="text"
             className="w-full p-2 outline-none"
             placeholder="Crète"
           />
@@ -180,8 +185,9 @@ const GlobalInfo = ({
           error={errors.phone2?.message}
           icon={Phone}
         >
-          <input
+          <Input
             {...register("phone2")}
+            type="phone"
             className="w-full p-2 outline-none"
             placeholder="+30 28 410 6552"
           />
@@ -197,8 +203,9 @@ const GlobalInfo = ({
           error={errors.company?.message}
           icon={BriefcaseBusiness}
         >
-          <input
+          <Input
             {...register("company")}
+            type="text"
             className="w-full p-2 outline-none"
             placeholder="MUST TRAVEL"
           />
@@ -233,8 +240,9 @@ const GlobalInfo = ({
           error={errors.fax?.message}
           icon={Phone}
         >
-          <input
+          <Input
             {...register("fax")}
+            type="phone"
             className="w-full p-2 outline-none"
             placeholder="+30 28 410 6501"
           />
@@ -248,8 +256,9 @@ const GlobalInfo = ({
           error={errors.website?.message}
           icon={Globe}
         >
-          <input
+          <Input
             {...register("website")}
+            type="text"
             className="w-full p-2 outline-none"
             placeholder="www.radissonblumilatos.com"
           />

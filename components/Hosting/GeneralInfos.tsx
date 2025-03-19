@@ -18,6 +18,7 @@ import AddressMap from "@/components/AddressMap";
 import { useHostingContext } from "@/contexts/hostingContext";
 import useSWR from "swr";
 import Link from "next/link";
+import Input from "@/components/Form/Input";
 const formColor = "bg-secondary after:bg-secondary";
 
 type GeneralInfosProps = {
@@ -74,7 +75,7 @@ GeneralInfosProps) => {
             label="Nombre de chambres"
             icon={Sofa}
           >
-            <input
+            <Input
               {...register("numberOfRooms")}
               type="number"
               className="w-full min-w-[50px] p-2 outline-none"
@@ -89,7 +90,7 @@ GeneralInfosProps) => {
             label="Nombre de lits"
             icon={Bed}
           >
-            <input
+            <Input
               {...register("numberOfBeds")}
               type="number"
               className="w-full p-2 outline-none"
@@ -104,7 +105,7 @@ GeneralInfosProps) => {
             label="Nombre max de personnes"
             icon={Users}
           >
-            <input
+            <Input
               {...register("numberOfMaxPeople")}
               type="number"
               className="w-full p-2 outline-none"
@@ -119,7 +120,7 @@ GeneralInfosProps) => {
             label="Nombre de lits bebe"
             icon={Baby}
           >
-            <input
+            <Input
               {...register("numberOfBabyBeds")}
               type="number"
               className="w-full p-2 outline-none"

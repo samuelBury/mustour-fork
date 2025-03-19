@@ -280,6 +280,7 @@ model Hosting {
   stars        Int
   company      String?
   contact      String?
+  contactName  String?
   responsible  String?
   exchangeRate String?
   typeOfPlace  String?

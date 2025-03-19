@@ -95,6 +95,7 @@ export const hostingSchema = z.object({
   stars: z.string(),
   company: z.string().optional(),
   contact: z.string().optional(),
+  contactName: z.string().optional(),
   responsible: z.string().optional(),
   exchangeRate: z.string().optional(),
   typeOfPlace: z.string().optional(),

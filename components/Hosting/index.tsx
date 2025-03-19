@@ -28,6 +28,7 @@ import {
 import HostingPlan from "./HostingPlan";
 import RoomTypeListing from "./RoomTypeListing";
 import TabButtons, { TabButtonConfig } from "../Buttons/TabButton";
+import Input from "@/components/Form/Input";
 const formColor = "bg-secondary after:bg-secondary";
 
 const Hebergement = ({
@@ -258,8 +259,9 @@ const Hebergement = ({
               error={errors.responsible?.message}
               icon={User}
             >
-              <input
+              <Input
                 {...register("responsible")}
+                type="text"
                 className="w-full p-2 outline-none"
                 placeholder="Laurent Blanc"
               />
@@ -268,15 +270,20 @@ const Hebergement = ({
             <LabelBlock
               className={{
                 label: formColor,
-                content: "bg-[#e4e4e4]",
               }}
               label="Interlocuteur"
               error={errors.contact?.message}
               icon={User}
             >
+              <Input
+                {...register("contactName")}
+                type="text"
+                className="w-full p-2 outline-none border-r"
+                placeholder="Nom et prénom"
+              />
               <Select
                 {...register("contact")}
-                className="w-full p-2 outline-none"
+                className="w-full bg-white p-2 outline-none"
                 options={contactOptions}
               />
             </LabelBlock>
