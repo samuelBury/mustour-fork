@@ -27,11 +27,19 @@ export default function RoomTypeSelector({
   const [loading, setLoading] = useState(false);
   const [roomTypes, setRoomTypes] = useState<RoomTypeFormData[]>([]);
 
-  // On stocke la valeur des inputs comme des chaînes de caractères.
-  // Clé : roomTypeId, Valeur : string (ex. "0", "2", "", etc.)
+  /**
+   * Objet qui stocke la valeur saisie pour chaque type de chambre.
+   * Clé : roomTypeId, Valeur : string (p.ex. "0", "2", "")
+   */
   const [selectedRoomTypes, setSelectedRoomTypes] = useState<{
     [roomTypeId: string]: string;
   }>({});
+
+  /**
+   * Objet qui stocke un éventuel message d'erreur pour chaque type de chambre.
+   * Clé : roomTypeId, Valeur : message d'erreur (string).
+   */
+  const [errors, setErrors] = useState<{ [roomTypeId: string]: string }>({});
 
   const fetchRoomTypes = async () => {
     try {
@@ -53,6 +61,7 @@ export default function RoomTypeSelector({
       const response = await axios.get(
         `/api/hostings/buildings/roomTypes?buildingId=${buildingId}&hostingId=${hostingId}`
       );
+
       // Transforme le tableau en objet { [id]: "nombre sous forme de chaîne" }
       const initialSelected: { [roomTypeId: string]: string } = {};
       response.data.forEach(
@@ -81,13 +90,10 @@ export default function RoomTypeSelector({
     }
   }, [isOpen, buildingId, hostingId]);
 
-  /**
-   * Ajoute ou retire un type de chambre de la sélection.
-   */
   const handleToggleRoomType = (roomTypeId: string) => {
     setSelectedRoomTypes((prev) => {
       if (roomTypeId in prev) {
-        // Si déjà sélectionné, on le retire
+        // Retire le type de chambre s'il était sélectionné
         const { [roomTypeId]: _, ...rest } = prev;
         return rest;
       } else {
@@ -95,25 +101,74 @@ export default function RoomTypeSelector({
         return { ...prev, [roomTypeId]: "" };
       }
     });
-  };
 
-  /**
-   * Met à jour la valeur de l'input (sous forme de string) pour un type de chambre donné.
-   */
-  const handleInputChange = (roomTypeId: string, value: string) => {
-    setSelectedRoomTypes((prev) => {
-      if (roomTypeId in prev) {
-        return { ...prev, [roomTypeId]: value };
-      }
-      // S'il n'est pas déjà dans l'objet, on ne fait rien ou on l'ajoute
-      return { ...prev, [roomTypeId]: value };
+    // Retire également l'erreur associée si on le désélectionne
+    setErrors((prevErrors) => {
+      const { [roomTypeId]: _, ...rest } = prevErrors;
+      return rest;
     });
   };
 
   /**
+   * Vérifie si la valeur saisie est supérieure au nombre de chambres disponibles,
+   * et met à jour l'état `errors` en conséquence.
+   */
+  const validateInput = (roomTypeId: string, newValue: string) => {
+    const numericValue = parseInt(newValue, 10);
+    const roomType = roomTypes.find((rt) => rt.id === roomTypeId);
+
+    // Si la chaîne est vide ou parseInt renvoie NaN, numericValue sera NaN => isNaN(numericValue) = true
+    // On ne met pas d'erreur dans ce cas (l'utilisateur est en train d'effacer par ex.)
+    if (!roomType || isNaN(numericValue)) {
+      setErrors((prev) => {
+        const { [roomTypeId]: _, ...rest } = prev;
+        return rest;
+      });
+      return;
+    }
+
+    // Vérifie la limite
+    if (numericValue > (roomType.numberOfRoomsAllocated || 0)) {
+      setErrors((prev) => ({
+        ...prev,
+        [roomTypeId]: `Le nombre de chambres saisies (${numericValue}) ne peut pas dépasser le nombre disponible (${roomType.numberOfRoomsAllocated}).`,
+      }));
+    } else {
+      // Pas d'erreur => on retire la clé s'il y en avait une
+      setErrors((prev) => {
+        const { [roomTypeId]: _, ...rest } = prev;
+        return rest;
+      });
+    }
+  };
+
+  /**
+   * Met à jour la valeur de l'input pour un type de chambre donné (sous forme de string)
+   * et déclenche la validation.
+   */
+  const handleInputChange = (roomTypeId: string, value: string) => {
+    setSelectedRoomTypes((prev) => ({
+      ...prev,
+      [roomTypeId]: value,
+    }));
+    validateInput(roomTypeId, value);
+  };
+
+  /**
    * Sauvegarde : convertit la chaîne en nombre et envoie à l'API.
+   * Empêche la soumission s'il existe au moins une erreur dans `errors`.
    */
   const handleSave = async () => {
+    // Vérifier s'il reste des erreurs
+    if (Object.keys(errors).length > 0) {
+      toast({
+        title:
+          "Veuillez corriger les erreurs avant de soumettre le formulaire.",
+        status: "error",
+      });
+      return;
+    }
+
     setLoading(true);
     try {
       // On transforme l'objet { id: string } en tableau d'objets { id, numberOfRoomsAllocatedBuilding }.
@@ -127,6 +182,7 @@ export default function RoomTypeSelector({
           };
         }
       );
+
       await axios.post("/api/hostings/buildings/roomTypes", {
         buildingId,
         roomTypeIds,
@@ -176,6 +232,7 @@ export default function RoomTypeSelector({
             ) : (
               roomTypes.map((roomType) => {
                 const isSelected = roomType.id in selectedRoomTypes;
+                const currentValue = selectedRoomTypes[roomType.id] || "";
 
                 const regularBed =
                   roomType?.regularBeds && roomType.regularBeds.length > 0
@@ -201,8 +258,15 @@ export default function RoomTypeSelector({
                     className={`relative cursor-pointer transition-all ${
                       isSelected ? "ring-2 ring-primary" : "hover:shadow-md"
                     }`}
+                    onClick={() => {
+                      // Pour éviter que cliquer sur le card supprime la sélection
+                      // lorsqu'on tape dans l'input, on doit stopper la propagation
+                      // dans l'input. On le fait dans l'input "onChange".
+                      handleToggleRoomType(roomType.id || "");
+                    }}
                   >
                     <div className="flex items-center justify-end gap-2">
+                      {/* Checkbox */}
                       <div
                         className="absolute top-2 left-2 z-20"
                         onClick={(e) => e.stopPropagation()}
@@ -217,8 +281,17 @@ export default function RoomTypeSelector({
                           className="h-5 w-5"
                         />
                       </div>
+
+                      {/* Input + message d'erreur (si sélectionné) */}
                       {isSelected && (
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-col items-start gap-1">
+                          {/* Affichage du message d'erreur, s'il existe */}
+                          {errors[roomType.id] && (
+                            <p className="text-sm text-red-500">
+                              {errors[roomType.id]}
+                            </p>
+                          )}
+
                           <LabelBlock
                             label="Nombre de chambres dans ce bâtiment"
                             className={{
@@ -227,11 +300,11 @@ export default function RoomTypeSelector({
                           >
                             <input
                               type="number"
-                              // On affiche la valeur telle quelle (string) ou une chaîne vide
-                              value={selectedRoomTypes[roomType.id] || ""}
+                              value={currentValue}
                               className="w-24"
+                              onClick={(e) => e.stopPropagation()}
                               onChange={(e) => {
-                                e.stopPropagation(); // évite le toggle du checkbox
+                                e.stopPropagation(); // empêche le toggle de la checkbox
                                 handleInputChange(
                                   roomType.id || "",
                                   e.target.value
@@ -242,6 +315,8 @@ export default function RoomTypeSelector({
                         </div>
                       )}
                     </div>
+
+                    {/* Carte d'aperçu du Room Type */}
                     <RoomTypeCard
                       id={roomType.id || ""}
                       name={roomType.name || ""}
@@ -271,7 +346,12 @@ export default function RoomTypeSelector({
             >
               Annuler
             </Button>
-            <Button type="button" onClick={handleSave} disabled={loading}>
+            <Button
+              className="disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={loading || Object.keys(errors).length > 0}
+              type="button"
+              onClick={handleSave}
+            >
               {loading ? "Enregistrement..." : "Enregistrer"}
             </Button>
           </div>
