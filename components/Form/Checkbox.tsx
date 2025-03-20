@@ -8,9 +8,15 @@ interface CheckboxProps {
     label?: string;
     input?: string;
   };
+  icon?: React.ReactNode;
 }
 
-const Checkbox: React.FC<CheckboxProps> = ({ label, className, ...props }) => {
+const Checkbox: React.FC<CheckboxProps> = ({
+  label,
+  className,
+  icon,
+  ...props
+}) => {
   return (
     <label
       className={twMerge(
@@ -26,9 +32,11 @@ const Checkbox: React.FC<CheckboxProps> = ({ label, className, ...props }) => {
           className?.input
         )}
       />
+
       <span className={twMerge("text-gray-700", className?.label)}>
         {label}
       </span>
+      {icon && icon}
     </label>
   );
 };

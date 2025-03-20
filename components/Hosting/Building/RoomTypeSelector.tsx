@@ -215,7 +215,7 @@ export default function RoomTypeSelector({
         onClose={() => setIsOpen(false)}
         title="Sélectionner les types de chambres"
         classNames={{
-          content: "max-w-5xl",
+          content: "max-w-7xl",
           modal: "z-[60]",
         }}
       >

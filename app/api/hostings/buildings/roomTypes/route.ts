@@ -134,7 +134,11 @@ export async function GET(request: NextRequest) {
     const buildingRoomTypes = await db.buildingRoomType.findMany({
       where: { buildingId },
       include: {
-        roomType: true,
+        roomType: {
+          include: {
+            equipmentOptions: true,
+          },
+        },
       },
     });
 
@@ -154,6 +158,10 @@ export async function GET(request: NextRequest) {
         id: brt.id,
         dbId: brt.id,
         numberOfRoomsAllocatedBuilding: numberOfRoomsAllocated || 0,
+        equipementOptionValues: brt.roomType.equipmentOptions.map((option) => ({
+          name: option.name,
+          value: option.value,
+        })),
         ...rest.roomType,
       };
     });

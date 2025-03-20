@@ -4,6 +4,7 @@ import {
   Control,
   useFieldArray,
 } from "react-hook-form";
+import { Fragment } from "react";
 import { RoomTypeFormData, GroupedSettings } from "@/types/hosting";
 import LabelBlock from "../../Form/LabelBlock";
 import Select from "../../Form/Select";
@@ -25,6 +26,7 @@ import {
 import { useHostingContext } from "@/contexts/hostingContext";
 import { toast } from "@/components/ui/use-toast";
 import Toggle from "@/components/Form/Toggle";
+import OptionsIcon from "../OptionsIcon";
 // Types
 export type FormProps = {
   register: UseFormRegister<RoomTypeFormData>;
@@ -347,17 +349,22 @@ export const EquipmentSection = ({
 
       <div className="ml-20 justify-around flex flex-col gap-4 w-full">
         <div className="grid grid-cols-4 gap-4 w-full">
-          {roomTypeOptions.equipmentOptions.map((option) => (
-            <Checkbox
-              className={{
-                label: "text-2xl",
-                input: "w-5 h-5",
-              }}
-              key={option.label}
-              label={option.label}
-              {...register(`equipmentOptions.${option.value}` as const)}
-            />
-          ))}
+          {roomTypeOptions.equipmentOptions.map((option) => {
+            return (
+              <Fragment key={option.label}>
+                <Checkbox
+                  className={{
+                    label: "text-2xl",
+                    input: "w-5 h-5",
+                  }}
+                  icon={<OptionsIcon value={option.value} />}
+                  key={option.label}
+                  label={option.label}
+                  {...register(`equipmentOptions.${option.value}` as const)}
+                />
+              </Fragment>
+            );
+          })}
         </div>
         <div className="flex justify-between items-start gap-4 w-full">
           <RowsManager
