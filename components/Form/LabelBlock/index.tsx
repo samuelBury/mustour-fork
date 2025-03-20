@@ -29,7 +29,7 @@ const LabelBlock = ({
       >
         <div
           className={twMerge(
-            "bg-teal-700 gap-1 text-white py-2 px-3 pr-8 font-medium flex items-center whitespace-nowrap flex-shrink-0 relative after:content-[''] after:absolute after:right-[-10px] after:top-0 after:w-[20px] after:h-full after:bg-teal-700 after:skew-x-[25deg]",
+            "bg-teal-700 font-bold gap-1 text-white py-2 px-3 pr-8 flex items-center whitespace-nowrap flex-shrink-0 relative after:content-[''] after:absolute after:right-[-10px] after:top-0 after:w-[20px] after:h-full after:bg-teal-700 after:skew-x-[25deg]",
             className?.label
           )}
         >

@@ -47,7 +47,7 @@ const BlockSelect = ({
           <div
             style={{ backgroundColor: color }}
             className={twMerge(
-              `text-lg flex items-center gap-2  pl-5 py-2 font-medium rounded-tl-[30px]`,
+              `text-lg flex items-center gap-2  pl-5 py-2 font-bold rounded-tl-[30px]`,
               classNames?.title
             )}
           >
@@ -62,7 +62,7 @@ const BlockSelect = ({
                 options={selectOptions}
               />
             ) : (
-              <span className="text-lg font-medium">{title}</span>
+              <span className="text-lg font-bold">{title}</span>
             )}
           </div>
           {rightElement && (

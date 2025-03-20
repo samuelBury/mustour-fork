@@ -64,7 +64,7 @@ const BlockTitle = ({
             <div
               style={{ backgroundColor: color }}
               className={twMerge(
-                `text-lg flex items-center gap-2 w-fit pl-5 py-2 font-medium rounded-tl-[30px]`,
+                `text-lg flex items-center gap-2 w-fit pl-5 py-2 font-bold rounded-tl-[30px]`,
                 classNames?.title,
                 canBeFolded ? "cursor-pointer" : "cursor-default"
               )}

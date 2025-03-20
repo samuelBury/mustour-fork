@@ -44,7 +44,7 @@ const SelectBlock = ({
           <div
             style={{ backgroundColor: color }}
             className={twMerge(
-              "bg-teal-700 gap-1 text-white py-2 px-3 pr-8 font-medium flex items-center whitespace-nowrap flex-shrink-0 relative after:content-[''] after:absolute after:right-[-15px] after:top-0 after:w-[30px] after:h-full after:bg-teal-700 after:skew-x-[25deg]",
+              "bg-teal-700 gap-1 text-white py-2 px-3 pr-8 font-bold flex items-center whitespace-nowrap flex-shrink-0 relative after:content-[''] after:absolute after:right-[-15px] after:top-0 after:w-[30px] after:h-full after:bg-teal-700 after:skew-x-[25deg]",
               className?.label
             )}
           >

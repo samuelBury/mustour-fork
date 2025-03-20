@@ -2,7 +2,7 @@
 import React, { useRef, useEffect } from "react";
 import { twMerge } from "tailwind-merge";
 import { AddressData } from "@/types/hosting";
-
+import Input from "@/components/Form/Input";
 interface GoogleAddressAutocompleteRefProps {
   onAddressSelected: (address: AddressData) => void;
   className?: string;
@@ -102,8 +102,9 @@ const GoogleAddressAutocompleteRef = ({
   }, [selectedCountry, searchMode, onAddressSelected]);
 
   return (
-    <input
+    <Input
       ref={inputRef}
+      type="text"
       defaultValue={defaultValue}
       className={twMerge("w-full p-2 outline-none", className)}
       placeholder={placeholder}
