@@ -23,9 +23,10 @@ type RoomTypeCardProps = {
   name: string;
   type: string;
   photo: string | null;
-  totalRooms: number; // Nombre total de chambres pour ce type (roomType.totalRooms)
-  allocatedRooms?: number; // Nombre de chambres allouées (calculé dans la route)
-  leftRoomsToAssign?: number; // Nombre de chambres restant à assigner (fourni par la route)
+  totalRooms: number;
+  allocatedRooms?: number;
+  leftRoomsToAssign?: number;
+  babyBed?: boolean;
   regularBed?: { bedType: string; bedCount: number; persons: number } | null;
   extraBed?: { bedType: string; bedCount: number; persons: number } | null;
   options?: Array<{ label: string; value: string }>;
@@ -41,12 +42,14 @@ const RoomTypeCard = ({
   totalRooms,
   allocatedRooms,
   leftRoomsToAssign,
+  babyBed,
   regularBed,
   extraBed,
   options = [],
   onEdit,
   onDelete,
 }: RoomTypeCardProps) => {
+  console.log("babyBed", babyBed);
   return (
     <div className="border rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow">
       <div className="flex">
@@ -146,22 +149,22 @@ const RoomTypeCard = ({
                   </LabelBlock>
                 )}
               </div>
-              {options.length > 0 &&
-                options.filter((option) => option.value).length > 0 && (
-                  <div className="flex border border-gray-500 p-2 w-fit rounded-md flex-wrap gap-2 mt-3">
-                    {options.map((option, index) => {
-                      if (!option.value) return null;
-                      return (
-                        <div
-                          key={index}
-                          className="flex items-center text-gray-700 mr-3"
-                        >
-                          {getOptionIcon(option.label)}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+              {(options.length > 0 || babyBed) && (
+                <div className="flex border border-gray-500 p-2 w-fit rounded-md flex-wrap gap-2 mt-3">
+                  {options.map((option, index) => {
+                    if (!option.value) return null;
+                    return (
+                      <div
+                        key={index}
+                        className="flex items-center text-gray-700 mr-3"
+                      >
+                        {getOptionIcon(option.label)}
+                      </div>
+                    );
+                  })}
+                  {babyBed && getOptionIcon("babyBed")}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -219,12 +222,14 @@ const getOptionIcon = (value: string) => {
       return <Icon icon="mdi:hot-tub" width="26" height="26" />;
     case "piscine":
       return <WavesLadder {...iconProps} />;
-    case "terrace":
+    case "terasse":
       return <Icon icon="mdi:table-chair" width="26" height="26" />;
     case "balcony":
       return <Icon icon="mdi:balcony" width="26" height="26" />;
     case "balcony":
       return <Building {...iconProps} />;
+    case "babyBed":
+      return <Icon icon="mdi:baby-room-outline" width="26" height="26" />;
     default:
       return null;
   }

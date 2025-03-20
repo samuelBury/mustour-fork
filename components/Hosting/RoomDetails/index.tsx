@@ -117,7 +117,6 @@ const RoomDetails = ({
       });
       setIsSubmited(true);
     } catch (error) {
-      console.error("Erreur:", error);
       toast({
         title: "Une erreur est survenue lors de l'enregistrement.",
         status: "error",

@@ -177,17 +177,17 @@ export const roomTypeOptions = {
     { label: "Douche", value: "douche" },
     { label: "Jacuzzi", value: "jacuzzi" },
     { label: "Piscine", value: "piscine" },
-    { label: "Terrace", value: "terrace" },
+    { label: "terasse", value: "terasse" },
     { label: "Balcon", value: "balcony" },
   ],
 
-  options: [
-    { label: "Balcon", value: "balcony" },
-    { label: "Terrace", value: "terrace" },
-    { label: "Jardin", value: "garden" },
-    { label: "Piscine", value: "pool" },
-    { label: "Jacuzzi", value: "jacuzzi" },
-  ],
+  // options: [
+  //   { label: "Balcon", value: "balcony" },
+  //   { label: "terasse", value: "terasse" },
+  //   { label: "Jardin", value: "garden" },
+  //   { label: "Piscine", value: "pool" },
+  //   { label: "Jacuzzi", value: "jacuzzi" },
+  // ],
 
   supplyEquipmentOptions: [
     { label: "Machine à café", value: "coffeeMachine" },

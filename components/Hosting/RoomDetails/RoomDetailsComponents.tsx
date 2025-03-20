@@ -24,7 +24,7 @@ import {
 } from "./RoomDetailsUtils";
 import { useHostingContext } from "@/contexts/hostingContext";
 import { toast } from "@/components/ui/use-toast";
-
+import Toggle from "@/components/Form/Toggle";
 // Types
 export type FormProps = {
   register: UseFormRegister<RoomTypeFormData>;
@@ -359,7 +359,7 @@ export const EquipmentSection = ({
             />
           ))}
         </div>
-        <div className="flex justify-between gap-4 w-full">
+        <div className="flex justify-between items-start gap-4 w-full">
           <RowsManager
             values={optionsFields}
             onAdd={() => optionsAppend({ label: "" })}
@@ -378,6 +378,7 @@ export const EquipmentSection = ({
               </SelectOptions>
             )}
           />
+          <Toggle label="Possibilité lit bébé" {...register("babyBed")} />
 
           <RowsManager
             values={supplyEquipmentFields}

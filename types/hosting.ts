@@ -234,6 +234,7 @@ export const roomTypeSchema = z
       .array(equipementOptionSchema)
       .optional()
       .default([]),
+    babyBed: z.boolean().optional(),
     options: z.array(optionSchema).optional().default([]),
     supplyEquipment: z.array(supplyEquipmentSchema).optional().default([]),
   })

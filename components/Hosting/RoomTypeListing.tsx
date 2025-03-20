@@ -93,6 +93,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
       roomPlanPhoto: roomType.roomPlanPhoto || null,
       regularBeds: roomType.regularBeds || [],
       extraBeds: roomType.extraBeds || [],
+      babyBed: roomType.babyBed || false,
       equipmentOptions:
         roomType.equipementOptionValues?.reduce(
           (acc: Record<string, boolean>, option: any) => ({
@@ -231,6 +232,8 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
                   }
                 : null;
 
+            console.log("roomType", roomType);
+
             return (
               <RoomTypeCard
                 key={roomType.id}
@@ -243,6 +246,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
                 leftRoomsToAssign={roomType.leftRoomsToAssign || 0}
                 regularBed={regularBed}
                 extraBed={extraBed}
+                babyBed={roomType.babyBed || false}
                 options={roomType?.equipementOptionValues?.map((option) => ({
                   label: option.name,
                   value: option.value,

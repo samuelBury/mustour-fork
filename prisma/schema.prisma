@@ -453,6 +453,7 @@ model RoomType {
   photos          RoomPhoto[]
   equipmentOptions EquipmentOption[]
   options         Option[]
+  babyBed         Boolean?
   supplyEquipment SupplyEquipment[]
   buildingRoomTypes BuildingRoomType[]
   

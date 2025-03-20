@@ -34,14 +34,12 @@ export class RoomTypeService {
     const isUpdate = !!formData.id;
 
     try {
-      // 1. Créer ou mettre à jour le type de chambre (sans les photos)
       const roomTypeData = await this.createOrUpdateRoomType(
         formData,
         hostingId,
         isUpdate
       );
 
-      // 2. Gérer les photos principales
       if (roomPhoto instanceof File) {
         await photoUtils.uploadMainPhoto(
           this.prisma,
@@ -82,14 +80,10 @@ export class RoomTypeService {
         });
       }
 
-      // 3. Gérer les photos additionnelles
-      // Supprimer les photos marquées pour suppression
       const photosToDelete = photos
         .filter((photo) => photo.toDelete && photo.id)
         .map((photo) => photo.id)
         .filter(Boolean) as string[];
-
-      console.log(`Photos à supprimer: ${photosToDelete.length}`);
 
       for (const photoId of photosToDelete) {
         await photoUtils.deleteAdditionalPhoto(this.prisma, photoId, {
@@ -97,14 +91,10 @@ export class RoomTypeService {
         });
       }
 
-      // Ajouter les nouvelles photos
       const newPhotos = photos.filter(
         (photo) => photo.file instanceof File && !photo.toDelete
       );
 
-      console.log(`Nouvelles photos à ajouter: ${newPhotos.length}`);
-
-      // Traiter les photos une par une pour éviter les problèmes
       for (const photo of newPhotos) {
         if (photo.file instanceof File) {
           try {
@@ -241,6 +231,7 @@ export class RoomTypeService {
       minStay,
       maxStay,
       departureTime,
+      babyBed,
     } = formData;
 
     const data = {
@@ -260,6 +251,7 @@ export class RoomTypeService {
       minStay,
       maxStay,
       departureTime,
+      babyBed,
       hosting: {
         connect: { id: hostingId },
       },
