@@ -390,3 +390,61 @@ export async function PUT(request: NextRequest) {
     );
   }
 }
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const { user } = await validateSession();
+    if (!user) {
+      return NextResponse.json({ error: ERRORS.UNAUTHORIZED }, { status: 401 });
+    }
+
+    const roomTypeId = request.nextUrl.searchParams.get("id");
+    if (!roomTypeId) {
+      return NextResponse.json(
+        {
+          error: ERRORS.INVALID_REQUEST,
+          message: "L'ID du type de chambre est requis",
+        },
+        { status: 400 }
+      );
+    }
+
+    const roomType = await db.roomType.findFirst({
+      where: {
+        id: roomTypeId,
+        hosting: {
+          organizationId: user.organizationId,
+        },
+      },
+    });
+
+    if (!roomType) {
+      return NextResponse.json(
+        { error: ERRORS.ROOM_TYPE_NOT_FOUND },
+        { status: 404 }
+      );
+    }
+
+    const roomTypeService = new RoomTypeService(db);
+    const duplicatedRoomType = await roomTypeService.duplicateRoomType(
+      roomTypeId,
+      user.id
+    );
+
+    return NextResponse.json(duplicatedRoomType, { status: 201 });
+  } catch (error) {
+    logger({
+      message: "Error duplicating room type",
+      context: error,
+    }).error();
+
+    return NextResponse.json(
+      {
+        error: ERRORS.SERVER_ERROR,
+        message:
+          error instanceof Error ? error.message : "Une erreur est survenue",
+      },
+      { status: 500 }
+    );
+  }
+}

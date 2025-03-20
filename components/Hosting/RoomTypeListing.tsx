@@ -6,7 +6,7 @@ import { File } from "lucide-react";
 import RoomDetails from "./RoomDetails/index";
 import { useState, useEffect } from "react";
 import { RoomTypeFormData } from "@/types/hosting";
-
+import { toast } from "@/components/ui/use-toast";
 import { useHostingContext } from "@/contexts/hostingContext";
 import RoomTypeCard from "./RoomTypeCard";
 
@@ -24,7 +24,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
   const [showForm, setShowForm] = useState(false);
   const [isSubmited, setIsSubmited] = useState(false);
   const [formChanged, setFormChanged] = useState(false);
-
+  const [isLoading, setIsLoading] = useState(false);
   const { data: settingsData } = useSWR("/api/settings/room-type", fetcher, {
     revalidateOnFocus: true,
   });
@@ -47,11 +47,30 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
     }
   );
 
+  const handleDuplicate = async (roomTypeId: string) => {
+    setIsLoading(true);
+    const response = await fetch(`/api/hostings/roomType?id=${roomTypeId}`, {
+      method: "PATCH",
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      setIsLoading(false);
+      toast({
+        title: "Erreur lors de la duplication.",
+        description: errorData.message || `Erreur lors de la duplication.`,
+        status: "error",
+      });
+    }
+
+    mutateRoomTypes();
+    setIsLoading(false);
+  };
   const handleDelete = async (roomTypeId: string) => {
     if (!confirm("Êtes-vous sûr de vouloir supprimer ce type de chambre ?")) {
       return;
     }
-
+    setIsLoading(true);
     try {
       const response = await fetch(`/api/hostings/roomType?id=${roomTypeId}`, {
         method: "DELETE",
@@ -59,13 +78,18 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || `Erreur lors de la suppression.`);
+        toast({
+          title: "Erreur lors de la suppression.",
+          description: errorData.message || `Erreur lors de la suppression.`,
+          status: "error",
+        });
       }
 
       mutateRoomTypes();
     } catch (error) {
       console.error("Erreur lors de la suppression:", error);
     }
+    setIsLoading(false);
   };
 
   const handleEdit = (roomType: RoomTypeFormData) => {
@@ -184,80 +208,93 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-between items-center gap-2">
-        <h2 className="text-[2.5rem] font-bold">Types de chambres</h2>
-        <Button
-          type="button"
-          variant="primary"
-          className="text-white"
-          onClick={handleAddNew}
-        >
-          <File className="w-4 h-4 mr-2" />
-          Ajouter un type de chambre
-        </Button>
-      </div>
-
-      {roomTypesLoading ? (
-        <div className="text-center py-8">
-          Chargement des types de chambres...
-        </div>
-      ) : roomTypesData?.length === 0 ? (
-        <div className="text-center py-8 bg-gray-50 rounded-lg">
-          <p className="text-gray-500">
-            Aucun type de chambre ajouté pour cet hébergement.
-          </p>
-          <p className="text-gray-500 mt-2">
-            Cliquez sur "Ajouter un type de chambre" pour commencer.
-          </p>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {roomTypesData?.map((roomType: RoomTypeFormData) => {
-            const regularBed =
-              roomType?.regularBeds && roomType?.regularBeds?.length > 0
-                ? {
-                    bedType: roomType.regularBeds[0].bedType || "",
-                    bedCount: roomType.regularBeds[0].bedCount || 0,
-                    persons: roomType.regularBeds[0].persons || 0,
-                  }
-                : null;
-
-            const extraBed =
-              roomType?.extraBeds && roomType?.extraBeds?.length > 0
-                ? {
-                    bedType: roomType.extraBeds[0].bedType || "",
-                    bedCount: roomType.extraBeds[0].bedCount || 0,
-                    persons: roomType.extraBeds[0].persons || 0,
-                  }
-                : null;
-
-            console.log("roomType", roomType);
-
-            return (
-              <RoomTypeCard
-                key={roomType.id}
-                id={roomType.id}
-                name={roomType.name || ""}
-                type={roomType.type || ""}
-                photo={roomType.photo as string | null}
-                totalRooms={roomType.totalRooms || 0}
-                allocatedRooms={roomType.numberOfRoomsAllocated || 0}
-                leftRoomsToAssign={roomType.leftRoomsToAssign || 0}
-                regularBed={regularBed}
-                extraBed={extraBed}
-                babyBed={roomType.babyBed || false}
-                options={roomType?.equipementOptionValues?.map((option) => ({
-                  label: option.name,
-                  value: option.value,
-                }))}
-                onEdit={() => handleEdit(roomType)}
-                onDelete={() => handleDelete(roomType.id)}
-              />
-            );
-          })}
+    <div className="relative">
+      {isLoading && (
+        <div className="absolute inset-0 bg-gray-100 bg-opacity-50 backdrop-blur-[3px] flex justify-center items-center z-50 pointer-events-none">
+          <span className="text-lg font-semibold text-gray-700">
+            Opération en cours...
+          </span>
         </div>
       )}
+
+      <div className={`${isLoading ? "opacity-80 pointer-events-none" : ""}`}>
+        <div className="flex flex-col gap-4">
+          <div className="flex justify-between items-center gap-2">
+            <h2 className="text-[2.5rem] font-bold">Types de chambres</h2>
+            <Button
+              type="button"
+              variant="primary"
+              className="text-white"
+              onClick={handleAddNew}
+            >
+              <File className="w-4 h-4 mr-2" />
+              Ajouter un type de chambre
+            </Button>
+          </div>
+
+          {roomTypesLoading ? (
+            <div className="text-center py-8">
+              Chargement des types de chambres...
+            </div>
+          ) : roomTypesData?.length === 0 ? (
+            <div className="text-center py-8 bg-gray-50 rounded-lg">
+              <p className="text-gray-500">
+                Aucun type de chambre ajouté pour cet hébergement.
+              </p>
+              <p className="text-gray-500 mt-2">
+                Cliquez sur "Ajouter un type de chambre" pour commencer.
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {roomTypesData?.map((roomType: RoomTypeFormData) => {
+                const regularBed =
+                  roomType?.regularBeds && roomType?.regularBeds?.length > 0
+                    ? {
+                        bedType: roomType.regularBeds[0].bedType || "",
+                        bedCount: roomType.regularBeds[0].bedCount || 0,
+                        persons: roomType.regularBeds[0].persons || 0,
+                      }
+                    : null;
+
+                const extraBed =
+                  roomType?.extraBeds && roomType?.extraBeds?.length > 0
+                    ? {
+                        bedType: roomType.extraBeds[0].bedType || "",
+                        bedCount: roomType.extraBeds[0].bedCount || 0,
+                        persons: roomType.extraBeds[0].persons || 0,
+                      }
+                    : null;
+
+                return (
+                  <RoomTypeCard
+                    key={roomType.id}
+                    id={roomType.id}
+                    name={roomType.name || ""}
+                    type={roomType.type || ""}
+                    photo={roomType.photo as string | null}
+                    totalRooms={roomType.totalRooms || 0}
+                    allocatedRooms={roomType.numberOfRoomsAllocated || 0}
+                    leftRoomsToAssign={roomType.leftRoomsToAssign || 0}
+                    regularBed={regularBed}
+                    extraBed={extraBed}
+                    babyBed={roomType.babyBed || false}
+                    options={roomType?.equipementOptionValues?.map(
+                      (option) => ({
+                        label: option.name,
+                        value: option.value,
+                      })
+                    )}
+                    onEdit={() => handleEdit(roomType)}
+                    onDelete={() => handleDelete(roomType.id)}
+                    onDuplicate={() => handleDuplicate(roomType.id)}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

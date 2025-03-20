@@ -39,10 +39,8 @@ model Organization {
   id      String   @id @default(uuid())
   name    String
 
-  // Les utilisateurs de l'organisation
   users   User[]
 
-  // Les clients créés par l'organisation
   clients Client[]
 
   settings Settings[]

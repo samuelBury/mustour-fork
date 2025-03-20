@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Edit, Trash2, Home, Bed } from "lucide-react";
+import { Edit, Trash2, Home, Bed, Copy } from "lucide-react";
 import Button from "@/components/Button";
 import LabelBlock from "../Form/LabelBlock";
 import OptionsIcon from "./OptionsIcon";
@@ -18,6 +18,7 @@ type RoomTypeCardProps = {
   options?: Array<{ label: string; value: string }>;
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
+  onDuplicate?: (id: string) => void;
 };
 
 const RoomTypeCard = ({
@@ -34,6 +35,7 @@ const RoomTypeCard = ({
   options = [],
   onEdit,
   onDelete,
+  onDuplicate,
 }: RoomTypeCardProps) => {
   return (
     <div className="border rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow">
@@ -165,8 +167,18 @@ const RoomTypeCard = ({
               <Edit className="w-4 h-4 mr-1" />
               Modifier
             </Button>
+            {onDuplicate && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mb-2"
+                onClick={() => onDuplicate(id)}
+              >
+                <Copy className="w-4 h-4 mr-1" />
+                Dupliquer
+              </Button>
+            )}
             <Button
-              variant="primary"
               size="sm"
               className="bg-red-500 hover:bg-red-600 text-white"
               onClick={() => onDelete(id)}
