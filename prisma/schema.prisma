@@ -8,103 +8,78 @@ datasource db {
 }
 
 model User {
-  id                   String    @id @default(uuid())
-  email                String    @unique
-  passwordHash         String?
-  isEmailVerified      Boolean   @default(false)
+  id                   String             @id @default(uuid())
+  email                String             @unique
+  isEmailVerified      Boolean            @default(false)
   profilePictureUrl    String?
-  stripeCustomerId     String?   @unique
+  stripeCustomerId     String?            @unique
   priceId              String?
   name                 String?
   nextQuotaRenewalDate DateTime?
   subscriptionDate     DateTime?
-  role                 Role      @default(USER)
-
-  subscription  Subscription?  @relation(fields: [subscriptionId], references: [id])
-  oauthAccounts OauthAccount[]
-  magicLinks    MagicLink[]
-  sessions      Session[]
-
-  ProductUsage   ProductUsage[]
-  subscriptionId String?
-
-  organizationId String? 
-  organization   Organization? @relation(fields: [organizationId], references: [id])
-
-  commercialActions CommercialAction[]
-
+  subscriptionId       String?
+  organizationId       String?
+  role                 Role               @default(USER)
+  passwordHash         String?
+  magicLinks           MagicLink[]
+  oauthAccounts        OauthAccount[]
+  ProductUsage         ProductUsage[]
+  sessions             Session[]
+  organization         Organization?      @relation(fields: [organizationId], references: [id])
+  subscription         Subscription?      @relation(fields: [subscriptionId], references: [id])
+  commercialActions    CommercialAction[]
 }
 
 model Organization {
-  id      String   @id @default(uuid())
-  name    String
-
-  users   User[]
-
-  clients Client[]
-
-  settings Settings[]
-
+  id       String     @id @default(uuid())
+  name     String
+  flights  Flight[]
   hostings Hosting[]
+  settings Settings[]
+  users    User[]
+  clients  Client[]
 }
 
 model Settings {
-  id String @id @default(uuid())
-  organizationId String
-  key String
-  organization Organization @relation(fields: [organizationId], references: [id])
-
-  reference SettingValue_Reference?
-
+  id                  String                             @id @default(uuid())
+  organizationId      String
+  key                 String
+  reference           SettingValue_Reference?
+  roomType            SettingValue_roomType[]
   variousInfosHosting SettingValue_variousInfosHosting[]
-  roomType SettingValue_roomType[]
+  organization        Organization                       @relation(fields: [organizationId], references: [id])
 
   @@unique([organizationId, key])
 }
 
-
 model SettingValue_roomType {
-  id        String   @id @default(uuid())
-  label     String   // Nom du setting, ex: "Lit King Size"
-  type      SettingType
-
+  id         String      @id @default(uuid())
+  label      String
+  type       SettingType
   settingsId String
-  settings Settings @relation(fields: [settingsId], references: [id])
+  settings   Settings    @relation(fields: [settingsId], references: [id])
 
-  @@unique([settingsId, label, type]) 
-}
-
-enum SettingType {
-  BED_TYPE       // Types de lits (King, Queen, etc.)
-  EXTRA_BED_TYPE // Types de lits supplémentaires (Couchage, etc.)
-  ROOM_TYPE      // Types de chambres (Suite, Standard, etc.)
-  OPTIONS        // Options diverses
-  SUPPLY_EQUIP   // Équipements supplémentaires
+  @@unique([settingsId, label, type])
 }
 
 model SettingValue_variousInfosHosting {
-  id String @id @default(uuid())
-  key String
-
+  id         String   @id @default(uuid())
+  key        String
   settingsId String
-  settings Settings @relation(fields: [settingsId], references: [id])
+  settings   Settings @relation(fields: [settingsId], references: [id])
 
   @@unique([settingsId, key])
 }
 
 model SettingValue_Reference {
-  id String @id @default(uuid())
-  prefix String
+  id           String   @id @default(uuid())
+  prefix       String
   fetishNumber Int
-  startNumber Int
-  currentYear Boolean @default(true)
-
-  settingsId String
-  settings Settings @relation(fields: [settingsId], references: [id])
-
-  @@unique([settingsId])
+  startNumber  Int
+  currentYear  Boolean  @default(true)
+  settingsId   String   @unique
+  settings     Settings @relation(fields: [settingsId], references: [id])
 }
-
 
 model Product {
   id             String         @id @default(uuid())
@@ -120,18 +95,12 @@ model Product {
 model ProductUsage {
   id        String  @id @default(uuid())
   userId    String
-  user      User    @relation(fields: [userId], references: [id])
   productId String
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   remaining Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id])
 
   @@unique([userId, productId])
-}
-
-enum Timeline {
-  MONTHLY
-  YEARLY
-  ONETIME
 }
 
 model Subscription {
@@ -183,456 +152,453 @@ model Session {
   userId    String
   expiresAt DateTime
   expiresIn Int
-
-  user User @relation(references: [id], fields: [userId], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Document {
-  id          String   @id @default(uuid())
-  fileName    String
-  fileUrl     String
-  fileSize    Int
-  mimeType    String
-  clientId    String   // ID de l'entité associée
-  entityType  String   // Type de l'entité (ex: "User", "Product", etc.)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  client Client? @relation(fields: [clientId], references: [id])
+  id         String   @id @default(uuid())
+  fileName   String
+  fileUrl    String
+  fileSize   Int
+  mimeType   String
+  entityType String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  clientId   String
+  client     Client   @relation(fields: [clientId], references: [id])
 }
 
 model Client {
-  id            String    @id @default(uuid())
-  reference     String    @unique
-  createdAt     DateTime  @default(now())
-
-  // reference
-  prefix String?
-  startNumber Int?
-  year Int?
-  fetishNumber Int?
-  familyNumber Int?
- 
-  // Informations personnelles
-  civility      String    // Madame/Monsieur
-  firstName     String    // Prénom
-  lastName      String    // Nom
-  birthDate     DateTime?
-  birthPlace    String?
-  age           Int?
-  nationality   String?
-  profession    String?
-  rating        Int       @default(0) // Note (étoiles)
-  photo         String?   // URL de la photo
-  info          String?
-  
-  // Coordonnées principales
-  address       String
-  postalCode    String
-  city          String
-  country       String
-  phone         String?
-  homePhone     String?   // Domicile
-  officePhone   String?   // Bureau
-  email         String?
-  
-  // Coordonnées secondaires
-  secondaryAddresses SecondaryAddress[]
-  
-  // Suivi commercial
+  id                 String               @id @default(uuid())
+  reference          String               @unique
+  createdAt          DateTime             @default(now())
+  civility           String
+  firstName          String
+  lastName           String
+  birthDate          DateTime?
+  birthPlace         String?
+  age                Int?
+  nationality        String?
+  profession         String?
+  rating             Int                  @default(0)
+  photo              String?
+  address            String
+  postalCode         String
+  city               String
+  country            String
+  phone              String?
+  homePhone          String?
+  officePhone        String?
+  email              String?
+  companyId          String?
+  info               String?
+  organizationId     String?
+  familyNumber       Int?
+  prefix             String?
+  startNumber        Int?
+  year               Int?
+  fetishNumber       Int?
+  documents          Document[]
+  company            Company?             @relation(fields: [companyId], references: [id])
+  organization       Organization?        @relation(fields: [organizationId], references: [id])
+  commercialActions  CommercialAction[]
   commercialFollowUp CommercialFollowUp[]
-  
-  // Société
-  company       Company?  @relation(fields: [companyId], references: [id])
-  companyId     String?
-
-  organization   Organization?  @relation(fields: [organizationId], references: [id])
-  organizationId String?
-
-  // Relations
-  payers        PayerLink[] @relation("ClientPayers")     // Les clients qui paient pour ce client
-  paying_for    PayerLink[] @relation("PayingForClients") // Les clients pour qui ce client paie
-
-  commercialActions CommercialAction[]
-
-  documents Document[]
+  payers             PayerLink[]          @relation("ClientPayers")
+  paying_for         PayerLink[]          @relation("PayingForClients")
+  secondaryAddresses SecondaryAddress[]
 
   @@unique([firstName, lastName, address, postalCode, city, country])
   @@map("clients")
 }
 
 model Hosting {
-  id           String   @id @default(uuid())
-  title        String
-  address      String
-  city         String
-  postalCode   String 
-  region       String
-  country      String
-  latitude     Float?
-  longitude    Float?
-  phone1       String?
-  phone2       String?
-  fax          String?
-  website      String?
-  stars        Int
-  company      String?
-  contact      String?
-  contactName  String?
-  responsible  String?
-  exchangeRate String?
-  typeOfPlace  String?
-  photo        String?
-  hostingType  String
-  parking      Boolean? 
-  organization   Organization?  @relation(fields: [organizationId], references: [id])
+  id             String         @id @default(uuid())
+  title          String
+  address        String
+  city           String
+  region         String
+  country        String
+  phone1         String?
+  phone2         String?
+  fax            String?
+  website        String?
+  company        String?
+  contact        String?
+  responsible    String?
+  exchangeRate   String?
+  typeOfPlace    String?
+  photo          String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
   organizationId String?
-
-  generalInfos GeneralInfos?
-  variousInfos VariousInfos[]
-  distances Distance[]
-  roomTypes RoomType[]
-  buildings Building[]
-  
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  hostingType    String
+  postalCode     String
+  stars          Int
+  latitude       Float?
+  longitude      Float?
+  parking        Boolean?
+  contactName    String?
+  buildings      Building[]
+  distances      Distance[]
+  generalInfos   GeneralInfos?
+  organization   Organization?  @relation(fields: [organizationId], references: [id])
+  roomTypes      RoomType[]
+  variousInfos   VariousInfos[]
 
   @@unique([title, address, city, country, organizationId])
 }
 
 model GeneralInfos {
-  id String @id @default(uuid())
-  numberOfRooms Int?
-  numberOfBeds Int?
+  id                String  @id @default(uuid())
+  numberOfRooms     Int?
+  numberOfBeds      Int?
   numberOfMaxPeople Int?
-  numberOfBabyBeds Int?
-
-  hostingId String
-  hosting Hosting @relation(fields: [hostingId], references: [id])
-
-  @@unique([hostingId])
+  numberOfBabyBeds  Int?
+  hostingId         String  @unique
+  hosting           Hosting @relation(fields: [hostingId], references: [id])
 }
 
 model Distance {
-  id String @id @default(uuid())
-  place String
-  distance String
-  hours String
-  minutes String
-
+  id        String  @id @default(uuid())
+  place     String
+  distance  String
+  hours     String
+  minutes   String
   hostingId String
-  hosting Hosting @relation(fields: [hostingId], references: [id])
+  hosting   Hosting @relation(fields: [hostingId], references: [id])
 
   @@unique([hostingId, place])
 }
 
 model VariousInfos {
-  id String @id @default(uuid())
-  key String
-  value String
-
+  id        String  @id @default(uuid())
+  key       String
+  value     String
   hostingId String
-  hosting Hosting @relation(fields: [hostingId], references: [id])
+  hosting   Hosting @relation(fields: [hostingId], references: [id])
 
   @@unique([hostingId, key])
 }
 
 model SecondaryAddress {
-  id        String  @id @default(uuid())
-  address   String
-  postalCode String
-  city      String
-  country   String
-  phone     String?
+  id          String  @id @default(uuid())
+  address     String
+  postalCode  String
+  city        String
+  country     String
+  phone       String?
+  email       String?
+  fax         String?
+  clientId    String
   officePhone String?
-  email     String?
-  fax       String?
-  
-  client    Client  @relation(fields: [clientId], references: [id])
-  clientId  String
+  client      Client  @relation(fields: [clientId], references: [id])
 
   @@unique([clientId, address, postalCode, city, country])
   @@map("secondary_addresses")
 }
 
 model CommercialFollowUp {
-  id          String   @id @default(uuid())
-  date        DateTime @default(now())
-  type        String   // ex: "Envoyer brochure ÉTÉ 2020"
-  action      String   // ex: "Rappeler le 01/06/2020"
-  status      String   @default("pending")
-  
-  client      Client   @relation(fields: [clientId], references: [id])
-  clientId    String
+  id       String   @id @default(uuid())
+  date     DateTime @default(now())
+  type     String
+  action   String
+  status   String   @default("pending")
+  clientId String
+  client   Client   @relation(fields: [clientId], references: [id])
 
   @@map("commercial_follow_ups")
 }
 
 model PayerLink {
-  id            String   @id @default(uuid())
-  payer         Client   @relation("PayingForClients", fields: [payerId], references: [id])
-  payerId       String
-  client        Client   @relation("ClientPayers", fields: [clientId], references: [id])
-  clientId      String
-  relationship  String   // Type de relation (famille, ami, etc.)
-  isActive     Boolean  @default(true)  // Indique si la relation de paiement est active
-  startDate    DateTime @default(now()) // Date de début de la relation
-  endDate      DateTime? // Date de fin optionnelle
+  id           String    @id @default(uuid())
+  payerId      String
+  clientId     String
+  relationship String
+  isActive     Boolean   @default(true)
+  startDate    DateTime  @default(now())
+  endDate      DateTime?
+  client       Client    @relation("ClientPayers", fields: [clientId], references: [id])
+  payer        Client    @relation("PayingForClients", fields: [payerId], references: [id])
 
   @@unique([payerId, clientId])
   @@map("payer_links")
 }
 
 model Company {
-  id          String   @id @default(uuid())
-  name        String   @unique
-  logo        String?
-  clients     Client[]
+  id      String   @id @default(uuid())
+  name    String   @unique
+  logo    String?
+  clients Client[]
 
   @@map("companies")
 }
 
 model CommercialAction {
-  id          String   @id @default(uuid())
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  
-  title       String
-  lastName    String?
-  firstName   String?
+  id          String    @id @default(uuid())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
   phone       String?
   email       String?
   observation String?
   date        DateTime?
-  
-  // Relations
-  client      Client   @relation(fields: [clientId], references: [id])
   clientId    String
-  user        User     @relation(fields: [userId], references: [id])
   userId      String
+  firstName   String?
+  lastName    String?
+  title       String
+  client      Client    @relation(fields: [clientId], references: [id])
+  user        User      @relation(fields: [userId], references: [id])
 
   @@map("commercial_actions")
 }
 
-enum Role {
-  ADMIN
-  USER
-  MANAGER
-}
-
 model RoomType {
-  id              String   @id @default(uuid())
-  name            String?
-  type            String?
-  numberOfRoomsAllocated   Int?
-  totalRooms      Int?
-  size            Int?
-  cleaningTimeStart String?
-  cleaningTimeEnd String?
-  maxOccupancy    Int?
-  adults          Int?
-  children        Int?
-  infants         Int?
-  arrivalTime     String?
-  departureTime   String?
-  minStay         Int?
-  maxStay         Int?
-  description     String?
-  price           Float?
-  capacity        Int?
-  photo           String?
-  roomPlanPhoto   String?
-  
-  // Relations
-  hosting         Hosting  @relation(fields: [hostingId], references: [id], onDelete: Cascade)
-  hostingId       String
-  regularBeds     Bed[]    @relation("RegularBeds")
-  extraBeds       Bed[]    @relation("ExtraBeds")
-  photos          RoomPhoto[]
-  equipmentOptions EquipmentOption[]
-  options         Option[]
-  babyBed         Boolean?
-  supplyEquipment SupplyEquipment[]
-  buildingRoomTypes BuildingRoomType[]
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                     String             @id @default(uuid())
+  name                   String?
+  type                   String?
+  size                   Int?
+  cleaningTimeStart      String?
+  cleaningTimeEnd        String?
+  maxOccupancy           Int?
+  adults                 Int?
+  children               Int?
+  infants                Int?
+  arrivalTime            String?
+  departureTime          String?
+  minStay                Int?
+  maxStay                Int?
+  description            String?
+  price                  Float?
+  capacity               Int?
+  photo                  String?
+  roomPlanPhoto          String?
+  hostingId              String
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+  numberOfRoomsAllocated Int?
+  totalRooms             Int?
+  babyBed                Boolean?
+  extraBeds              Bed[]              @relation("ExtraBeds")
+  regularBeds            Bed[]              @relation("RegularBeds")
+  buildingRoomTypes      BuildingRoomType[]
+  equipmentOptions       EquipmentOption[]
+  options                Option[]
+  photos                 RoomPhoto[]
+  hosting                Hosting            @relation(fields: [hostingId], references: [id], onDelete: Cascade)
+  supplyEquipment        SupplyEquipment[]
 }
 
 model Bed {
-  id          String   @id @default(uuid())
-  bedType     String
-  bedCount    Int?
-  persons     Int?
-  
-  // Relations pour les lits réguliers
-  roomTypeRegular RoomType? @relation("RegularBeds", fields: [roomTypeRegularId], references: [id], onDelete: Cascade)
+  id                String    @id @default(uuid())
+  bedType           String
+  bedCount          Int?
+  persons           Int?
   roomTypeRegularId String?
-  
-  // Relations pour les lits supplémentaires
-  roomTypeExtra RoomType? @relation("ExtraBeds", fields: [roomTypeExtraId], references: [id], onDelete: Cascade)
-  roomTypeExtraId String?
-  
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  roomTypeExtraId   String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  roomTypeExtra     RoomType? @relation("ExtraBeds", fields: [roomTypeExtraId], references: [id], onDelete: Cascade)
+  roomTypeRegular   RoomType? @relation("RegularBeds", fields: [roomTypeRegularId], references: [id], onDelete: Cascade)
 }
 
 model RoomPhoto {
   id          String   @id @default(uuid())
   fileUrl     String
   description String?
-  
-  // Relation
-  roomType    RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
   roomTypeId  String
-  
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  roomType    RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
 }
 
 model EquipmentOption {
-  id          String   @id @default(uuid())
-  name        String
-  value       Boolean  @default(false)
-  
-  // Relation
-  roomType    RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
-  roomTypeId  String
-  
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  
+  id         String   @id @default(uuid())
+  name       String
+  value      Boolean  @default(false)
+  roomTypeId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  roomType   RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+
   @@unique([roomTypeId, name])
 }
 
 model Option {
-  id          String   @id @default(uuid())
-  label       String
-  
-  // Relation
-  roomType    RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
-  roomTypeId  String
-  
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String   @id @default(uuid())
+  label      String
+  roomTypeId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  roomType   RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
 }
 
 model SupplyEquipment {
-  id          String   @id @default(uuid())
-  label       String
-  
-  // Relation
-  roomType    RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
-  roomTypeId  String
-  
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String   @id @default(uuid())
+  label      String
+  roomTypeId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  roomType   RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
 }
 
 model Building {
-  id              String   @id @default(uuid())
-  type            String?
-  name            String?
-  buildingNumber  Int?
-  totalRooms      Int?
-  floorsCount     Int?
-  
-  // Relations
-  hosting         Hosting  @relation(fields: [hostingId], references: [id], onDelete: Cascade)
-  hostingId       String
-  floors          Floor[]
+  id                String             @id @default(uuid())
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  type              String?
+  name              String?
+  buildingNumber    Int?
+  totalRooms        Int?
+  floorsCount       Int?
+  hostingId         String
+  hosting           Hosting            @relation(fields: [hostingId], references: [id], onDelete: Cascade)
   buildingRoomTypes BuildingRoomType[]
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  floors            Floor[]
 }
 
 model Floor {
-  id              String   @id @default(uuid())
-  number          Int?
-  side            String?  // "left" ou "right"
-  roomsCount      Int?
-  corridorsCount  Int?
-  
-  // Relations
-  building        Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
-  buildingId      String
-  corridors       Corridor[]
-  connectingRooms ConnectingRooms[]
+  id                  String            @id @default(uuid())
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  number              Int?
+  side                String?
+  roomsCount          Int?
+  corridorsCount      Int?
+  buildingId          String
+  connectingRooms     ConnectingRooms[]
+  corridors           Corridor[]
+  building            Building          @relation(fields: [buildingId], references: [id], onDelete: Cascade)
   roomTypeAssignments FloorRoomType[]
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
 }
 
 model Corridor {
-  id            String           @id @default(uuid())
-  floor         Floor            @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  id            String         @id @default(uuid())
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
   floorId       String
-  // Un corridor peut avoir plusieurs enregistrements dans CorridorSide
+  floor         Floor          @relation(fields: [floorId], references: [id], onDelete: Cascade)
   corridorSides CorridorSide[]
-  
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
 }
 
 model CorridorSide {
   id         String   @id @default(uuid())
-  type       String   // "suivis", "pair", "impair"
-  // Ce champ permettra d'indiquer le côté : "left", "right" ou "na"
-  side       String?  
+  type       String
+  side       String?
   fromRoom   Int?
   toRoom     Int?
   view       String?
-  
-  // Relation vers le corridor
-  corridor   Corridor  @relation(fields: [corridorId], references: [id], onDelete: Cascade)
   corridorId String
-  
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+  corridor   Corridor @relation(fields: [corridorId], references: [id], onDelete: Cascade)
 }
 
 model ConnectingRooms {
-  id              String   @id @default(uuid())
-  rooms           Int[]    // Tableau de numéros de chambres
-  
-  // Relations
-  floor           Floor    @relation(fields: [floorId], references: [id], onDelete: Cascade)
-  floorId         String
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id        String   @id @default(uuid())
+  rooms     Int[]
+  floorId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  floor     Floor    @relation(fields: [floorId], references: [id], onDelete: Cascade)
 }
 
-// Association entre un bâtiment et les types de chambres disponibles
 model BuildingRoomType {
-  id              String   @id @default(uuid())
-  
-  // Relations
-  building        Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
-  buildingId      String
-  roomType        RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
-  roomTypeId      String
-
-  numberOfRoomsAllocated   Int?
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                     String   @id @default(uuid())
+  buildingId             String
+  roomTypeId             String
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  numberOfRoomsAllocated Int?
+  building               Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  roomType               RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
 
   @@unique([buildingId, roomTypeId])
 }
 
-
 model FloorRoomType {
-  id        String   @id @default(cuid())
-  floor     Floor    @relation(fields: [floorId], references: [id], onDelete: Cascade)
-  floorId   String
+  id         String   @id @default(cuid())
+  floorId    String
   roomNumber Int
   roomTypeId String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  floor      Floor    @relation(fields: [floorId], references: [id], onDelete: Cascade)
 
   @@index([floorId, roomNumber])
   @@index([floorId, roomTypeId])
+}
+
+model Flight {
+  id                 String         @id @default(uuid())
+  reference          String         @unique
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  departureCountry   String?
+  departureCity      String?
+  departureAirport   String?
+  departureTerminal  String?
+  departureDate      DateTime?
+  departureTime      String?
+  departureGateTime  String?
+  departureGatePlace String?
+  departureInformation String?
+  arrivalCountry     String?
+  arrivalCity        String?
+  arrivalAirport     String?
+  arrivalTerminal    String?
+  arrivalDate        DateTime?
+  arrivalTime        String?
+  arrivalGMT         String?
+  arrivalLandingTime String?
+  arrivalInformation String?
+  flightNumber       String?
+  airline            String?
+  aircraftType       String?
+  totalSeats         Int?
+  organizationId     String
+  organization       Organization   @relation(fields: [organizationId], references: [id])
+  flightClasses      FlightClass[]
+  flightOptions      FlightOption[]
+}
+
+model FlightClass {
+  id             String   @id @default(uuid())
+  name           String?
+  availableSeats Int?
+  price          Float?
+  baggageWeight  Float?
+  flightId       String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  flight         Flight   @relation(fields: [flightId], references: [id], onDelete: Cascade)
+}
+
+model FlightOption {
+  id        String   @id @default(uuid())
+  type      String?
+  details   String?
+  flightId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  flight    Flight   @relation(fields: [flightId], references: [id], onDelete: Cascade)
+}
+
+enum SettingType {
+  BED_TYPE
+  ROOM_TYPE
+  OPTIONS
+  SUPPLY_EQUIP
+  EXTRA_BED_TYPE
+}
+
+enum Timeline {
+  MONTHLY
+  YEARLY
+  ONETIME
+}
+
+enum Role {
+  ADMIN
+  USER
+  MANAGER
 }

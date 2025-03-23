@@ -5,7 +5,7 @@ import LabelBlock from "@/components/Form/LabelBlock";
 import Select from "../Form/Select";
 import Input from "../Form/Input";
 import Rating from "../Form/Rating";
-import InfoBlock from "./InfoBlock";
+import InfoBlock from "@/components/Form/InfoBlock";
 import Button from "../Button";
 import {
   Files,

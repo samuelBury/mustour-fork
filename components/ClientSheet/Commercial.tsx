@@ -10,12 +10,12 @@ import {
 import Link from "next/link";
 import { removeLocalStorage, setLocalStorage } from "@/utils/localStorage";
 import Button from "../Button";
-import { AlarmClockCheck, ArrowBigRight, CircleX, Trash2 } from "lucide-react";
+import { AlarmClockCheck, ArrowBigRight, Trash2 } from "lucide-react";
 import { Modal } from "../ui/Modal";
 import Input from "../Form/Input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import InfoBlock from "./InfoBlock";
+import InfoBlock from "@/components/Form/InfoBlock";
 import { formatDate } from "@/utils/date";
 
 const Commercial = (client: ClientAndDBData) => {

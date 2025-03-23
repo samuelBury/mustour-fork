@@ -1,0 +1,20 @@
+gestion du vol
+
+il faut une page pour gerer l'ajout d'un vol avec les differents infos comme dans la maquette.
+
+une page pour attribuer des place pour un vol à une agence, pour ça il faudra une table avec l'agence: FlightAgency,
+le nombre de place global, l'id organization de l'agence(si ils donneent un access à l'agence)
+une sous table pour les type de place (eco, premiere), l'id flight.
+il faudra un bouton qui ouvre une modal pour donné access à l'agence pour qu'elle puisse ajouter des clients à ce vol.
+dans le block de chaque un agence il faudra mettre les clients de flightClient qui ont etait ajouté
+
+l'agence aura un User, un id organization, un lien avec la table FlightAgency pour recuperer le nombre de place disponible.
+pour la recuperation des ses données il faudra dans le dashboard recuperer l'id organization et aller chercher toute les table lié à organization,
+affiché des block clickable pour allé vers cette page.
+
+il faudra donc une page pour l'agence pour qu'elle puisse voir les places qu'elle a, le nombre de place restante dans l'avion 
+qu'il n'ont pas etait vendu.
+un bouton pour ouvrir surement un clientSheet et ajouter des clients au vol, donc faudra une table flightClients
+avec l'id du client, l'id FlightAgency, faudra surement gerer les client adjoint donc verifier tout les clients que l'agence
+aura mis et les ajouter à la table flightClients.
+

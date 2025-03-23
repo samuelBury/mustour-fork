@@ -45,3 +45,15 @@ export const formatDate = (
   }
   return format(date, formatString);
 };
+
+export function formatDateIntl(date: Date): string {
+  if (!date) return "";
+
+  const options: Intl.DateTimeFormatOptions = {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  };
+
+  return new Date(date).toLocaleDateString("fr-FR", options);
+}
