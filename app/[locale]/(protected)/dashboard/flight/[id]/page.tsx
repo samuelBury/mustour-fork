@@ -1,6 +1,8 @@
 import { updateFlight, getFlightById } from "@/actions/flight.actions";
 import FlightForm from "@/components/Flight/FlightForm";
+import FlightInfo from "@/components/Flight/FlightInfo";
 import { FlightFormData } from "@/types/flight";
+import { formatDate } from "@/utils/date";
 import { logger } from "@/utils/logger";
 import { Flight, Document, FlightClass, FlightOption } from "@prisma/client";
 import { Metadata } from "next";
@@ -133,11 +135,29 @@ const EditFlightPage = async ({ params }: EditFlightPageProps) => {
         <h1 className="text-2xl font-bold mb-6">
           Modifier le vol {flight.flightNumber}
         </h1>
-        <FlightForm
-          initialData={formattedData}
-          onSubmit={handleUpdateFlight}
-          isEdit={true}
+        <FlightInfo
+          departureCountry={flight.departureCountry}
+          departureCity={flight.departureCity}
+          departureAirport={flight.departureAirport}
+          departureTerminal={flight.departureTerminal}
+          departureDate={formatDate(new Date(flight.departureDate))}
+          departureTime={flight.departureTime}
+          arrivalCountry={flight.arrivalCountry}
+          arrivalCity={flight.arrivalCity}
+          arrivalAirport={flight.arrivalAirport}
+          arrivalTerminal={flight.arrivalTerminal}
+          arrivalDate={formatDate(new Date(flight.arrivalDate))}
+          arrivalTime={flight.arrivalTime}
+          flightNumber={flight.flightNumber}
+          airline={flight.airline}
         />
+        <div className="flex flex-col gap-4 bg-white p-4">
+          <FlightForm
+            initialData={formattedData}
+            onSubmit={handleUpdateFlight}
+            isEdit={true}
+          />
+        </div>
       </div>
     </div>
   );
