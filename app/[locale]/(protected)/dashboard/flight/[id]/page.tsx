@@ -1,6 +1,7 @@
 import { updateFlight, getFlightById } from "@/actions/flight.actions";
 import FlightForm from "@/components/Flight/FlightForm";
 import { FlightFormData } from "@/types/flight";
+import { Flight, Document, FlightClass, FlightOption } from "@prisma/client";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -13,7 +14,13 @@ interface EditFlightPageProps {
   params: Promise<{ id: string }>;
 }
 
-async function formatFlightData(flight: any): Promise<Partial<FlightFormData>> {
+async function formatFlightData(
+  flight: Flight & {
+    documents?: Document[];
+    flightClasses?: FlightClass[];
+    flightOptions?: FlightOption[];
+  }
+): Promise<Partial<FlightFormData>> {
   if (!flight) return {};
 
   // Convertir les dates au format attendu par le formulaire (YYYY-MM-DD)
@@ -46,7 +53,15 @@ async function formatFlightData(flight: any): Promise<Partial<FlightFormData>> {
     aircraftType: flight.aircraftType || "",
     totalSeats: flight.totalSeats,
 
-    flightClasses: flight.flightClasses.map((fc: any) => ({
+    documents: flight.documents.map((doc: Document) => ({
+      id: doc.id,
+      name: doc.fileName,
+      url: doc.fileUrl,
+      type: doc.mimeType,
+      size: doc.fileSize,
+    })),
+
+    flightClasses: flight.flightClasses.map((fc: FlightClass) => ({
       id: fc.id,
       name: fc.name,
       availableSeats: fc.availableSeats,
@@ -54,7 +69,7 @@ async function formatFlightData(flight: any): Promise<Partial<FlightFormData>> {
       baggageWeight: fc.baggageWeight,
     })),
 
-    flightOptions: flight.flightOptions.map((fo: any) => ({
+    flightOptions: flight.flightOptions.map((fo: FlightOption) => ({
       id: fo.id,
       type: fo.type,
       details: fo.details || "",
@@ -71,15 +86,21 @@ const EditFlightPage = async ({ params }: EditFlightPageProps) => {
   }
 
   const formattedData = await formatFlightData(flight);
-
-  const handleUpdateFlight = async (data: FlightFormData) => {
+  console.log("formattedData", flight);
+  const handleUpdateFlight = async (
+    data: FlightFormData,
+    documentsToDelete: string[]
+  ) => {
     "use server";
 
     try {
-      const result = await updateFlight(id, data);
+      const result = await updateFlight(id, data, documentsToDelete);
 
       if (result.success) {
-        return { success: true, flight: await formatFlightData(result.flight) };
+        return {
+          success: true,
+          flight: await formatFlightData(result.flight),
+        };
       } else {
         return {
           success: false,

@@ -14,14 +14,20 @@ import {
   UtensilsCrossed,
   Plus,
   Trash2,
+  Files,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/ui/use-toast";
 import InfoBlock from "@/components/Form/InfoBlock";
+import Button from "@/components/Button";
+import { DocumentsModal } from "@/components/Form/DocumentsModal";
 
 interface FlightFormProps {
   initialData?: Partial<FlightFormData>;
-  onSubmit: (data: FlightFormData) => Promise<{
+  onSubmit: (
+    data: FlightFormData,
+    documentsToDelete: string[]
+  ) => Promise<{
     success: boolean;
     error?: string;
     flight?: Partial<FlightFormData>;
@@ -71,6 +77,8 @@ const FlightForm = ({
 }: FlightFormProps) => {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
+  const [documentsToDelete, setDocumentsToDelete] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
@@ -79,6 +87,8 @@ const FlightForm = ({
     control,
     formState: { errors },
     reset,
+    setValue,
+    watch,
   } = useForm<FlightFormData>({
     resolver: zodResolver(flightSchema),
     defaultValues: initialData || {
@@ -86,10 +96,9 @@ const FlightForm = ({
         { name: "economy", availableSeats: 0, price: 0, baggageWeight: 0 },
       ],
       flightOptions: [{ type: "regular" }],
+      documents: initialData?.documents || [],
     },
   });
-
-  console.log("errors", errors);
 
   const {
     fields: classFields,
@@ -109,15 +118,19 @@ const FlightForm = ({
     name: "flightOptions",
   });
 
+  const documents = watch("documents");
+
   const handleFormSubmit = async (data: FlightFormData) => {
     setIsSubmitting(true);
     setFormError(null);
 
     try {
-      const result = await onSubmit(data);
+      const result = await onSubmit(data, documentsToDelete);
 
       if (!result.success) {
         setFormError(result.error || "Une erreur est survenue");
+        setIsSubmitting(false);
+        return;
       }
       reset(result.flight);
       toast({
@@ -133,16 +146,43 @@ const FlightForm = ({
   };
 
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-8">
+    <form
+      onSubmit={handleSubmit(handleFormSubmit, (errors) => {
+        console.log("errors", errors);
+      })}
+      className="space-y-8"
+    >
       {/* Departure Section */}
+      <DocumentsModal
+        isOpen={isDocumentsModalOpen}
+        onClose={() => setIsDocumentsModalOpen(false)}
+        setValue={setValue}
+        watch={watch}
+        onDeleteDocument={(id) => setDocumentsToDelete((prev) => [...prev, id])}
+      />
+
       <BlockTitle
         title="DÉPART DU VOL"
         icon={<PlaneTakeoff className="w-5 h-5" />}
         color={colorBlockTitle}
+        outside
+        rightElement={
+          <Button
+            type="button"
+            variant="primary"
+            className="bg-[#cbb130] w-full"
+            size="md"
+            icon={Files}
+            onClick={() => setIsDocumentsModalOpen(true)}
+          >
+            Documents {documents?.length > 0 && `(${documents?.length})`}
+          </Button>
+        }
         classNames={{
           container:
             "bg-white shadow-md rounded-tl-[30px] rounded-tr-md rounded-bl-md rounded-br-md pb-0 pt-0",
           content: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4",
+          titleContainer: "justify-between",
         }}
       >
         <LabelBlock

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { documentSchema } from ".";
 
 const emailType = z
   .string()
@@ -189,17 +190,6 @@ export const secondaryAddressSchema = z.object({
     })
     .optional(),
 });
-
-const documentSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  size: z.number(),
-  type: z.string(),
-  url: z.string(),
-  file: z.instanceof(File).optional(),
-});
-
-export type DocumentData = z.infer<typeof documentSchema>;
 
 /** Schéma pour un client adjoint */
 export const linkedClientSchema = z.object({

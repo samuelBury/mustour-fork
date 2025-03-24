@@ -102,3 +102,14 @@ export interface ExtendedPricingPlan extends PricingPlan {
   monthlyEquivalent?: number;
   discount?: number;
 }
+
+export const documentSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  size: z.number(),
+  type: z.string(),
+  url: z.string(),
+  file: z.instanceof(File).optional(),
+});
+
+export type DocumentData = z.infer<typeof documentSchema>;

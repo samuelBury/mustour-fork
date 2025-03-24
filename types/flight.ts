@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { documentSchema } from "./index";
 
 export const flightClassSchema = z.object({
   id: z.string().optional(),
@@ -30,18 +31,42 @@ export const flightSchema = z
     departureAirport: z.string().optional(),
     departureTerminal: z.string().optional(),
     departureDate: z.string().optional(),
-    departureTime: z.string().optional(),
+    departureTime: z
+      .string({
+        required_error: "L'heure de départ est requise",
+      })
+      .min(1, "L'heure de départ est requise"),
     departureGateTime: z.string().optional(),
     departureGatePlace: z.string().optional(),
     departureInformation: z.string().optional(),
 
     // Informations d'arrivée
-    arrivalCountry: z.string().min(1, "Le pays d'arrivée est requis"),
-    arrivalCity: z.string().min(1, "La ville d'arrivée est requise"),
-    arrivalAirport: z.string().min(1, "L'aéroport d'arrivée est requis"),
+    arrivalCountry: z
+      .string({
+        required_error: "Le pays d'arrivée est requis",
+      })
+      .min(1, "Le pays d'arrivée est requis"),
+    arrivalCity: z
+      .string({
+        required_error: "La ville d'arrivée est requise",
+      })
+      .min(1, "La ville d'arrivée est requise"),
+    arrivalAirport: z
+      .string({
+        required_error: "L'aéroport d'arrivée est requis",
+      })
+      .min(1, "L'aéroport d'arrivée est requis"),
     arrivalTerminal: z.string().optional(),
-    arrivalDate: z.string().min(1, "La date d'arrivée est requise"),
-    arrivalTime: z.string().min(1, "L'heure d'arrivée est requise"),
+    arrivalDate: z
+      .string({
+        required_error: "La date d'arrivée est requise",
+      })
+      .min(1, "La date d'arrivée est requise"),
+    arrivalTime: z
+      .string({
+        required_error: "L'heure d'arrivée est requise",
+      })
+      .min(1, "L'heure d'arrivée est requise"),
     arrivalGMT: z.string().optional(),
     arrivalLandingTime: z.string().optional(),
     arrivalInformation: z.string().optional(),
@@ -54,6 +79,9 @@ export const flightSchema = z
       .number()
       .min(1, "Le nombre total de sièges doit être au moins 1"),
 
+    // Documents et pièces jointes
+    documents: z.array(documentSchema).optional().default([]),
+
     // Classes de vol et options
     flightClasses: z
       .array(flightClassSchema)
@@ -61,9 +89,17 @@ export const flightSchema = z
     flightOptions: z.array(flightOptionSchema).optional(),
   })
   .refine(
-    (data) =>
-      new Date(`${data.arrivalDate}T${data.arrivalTime}`) >
-      new Date(`${data.departureDate}T${data.departureTime}`),
+    (data) => {
+      const arrivalDate = new Date(
+        `${data.arrivalDate}${data.arrivalTime ? `T${data.arrivalTime}` : ""}`
+      );
+      const departureDate = new Date(
+        `${data.departureDate}${
+          data.departureTime ? `T${data.departureTime}` : ""
+        }`
+      );
+      return arrivalDate > departureDate;
+    },
     {
       message:
         "La date et l'heure d'arrivée doivent être postérieures à la date et l'heure de départ",

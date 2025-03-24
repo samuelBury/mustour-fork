@@ -1,13 +1,9 @@
 import { Modal } from "@/components/ui/Modal";
 import { useDropzone } from "react-dropzone";
-import {
-  UseFormRegister,
-  UseFormSetValue,
-  UseFormWatch,
-} from "react-hook-form";
-import { ClientFormData } from "@/types/client";
+import { UseFormSetValue, UseFormWatch } from "react-hook-form";
 import { Download, FileIcon, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
+import { DocumentData } from "@/types";
 
 interface DocumentsModalProps {
   isOpen: boolean;
@@ -79,7 +75,7 @@ export const DocumentsModal = ({
     try {
       setDownloading(name);
       // Si c'est une URL blob (nouveau fichier), on télécharge directement
-      if (url.startsWith("blob:")) {
+      if (url && url.startsWith("blob:")) {
         const link = document.createElement("a");
         link.href = url;
         link.download = name;
@@ -135,7 +131,7 @@ export const DocumentsModal = ({
               Documents ({documents.length})
             </h3>
             <div className="max-h-80 overflow-y-auto pr-2">
-              {documents.map((doc, index) => (
+              {documents.map((doc: DocumentData, index: number) => (
                 <div
                   key={doc.id || index}
                   className="flex items-center p-4 bg-white border border-gray-200 rounded-lg mb-2 shadow-sm hover:shadow transition-all group"

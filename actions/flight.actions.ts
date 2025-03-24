@@ -5,6 +5,11 @@ import { FlightFormData } from "@/types/flight";
 import { getCurrentUser } from "@/lib/lucia";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/utils/logger";
+import { Flight, Document, FlightClass, FlightOption } from "@prisma/client";
+import {
+  deleteDocument,
+  uploadDocument,
+} from "@/lib/storageUtilities/documents";
 
 interface CreateFlightResponse {
   success: boolean;
@@ -15,7 +20,11 @@ interface CreateFlightResponse {
 interface FlightResponse {
   success: boolean;
   error?: string;
-  flight?: FlightFormData;
+  flight?: Flight & {
+    documents: Document[];
+    flightClasses: FlightClass[];
+    flightOptions: FlightOption[];
+  };
 }
 
 export async function createFlight(
@@ -41,6 +50,7 @@ export async function createFlight(
       arrivalDate,
       departureTime,
       arrivalTime,
+      documents = [],
       ...rest
     } = data;
 
@@ -49,36 +59,64 @@ export async function createFlight(
     );
     const arrivalDateFormatted = new Date(`${arrivalDate}T${arrivalTime}`);
 
-    const flight = await db.flight.create({
-      data: {
-        reference,
-        organizationId: user.organizationId,
-        ...rest,
-        departureDate: departureDateFormatted,
-        arrivalDate: arrivalDateFormatted,
+    // Créer le vol dans une transaction pour garantir l'atomicité des opérations
+    const flight = await db.$transaction(async (prisma) => {
+      // 1. Créer le vol
+      const newFlight = await prisma.flight.create({
+        data: {
+          reference,
+          organizationId: user.organizationId,
+          ...rest,
+          departureDate: departureDateFormatted,
+          arrivalDate: arrivalDateFormatted,
 
-        flightClasses: {
-          createMany: {
-            data: data.flightClasses.map((flightClass) => ({
-              name: flightClass.name,
-              availableSeats: flightClass.availableSeats,
-              price: flightClass.price,
-              baggageWeight: flightClass.baggageWeight,
-            })),
+          flightClasses: {
+            createMany: {
+              data: flightClasses.map((flightClass) => ({
+                name: flightClass.name,
+                availableSeats: flightClass.availableSeats,
+                price: flightClass.price,
+                baggageWeight: flightClass.baggageWeight,
+              })),
+            },
           },
-        },
 
-        flightOptions: data.flightOptions
-          ? {
-              createMany: {
-                data: data.flightOptions.map((option) => ({
-                  type: option.type,
-                  details: option.details || null,
-                })),
-              },
+          flightOptions: flightOptions
+            ? {
+                createMany: {
+                  data: flightOptions.map((option) => ({
+                    type: option.type,
+                    details: option.details || null,
+                  })),
+                },
+              }
+            : undefined,
+        },
+      });
+
+      // 2. Traiter les documents
+      if (documents.length > 0) {
+        await Promise.all(
+          documents.map(async (doc) => {
+            // Vérifier si c'est un nouveau document (avec une URL blob)
+            if (
+              doc.url &&
+              doc.url.startsWith("blob:") &&
+              doc.file instanceof File
+            ) {
+              await uploadDocument({
+                file: doc.file,
+                entityId: newFlight.id,
+                entityType: "flight",
+                createdBy: user.id,
+                prisma,
+              });
             }
-          : undefined,
-      },
+          })
+        );
+      }
+
+      return newFlight;
     });
 
     revalidatePath("/dashboard/flight");
@@ -141,13 +179,21 @@ export async function getFlightsByOrganization() {
   }
 }
 
-export async function getFlightById(id: string) {
+export async function getFlightById(id: string): Promise<
+  | (Flight & {
+      documents: Document[];
+      flightClasses: FlightClass[];
+      flightOptions: FlightOption[];
+    })
+  | null
+> {
   try {
     const flight = await db.flight.findUnique({
       where: { id },
       include: {
         flightClasses: true,
         flightOptions: true,
+        documents: true,
       },
     });
 
@@ -174,7 +220,8 @@ function generateFlightReference(data: FlightFormData): string {
 
 export async function updateFlight(
   id: string,
-  data: FlightFormData
+  data: FlightFormData,
+  documentsToDelete: string[]
 ): Promise<FlightResponse> {
   try {
     const user = await getCurrentUser();
@@ -195,6 +242,7 @@ export async function updateFlight(
       include: {
         flightClasses: true,
         flightOptions: true,
+        documents: true,
       },
     });
 
@@ -213,13 +261,12 @@ export async function updateFlight(
       arrivalDate,
       departureTime,
       arrivalTime,
+      documents = [],
       ...rest
     } = data;
 
-    const departureDateFormatted = new Date(
-      `${departureDate}T${departureTime}`
-    );
-    const arrivalDateFormatted = new Date(`${arrivalDate}T${arrivalTime}`);
+    const departureDateTime = new Date(`${departureDate}T${departureTime}`);
+    const arrivalDateTime = new Date(`${arrivalDate}T${arrivalTime}`);
 
     // Récupérer les IDs existants
     const existingClassIds = new Set(
@@ -230,8 +277,8 @@ export async function updateFlight(
     );
 
     // Traiter les flightClasses
-    const classesToCreate = data.flightClasses.filter((fc) => !fc.dbId);
-    const classesToUpdate = data.flightClasses.filter(
+    const classesToCreate = flightClasses.filter((fc) => !fc.dbId);
+    const classesToUpdate = flightClasses.filter(
       (fc) => fc.dbId && existingClassIds.has(fc.dbId)
     );
     const classIdsToKeep = new Set(classesToUpdate.map((fc) => fc.dbId));
@@ -240,15 +287,15 @@ export async function updateFlight(
     );
 
     // Traiter les flightOptions
-    const optionsToCreate = data.flightOptions.filter((fo) => !fo.dbId);
-    const optionsToUpdate = data.flightOptions.filter(
+    const optionsToCreate = flightOptions.filter((fo) => !fo.dbId);
+    const optionsToUpdate = flightOptions.filter(
       (fo) => fo.dbId && existingOptionIds.has(fo.dbId)
     );
     const optionIdsToKeep = new Set(optionsToUpdate.map((fo) => fo.dbId));
     const optionIdsToDelete = [...existingOptionIds].filter(
       (id) => !optionIdsToKeep.has(id)
     );
-    // Extraire flightClasses et flightOptions de data
+
     // Transaction pour garantir l'atomicité des opérations
     const flight = await db.$transaction(async (prisma) => {
       // 1. Mettre à jour le vol principal
@@ -256,8 +303,8 @@ export async function updateFlight(
         where: { id },
         data: {
           ...rest,
-          departureDate: departureDateFormatted,
-          arrivalDate: arrivalDateFormatted,
+          departureDate: departureDateTime,
+          arrivalDate: arrivalDateTime,
         },
       });
 
@@ -274,7 +321,7 @@ export async function updateFlight(
       // 3. Mettre à jour les classes existantes
       for (const classToUpdate of classesToUpdate) {
         await prisma.flightClass.update({
-          where: { id: classToUpdate.id },
+          where: { id: classToUpdate.dbId },
           data: {
             name: classToUpdate.name,
             availableSeats: classToUpdate.availableSeats,
@@ -310,7 +357,7 @@ export async function updateFlight(
       // 6. Mettre à jour les options existantes
       for (const optionToUpdate of optionsToUpdate) {
         await prisma.flightOption.update({
-          where: { id: optionToUpdate.id },
+          where: { id: optionToUpdate.dbId },
           data: {
             type: optionToUpdate.type,
             details: optionToUpdate.details || null,
@@ -329,6 +376,54 @@ export async function updateFlight(
         });
       }
 
+      // 8. Gérer les documents
+
+      // Supprimer les documents existants à supprimer
+      if (documentsToDelete.length > 0) {
+        const documentsToRemove = await prisma.document.findMany({
+          where: {
+            id: { in: documentsToDelete },
+            entityType: "flight",
+          },
+          select: {
+            id: true,
+            fileUrl: true,
+          },
+        });
+
+        // Supprimer les fichiers de Firebase Storage et les entrées en BDD
+        await Promise.all(
+          documentsToRemove.map(async (doc) => {
+            await deleteDocument({
+              documentId: doc.id,
+              prisma,
+            });
+          })
+        );
+      }
+
+      // Ajouter les nouveaux documents
+      if (documents.length > 0) {
+        await Promise.all(
+          documents.map(async (doc) => {
+            // N'uploader que les nouveaux documents (avec une URL blob)
+            if (
+              doc.url &&
+              doc.url.startsWith("blob:") &&
+              doc.file instanceof File
+            ) {
+              await uploadDocument({
+                file: doc.file,
+                entityId: id,
+                entityType: "flight",
+                createdBy: user.id,
+                prisma,
+              });
+            }
+          })
+        );
+      }
+
       return updatedFlight;
     });
 
@@ -341,8 +436,8 @@ export async function updateFlight(
       success: true,
       flight: {
         ...flightById,
-        departureDate: flightById.departureDate.toISOString(),
-        arrivalDate: flightById.arrivalDate.toISOString(),
+        departureDate: new Date(flightById.departureDate),
+        arrivalDate: new Date(flightById.arrivalDate),
       },
     };
   } catch (error) {
