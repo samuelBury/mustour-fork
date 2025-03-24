@@ -1,6 +1,7 @@
 import { updateFlight, getFlightById } from "@/actions/flight.actions";
 import FlightForm from "@/components/Flight/FlightForm";
 import { FlightFormData } from "@/types/flight";
+import { logger } from "@/utils/logger";
 import { Flight, Document, FlightClass, FlightOption } from "@prisma/client";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -86,7 +87,7 @@ const EditFlightPage = async ({ params }: EditFlightPageProps) => {
   }
 
   const formattedData = await formatFlightData(flight);
-  console.log("formattedData", flight);
+
   const handleUpdateFlight = async (
     data: FlightFormData,
     documentsToDelete: string[]
@@ -110,7 +111,10 @@ const EditFlightPage = async ({ params }: EditFlightPageProps) => {
         };
       }
     } catch (error) {
-      console.error("Erreur lors de la mise à jour du vol:", error);
+      logger({
+        message: "Erreur lors de la mise à jour du vol",
+        context: error,
+      }).error();
       return {
         success: false,
         error: "Une erreur est survenue lors de la mise à jour du vol",

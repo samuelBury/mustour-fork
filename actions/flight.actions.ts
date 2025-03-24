@@ -67,6 +67,8 @@ export async function createFlight(
           reference,
           organizationId: user.organizationId,
           ...rest,
+          departureTime: departureTime ? departureTime : null,
+          arrivalTime: arrivalTime ? arrivalTime : null,
           departureDate: departureDateFormatted,
           arrivalDate: arrivalDateFormatted,
 
@@ -94,30 +96,28 @@ export async function createFlight(
         },
       });
 
-      // 2. Traiter les documents
-      if (documents.length > 0) {
-        await Promise.all(
-          documents.map(async (doc) => {
-            // Vérifier si c'est un nouveau document (avec une URL blob)
-            if (
-              doc.url &&
-              doc.url.startsWith("blob:") &&
-              doc.file instanceof File
-            ) {
-              await uploadDocument({
-                file: doc.file,
-                entityId: newFlight.id,
-                entityType: "flight",
-                createdBy: user.id,
-                prisma,
-              });
-            }
-          })
-        );
-      }
-
       return newFlight;
     });
+
+    if (documents.length > 0) {
+      await Promise.all(
+        documents.map(async (doc) => {
+          // Vérifier si c'est un nouveau document (avec une URL blob)
+          if (
+            doc.url &&
+            doc.url.startsWith("blob:") &&
+            doc.file instanceof File
+          ) {
+            await uploadDocument({
+              file: doc.file,
+              entityId: flight.id,
+              entityType: "flight",
+              createdBy: user.id,
+            });
+          }
+        })
+      );
+    }
 
     revalidatePath("/dashboard/flight");
 
@@ -215,7 +215,7 @@ function generateFlightReference(data: FlightFormData): string {
   const month = (departureDate.getMonth() + 1).toString().padStart(2, "0");
   const year = departureDate.getFullYear().toString().slice(-2);
 
-  return `${airline}${flightNumber}-${day}${month}${year}`;
+  return `${airline}${flightNumber}-${day}${month}${year}-${new Date()}`;
 }
 
 export async function updateFlight(
@@ -305,6 +305,8 @@ export async function updateFlight(
           ...rest,
           departureDate: departureDateTime,
           arrivalDate: arrivalDateTime,
+          departureTime: departureTime ? departureTime : null,
+          arrivalTime: arrivalTime ? arrivalTime : null,
         },
       });
 
@@ -396,7 +398,7 @@ export async function updateFlight(
           documentsToRemove.map(async (doc) => {
             await deleteDocument({
               documentId: doc.id,
-              prisma,
+              prisma: db,
             });
           })
         );
@@ -417,7 +419,6 @@ export async function updateFlight(
                 entityId: id,
                 entityType: "flight",
                 createdBy: user.id,
-                prisma,
               });
             }
           })

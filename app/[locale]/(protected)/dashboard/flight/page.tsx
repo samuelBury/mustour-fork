@@ -44,12 +44,6 @@ const FlightPage = async () => {
                     scope="col"
                     className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
                   >
-                    Référence
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                  >
                     Départ
                   </th>
                   <th
@@ -87,9 +81,6 @@ const FlightPage = async () => {
               <tbody className="bg-white divide-y divide-gray-200">
                 {flights.map((flight) => (
                   <tr key={flight.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      {flight.reference}
-                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       <div className="flex items-center gap-2">
                         <PlaneTakeoff size={16} className="text-teal-600" />
@@ -125,11 +116,7 @@ const FlightPage = async () => {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {flight.flightClasses.reduce(
-                        (total, fc) => total + fc.availableSeats,
-                        0
-                      )}{" "}
-                      / {flight.totalSeats}
+                      {flight.totalSeats}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       <Link
