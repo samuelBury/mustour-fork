@@ -1,5 +1,5 @@
 import { Modal } from "@/components/ui/Modal";
-import { useDropzone, FileRejection } from "react-dropzone";
+import { useDropzone } from "react-dropzone";
 import {
   UseFormRegister,
   UseFormSetValue,
@@ -12,9 +12,8 @@ import { useState } from "react";
 interface DocumentsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  register: UseFormRegister<ClientFormData>;
-  setValue: UseFormSetValue<ClientFormData>;
-  watch: UseFormWatch<ClientFormData>;
+  setValue: UseFormSetValue<Record<string, any>>;
+  watch: UseFormWatch<Record<string, any>>;
   onDeleteDocument: (id: string) => void;
 }
 

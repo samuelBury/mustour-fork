@@ -21,7 +21,6 @@ import {
   UseFormRegister,
   FieldErrors,
   UseFormSetValue,
-  Path,
   UseFormWatch,
 } from "react-hook-form";
 import { ClientFormData } from "@/types/client";
@@ -29,7 +28,7 @@ import { TO_DELETE } from "@/app/constants/client";
 import Flag from "@/components/Flag";
 import { ageByDate } from "@/utils/date";
 import { useEffect, useState } from "react";
-import { DocumentsModal } from "./DocumentsModal";
+import { DocumentsModal } from "@/components/Form/DocumentsModal";
 import { nationalities } from "@/app/constants/country";
 
 interface PersonalInformationProps {
@@ -312,7 +311,6 @@ const PersonalInformation = ({
       <DocumentsModal
         isOpen={isDocumentsModalOpen}
         onClose={() => setIsDocumentsModalOpen(false)}
-        register={register}
         setValue={setValue}
         watch={watch}
         onDeleteDocument={onDeleteDocument}

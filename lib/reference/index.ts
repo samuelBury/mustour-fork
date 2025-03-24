@@ -30,7 +30,13 @@ export async function generateClientReference({
   });
 
   if (!settings?.reference) {
-    throw new Error("Reference settings not found for organization");
+    return {
+      prefix: "26",
+      startNumber: 1,
+      year: new Date().getFullYear(),
+      fetishNumber: 1,
+      familyNumber: 1,
+    };
   }
 
   let startNumber: number;
