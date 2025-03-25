@@ -158,8 +158,6 @@ const FlightForm = ({
     }
   };
 
-  console.log("values", watch());
-
   return (
     <div className="flex flex-col gap-4">
       <FlightInfo

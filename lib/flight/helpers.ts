@@ -4,9 +4,8 @@ import {
   FlightOption,
   FlightAgency,
   Document,
-  FlightAgencySeat,
 } from "@prisma/client";
-import { FlightFormData, FlightOptionFormData } from "@/types/flight";
+import { FlightRawData, FlightOptionFormData } from "@/types/flight";
 
 export const formatFlightData = (
   flightData: Flight & {
@@ -15,7 +14,7 @@ export const formatFlightData = (
     flightOptions?: FlightOption[];
     flightAgencies?: FlightAgency[];
   }
-): FlightFormData => {
+): FlightRawData => {
   const formatDate = (date: Date) => date.toISOString().split("T")[0];
 
   return {

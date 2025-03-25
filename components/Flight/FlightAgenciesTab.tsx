@@ -7,8 +7,8 @@ import {
   flightAgencySchema,
   FlightAgencyFormData,
   FlightAgencySeatFormData,
-  FlightFormData,
   FlightClassFormData,
+  FlightRawData,
 } from "@/types/flight";
 import { toast } from "@/components/ui/use-toast";
 import BlockTitle from "@/components/BlockTitle";
@@ -38,7 +38,7 @@ import SeatsInfo from "./SeatInfos";
 import FlightInfo from "./FlightInfo";
 
 interface FlightAgenciesTabProps {
-  flight: FlightFormData;
+  flight: FlightRawData;
   flightClasses: FlightClassFormData[];
   initialAgencies: any[];
 }

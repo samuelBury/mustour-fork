@@ -122,6 +122,24 @@ export async function saveFlightAgency(
       };
     }
 
+    // Vérification que le nom de l'agence n'est pas déjà pris
+    const existingAgency = await db.flightAgency.findFirst({
+      where: {
+        flightId,
+        agencyName: data.agencyName,
+        ...(data.id ? { id: { not: data.id } } : {}),
+      },
+    });
+
+    if (existingAgency) {
+      return {
+        success: false,
+        error:
+          "Le nom de l'agence est déjà utilisé pour ce vol. Veuillez choisir un autre nom.",
+      };
+    }
+
+    // Vérification des sièges pour chaque classe
     for (const seat of data.flightAgencySeats) {
       const flightClass = flight.flightClasses.find(
         (fc) => fc.id === seat.flightClassId
@@ -174,11 +192,12 @@ export async function saveFlightAgency(
       }
     }
 
+    // Transaction pour créer ou mettre à jour l'agence et ses sièges
     const agency = await db.$transaction(async (prisma) => {
       let agency: FlightAgency;
 
       if (data.id) {
-        const updateData: any = {
+        const updateData: Partial<FlightAgency> = {
           agencyName: data.agencyName,
           responsibleName: data.responsibleName,
           responsibleRole: data.responsibleRole,
@@ -195,24 +214,23 @@ export async function saveFlightAgency(
           data: updateData,
         });
 
+        // Suppression des anciens sièges avant de recréer
         await prisma.flightAgencySeat.deleteMany({
           where: {
             flightAgencyId: agency.id,
           },
         });
       } else {
-        const createData: any = {
-          flightId,
-          agencyName: data.agencyName,
-          responsibleName: data.responsibleName,
-          responsibleRole: data.responsibleRole,
-          totalSeats: data.totalSeats,
-          hasAccess: data.hasAccess,
-          notes: data.notes,
-        };
-
         agency = await prisma.flightAgency.create({
-          data: createData,
+          data: {
+            flightId,
+            agencyName: data.agencyName,
+            responsibleName: data.responsibleName,
+            responsibleRole: data.responsibleRole,
+            totalSeats: data.totalSeats,
+            hasAccess: data.hasAccess,
+            notes: data.notes,
+          },
         });
       }
 

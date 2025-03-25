@@ -1,11 +1,10 @@
 "use server";
 
 import { db } from "@/lib/database/db";
-import { FlightFormData } from "@/types/flight";
+import { FlightFormData, FlightRawData } from "@/types/flight";
 import { getCurrentUser } from "@/lib/lucia";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/utils/logger";
-import { Flight, Document, FlightClass, FlightOption } from "@prisma/client";
 import {
   deleteDocument,
   uploadDocument,
@@ -20,7 +19,7 @@ interface CreateFlightResponse {
 interface FlightResponse {
   success: boolean;
   error?: string;
-  flight?: any;
+  flight?: FlightFormData;
 }
 
 export async function createFlight(
@@ -173,9 +172,7 @@ export async function getFlightsByOrganization() {
   }
 }
 
-export async function getFlightById(
-  id: string
-): Promise<FlightFormData | null> {
+export async function getFlightById(id: string): Promise<FlightRawData | null> {
   try {
     const flight = await db.flight.findUnique({
       where: { id },
@@ -208,11 +205,13 @@ export async function getFlightById(
       }
 
       // Ajouter cette information au vol
-
       const formattedFlight = formatFlightData(flight);
-      formattedFlight.totalAllocatedSeats = totalAllocatedSeats;
+      const flightWithAllocatedSeats = {
+        ...formattedFlight,
+        totalAllocatedSeats,
+      };
 
-      return formattedFlight;
+      return flightWithAllocatedSeats;
     }
   } catch (error) {
     logger({
