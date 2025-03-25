@@ -23,9 +23,61 @@ export const flightOptionSchema = z.object({
   details: z.string().optional(),
 });
 
+// Schéma pour les sièges attribués à une agence
+export const flightAgencySeatSchema = z.object({
+  id: z.string().optional(),
+  flightClassId: z.string().min(1, "La classe de vol est requise"),
+  flightClassName: z.string().optional(),
+  seatCount: z.coerce
+    .number({
+      invalid_type_error: "Le nombre de sièges doit être un nombre",
+    })
+    .min(1, "Au moins un siège doit être attribué"),
+  basePrice: z.coerce
+    .number({
+      invalid_type_error: "Le prix de base doit être un nombre",
+    })
+    .min(0, "Le prix ne peut pas être négatif"),
+  airportTax: z.coerce
+    .number({
+      invalid_type_error: "La taxe d'aéroport doit être un nombre",
+    })
+    .min(0, "La taxe ne peut pas être négative"),
+});
+
+// Schéma pour les clients d'un vol
+export const flightClientSchema = z.object({
+  id: z.string().optional(),
+  firstName: z.string().min(1, "Le prénom est requis"),
+  lastName: z.string().min(1, "Le nom est requis"),
+  email: z.string().email("Email invalide").optional().or(z.literal("")),
+  phone: z.string().optional(),
+  seatClass: z.string().min(1, "La classe de siège est requise"),
+});
+
+// Schéma pour les agences attribuées à un vol
+export const flightAgencySchema = z.object({
+  id: z.string().optional(),
+  agencyName: z.string().min(1, "Le nom de l'agence est requis"),
+  responsibleName: z.string().optional(),
+  responsibleRole: z.string().optional(),
+  totalSeats: z.coerce
+    .number({
+      invalid_type_error: "Le nombre total de sièges doit être un nombre",
+    })
+    .min(1, "Au moins un siège doit être attribué"),
+  hasAccess: z.boolean().default(false),
+  notes: z.string().optional(),
+  flightAgencySeats: z
+    .array(flightAgencySeatSchema)
+    .min(1, "Au moins une classe de vol doit être attribuée"),
+  flightClients: z.array(flightClientSchema).optional().default([]),
+});
+
 export const flightSchema = z
   .object({
     // Informations de départ
+    id: z.string().optional(),
     departureCountry: z.string().optional(),
     departureCity: z.string().optional(),
     departureAirport: z.string().optional(),
@@ -79,6 +131,8 @@ export const flightSchema = z
       .number()
       .min(1, "Le nombre total de sièges doit être au moins 1"),
 
+    totalAllocatedSeats: z.number().optional(),
+
     // Documents et pièces jointes
     documents: z.array(documentSchema).optional().default([]),
 
@@ -87,6 +141,9 @@ export const flightSchema = z
       .array(flightClassSchema)
       .min(1, "Au moins une classe de vol est requise"),
     flightOptions: z.array(flightOptionSchema).optional(),
+
+    // Agences de voyage
+    flightAgencies: z.array(flightAgencySchema).optional(),
   })
   .refine(
     (data) => {
@@ -124,3 +181,6 @@ export const flightSchema = z
 export type FlightFormData = z.infer<typeof flightSchema>;
 export type FlightClassFormData = z.infer<typeof flightClassSchema>;
 export type FlightOptionFormData = z.infer<typeof flightOptionSchema>;
+export type FlightAgencyFormData = z.infer<typeof flightAgencySchema>;
+export type FlightAgencySeatFormData = z.infer<typeof flightAgencySeatSchema>;
+export type FlightClientFormData = z.infer<typeof flightClientSchema>;

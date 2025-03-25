@@ -10,7 +10,7 @@ import {
   deleteDocument,
   uploadDocument,
 } from "@/lib/storageUtilities/documents";
-
+import { formatFlightData } from "@/lib/flight/helpers";
 interface CreateFlightResponse {
   success: boolean;
   error?: string;
@@ -20,11 +20,7 @@ interface CreateFlightResponse {
 interface FlightResponse {
   success: boolean;
   error?: string;
-  flight?: Flight & {
-    documents: Document[];
-    flightClasses: FlightClass[];
-    flightOptions: FlightOption[];
-  };
+  flight?: any;
 }
 
 export async function createFlight(
@@ -51,6 +47,7 @@ export async function createFlight(
       departureTime,
       arrivalTime,
       documents = [],
+      flightAgencies = [],
       ...rest
     } = data;
 
@@ -59,9 +56,7 @@ export async function createFlight(
     );
     const arrivalDateFormatted = new Date(`${arrivalDate}T${arrivalTime}`);
 
-    // Créer le vol dans une transaction pour garantir l'atomicité des opérations
     const flight = await db.$transaction(async (prisma) => {
-      // 1. Créer le vol
       const newFlight = await prisma.flight.create({
         data: {
           reference,
@@ -102,7 +97,6 @@ export async function createFlight(
     if (documents.length > 0) {
       await Promise.all(
         documents.map(async (doc) => {
-          // Vérifier si c'est un nouveau document (avec une URL blob)
           if (
             doc.url &&
             doc.url.startsWith("blob:") &&
@@ -179,14 +173,9 @@ export async function getFlightsByOrganization() {
   }
 }
 
-export async function getFlightById(id: string): Promise<
-  | (Flight & {
-      documents: Document[];
-      flightClasses: FlightClass[];
-      flightOptions: FlightOption[];
-    })
-  | null
-> {
+export async function getFlightById(
+  id: string
+): Promise<FlightFormData | null> {
   try {
     const flight = await db.flight.findUnique({
       where: { id },
@@ -194,10 +183,37 @@ export async function getFlightById(id: string): Promise<
         flightClasses: true,
         flightOptions: true,
         documents: true,
+        flightAgencies: {
+          include: {
+            flightAgencySeats: {
+              include: {
+                flightClass: true,
+              },
+            },
+            flightClients: true,
+          },
+        },
       },
     });
 
-    return flight;
+    if (flight) {
+      // Calcul des sièges alloués aux agences
+      let totalAllocatedSeats = 0;
+
+      // Parcourir toutes les agences et leurs sièges alloués
+      for (const agency of flight.flightAgencies) {
+        for (const seat of agency.flightAgencySeats) {
+          totalAllocatedSeats += seat.seatCount;
+        }
+      }
+
+      // Ajouter cette information au vol
+
+      const formattedFlight = formatFlightData(flight);
+      formattedFlight.totalAllocatedSeats = totalAllocatedSeats;
+
+      return formattedFlight;
+    }
   } catch (error) {
     logger({
       message: "Erreur lors de la récupération du vol",
@@ -262,13 +278,13 @@ export async function updateFlight(
       departureTime,
       arrivalTime,
       documents = [],
+      flightAgencies = [],
       ...rest
     } = data;
 
     const departureDateTime = new Date(`${departureDate}T${departureTime}`);
     const arrivalDateTime = new Date(`${arrivalDate}T${arrivalTime}`);
 
-    // Récupérer les IDs existants
     const existingClassIds = new Set(
       existingFlight.flightClasses.map((fc) => fc.id)
     );
@@ -276,7 +292,6 @@ export async function updateFlight(
       existingFlight.flightOptions.map((fo) => fo.id)
     );
 
-    // Traiter les flightClasses
     const classesToCreate = flightClasses.filter((fc) => !fc.dbId);
     const classesToUpdate = flightClasses.filter(
       (fc) => fc.dbId && existingClassIds.has(fc.dbId)
@@ -286,7 +301,6 @@ export async function updateFlight(
       (id) => !classIdsToKeep.has(id)
     );
 
-    // Traiter les flightOptions
     const optionsToCreate = flightOptions.filter((fo) => !fo.dbId);
     const optionsToUpdate = flightOptions.filter(
       (fo) => fo.dbId && existingOptionIds.has(fo.dbId)
@@ -296,9 +310,7 @@ export async function updateFlight(
       (id) => !optionIdsToKeep.has(id)
     );
 
-    // Transaction pour garantir l'atomicité des opérations
     const flight = await db.$transaction(async (prisma) => {
-      // 1. Mettre à jour le vol principal
       const updatedFlight = await prisma.flight.update({
         where: { id },
         data: {
@@ -310,7 +322,6 @@ export async function updateFlight(
         },
       });
 
-      // 2. Supprimer les classes qui n'existent plus
       if (classIdsToDelete.length > 0) {
         await prisma.flightClass.deleteMany({
           where: {
@@ -320,7 +331,6 @@ export async function updateFlight(
         });
       }
 
-      // 3. Mettre à jour les classes existantes
       for (const classToUpdate of classesToUpdate) {
         await prisma.flightClass.update({
           where: { id: classToUpdate.dbId },
@@ -333,7 +343,6 @@ export async function updateFlight(
         });
       }
 
-      // 4. Créer les nouvelles classes
       if (classesToCreate.length > 0) {
         await prisma.flightClass.createMany({
           data: classesToCreate.map((fc) => ({
@@ -346,7 +355,6 @@ export async function updateFlight(
         });
       }
 
-      // 5. Supprimer les options qui n'existent plus
       if (optionIdsToDelete.length > 0) {
         await prisma.flightOption.deleteMany({
           where: {
@@ -356,7 +364,6 @@ export async function updateFlight(
         });
       }
 
-      // 6. Mettre à jour les options existantes
       for (const optionToUpdate of optionsToUpdate) {
         await prisma.flightOption.update({
           where: { id: optionToUpdate.dbId },
@@ -367,7 +374,6 @@ export async function updateFlight(
         });
       }
 
-      // 7. Créer les nouvelles options
       if (optionsToCreate.length > 0) {
         await prisma.flightOption.createMany({
           data: optionsToCreate.map((fo) => ({
@@ -378,9 +384,6 @@ export async function updateFlight(
         });
       }
 
-      // 8. Gérer les documents
-
-      // Supprimer les documents existants à supprimer
       if (documentsToDelete.length > 0) {
         const documentsToRemove = await prisma.document.findMany({
           where: {
@@ -393,7 +396,6 @@ export async function updateFlight(
           },
         });
 
-        // Supprimer les fichiers de Firebase Storage et les entrées en BDD
         await Promise.all(
           documentsToRemove.map(async (doc) => {
             await deleteDocument({
@@ -404,11 +406,9 @@ export async function updateFlight(
         );
       }
 
-      // Ajouter les nouveaux documents
       if (documents.length > 0) {
         await Promise.all(
           documents.map(async (doc) => {
-            // N'uploader que les nouveaux documents (avec une URL blob)
             if (
               doc.url &&
               doc.url.startsWith("blob:") &&
@@ -431,15 +431,18 @@ export async function updateFlight(
     revalidatePath("/dashboard/flight");
     revalidatePath(`/dashboard/flight/${id}`);
 
-    const flightById = await getFlightById(id);
+    const updatedFlight = await getFlightById(id);
+
+    if (!updatedFlight) {
+      return {
+        success: false,
+        error: "Impossible de récupérer le vol après mise à jour",
+      };
+    }
 
     return {
       success: true,
-      flight: {
-        ...flightById,
-        departureDate: new Date(flightById.departureDate),
-        arrivalDate: new Date(flightById.arrivalDate),
-      },
+      flight: updatedFlight,
     };
   } catch (error) {
     logger({

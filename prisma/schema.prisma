@@ -31,13 +31,14 @@ model User {
 }
 
 model Organization {
-  id       String     @id @default(uuid())
-  name     String
-  flights  Flight[]
-  hostings Hosting[]
-  settings Settings[]
-  users    User[]
-  clients  Client[]
+  id            String         @id @default(uuid())
+  name          String
+  flights       Flight[]
+  hostings      Hosting[]
+  settings      Settings[]
+  users         User[]
+  clients       Client[]
+  flightAgencies FlightAgency[]
 }
 
 model Settings {
@@ -531,10 +532,10 @@ model FloorRoomType {
 }
 
 model Flight {
-  id                 String         @id @default(uuid())
-  reference          String         @unique
-  createdAt          DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
+  id                 String             @id @default(uuid())
+  reference          String             @unique
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
   departureCountry   String?
   departureCity      String?
   departureAirport   String?
@@ -558,22 +559,24 @@ model Flight {
   aircraftType       String?
   totalSeats         Int?
   organizationId     String
-  organization       Organization   @relation(fields: [organizationId], references: [id])
+  organization       Organization       @relation(fields: [organizationId], references: [id])
   flightClasses      FlightClass[]
   flightOptions      FlightOption[]
   documents          Document[]
+  flightAgencies     FlightAgency[]
 }
 
 model FlightClass {
-  id             String   @id @default(uuid())
+  id             String              @id @default(uuid())
   name           String?
   availableSeats Int?
   price          Float?
   baggageWeight  Float?
   flightId       String
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  flight         Flight   @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  flight         Flight              @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  agencySeats    FlightAgencySeat[]
 }
 
 model FlightOption {
@@ -584,6 +587,57 @@ model FlightOption {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   flight    Flight   @relation(fields: [flightId], references: [id], onDelete: Cascade)
+}
+
+// Modèle pour les agences attribuées à un vol
+model FlightAgency {
+  id                String              @id @default(uuid())
+  flightId          String
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  agencyName        String
+  responsibleName   String?
+  responsibleRole   String?
+  organizationId    String?
+  totalSeats        Int
+  hasAccess         Boolean             @default(false)
+  notes             String?
+  flight            Flight              @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  organization      Organization?       @relation(fields: [organizationId], references: [id])
+  flightAgencySeats FlightAgencySeat[]
+  flightClients     FlightClient[]
+
+  @@unique([flightId, agencyName])
+}
+
+// Modèle pour les sièges attribués par type de classe
+model FlightAgencySeat {
+  id             String       @id @default(uuid())
+  flightAgencyId String
+  flightClassId  String
+  seatCount      Int
+  basePrice      Float
+  airportTax     Float
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  flightAgency   FlightAgency @relation(fields: [flightAgencyId], references: [id], onDelete: Cascade)
+  flightClass    FlightClass  @relation(fields: [flightClassId], references: [id])
+
+  @@unique([flightAgencyId, flightClassId])
+}
+
+// Modèle pour les clients enregistrés par agence
+model FlightClient {
+  id             String       @id @default(uuid())
+  flightAgencyId String
+  firstName      String
+  lastName       String
+  email          String?
+  phone          String?
+  seatClass      String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  flightAgency   FlightAgency @relation(fields: [flightAgencyId], references: [id], onDelete: Cascade)
 }
 
 enum SettingType {
