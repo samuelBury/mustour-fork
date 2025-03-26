@@ -104,11 +104,11 @@ export interface ExtendedPricingPlan extends PricingPlan {
 }
 
 export const documentSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  size: z.number(),
-  type: z.string(),
-  url: z.string(),
+  id: z.string().optional(),
+  name: z.string().optional(),
+  size: z.number().optional(),
+  type: z.string().optional(),
+  url: z.string().optional(),
   file: z.instanceof(File).optional(),
 });
 

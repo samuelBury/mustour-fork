@@ -3,7 +3,8 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { PlaneTakeoff, Building2, Users, Eye } from "lucide-react";
 
-import FlightForm from "@/components/Flight/FlightForm";
+// import FlightForm from "@/components/Flight/FlightForm";
+import FlightForm from "@/components/Flight/CreateFlight";
 import FlightAgenciesTab from "@/components/Flight/FlightAgenciesTab";
 import { FlightFormData } from "@/types/flight";
 

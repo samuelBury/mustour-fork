@@ -1,5 +1,5 @@
 import { createFlight } from "@/actions/flight.actions";
-import FlightForm from "@/components/Flight/FlightForm";
+import FlightForm from "@/components/Flight/CreateFlight";
 import { FlightFormData } from "@/types/flight";
 import { logger } from "@/utils/logger";
 import { Metadata } from "next";

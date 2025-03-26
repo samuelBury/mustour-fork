@@ -23,6 +23,29 @@ export const flightOptionSchema = z.object({
   details: z.string().optional(),
 });
 
+// Schéma pour les escales de vol
+export const flightStopoverSchema = z.object({
+  id: z.string().optional(),
+  dbId: z.string().optional(),
+  departureCountry: z.string().min(1, "Le pays de départ est requis"),
+  departureCity: z.string().min(1, "La ville de départ est requise"),
+  departureAirport: z.string().min(1, "L'aéroport de départ est requis"),
+  departureAirportIATA: z.string().optional(),
+  departureTerminal: z.string().optional(),
+  departureDate: z.string().min(1, "La date de départ est requise"),
+  departureTime: z.string().min(1, "L'heure de départ est requise"),
+  departureInformation: z.string().optional(),
+  arrivalCountry: z.string().min(1, "Le pays d'arrivée est requis"),
+  arrivalCity: z.string().min(1, "La ville d'arrivée est requise"),
+  arrivalAirport: z.string().min(1, "L'aéroport d'arrivée est requis"),
+  arrivalAirportIATA: z.string().optional(),
+  arrivalTerminal: z.string().optional(),
+  arrivalDate: z.string().min(1, "La date d'arrivée est requise"),
+  arrivalTime: z.string().min(1, "L'heure d'arrivée est requise"),
+  arrivalInformation: z.string().optional(),
+  hasBaggageTransfer: z.boolean().default(true),
+});
+
 // Schéma pour les sièges attribués à une agence
 export const flightAgencySeatSchema = z.object({
   id: z.string().optional(),
@@ -80,6 +103,7 @@ export const flightRaw = z.object({
   departureCountry: z.string().optional(),
   departureCity: z.string().optional(),
   departureAirport: z.string().optional(),
+  departureAirportIATA: z.string().optional(),
   departureTerminal: z.string().optional(),
   departureDate: z.string().optional(),
   departureTime: z
@@ -107,6 +131,7 @@ export const flightRaw = z.object({
       required_error: "L'aéroport d'arrivée est requis",
     })
     .min(1, "L'aéroport d'arrivée est requis"),
+  arrivalAirportIATA: z.string().optional(),
   arrivalTerminal: z.string().optional(),
   arrivalDate: z
     .string({
@@ -138,6 +163,9 @@ export const flightRaw = z.object({
     .array(flightClassSchema)
     .min(1, "Au moins une classe de vol est requise"),
   flightOptions: z.array(flightOptionSchema).optional(),
+
+  // Escales
+  stopovers: z.array(flightStopoverSchema).optional().default([]),
 
   // Agences de voyage
   flightAgencies: z.array(flightAgencySchema).optional(),
@@ -175,7 +203,55 @@ export const flightSchema = flightRaw
         "Le nombre total de sièges ne peut pas être inférieur à la somme des sièges disponibles dans toutes les classes",
       path: ["totalSeats"],
     }
-  );
+  )
+  .superRefine((data, ctx) => {
+    if (!data.stopovers || data.stopovers.length === 0) return;
+
+    const flightDepartureDate = new Date(
+      `${data.departureDate}${
+        data.departureTime ? `T${data.departureTime}` : ""
+      }`
+    );
+    const flightArrivalDate = new Date(
+      `${data.arrivalDate}${data.arrivalTime ? `T${data.arrivalTime}` : ""}`
+    );
+
+    data.stopovers.forEach((stopover, index) => {
+      const stopoverArrivalDate = new Date(
+        `${stopover.arrivalDate}${
+          stopover.arrivalTime ? `T${stopover.arrivalTime}` : ""
+        }`
+      );
+      const stopoverDepartureDate = new Date(
+        `${stopover.departureDate}${
+          stopover.departureTime ? `T${stopover.departureTime}` : ""
+        }`
+      );
+
+      // Pour une escale, la date/heure d'arrivée doit précéder la date/heure de départ
+      if (stopoverDepartureDate <= stopoverArrivalDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "La date/heure de départ de l'escale doit être postérieure à la date/heure d'arrivée",
+          path: ["stopovers", index, "departureDate"],
+        });
+      }
+
+      // Vérifie que l'escale est comprise entre le départ et l'arrivée du vol
+      if (
+        stopoverArrivalDate < flightDepartureDate ||
+        stopoverDepartureDate > flightArrivalDate
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "L'escale doit être comprise entre le départ et l'arrivée du vol",
+          path: ["stopovers", index, "arrivalDate"],
+        });
+      }
+    });
+  });
 
 export const flightFormExtendedSchema = flightRaw.extend({
   totalAllocatedSeats: z.number().optional(),
@@ -185,6 +261,7 @@ export type FlightRawData = z.infer<typeof flightFormExtendedSchema>;
 export type FlightFormData = z.infer<typeof flightSchema>;
 export type FlightClassFormData = z.infer<typeof flightClassSchema>;
 export type FlightOptionFormData = z.infer<typeof flightOptionSchema>;
+export type FlightStopoverFormData = z.infer<typeof flightStopoverSchema>;
 export type FlightAgencyFormData = z.infer<typeof flightAgencySchema>;
 export type FlightAgencySeatFormData = z.infer<typeof flightAgencySeatSchema>;
 export type FlightClientFormData = z.infer<typeof flightClientSchema>;

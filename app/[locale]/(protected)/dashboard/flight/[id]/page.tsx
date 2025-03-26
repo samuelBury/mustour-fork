@@ -100,7 +100,7 @@ const EditFlightPage = async ({ params }: EditFlightPageProps) => {
       if (result.success) {
         return {
           success: true,
-          flight: await formatFlightData(result.flight),
+          flight: result.flight,
         };
       } else {
         return {

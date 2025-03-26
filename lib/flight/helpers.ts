@@ -4,6 +4,7 @@ import {
   FlightOption,
   FlightAgency,
   Document,
+  FlightStopover,
 } from "@prisma/client";
 import { FlightRawData, FlightOptionFormData } from "@/types/flight";
 
@@ -13,6 +14,7 @@ export const formatFlightData = (
     flightClasses?: FlightClass[];
     flightOptions?: FlightOption[];
     flightAgencies?: FlightAgency[];
+    stopovers?: FlightStopover[];
   }
 ): FlightRawData => {
   const formatDate = (date: Date) => date.toISOString().split("T")[0];
@@ -51,6 +53,7 @@ export const formatFlightData = (
       })) || [],
     flightClasses: flightData.flightClasses.map((fc: FlightClass) => ({
       id: fc.id,
+      dbId: fc.id,
       name: fc.name,
       availableSeats: fc.availableSeats,
       price: fc.price,
@@ -59,10 +62,33 @@ export const formatFlightData = (
     flightOptions:
       flightData.flightOptions?.map((fo: FlightOptionFormData) => ({
         id: fo.id,
+        dbId: fo.id,
         type: fo.type,
         details: fo.details || "",
       })) || [],
 
-    flightAgencies: flightData.flightAgencies || [],
+    flightAgencies: flightData.flightAgencies.map((fa: FlightAgency) => ({
+      id: fa.id,
+      dbId: fa.id,
+      ...fa,
+    })),
+    stopovers: flightData.stopovers.map((stopover: FlightStopover) => ({
+      id: stopover.id,
+      dbId: stopover.id,
+      arrivalCountry: stopover.arrivalCountry,
+      arrivalCity: stopover.arrivalCity,
+      arrivalAirport: stopover.arrivalAirport,
+      arrivalTerminal: stopover.arrivalTerminal || "",
+      arrivalDate: formatDate(new Date(stopover.arrivalDate)),
+      arrivalTime: stopover.arrivalTime,
+      arrivalInformation: stopover.arrivalInformation || "",
+      departureCountry: stopover.departureCountry,
+      departureCity: stopover.departureCity,
+      departureAirport: stopover.departureAirport,
+      departureTerminal: stopover.departureTerminal || "",
+      departureDate: formatDate(new Date(stopover.departureDate)),
+      departureTime: stopover.departureTime,
+      departureInformation: stopover.departureInformation || "",
+    })),
   };
 };

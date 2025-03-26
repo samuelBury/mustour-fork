@@ -10,6 +10,7 @@ import {
   uploadDocument,
 } from "@/lib/storageUtilities/documents";
 import { formatFlightData } from "@/lib/flight/helpers";
+import { FlightClass, FlightOption, FlightStopover } from "@prisma/client";
 interface CreateFlightResponse {
   success: boolean;
   error?: string;
@@ -47,6 +48,7 @@ export async function createFlight(
       arrivalTime,
       documents = [],
       flightAgencies = [],
+      stopovers = [],
       ...rest
     } = data;
 
@@ -87,6 +89,44 @@ export async function createFlight(
                 },
               }
             : undefined,
+
+          stopovers:
+            stopovers && stopovers.length > 0
+              ? {
+                  createMany: {
+                    data: stopovers.map((stopover) => {
+                      const stopoverDepartureFormatted = new Date(
+                        `${stopover.departureDate}T${stopover.departureTime}`
+                      );
+                      const stopoverArrivalFormatted = new Date(
+                        `${stopover.arrivalDate}T${stopover.arrivalTime}`
+                      );
+
+                      return {
+                        departureCountry: stopover.departureCountry,
+                        departureCity: stopover.departureCity,
+                        departureAirport: stopover.departureAirport,
+                        departureAirportIATA:
+                          stopover.departureAirportIATA || null,
+                        departureTerminal: stopover.departureTerminal || null,
+                        departureDate: stopoverDepartureFormatted,
+                        departureTime: stopover.departureTime,
+                        departureInformation:
+                          stopover.departureInformation || null,
+                        arrivalCountry: stopover.arrivalCountry,
+                        arrivalCity: stopover.arrivalCity,
+                        arrivalAirport: stopover.arrivalAirport,
+                        arrivalAirportIATA: stopover.arrivalAirportIATA || null,
+                        arrivalTerminal: stopover.arrivalTerminal || null,
+                        arrivalDate: stopoverArrivalFormatted,
+                        arrivalTime: stopover.arrivalTime,
+                        arrivalInformation: stopover.arrivalInformation || null,
+                        hasBaggageTransfer: stopover.hasBaggageTransfer || true,
+                      };
+                    }),
+                  },
+                }
+              : undefined,
         },
       });
 
@@ -180,6 +220,7 @@ export async function getFlightById(id: string): Promise<FlightRawData | null> {
         flightClasses: true,
         flightOptions: true,
         documents: true,
+        stopovers: true,
         flightAgencies: {
           include: {
             flightAgencySeats: {
@@ -258,6 +299,7 @@ export async function updateFlight(
         flightClasses: true,
         flightOptions: true,
         documents: true,
+        stopovers: true,
       },
     });
 
@@ -278,6 +320,7 @@ export async function updateFlight(
       arrivalTime,
       documents = [],
       flightAgencies = [],
+      stopovers = [],
       ...rest
     } = data;
 
@@ -285,10 +328,13 @@ export async function updateFlight(
     const arrivalDateTime = new Date(`${arrivalDate}T${arrivalTime}`);
 
     const existingClassIds = new Set(
-      existingFlight.flightClasses.map((fc) => fc.id)
+      existingFlight.flightClasses.map((fc: FlightClass) => fc.id)
     );
     const existingOptionIds = new Set(
-      existingFlight.flightOptions.map((fo) => fo.id)
+      existingFlight.flightOptions.map((fo: FlightOption) => fo.id)
+    );
+    const existingStopoverIds = new Set(
+      existingFlight.stopovers.map((s: FlightStopover) => s.id)
     );
 
     const classesToCreate = flightClasses.filter((fc) => !fc.dbId);
@@ -297,7 +343,7 @@ export async function updateFlight(
     );
     const classIdsToKeep = new Set(classesToUpdate.map((fc) => fc.dbId));
     const classIdsToDelete = [...existingClassIds].filter(
-      (id) => !classIdsToKeep.has(id)
+      (id: string) => !classIdsToKeep.has(id)
     );
 
     const optionsToCreate = flightOptions.filter((fo) => !fo.dbId);
@@ -306,10 +352,19 @@ export async function updateFlight(
     );
     const optionIdsToKeep = new Set(optionsToUpdate.map((fo) => fo.dbId));
     const optionIdsToDelete = [...existingOptionIds].filter(
-      (id) => !optionIdsToKeep.has(id)
+      (id: string) => !optionIdsToKeep.has(id)
     );
 
-    const flight = await db.$transaction(async (prisma) => {
+    const stopoversToCreate = stopovers.filter((s) => !s.dbId);
+    const stopoversToUpdate = stopovers.filter(
+      (s) => s.dbId && existingStopoverIds.has(s.dbId)
+    );
+    const stopoverIdsToKeep = new Set(stopoversToUpdate.map((s) => s.dbId));
+    const stopoverIdsToDelete = [...existingStopoverIds].filter(
+      (id: string) => !stopoverIdsToKeep.has(id)
+    );
+
+    await db.$transaction(async (prisma) => {
       const updatedFlight = await prisma.flight.update({
         where: { id },
         data: {
@@ -321,10 +376,14 @@ export async function updateFlight(
         },
       });
 
-      if (classIdsToDelete.length > 0) {
+      if (
+        classIdsToDelete.length > 0 &&
+        Array.isArray(classIdsToDelete) &&
+        classIdsToDelete.every((id) => typeof id === "string")
+      ) {
         await prisma.flightClass.deleteMany({
           where: {
-            id: { in: classIdsToDelete },
+            id: { in: classIdsToDelete as string[] },
             flightId: id,
           },
         });
@@ -354,10 +413,14 @@ export async function updateFlight(
         });
       }
 
-      if (optionIdsToDelete.length > 0) {
+      if (
+        optionIdsToDelete.length > 0 &&
+        Array.isArray(optionIdsToDelete) &&
+        optionIdsToDelete.every((id) => typeof id === "string")
+      ) {
         await prisma.flightOption.deleteMany({
           where: {
-            id: { in: optionIdsToDelete },
+            id: { in: optionIdsToDelete as string[] },
             flightId: id,
           },
         });
@@ -380,6 +443,86 @@ export async function updateFlight(
             details: fo.details || null,
             flightId: id,
           })),
+        });
+      }
+
+      // Gestion des escales
+      if (
+        stopoverIdsToDelete.length > 0 &&
+        Array.isArray(stopoverIdsToDelete) &&
+        stopoverIdsToDelete.every((id) => typeof id === "string")
+      ) {
+        await prisma.flightStopover.deleteMany({
+          where: {
+            id: { in: stopoverIdsToDelete as string[] },
+            flightId: id,
+          },
+        });
+      }
+
+      for (const stopoverToUpdate of stopoversToUpdate) {
+        const stopoverDepartureFormatted = new Date(
+          `${stopoverToUpdate.departureDate}T${stopoverToUpdate.departureTime}`
+        );
+        const stopoverArrivalFormatted = new Date(
+          `${stopoverToUpdate.arrivalDate}T${stopoverToUpdate.arrivalTime}`
+        );
+
+        await prisma.flightStopover.update({
+          where: { id: stopoverToUpdate.dbId },
+          data: {
+            departureCountry: stopoverToUpdate.departureCountry,
+            departureCity: stopoverToUpdate.departureCity,
+            departureAirport: stopoverToUpdate.departureAirport,
+            departureAirportIATA: stopoverToUpdate.departureAirportIATA || null,
+            departureTerminal: stopoverToUpdate.departureTerminal || null,
+            departureDate: stopoverDepartureFormatted,
+            departureTime: stopoverToUpdate.departureTime,
+            departureInformation: stopoverToUpdate.departureInformation || null,
+            arrivalCountry: stopoverToUpdate.arrivalCountry,
+            arrivalCity: stopoverToUpdate.arrivalCity,
+            arrivalAirport: stopoverToUpdate.arrivalAirport,
+            arrivalAirportIATA: stopoverToUpdate.arrivalAirportIATA || null,
+            arrivalTerminal: stopoverToUpdate.arrivalTerminal || null,
+            arrivalDate: stopoverArrivalFormatted,
+            arrivalTime: stopoverToUpdate.arrivalTime,
+            arrivalInformation: stopoverToUpdate.arrivalInformation || null,
+            hasBaggageTransfer: stopoverToUpdate.hasBaggageTransfer || true,
+          },
+        });
+      }
+
+      if (stopoversToCreate.length > 0) {
+        await prisma.flightStopover.createMany({
+          data: stopoversToCreate.map((stopover) => {
+            const stopoverDepartureFormatted = new Date(
+              `${stopover.departureDate}T${stopover.departureTime}`
+            );
+            const stopoverArrivalFormatted = new Date(
+              `${stopover.arrivalDate}T${stopover.arrivalTime}`
+            );
+
+            return {
+              departureCountry: stopover.departureCountry,
+              departureCity: stopover.departureCity,
+              departureAirport: stopover.departureAirport,
+              departureAirportIATA: stopover.departureAirportIATA || null,
+              departureTerminal: stopover.departureTerminal || null,
+              departureDate: stopoverDepartureFormatted,
+              departureTime: stopover.departureTime,
+              departureInformation: stopover.departureInformation || null,
+              arrivalCountry: stopover.arrivalCountry,
+              arrivalCity: stopover.arrivalCity,
+              arrivalAirport: stopover.arrivalAirport,
+              arrivalAirportIATA: stopover.arrivalAirportIATA || null,
+              arrivalTerminal: stopover.arrivalTerminal || null,
+              arrivalDate: stopoverArrivalFormatted,
+              arrivalTime: stopover.arrivalTime,
+              arrivalInformation: stopover.arrivalInformation || null,
+              hasBaggageTransfer: stopover.hasBaggageTransfer || true,
+              flightId: id,
+            };
+          }),
         });
       }
 

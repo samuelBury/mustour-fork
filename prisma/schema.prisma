@@ -545,6 +545,7 @@ model Flight {
   departureGateTime  String?
   departureGatePlace String?
   departureInformation String?
+  departureAirportIATA String?
   arrivalCountry     String?
   arrivalCity        String?
   arrivalAirport     String?
@@ -554,6 +555,7 @@ model Flight {
   arrivalGMT         String?
   arrivalLandingTime String?
   arrivalInformation String?
+  arrivalAirportIATA String?
   flightNumber       String?
   airline            String?
   aircraftType       String?
@@ -564,6 +566,7 @@ model Flight {
   flightOptions      FlightOption[]
   documents          Document[]
   flightAgencies     FlightAgency[]
+  stopovers          FlightStopover[]
 }
 
 model FlightClass {
@@ -638,6 +641,32 @@ model FlightClient {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   flightAgency   FlightAgency @relation(fields: [flightAgencyId], references: [id], onDelete: Cascade)
+}
+
+// Modèle pour les escales de vol
+model FlightStopover {
+  id                      String    @id @default(uuid())
+  flightId                String
+  departureCountry        String
+  departureCity           String
+  departureAirport        String
+  departureAirportIATA    String?
+  departureTerminal       String?
+  departureDate           DateTime
+  departureTime           String
+  departureInformation    String?
+  arrivalCountry          String
+  arrivalCity             String
+  arrivalAirport          String
+  arrivalAirportIATA      String?
+  arrivalTerminal         String?
+  arrivalDate             DateTime
+  arrivalTime             String
+  arrivalInformation      String?
+  hasBaggageTransfer      Boolean   @default(true)
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+  flight                  Flight    @relation(fields: [flightId], references: [id], onDelete: Cascade)
 }
 
 enum SettingType {
