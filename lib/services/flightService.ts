@@ -147,9 +147,7 @@ export const flightService = {
 
     let totalAllocatedSeats = 0;
     for (const agency of flight.flightAgencies) {
-      for (const seat of agency.flightAgencySeats) {
-        totalAllocatedSeats += seat.seatCount;
-      }
+      totalAllocatedSeats += agency.totalSeats;
     }
 
     const formattedFlight = formatFlightData(flight);

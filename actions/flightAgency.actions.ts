@@ -139,56 +139,99 @@ export async function saveFlightAgency(
       };
     }
 
-    // Vérification des sièges pour chaque classe
-    for (const seat of data.flightAgencySeats) {
-      const flightClass = flight.flightClasses.find(
-        (fc) => fc.id === seat.flightClassId
+    // Calcul des sièges déjà attribués globalement pour vérifier la limite globale
+    const totalAllocatedSeatsQuery = await db.flightAgency.aggregate({
+      where: {
+        flightId,
+        ...(data.id ? { id: { not: data.id } } : {}),
+      },
+      _sum: {
+        totalSeats: true,
+      },
+    });
+
+    const totalAllocatedSeats = totalAllocatedSeatsQuery._sum.totalSeats || 0;
+
+    // Vérifier que le nombre total de sièges ne dépasse pas la capacité du vol
+    if (totalAllocatedSeats + data.totalSeats > flight.totalSeats) {
+      return {
+        success: false,
+        error: `Le nombre total de sièges attribués (${
+          totalAllocatedSeats + data.totalSeats
+        }) dépasse la capacité totale du vol (${flight.totalSeats})`,
+      };
+    }
+
+    // Détermine si l'agence utilise le mode avec classes de sièges ou le mode global
+    const usesClassMode =
+      data.flightAgencySeats && data.flightAgencySeats.length > 0;
+
+    // Si nous avons des classes de vol et que l'agence utilise le mode avec classes
+    if (flight.flightClasses.length > 0 && usesClassMode) {
+      // Vérification que le total des sièges par classe correspond au total global
+      const totalSeatsInClasses = data.flightAgencySeats.reduce(
+        (total, seat) => total + seat.seatCount,
+        0
       );
 
-      if (!flightClass) {
+      if (totalSeatsInClasses !== data.totalSeats) {
         return {
           success: false,
-          error: `Classe de vol introuvable: ${seat.flightClassId}`,
+          error: `Le nombre total de sièges (${data.totalSeats}) ne correspond pas à la somme des sièges par classe (${totalSeatsInClasses})`,
         };
       }
 
-      const currentAssignedSeats = data.id
-        ? await db.flightAgencySeat.aggregate({
-            where: {
-              flightAgency: {
-                flightId,
-                id: { not: data.id },
-              },
-              flightClassId: seat.flightClassId,
-            },
-            _sum: {
-              seatCount: true,
-            },
-          })
-        : await db.flightAgencySeat.aggregate({
-            where: {
-              flightAgency: {
-                flightId,
-              },
-              flightClassId: seat.flightClassId,
-            },
-            _sum: {
-              seatCount: true,
-            },
-          });
+      // Vérification des sièges pour chaque classe
+      for (const seat of data.flightAgencySeats) {
+        const flightClass = flight.flightClasses.find(
+          (fc) => fc.id === seat.flightClassId
+        );
 
-      const assignedSeats = currentAssignedSeats._sum.seatCount || 0;
-      const availableSeats = flightClass.availableSeats || 0;
+        if (!flightClass) {
+          return {
+            success: false,
+            error: `Classe de vol introuvable: ${seat.flightClassId}`,
+          };
+        }
 
-      if (assignedSeats + seat.seatCount > availableSeats) {
-        return {
-          success: false,
-          error: `Pas assez de sièges disponibles pour la classe ${
-            flightClass.name
-          }. Disponible: ${availableSeats - assignedSeats}, Demandé: ${
-            seat.seatCount
-          }`,
-        };
+        const currentAssignedSeats = data.id
+          ? await db.flightAgencySeat.aggregate({
+              where: {
+                flightAgency: {
+                  flightId,
+                  id: { not: data.id },
+                },
+                flightClassId: seat.flightClassId,
+              },
+              _sum: {
+                seatCount: true,
+              },
+            })
+          : await db.flightAgencySeat.aggregate({
+              where: {
+                flightAgency: {
+                  flightId,
+                },
+                flightClassId: seat.flightClassId,
+              },
+              _sum: {
+                seatCount: true,
+              },
+            });
+
+        const assignedSeats = currentAssignedSeats._sum.seatCount || 0;
+        const availableSeats = flightClass.availableSeats || 0;
+
+        if (assignedSeats + seat.seatCount > availableSeats) {
+          return {
+            success: false,
+            error: `Pas assez de sièges disponibles pour la classe ${
+              flightClass.name
+            }. Disponible: ${availableSeats - assignedSeats}, Demandé: ${
+              seat.seatCount
+            }`,
+          };
+        }
       }
     }
 
@@ -234,15 +277,18 @@ export async function saveFlightAgency(
         });
       }
 
-      await prisma.flightAgencySeat.createMany({
-        data: data.flightAgencySeats.map((seat) => ({
-          flightAgencyId: agency.id,
-          flightClassId: seat.flightClassId,
-          seatCount: seat.seatCount,
-          basePrice: seat.basePrice,
-          airportTax: seat.airportTax,
-        })),
-      });
+      // Créer les sièges par classe seulement s'il y en a
+      if (data.flightAgencySeats.length > 0) {
+        await prisma.flightAgencySeat.createMany({
+          data: data.flightAgencySeats.map((seat) => ({
+            flightAgencyId: agency.id,
+            flightClassId: seat.flightClassId,
+            seatCount: seat.seatCount,
+            basePrice: seat.basePrice,
+            airportTax: seat.airportTax,
+          })),
+        });
+      }
 
       return agency;
     });

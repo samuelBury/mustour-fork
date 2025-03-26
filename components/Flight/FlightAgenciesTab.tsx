@@ -55,6 +55,13 @@ export default function FlightAgenciesTab({
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [agencies, setAgencies] = useState(initialAgencies);
+  const [globalAvailableSeats, setGlobalAvailableSeats] = useState(0);
+  const [hasFlightClasses, setHasFlightClasses] = useState(
+    flightClasses.length > 0
+  );
+  const [agencyMode, setAgencyMode] = useState<"global" | "classes">(
+    hasFlightClasses ? "classes" : "global"
+  );
 
   const {
     register,
@@ -64,19 +71,22 @@ export default function FlightAgenciesTab({
     formState: { errors },
     watch,
     setValue,
+    getValues,
   } = useForm<FlightAgencyFormData>({
     resolver: zodResolver(flightAgencySchema),
     defaultValues: {
       agencyName: "",
       totalSeats: 0,
-      flightAgencySeats: [
-        {
-          flightClassId: flightClasses[0]?.id || "",
-          seatCount: 0,
-          basePrice: 0,
-          airportTax: 0,
-        },
-      ],
+      flightAgencySeats: hasFlightClasses
+        ? [
+            {
+              flightClassId: flightClasses[0]?.id || "",
+              seatCount: 0,
+              basePrice: 0,
+              airportTax: 0,
+            },
+          ]
+        : [],
     },
   });
 
@@ -96,64 +106,94 @@ export default function FlightAgenciesTab({
       (sum, seat) => sum + (Number(seat.seatCount) || 0),
       0
     );
-    setValue("totalSeats", totalSeatCount);
-  }, [JSON.stringify(watchedSeatFields), setValue]);
+    if (agencyMode === "classes") {
+      setValue("totalSeats", totalSeatCount);
+    }
+  }, [JSON.stringify(watchedSeatFields), setValue, agencyMode]);
 
   useEffect(() => {
     const fetchAvailableSeats = async () => {
-      const availableSeatsMap: Record<string, number> = {};
+      // Calcul des sièges globaux disponibles
+      let totalAssignedSeats = 0;
 
-      for (const flightClass of flightClasses) {
-        if (flightClass.id) {
-          const assignedCount = await getAssignedSeatsCount(
-            flight.id,
-            flightClass.id
-          );
-          const totalAvailable = flightClass.availableSeats || 0;
-          availableSeatsMap[flightClass.id] = totalAvailable - assignedCount;
+      for (const agency of agencies) {
+        if (agency.id !== editingAgencyId) {
+          totalAssignedSeats += agency.totalSeats || 0;
+        }
+      }
 
-          if (editingAgencyId) {
-            const editingAgency = agencies.find(
-              (a) => a.id === editingAgencyId
+      const globalAvailable = flight.totalSeats - totalAssignedSeats;
+      setGlobalAvailableSeats(globalAvailable);
+
+      if (hasFlightClasses) {
+        const availableSeatsMap: Record<string, number> = {};
+
+        for (const flightClass of flightClasses) {
+          if (flightClass.id) {
+            const assignedCount = await getAssignedSeatsCount(
+              flight.id,
+              flightClass.id
             );
-            if (editingAgency) {
-              const agencyClassSeat = editingAgency.flightAgencySeats.find(
-                (s: any) => s.flightClassId === flightClass.id
+            const totalAvailable = flightClass.availableSeats || 0;
+            availableSeatsMap[flightClass.id] = totalAvailable - assignedCount;
+
+            if (editingAgencyId) {
+              const editingAgency = agencies.find(
+                (a) => a.id === editingAgencyId
               );
-              if (agencyClassSeat) {
-                availableSeatsMap[flightClass.id] += agencyClassSeat.seatCount;
+              if (editingAgency) {
+                const agencyClassSeat = editingAgency.flightAgencySeats.find(
+                  (s: any) => s.flightClassId === flightClass.id
+                );
+                if (agencyClassSeat) {
+                  availableSeatsMap[flightClass.id] +=
+                    agencyClassSeat.seatCount;
+                }
               }
             }
           }
         }
-      }
 
-      setAvailableSeats(availableSeatsMap);
+        setAvailableSeats(availableSeatsMap);
+      }
     };
 
     fetchAvailableSeats();
-  }, [flight.id, flightClasses, editingAgencyId]);
+  }, [
+    flight.id,
+    flightClasses,
+    editingAgencyId,
+    agencies,
+    hasFlightClasses,
+    flight.totalSeats,
+  ]);
 
   const startCreatingAgency = () => {
     setIsCreating(true);
     setEditingAgencyId(null);
+    setAgencyMode(hasFlightClasses ? "classes" : "global");
     reset({
       agencyName: "",
       totalSeats: 0,
-      flightAgencySeats: [
-        {
-          flightClassId: flightClasses[0]?.id || "",
-          seatCount: 0,
-          basePrice: 0,
-          airportTax: 0,
-        },
-      ],
+      flightAgencySeats: hasFlightClasses
+        ? [
+            {
+              flightClassId: flightClasses[0]?.id || "",
+              seatCount: 0,
+              basePrice: 0,
+              airportTax: 0,
+            },
+          ]
+        : [],
     });
   };
 
   const startEditingAgency = (agency: any) => {
     setIsCreating(false);
     setEditingAgencyId(agency.id);
+
+    const hasClassSeats = agency.flightAgencySeats.length > 0;
+    setAgencyMode(hasClassSeats ? "classes" : "global");
 
     const formattedAgency: FlightAgencyFormData = {
       id: agency.id,
@@ -174,6 +214,10 @@ export default function FlightAgenciesTab({
       flightClients: agency.flightClients || [],
     };
 
+    if (hasFlightClasses && !hasClassSeats && flightClasses.length > 0) {
+      formattedAgency.flightAgencySeats = [];
+    }
+
     reset(formattedAgency);
   };
 
@@ -187,6 +231,39 @@ export default function FlightAgenciesTab({
     setIsSubmitting(true);
 
     try {
+      // Vérifier que le total des sièges assignés ne dépasse pas le nombre global disponible
+      if (data.totalSeats > globalAvailableSeats && !editingAgencyId) {
+        toast({
+          title: "Erreur",
+          description: `Vous ne pouvez pas assigner plus de ${globalAvailableSeats} sièges au total.`,
+          status: "error",
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (editingAgencyId) {
+        const editingAgency = agencies.find((a) => a.id === editingAgencyId);
+        if (
+          editingAgency &&
+          data.totalSeats > globalAvailableSeats + editingAgency.totalSeats
+        ) {
+          toast({
+            title: "Erreur",
+            description: `Vous ne pouvez pas assigner plus de ${
+              globalAvailableSeats + editingAgency.totalSeats
+            } sièges au total.`,
+            status: "error",
+          });
+          setIsSubmitting(false);
+          return;
+        }
+      }
+
+      if (agencyMode === "global") {
+        data.flightAgencySeats = [];
+      }
+
       const result = await saveFlightAgency(flight.id, data);
 
       if (!result.success) {
@@ -330,6 +407,10 @@ export default function FlightAgenciesTab({
     return flightClass?.name || "N/A";
   };
 
+  useEffect(() => {
+    setHasFlightClasses(flightClasses.length > 0);
+  }, [flightClasses]);
+
   return (
     <div className="space-y-6">
       <FlightInfo
@@ -470,152 +551,227 @@ export default function FlightAgenciesTab({
                 Attribution des sièges
               </h3>
 
-              <div className="space-y-4">
-                {seatFields.map((field, index) => (
-                  <div
-                    key={field.id}
-                    className="p-4 border rounded-md relative"
-                  >
-                    <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-                      <LabelBlock
-                        className={{
-                          label: "bg-primary-950 after:bg-primary-950",
-                        }}
-                        error={
-                          errors.flightAgencySeats?.[index]?.flightClassId
-                            ?.message
-                        }
-                        label="Classe de vol"
-                      >
-                        <Select
-                          {...register(
-                            `flightAgencySeats.${index}.flightClassId`
-                          )}
-                          options={flightClasses.map((fc) => ({
-                            value: fc.id || "",
-                            label: `${fc.name} (${
-                              availableSeats[fc.id || ""] || 0
-                            } sièges disponibles)`,
-                          }))}
-                          value={watch(
-                            `flightAgencySeats.${index}.flightClassId`
-                          )}
-                          onChange={(value) => {
-                            const event = { target: { value } };
-                            register(
-                              `flightAgencySeats.${index}.flightClassId`
-                            ).onChange(event);
+              {agencyMode === "classes" ? (
+                <div className="space-y-4">
+                  {seatFields.map((field, index) => (
+                    <div
+                      key={field.id}
+                      className="p-4 border rounded-md relative"
+                    >
+                      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <LabelBlock
+                          className={{
+                            label: "bg-primary-950 after:bg-primary-950",
                           }}
-                          className="w-full"
-                        />
-                      </LabelBlock>
-
-                      <LabelBlock
-                        className={{
-                          label: "bg-primary-950 after:bg-primary-950",
-                        }}
-                        error={
-                          errors.flightAgencySeats?.[index]?.seatCount?.message
-                        }
-                        label="Nombre de sièges"
-                      >
-                        <Input
-                          type="number"
-                          {...register(`flightAgencySeats.${index}.seatCount`, {
-                            valueAsNumber: true,
-                          })}
-                          placeholder="0"
-                          className="w-full"
-                          min={1}
-                          max={
-                            availableSeats[
-                              watch(`flightAgencySeats.${index}.flightClassId`)
-                            ] || 0
+                          error={
+                            errors.flightAgencySeats?.[index]?.flightClassId
+                              ?.message
                           }
-                        />
-                      </LabelBlock>
+                          label="Classe de vol"
+                        >
+                          <Select
+                            {...register(
+                              `flightAgencySeats.${index}.flightClassId`
+                            )}
+                            options={flightClasses.map((fc) => ({
+                              value: fc.id || "",
+                              label: `${fc.name} (${
+                                availableSeats[fc.id || ""] || 0
+                              } sièges disponibles)`,
+                            }))}
+                            // value={watch(
+                            //   `flightAgencySeats.${index}.flightClassId`
+                            // )}
+                            onChange={(value) => {
+                              const event = { target: { value } };
+                              register(
+                                `flightAgencySeats.${index}.flightClassId`
+                              ).onChange(event);
+                            }}
+                            className="w-full"
+                          />
+                        </LabelBlock>
 
-                      <LabelBlock
-                        className={{
-                          label: "bg-primary-950 after:bg-primary-950",
-                        }}
-                        error={
-                          errors.flightAgencySeats?.[index]?.basePrice?.message
-                        }
-                        label="Prix de base (€)"
-                      >
-                        <Input
-                          type="number"
-                          step="0.01"
-                          {...register(`flightAgencySeats.${index}.basePrice`, {
-                            valueAsNumber: true,
-                          })}
-                          placeholder="0.00"
-                          className="w-full"
-                        />
-                      </LabelBlock>
+                        <LabelBlock
+                          className={{
+                            label: "bg-primary-950 after:bg-primary-950",
+                          }}
+                          error={
+                            errors.flightAgencySeats?.[index]?.seatCount
+                              ?.message
+                          }
+                          label="Nombre de sièges"
+                        >
+                          <Input
+                            type="number"
+                            {...register(
+                              `flightAgencySeats.${index}.seatCount`,
+                              {
+                                valueAsNumber: true,
+                              }
+                            )}
+                            placeholder="0"
+                            className="w-full"
+                            min={1}
+                            max={
+                              availableSeats[
+                                watch(
+                                  `flightAgencySeats.${index}.flightClassId`
+                                )
+                              ] || 0
+                            }
+                          />
+                        </LabelBlock>
 
-                      <LabelBlock
-                        className={{
-                          label: "bg-primary-950 after:bg-primary-950",
-                        }}
-                        error={
-                          errors.flightAgencySeats?.[index]?.airportTax?.message
-                        }
-                        label="Taxe aéroport (€)"
-                      >
-                        <Input
-                          type="number"
-                          step="0.01"
-                          {...register(
-                            `flightAgencySeats.${index}.airportTax`,
-                            { valueAsNumber: true }
-                          )}
-                          placeholder="0.00"
-                          className="w-full"
-                        />
-                      </LabelBlock>
+                        <LabelBlock
+                          className={{
+                            label: "bg-primary-950 after:bg-primary-950",
+                          }}
+                          error={
+                            errors.flightAgencySeats?.[index]?.basePrice
+                              ?.message
+                          }
+                          label="Prix de base (€)"
+                        >
+                          <Input
+                            type="number"
+                            step="0.01"
+                            {...register(
+                              `flightAgencySeats.${index}.basePrice`,
+                              {
+                                valueAsNumber: true,
+                              }
+                            )}
+                            placeholder="0.00"
+                            className="w-full"
+                          />
+                        </LabelBlock>
 
-                      <LabelBlock
-                        className={{
-                          label: "bg-primary-950 after:bg-primary-950",
-                        }}
-                        label="Prix total (€)"
-                      >
-                        <div className="p-2 bg-gray-100 rounded-md font-semibold text-right">
-                          {calculateTotalPrice(
-                            watchedSeatFields[index]
-                          ).toFixed(2)}{" "}
-                          €
-                        </div>
-                      </LabelBlock>
+                        <LabelBlock
+                          className={{
+                            label: "bg-primary-950 after:bg-primary-950",
+                          }}
+                          error={
+                            errors.flightAgencySeats?.[index]?.airportTax
+                              ?.message
+                          }
+                          label="Taxe aéroport (€)"
+                        >
+                          <Input
+                            type="number"
+                            step="0.01"
+                            {...register(
+                              `flightAgencySeats.${index}.airportTax`,
+                              { valueAsNumber: true }
+                            )}
+                            placeholder="0.00"
+                            className="w-full"
+                          />
+                        </LabelBlock>
+
+                        <LabelBlock
+                          className={{
+                            label: "bg-primary-950 after:bg-primary-950",
+                          }}
+                          label="Prix total (€)"
+                        >
+                          <div className="p-2 bg-gray-100 rounded-md font-semibold text-right">
+                            {calculateTotalPrice(
+                              watchedSeatFields[index]
+                            ).toFixed(2)}{" "}
+                            €
+                          </div>
+                        </LabelBlock>
+                      </div>
+
+                      {index > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => removeSeat(index)}
+                          className="absolute top-2 right-2 text-red-500"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      )}
                     </div>
+                  ))}
 
-                    {index > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => removeSeat(index)}
-                        className="absolute top-2 right-2 text-red-500"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      appendSeat({
+                        flightClassId: flightClasses[0]?.id || "",
+                        seatCount: 0,
+                        basePrice: 0,
+                        airportTax: 0,
+                      })
+                    }
+                    className="flex items-center gap-2 text-teal-700 hover:text-teal-800"
+                  >
+                    <Plus size={18} /> Ajouter une classe de siège
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="p-4 border rounded-md">
+                    <LabelBlock
+                      className={{
+                        label: "bg-primary-950 after:bg-primary-950",
+                      }}
+                      error={errors.totalSeats?.message}
+                      label="Nombre total de sièges"
+                    >
+                      <Input
+                        type="number"
+                        {...register("totalSeats", {
+                          valueAsNumber: true,
+                        })}
+                        placeholder="0"
+                        className="w-full"
+                        min={1}
+                        max={
+                          globalAvailableSeats +
+                          (editingAgencyId
+                            ? agencies.find((a) => a.id === editingAgencyId)
+                                ?.totalSeats || 0
+                            : 0)
+                        }
+                      />
+                    </LabelBlock>
                   </div>
-                ))}
+                </div>
+              )}
 
+              <div className="mt-4">
                 <button
                   type="button"
-                  onClick={() =>
-                    appendSeat({
-                      flightClassId: flightClasses[0]?.id || "",
-                      seatCount: 0,
-                      basePrice: 0,
-                      airportTax: 0,
-                    })
-                  }
-                  className="flex items-center gap-2 text-teal-700 hover:text-teal-800"
+                  onClick={() => {
+                    // Conserver la valeur totalSeats lors du changement de mode
+                    const currentTotalSeats = getValues("totalSeats");
+
+                    setAgencyMode(
+                      agencyMode === "global" ? "classes" : "global"
+                    );
+
+                    if (agencyMode === "global") {
+                      // Passage de global à classes
+                      if (seatFields.length === 0 && flightClasses.length > 0) {
+                        // Ajouter une classe avec tous les sièges
+                        appendSeat({
+                          flightClassId: flightClasses[0]?.id || "",
+                          seatCount: currentTotalSeats,
+                          basePrice: 0,
+                          airportTax: 0,
+                        });
+                      }
+                    }
+                  }}
+                  className="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1"
                 >
-                  <Plus size={18} /> Ajouter une classe de siège
+                  <Users className="h-4 w-4" />
+                  {agencyMode === "global"
+                    ? "Passer au mode d'attribution par classes"
+                    : "Passer au mode d'attribution global"}
                 </button>
               </div>
             </div>
