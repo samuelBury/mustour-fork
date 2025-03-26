@@ -107,15 +107,6 @@ const FlightForm = ({
       `${stopover.departureDate}T${stopover.departureTime}`
     );
 
-    // Vérifie que la date d'arrivée de l'escale est antérieure à sa date de départ
-    if (stopoverArrivalDate >= stopoverDepartureDate) {
-      return {
-        isValid: false,
-        errorMessage:
-          "La date/heure de départ de l'escale doit être postérieure à la date/heure d'arrivée",
-      };
-    }
-
     // Vérifie que l'escale est bien comprise entre le départ et l'arrivée du vol
     if (stopoverArrivalDate < flightDepartureDate) {
       return {
@@ -130,6 +121,14 @@ const FlightForm = ({
         isValid: false,
         errorMessage:
           "Le départ de l'escale doit être antérieur à l'arrivée du vol",
+      };
+    }
+
+    if (stopoverArrivalDate >= stopoverDepartureDate) {
+      return {
+        isValid: false,
+        errorMessage:
+          "La date/heure de départ de l'escale doit être postérieure à la date/heure d'arrivée de l'escale ",
       };
     }
 
@@ -162,8 +161,6 @@ const FlightForm = ({
     }
   };
 
-  console.log("values", watch());
-
   return (
     <div className="flex flex-col gap-4">
       <FlightInfo
@@ -184,6 +181,7 @@ const FlightForm = ({
       />
       <form
         onSubmit={handleSubmit(handleFormSubmit, (errors) => {
+          console.log("errors", errors);
           const errorMessages = Object.values(errors)
             .map((error) => error.message)
             .join("\n");

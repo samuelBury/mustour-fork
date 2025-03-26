@@ -1,8 +1,9 @@
 // Import des dépendances
-import { Controller } from "react-hook-form";
+import { Controller, UseFormRegister, Control } from "react-hook-form";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { FieldConfig } from "./types";
+import type { FlightFormData } from "@/types/flight";
 
 // Constantes visuelles
 export const colorBlockTitle = "#C7B198";
@@ -194,9 +195,8 @@ export const generalFields: FieldConfig[] = [
 
 export const renderFields = (
   fields: FieldConfig[],
-  register: any,
-  control: any,
-  errors: any
+  register: UseFormRegister<FlightFormData>,
+  control: Control<FlightFormData>
 ) => {
   return fields.map((field) => (
     <div key={field.name}>

@@ -91,21 +91,35 @@ export const flightAgencySchema = z.object({
     .min(1, "Au moins un siège doit être attribué"),
   hasAccess: z.boolean().default(false),
   notes: z.string().optional(),
-  flightAgencySeats: z
-    .array(flightAgencySeatSchema)
-    .min(1, "Au moins une classe de vol doit être attribuée"),
+  flightAgencySeats: z.array(flightAgencySeatSchema).optional(),
   flightClients: z.array(flightClientSchema).optional().default([]),
 });
 
 export const flightRaw = z.object({
   // Informations de départ
   id: z.string().optional(),
-  departureCountry: z.string().optional(),
-  departureCity: z.string().optional(),
-  departureAirport: z.string().optional(),
+  departureCountry: z
+    .string({
+      required_error: "Le pays de départ est requis",
+    })
+    .min(1, "Le pays de départ est requis"),
+  departureCity: z
+    .string({
+      required_error: "La ville de départ est requise",
+    })
+    .min(1, "La ville de départ est requise"),
+  departureAirport: z
+    .string({
+      required_error: "L'aéroport de départ est requis",
+    })
+    .min(1, "L'aéroport de départ est requis"),
   departureAirportIATA: z.string().optional(),
   departureTerminal: z.string().optional(),
-  departureDate: z.string().optional(),
+  departureDate: z
+    .string({
+      required_error: "La date de départ est requise",
+    })
+    .min(1, "La date de départ est requise"),
   departureTime: z
     .string({
       required_error: "L'heure de départ est requise",
@@ -159,9 +173,7 @@ export const flightRaw = z.object({
   documents: z.array(documentSchema).optional().default([]),
 
   // Classes de vol et options
-  flightClasses: z
-    .array(flightClassSchema)
-    .min(1, "Au moins une classe de vol est requise"),
+  flightClasses: z.array(flightClassSchema).optional(),
   flightOptions: z.array(flightOptionSchema).optional(),
 
   // Escales

@@ -7,6 +7,7 @@ import { colorBlockTitle, colorLabelBlock, flightClasses } from "./utils";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { Controller } from "react-hook-form";
+import Button from "@/components/Button";
 
 const FlightClassesSection: React.FC<FlightClassSectionProps> = ({
   register,
@@ -104,15 +105,14 @@ const FlightClassesSection: React.FC<FlightClassSectionProps> = ({
               />
             </LabelBlock>
 
-            {index > 0 && (
-              <button
-                type="button"
-                onClick={() => remove(index)}
-                className="absolute top-2 right-2 text-red-500"
-              >
-                <Trash2 size={18} />
-              </button>
-            )}
+            <Button
+              type="button"
+              onClick={() => remove(index)}
+              variant="transparent"
+              className="absolute top-2 right-2 text-red-500"
+            >
+              <Trash2 size={18} />
+            </Button>
           </div>
         ))}
 
