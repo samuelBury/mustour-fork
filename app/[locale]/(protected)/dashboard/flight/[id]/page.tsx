@@ -7,6 +7,8 @@ import { logger } from "@/utils/logger";
 import { Flight, Document, FlightClass, FlightOption } from "@prisma/client";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { hasFeature } from "@/actions/user-features";
+import { FEATURES } from "@/app/constants/data";
 
 export const metadata: Metadata = {
   title: "Modifier un vol",
@@ -17,70 +19,13 @@ interface EditFlightPageProps {
   params: Promise<{ id: string }>;
 }
 
-async function formatFlightData(
-  flight: Flight & {
-    documents?: Document[];
-    flightClasses?: FlightClass[];
-    flightOptions?: FlightOption[];
-  }
-): Promise<Partial<FlightFormData>> {
-  if (!flight) return {};
-
-  // Convertir les dates au format attendu par le formulaire (YYYY-MM-DD)
-  const formatDate = (date: Date) => {
-    return date.toISOString().split("T")[0];
-  };
-
-  return {
-    departureCountry: flight.departureCountry,
-    departureCity: flight.departureCity,
-    departureAirport: flight.departureAirport,
-    departureTerminal: flight.departureTerminal || "",
-    departureDate: formatDate(new Date(flight.departureDate)),
-    departureTime: flight.departureTime,
-    departureGateTime: flight.departureGateTime || "",
-    departureGatePlace: flight.departureGatePlace || "",
-    departureInformation: flight.departureInformation || "",
-
-    arrivalCountry: flight.arrivalCountry,
-    arrivalCity: flight.arrivalCity,
-    arrivalAirport: flight.arrivalAirport,
-    arrivalTerminal: flight.arrivalTerminal || "",
-    arrivalDate: formatDate(new Date(flight.arrivalDate)),
-    arrivalTime: flight.arrivalTime,
-    arrivalGMT: flight.arrivalGMT || "",
-    arrivalLandingTime: flight.arrivalLandingTime || "",
-    arrivalInformation: flight.arrivalInformation || "",
-    flightNumber: flight.flightNumber,
-    airline: flight.airline,
-    aircraftType: flight.aircraftType || "",
-    totalSeats: flight.totalSeats,
-
-    documents: flight.documents.map((doc: Document) => ({
-      id: doc.id,
-      name: doc.fileName,
-      url: doc.fileUrl,
-      type: doc.mimeType,
-      size: doc.fileSize,
-    })),
-
-    flightClasses: flight.flightClasses.map((fc: FlightClass) => ({
-      id: fc.id,
-      name: fc.name,
-      availableSeats: fc.availableSeats,
-      price: fc.price,
-      baggageWeight: fc.baggageWeight,
-    })),
-
-    flightOptions: flight.flightOptions.map((fo: FlightOption) => ({
-      id: fo.id,
-      type: fo.type,
-      details: fo.details || "",
-    })),
-  };
-}
-
 const EditFlightPage = async ({ params }: EditFlightPageProps) => {
+  const hasUpdateFlightFeature = await hasFeature(FEATURES.CREATE_FLIGHT);
+
+  if (!hasUpdateFlightFeature) {
+    return <div>Vous n'avez pas accès à cette fonctionnalité</div>;
+  }
+
   const { id } = await params;
   const flight = await getFlightById(id);
 

@@ -1,32 +1,139 @@
 import { validateSession } from "@/lib/lucia";
 import { redirect } from "next/navigation";
-import Button from "@/components/Button";
-import Link from "next/link";
+import { FEATURES } from "@/app/constants/data";
+import { getUserFeatures } from "@/actions/user-features";
+import DashboardCard from "@/app/components/DashboardCard";
+import { db } from "@/lib/database/db";
 
-export default async function Home() {
+export default async function Dashboard() {
   const { user } = await validateSession();
 
   if (!user) {
     redirect("/sign-in");
   }
 
+  // Récupération des features de l'utilisateur
+  const { features } = await getUserFeatures();
+
+  // Récupération des statistiques de l'utilisateur
+  const clientsCount = await db.client.count({
+    where: { organizationId: user.organizationId },
+  });
+
+  const hostingsCount = await db.hosting.count({
+    where: { organizationId: user.organizationId },
+  });
+
+  const flightsCount = await db.flight.count({
+    where: { organizationId: user.organizationId },
+  });
+
+  // Récupération des données pour les features spécifiques
+  const hasCreateClientFeature = features.includes(FEATURES.CREATE_CLIENT);
+  const hasCreateHostingFeature = features.includes(FEATURES.CREATE_HOSTING);
+  const hasCreateFlightFeature = features.includes(FEATURES.CREATE_FLIGHT);
+  const hasAgencyFlightAccess = features.includes(
+    FEATURES.AGENCY_FLIGHT_ACCESS
+  );
+
+  // Construction des sections du dashboard
+  const dashboardSections = [
+    {
+      title: "Clients",
+      count: clientsCount,
+      icon: "👥",
+      link: "/dashboard/clients",
+      createLink: hasCreateClientFeature
+        ? "/dashboard/clients/new-client"
+        : null,
+      createText: "Nouveau client",
+      color: "bg-blue-100 dark:bg-blue-900",
+    },
+    {
+      title: "Hébergements",
+      count: hostingsCount,
+      icon: "🏨",
+      link: "/dashboard/hebergement",
+      createLink: hasCreateHostingFeature ? "/dashboard/hebergement" : null,
+      createText: "Nouvel hébergement",
+      color: "bg-green-100 dark:bg-green-900",
+    },
+    {
+      title: "Vols",
+      count: flightsCount,
+      icon: "✈️",
+      link: "/dashboard/flights",
+      createLink: hasCreateFlightFeature ? "/dashboard/flight/add" : null,
+      createText: "Nouveau vol",
+      color: "bg-purple-100 dark:bg-purple-900",
+    },
+  ];
+
+  // Section spéciale pour les agences de voyage
+  const agencySection = hasAgencyFlightAccess
+    ? {
+        title: "Vols de mon agence",
+        count: null, // On pourrait calculer le nombre de vols de l'agence ici
+        icon: "🔍",
+        link: "/dashboard/agency-flights",
+        createLink: null,
+        createText: null,
+        color: "bg-orange-100 dark:bg-orange-900",
+        description: "Accédez aux vols gérés par votre agence",
+      }
+    : null;
+
   return (
-    <div className="flex flex-col gap-4">
-      <Button variant="primary" className="w-fit">
-        <Link href="/dashboard/clients">Clients</Link>
-      </Button>
+    <div className="container px-4 py-8 mx-auto">
+      <h1 className="mb-8 text-3xl font-bold">Tableau de bord</h1>
 
-      <Button variant="primary" className="w-fit">
-        <Link href="/dashboard/clients/new-client">Nouveau client</Link>
-      </Button>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {dashboardSections.map((section) =>
+          section.createLink ? (
+            <DashboardCard
+              key={section.title}
+              title={section.title}
+              count={section.count}
+              icon={section.icon}
+              link={section.link}
+              createLink={section.createLink}
+              createText={section.createText}
+              color={section.color}
+            />
+          ) : null
+        )}
 
-      <Button variant="primary" className="w-fit">
-        <Link href="/admin/analytics">Dashboard admin</Link>
-      </Button>
+        {agencySection && (
+          <DashboardCard
+            title={agencySection.title}
+            count={agencySection.count}
+            icon={agencySection.icon}
+            link={agencySection.link}
+            color={agencySection.color}
+            description={agencySection.description}
+          />
+        )}
+      </div>
 
-      <Button variant="primary" className="w-fit">
-        <Link href="/dashboard/hebergement">Hébergement</Link>
-      </Button>
+      {user.role === "ADMIN" && (
+        <div className="mt-10">
+          <h2 className="mb-4 text-xl font-semibold">Administration</h2>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <DashboardCard
+              title="Tableau de bord admin"
+              icon="⚙️"
+              link="/admin/analytics"
+              color="bg-gray-100 dark:bg-gray-800"
+            />
+            <DashboardCard
+              title="Gestion des utilisateurs"
+              icon="👤"
+              link="/admin/user-management"
+              color="bg-gray-100 dark:bg-gray-800"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

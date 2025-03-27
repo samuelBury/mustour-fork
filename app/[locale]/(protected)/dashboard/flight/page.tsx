@@ -2,8 +2,16 @@ import { getFlightsByOrganization } from "@/actions/flight.actions";
 import Link from "next/link";
 import { Plus, PlaneTakeoff, PlaneLanding } from "lucide-react";
 import { formatDateIntl } from "@/utils/date";
+import { hasFeature } from "@/actions/user-features";
+import { FEATURES } from "@/app/constants/data";
 
 const FlightPage = async () => {
+  const hasCreateFlightFeature = await hasFeature(FEATURES.CREATE_FLIGHT);
+
+  if (!hasCreateFlightFeature) {
+    return <div>Vous n'avez pas accès à cette fonctionnalité</div>;
+  }
+
   const flights = await getFlightsByOrganization();
 
   return (

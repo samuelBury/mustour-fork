@@ -29,6 +29,7 @@ model User {
   subscription         Subscription?      @relation(fields: [subscriptionId], references: [id])
   commercialActions    CommercialAction[]
   userFeatures         UserFeature[]
+  flightAgencies       FlightAgency[]
 }
 
 // Modèle pour les fonctionnalités d'application (à ne pas confondre avec les features de subscription)
@@ -626,11 +627,13 @@ model FlightAgency {
   responsibleName   String?
   responsibleRole   String?
   organizationId    String?
+  userId            String?
   totalSeats        Int
   hasAccess         Boolean             @default(false)
   notes             String?
   flight            Flight              @relation(fields: [flightId], references: [id], onDelete: Cascade)
   organization      Organization?       @relation(fields: [organizationId], references: [id])
+  user              User?               @relation(fields: [userId], references: [id])
   flightAgencySeats FlightAgencySeat[]
   flightClients     FlightClient[]
 

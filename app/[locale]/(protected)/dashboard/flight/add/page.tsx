@@ -1,4 +1,6 @@
 import { createFlight } from "@/actions/flight.actions";
+import { hasFeature } from "@/actions/user-features";
+import { FEATURES } from "@/app/constants/data";
 import FlightForm from "@/components/Flight/CreateFlight";
 import { FlightFormData } from "@/types/flight";
 import { logger } from "@/utils/logger";
@@ -9,7 +11,13 @@ export const metadata: Metadata = {
   description: "Créer un nouveau vol dans le système",
 };
 
-const AddFlightPage = () => {
+const AddFlightPage = async () => {
+  const hasCreateFlightFeature = await hasFeature(FEATURES.CREATE_FLIGHT);
+
+  if (!hasCreateFlightFeature) {
+    return <div>Vous n'avez pas accès à cette fonctionnalité</div>;
+  }
+
   const handleCreateFlight = async (data: FlightFormData) => {
     "use server";
 

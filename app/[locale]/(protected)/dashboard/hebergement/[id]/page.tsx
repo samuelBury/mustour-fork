@@ -1,9 +1,17 @@
+import { hasFeature } from "@/actions/user-features";
+import { FEATURES } from "@/app/constants/data";
 import Hebergement from "@/components/Hosting";
 import { hostingRepository } from "@/lib/database";
 import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
 
 const HebergementPage = async (props: { params: Promise<{ id: string }> }) => {
+  const hasUpdateHostingFeature = await hasFeature(FEATURES.CREATE_HOSTING);
+
+  if (!hasUpdateHostingFeature) {
+    return <div>Vous n'avez pas accès à cette fonctionnalité</div>;
+  } 
+
   const params = await props.params;
   const { user } = await validateSession();
 
