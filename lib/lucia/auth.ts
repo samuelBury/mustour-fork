@@ -181,3 +181,17 @@ export async function addFreeTrialSubscription(
     logger({ message: "Free trial subscription not found" }).warn();
   }
 }
+
+export const checkAdminUrl = async (pathname: string) => {
+  const user = await getCurrentUser();
+  const adminUrls = ["/admin/reference", "/admin/user-management"];
+
+  if (
+    adminUrls.some((url) => pathname.includes(url)) &&
+    user?.role !== "ADMIN"
+  ) {
+    return false;
+  }
+
+  return true;
+};

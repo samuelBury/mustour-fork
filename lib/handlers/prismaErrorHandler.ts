@@ -50,16 +50,67 @@ export const prismaErrorMap: Record<
 };
 
 export function handlePrismaError(error: unknown) {
+  // PrismaClientKnownRequestError (ex: violation d’unicité, relation manquante, etc.)
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     const errorData = prismaErrorMap[error.code];
     if (errorData) {
       return {
         error: errorData.message,
         status: errorData.status,
+        code: error.code,
       };
     }
+
+    return {
+      error: `Erreur connue Prisma (${error.code})`,
+      status: 400,
+      code: error.code,
+    };
   }
 
+  // PrismaClientValidationError (ex: mauvaise forme des données envoyées)
+  if (error instanceof Prisma.PrismaClientValidationError) {
+    logger({
+      message: "Erreur de validation Prisma",
+      context: error,
+    }).warn();
+
+    return {
+      error: "Données invalides envoyées à la base de données.",
+      status: 400,
+    };
+  }
+
+  // PrismaClientInitializationError ou PrismaClientRustPanicError
+  if (
+    error instanceof Prisma.PrismaClientInitializationError ||
+    error instanceof Prisma.PrismaClientRustPanicError
+  ) {
+    logger({
+      message: "Erreur critique du client Prisma",
+      context: error,
+    }).error();
+
+    return {
+      error: "Erreur critique du serveur de base de données.",
+      status: 500,
+    };
+  }
+
+  // PrismaClientUnknownRequestError (ex: erreurs non mappées mais identifiées)
+  if (error instanceof Prisma.PrismaClientUnknownRequestError) {
+    logger({
+      message: "Erreur inconnue Prisma",
+      context: error,
+    }).error();
+
+    return {
+      error: "Une erreur inconnue est survenue avec la base de données.",
+      status: 500,
+    };
+  }
+
+  // Si ce n’est pas une erreur Prisma connue
   logger({
     message: "Erreur non gérée",
     context: error,

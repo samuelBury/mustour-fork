@@ -10,6 +10,7 @@ export interface SessionUser {
   role: Role;
   name?: string;
   organizationId: string;
+  features?: string[];
 }
 
 export interface Session {

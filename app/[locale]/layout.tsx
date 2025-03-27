@@ -7,6 +7,7 @@ import { Providers as ThemeProvider } from "@/providers/ThemeProvider";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { getCurrentUser } from "@/lib/lucia";
+import { checkAdminUrl } from "@/lib/lucia/auth";
 import { SessionProvider } from "@/providers/SessionProvider";
 import { QuotaProvider } from "@/providers/QuotaProvider";
 import SessionUpdater from "@/components/auth/SessionUpdater";
@@ -14,6 +15,8 @@ import Script from "next/script";
 import env from "@/lib/env";
 import { TRPCProvider } from "@/app/_trpc/Provider";
 import ReduxProvider from "@/providers/redux";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -26,6 +29,7 @@ export default async function LocaleLayout(
   props: Readonly<{
     children: React.ReactNode;
     params: { locale: string };
+    searchParams: { [key: string]: string | string[] | undefined };
   }>
 ) {
   const params = await props.params;
@@ -36,6 +40,17 @@ export default async function LocaleLayout(
 
   const messages = await getMessages({ locale });
   const user = (await getCurrentUser()) || {};
+
+  const headersAwait = await headers();
+
+  const pathname =
+    headersAwait.get("x-current-path") ?? headersAwait.get("x-next-url");
+
+  const isAuthorized = await checkAdminUrl(pathname);
+
+  if (!isAuthorized) {
+    redirect("/");
+  }
 
   return (
     <html lang={locale} suppressHydrationWarning>

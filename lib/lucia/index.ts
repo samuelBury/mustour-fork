@@ -35,6 +35,21 @@ export const validateSession = cache(async () => {
 
   try {
     const result = await lucia.validateSession(sessionId);
+
+    if (result.user) {
+      // Récupérer les features de l'utilisateur
+      // Note: Nous allons créer ce service après avoir migré la base de données
+      const userWithFeatures = {
+        ...result.user,
+        features: [], // Temporairement vide, sera rempli après la migration
+      };
+
+      return {
+        user: userWithFeatures,
+        session: result.session,
+      };
+    }
+
     return {
       user: result.user,
       session: result.session,

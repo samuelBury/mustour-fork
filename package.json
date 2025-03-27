@@ -6,7 +6,7 @@
     "build": "prisma generate && prisma migrate deploy && next build",
     "start": "next start",
     "lint": "next lint",
-    "generate": "prisma migrate dev --name",
+    "generate": "npx prisma db push",
     "createProduct": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/subscriptions.ts"
   },
   "dependencies": {

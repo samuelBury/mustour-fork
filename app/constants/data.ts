@@ -1,3 +1,17 @@
+import { toast } from "@/components/ui/use-toast";
+
+export const FEATURES = {
+  CREATE_HOSTING: "CREATE_HOSTING",
+  CREATE_CLIENT: "CREATE_CLIENT",
+  CREATE_FLIGHT: "CREATE_FLIGHT",
+};
+
+export const FEATURES_LABELS = {
+  [FEATURES.CREATE_HOSTING]: "Création d'un hébergement",
+  [FEATURES.CREATE_CLIENT]: "Création d'une fiche client",
+  [FEATURES.CREATE_FLIGHT]: "Création d'un vol",
+};
+
 export const menuItems = [
   {
     isHeadr: true,
@@ -29,6 +43,18 @@ export const menuItems = [
       {
         childtitle: "Banking Dashboard",
         childlink: "banking",
+      },
+    ],
+  },
+  {
+    title: "Administration",
+    icon: "heroicons-outline:user-group",
+    isHide: false,
+    child: [
+      {
+        childtitle: "Gestion des utilisateurs",
+        childlink: "user-management",
+        role: ["ADMIN"],
       },
     ],
   },

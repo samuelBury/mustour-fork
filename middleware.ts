@@ -44,6 +44,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
+  response.headers.set("x-current-path", pathnameWithoutLocale);
+
   return response;
 }
 
