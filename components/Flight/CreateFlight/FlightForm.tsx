@@ -15,6 +15,7 @@ import StopoverSection from "./StopoverSection";
 import GeneralInfoSection from "./GeneralInfoSection";
 import FlightClassesSection from "./FlightClassesSection";
 import OptionsSection from "./OptionsSection";
+import SeatPurchaseForm from "./SeatPurchaseForm";
 
 const FlightForm = ({
   initialData,
@@ -45,6 +46,7 @@ const FlightForm = ({
       flightOptions: [{ type: "regular" }],
       stopovers: [],
       documents: initialData?.documents || [],
+      seatPurchases: initialData?.seatPurchases || [],
     },
   });
 
@@ -73,6 +75,15 @@ const FlightForm = ({
   } = useFieldArray({
     control,
     name: "stopovers",
+  });
+
+  const {
+    fields: seatPurchasesFields,
+    append: appendSeatPurchase,
+    remove: removeSeatPurchase,
+  } = useFieldArray({
+    control,
+    name: "seatPurchases",
   });
 
   const documents = watch("documents");
@@ -222,6 +233,15 @@ const FlightForm = ({
           append={appendStopover}
           remove={removeStopover}
           validateStopoverDates={validateStopoverDates}
+        />
+
+        <SeatPurchaseForm
+          register={register}
+          control={control}
+          errors={errors}
+          fields={seatPurchasesFields}
+          append={appendSeatPurchase}
+          remove={removeSeatPurchase}
         />
 
         <GeneralInfoSection

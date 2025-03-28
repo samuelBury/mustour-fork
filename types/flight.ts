@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { documentSchema } from "./index";
+import { seatPurchaseItemSchema } from "./seatPurchase";
 
 export const flightClassSchema = z.object({
   id: z.string().optional(),
@@ -176,6 +177,9 @@ export const flightRaw = z.object({
   flightClasses: z.array(flightClassSchema).optional(),
   flightOptions: z.array(flightOptionSchema).optional(),
 
+  // Achats de sièges
+  seatPurchases: z.array(seatPurchaseItemSchema).optional(),
+
   // Escales
   stopovers: z.array(flightStopoverSchema).optional().default([]),
 
@@ -263,6 +267,33 @@ export const flightSchema = flightRaw
         });
       }
     });
+  })
+  .superRefine((data, ctx) => {
+    if (data.seatPurchases && data.seatPurchases.length > 0) {
+      const totalPurchasedSeats = data.seatPurchases.reduce(
+        (sum, purchase, index) => {
+          const quantity = Number(purchase.quantity);
+          if (isNaN(quantity) || quantity < 0) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: "Le nombre de sièges doit être un nombre positif",
+              path: ["seatPurchases", index, "quantity"],
+            });
+            return sum;
+          }
+          return sum + quantity;
+        },
+        0
+      );
+
+      if (totalPurchasedSeats > data.totalSeats) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Le total des sièges achetés (${totalPurchasedSeats}) dépasse le nombre total de sièges disponibles (${data.totalSeats})`,
+          path: ["seatPurchases"],
+        });
+      }
+    }
   });
 
 export const flightFormExtendedSchema = flightRaw.extend({

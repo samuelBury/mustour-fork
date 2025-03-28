@@ -1,0 +1,90 @@
+import { z } from "zod";
+
+// Définition des types de clients
+export const clientTypeSchema = z.enum(["adult", "child", "infant"]);
+
+// Définition des classes de vol
+export const seatClassSchema = z.enum([
+  "economy",
+  "business",
+  "firstClass",
+  "premium",
+]);
+
+// Définition des catégories
+export const seatCategorySchema = z.enum(["standard", "flexible", "premium"]);
+
+// Schéma pour un achat de siège
+export const seatPurchaseItemSchema = z.object({
+  id: z.string().optional(),
+  clientType: clientTypeSchema,
+  seatClass: seatClassSchema,
+  category: seatCategorySchema,
+  basePrice: z.coerce
+    .number({
+      invalid_type_error: "Le prix de base doit être un nombre",
+    })
+    .min(0, "Le prix ne peut pas être négatif"),
+  airportTax: z.coerce
+    .number({
+      invalid_type_error: "La taxe doit être un nombre",
+    })
+    .min(0, "La taxe ne peut pas être négative"),
+  quantity: z.coerce
+    .number({
+      invalid_type_error: "Le nombre de sièges doit être un nombre",
+    })
+    .min(1, "Le nombre de sièges doit être au moins 1"),
+  baggage: z
+    .array(
+      z.object({
+        weight: z.coerce.number().min(0),
+        description: z.string().optional(),
+      })
+    )
+    .default([]),
+  commissions: z
+    .array(
+      z.object({
+        type: z.string(),
+        value: z.string(),
+      })
+    )
+    .default([]),
+  date: z.string().optional(),
+});
+
+// Schéma pour le formulaire d'achat complet
+export const seatPurchaseFormSchema = z.object({
+  flightId: z.string().optional(),
+  purchaseItems: z.array(seatPurchaseItemSchema).default([]),
+});
+
+// Types générés à partir des schémas
+export type ClientType = z.infer<typeof clientTypeSchema>;
+export type SeatClass = z.infer<typeof seatClassSchema>;
+export type SeatCategory = z.infer<typeof seatCategorySchema>;
+export type SeatPurchaseItem = z.infer<typeof seatPurchaseItemSchema>;
+export type SeatPurchaseFormData = z.infer<typeof seatPurchaseFormSchema>;
+
+// Options pour les types de client
+export const clientTypeOptions = [
+  { value: "adult", label: "Adulte" },
+  { value: "child", label: "Enfant" },
+  { value: "infant", label: "Bébé" },
+];
+
+// Options pour les classes de siège
+export const seatClassOptions = [
+  { value: "economy", label: "Économique" },
+  { value: "business", label: "Business" },
+  { value: "firstClass", label: "Première Classe" },
+  { value: "premium", label: "Premium" },
+];
+
+// Options pour les catégories
+export const seatCategoryOptions = [
+  { value: "standard", label: "Standard" },
+  { value: "flexible", label: "Flexible" },
+  { value: "premium", label: "Premium" },
+];

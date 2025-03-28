@@ -592,6 +592,7 @@ model Flight {
   documents          Document[]
   flightAgencies     FlightAgency[]
   stopovers          FlightStopover[]
+  seatPurchases      SeatPurchase[]
 }
 
 model FlightClass {
@@ -694,6 +695,33 @@ model FlightStopover {
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
   flight                  Flight    @relation(fields: [flightId], references: [id], onDelete: Cascade)
+}
+
+// Modèle pour les achats de sièges
+model SeatPurchase {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relation avec le vol
+  flight      Flight   @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  flightId    String
+
+  // Données de l'achat
+  clientType  String // 'adult', 'child', 'infant'
+  seatClass   String // 'economy', 'business', 'firstClass', 'premium'
+  category    String // 'standard', 'flexible', 'premium'
+  basePrice   Float
+  airportTax  Float
+  quantity    Int
+  date        DateTime?
+  
+  // Informations supplémentaires
+  seatPlan    String?
+  baggage     Json?    // Stocke un tableau d'objets avec weight et description
+  commissions Json?    // Stocke un tableau d'objets avec type et value
+
+  @@index([flightId])
 }
 
 enum SettingType {

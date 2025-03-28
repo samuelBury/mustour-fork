@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/lucia";
 import { flightReferenceGenerator } from "@/utils/flight";
 import { formatFlightData } from "@/lib/flight/helpers";
 import type { FlightFormData, FlightRawData } from "@/types/flight";
+import { SeatPurchaseItem } from "@/types/seatPurchase";
 
 export const flightService = {
   async createFlight(data: FlightFormData) {
@@ -24,6 +25,7 @@ export const flightService = {
       stopovers = [],
       documents = [],
       flightAgencies = [],
+      seatPurchases = [],
       ...rest
     } = data;
 
@@ -94,6 +96,16 @@ export const flightService = {
                   },
                 }
               : undefined,
+          seatPurchases:
+            seatPurchases?.length > 0
+              ? {
+                  createMany: {
+                    data: seatPurchases.map((purchase) =>
+                      formatSeatPurchaseForDB(purchase)
+                    ),
+                  },
+                }
+              : undefined,
         },
       });
     });
@@ -134,6 +146,7 @@ export const flightService = {
         flightOptions: true,
         documents: true,
         stopovers: true,
+        seatPurchases: true,
         flightAgencies: {
           include: {
             flightAgencySeats: {
@@ -153,7 +166,29 @@ export const flightService = {
     }
 
     const formattedFlight = formatFlightData(flight);
-    return { ...formattedFlight, totalAllocatedSeats };
+
+    const formattedSeatPurchases = flight.seatPurchases.map((sp) => ({
+      id: sp.id,
+      clientType: sp.clientType as "adult" | "child" | "infant",
+      seatClass: sp.seatClass as
+        | "economy"
+        | "business"
+        | "firstClass"
+        | "premium",
+      category: sp.category as "premium" | "standard" | "flexible",
+      basePrice: sp.basePrice,
+      airportTax: sp.airportTax,
+      quantity: sp.quantity,
+      date: sp.date ? sp.date.toISOString().split("T")[0] : undefined,
+      baggage: sp.baggage ? (sp.baggage as any) : [],
+      commissions: sp.commissions ? (sp.commissions as any) : [],
+    }));
+
+    return {
+      ...formattedFlight,
+      totalAllocatedSeats,
+      seatPurchases: formattedSeatPurchases,
+    };
   },
 
   async updateFlight(id: string, data: FlightFormData) {
@@ -171,6 +206,7 @@ export const flightService = {
         flightOptions: true,
         documents: true,
         stopovers: true,
+        seatPurchases: true,
       },
     });
 
@@ -190,13 +226,13 @@ export const flightService = {
       stopovers = [],
       documents = [],
       flightAgencies = [],
+      seatPurchases = [],
       ...rest
     } = data;
 
     const departureDateTime = new Date(`${departureDate}T${departureTime}`);
     const arrivalDateTime = new Date(`${arrivalDate}T${arrivalTime}`);
 
-    // Calculer les différences pour les classes, options et escales
     const existingClassIds = new Set(
       existingFlight.flightClasses.map((fc) => fc.id)
     );
@@ -205,6 +241,20 @@ export const flightService = {
     );
     const existingStopoverIds = new Set(
       existingFlight.stopovers.map((s) => s.id)
+    );
+    const existingSeatPurchaseIds = new Set(
+      existingFlight.seatPurchases.map((sp) => sp.id)
+    );
+
+    const seatPurchasesToCreate = seatPurchases.filter((sp) => !sp.id);
+    const seatPurchasesToUpdate = seatPurchases.filter(
+      (sp) => sp.id && existingSeatPurchaseIds.has(sp.id)
+    );
+    const seatPurchaseIdsToKeep = new Set(
+      seatPurchasesToUpdate.map((sp) => sp.id)
+    );
+    const seatPurchaseIdsToDelete = Array.from(existingSeatPurchaseIds).filter(
+      (id) => !seatPurchaseIdsToKeep.has(id)
     );
 
     const classesToCreate = flightClasses.filter((fc) => !fc.dbId);
@@ -235,7 +285,6 @@ export const flightService = {
     );
 
     const updatedFlight = await db.$transaction(async (prisma) => {
-      // Mise à jour de la fiche vol principale
       await prisma.flight.update({
         where: { id },
         data: {
@@ -247,7 +296,28 @@ export const flightService = {
         },
       });
 
-      // Gestion des classes
+      if (seatPurchaseIdsToDelete.length) {
+        await prisma.seatPurchase.deleteMany({
+          where: { id: { in: seatPurchaseIdsToDelete }, flightId: id },
+        });
+      }
+
+      for (const sp of seatPurchasesToUpdate) {
+        await prisma.seatPurchase.update({
+          where: { id: sp.id },
+          data: formatSeatPurchaseForDB(sp),
+        });
+      }
+
+      if (seatPurchasesToCreate.length) {
+        await prisma.seatPurchase.createMany({
+          data: seatPurchasesToCreate.map((sp) => ({
+            ...formatSeatPurchaseForDB(sp),
+            flightId: id,
+          })),
+        });
+      }
+
       if (classIdsToDelete.length) {
         await prisma.flightClass.deleteMany({
           where: { id: { in: classIdsToDelete }, flightId: id },
@@ -276,7 +346,6 @@ export const flightService = {
         });
       }
 
-      // Gestion des options
       if (optionIdsToDelete.length) {
         await prisma.flightOption.deleteMany({
           where: { id: { in: optionIdsToDelete }, flightId: id },
@@ -301,7 +370,6 @@ export const flightService = {
         });
       }
 
-      // Gestion des escales
       if (stopoverIdsToDelete.length) {
         await prisma.flightStopover.deleteMany({
           where: { id: { in: stopoverIdsToDelete }, flightId: id },
@@ -364,3 +432,17 @@ export const flightService = {
     return updatedFlight;
   },
 };
+
+function formatSeatPurchaseForDB(purchase: SeatPurchaseItem) {
+  return {
+    clientType: purchase.clientType,
+    seatClass: purchase.seatClass,
+    category: purchase.category,
+    basePrice: purchase.basePrice,
+    airportTax: purchase.airportTax,
+    quantity: purchase.quantity,
+    date: purchase.date ? new Date(purchase.date) : null,
+    baggage: purchase.baggage?.length ? purchase.baggage : null,
+    commissions: purchase.commissions?.length ? purchase.commissions : null,
+  };
+}

@@ -20,7 +20,6 @@ interface Flight {
   departureDate: Date;
   departureTime: string;
   totalSeats: number;
-  terminal: string;
 }
 
 interface FlightsProps {

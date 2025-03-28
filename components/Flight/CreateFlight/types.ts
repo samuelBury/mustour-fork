@@ -1,18 +1,28 @@
 import { FlightFormData } from "@/types/flight";
+import { UseFieldArrayRemove } from "react-hook-form";
 
 // Types et interfaces pour les composants de création/édition de vol
 
 export interface FlightFormProps {
-  initialData?: Partial<FlightFormData>;
+  initialData?: FlightFormData;
   onSubmit: (
     data: FlightFormData,
-    documentsToDelete: string[]
+    documentsToDelete?: string[]
   ) => Promise<{
     success: boolean;
     error?: string;
-    flight?: Partial<FlightFormData>;
+    flight?: FlightFormData;
   }>;
   isEdit?: boolean;
+}
+
+export interface SeatPurchaseFormProps {
+  register: any;
+  control: any;
+  errors: any;
+  fields: Record<string, any>[];
+  append: (value: any) => void;
+  remove: UseFieldArrayRemove;
 }
 
 export interface FieldConfig {

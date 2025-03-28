@@ -15,6 +15,7 @@ export const formatFlightData = (
     flightOptions?: FlightOption[];
     flightAgencies?: FlightAgency[];
     stopovers?: FlightStopover[];
+    seatPurchases?: any[];
   }
 ): FlightRawData => {
   const formatDate = (date: Date) => date.toISOString().split("T")[0];
@@ -70,7 +71,17 @@ export const formatFlightData = (
     flightAgencies: flightData.flightAgencies.map((fa: FlightAgency) => ({
       id: fa.id,
       dbId: fa.id,
-      ...fa,
+      agencyName: fa.agencyName,
+      responsibleName: fa.responsibleName,
+      responsibleRole: fa.responsibleRole,
+      organizationId: fa.organizationId,
+      userId: fa.userId,
+      totalSeats: fa.totalSeats,
+      hasAccess: fa.hasAccess,
+      notes: fa.notes,
+      createdAt: fa.createdAt,
+      updatedAt: fa.updatedAt,
+      flightId: fa.flightId,
     })),
     stopovers: flightData.stopovers.map((stopover: FlightStopover) => ({
       id: stopover.id,
@@ -90,5 +101,12 @@ export const formatFlightData = (
       departureTime: stopover.departureTime,
       departureInformation: stopover.departureInformation || "",
     })),
+    seatPurchases:
+      flightData.seatPurchases?.map((sp: any) => ({
+        ...sp,
+        date: sp.date ? sp.date.toISOString().split("T")[0] : null,
+        baggage: sp.baggage || [],
+        commissions: sp.commissions || [],
+      })) || [],
   };
 };
