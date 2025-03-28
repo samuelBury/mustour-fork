@@ -48,9 +48,9 @@ export async function createFlight(
   }
 }
 
-export async function getFlightsByOrganization() {
+export async function getFlightsByOrganization(skip: number, take: number) {
   try {
-    return await flightService.getFlightsByOrganization();
+    return await flightService.getFlightsByOrganization(skip, take);
   } catch (error) {
     logger({
       message: "Erreur lors de la récupération des vols",

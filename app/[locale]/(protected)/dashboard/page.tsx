@@ -54,7 +54,9 @@ export default async function Dashboard() {
       count: hostingsCount,
       icon: "🏨",
       link: "/dashboard/hebergement",
-      createLink: hasCreateHostingFeature ? "/dashboard/hebergement" : null,
+      createLink: hasCreateHostingFeature
+        ? "/dashboard/hebergement/create"
+        : null,
       createText: "Nouvel hébergement",
       color: "bg-green-100 dark:bg-green-900",
     },
@@ -62,7 +64,7 @@ export default async function Dashboard() {
       title: "Vols",
       count: flightsCount,
       icon: "✈️",
-      link: "/dashboard/flights",
+      link: "/dashboard/flight",
       createLink: hasCreateFlightFeature ? "/dashboard/flight/add" : null,
       createText: "Nouveau vol",
       color: "bg-purple-100 dark:bg-purple-900",

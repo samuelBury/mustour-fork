@@ -1,35 +1,63 @@
 import { validateSession } from "@/lib/lucia";
-import { db } from "@/lib/database/db";
-import Hebergement from "@/components/Hosting";
-import { hasFeature } from "@/actions/user-features";
+import { redirect } from "next/navigation";
 import { FEATURES } from "@/app/constants/data";
+import { getUserFeatures } from "@/actions/user-features";
+import { db } from "@/lib/database/db";
+import Hostings from "@/components/hostings";
 
-const HebergementPage = async () => {
-  const hasCreateHostingFeature = await hasFeature(FEATURES.CREATE_HOSTING);
+interface PageProps {
+  searchParams: Promise<{
+    page?: string;
+    size?: string;
+  }>;
+}
 
-  if (!hasCreateHostingFeature) {
-    return <div>Vous n'avez pas accès à cette fonctionnalité</div>;
-  }
-
+export default async function HostingsListPage({ searchParams }: PageProps) {
+  const params = await searchParams;
   const { user } = await validateSession();
 
-  const settings = await db.settings.findFirst({
+  if (!user) {
+    redirect("/sign-in");
+  }
+
+  // Récupération des features de l'utilisateur
+  const { features } = await getUserFeatures();
+
+  // Paramètres de pagination
+  const currentPage = Number(params.page) || 1;
+  const pageSize = Number(params.size) || 10;
+  const skip = (currentPage - 1) * pageSize;
+
+  // Récupérer le nombre total d'hébergements
+  const totalHostings = await db.hosting.count({
+    where: { organizationId: user.organizationId },
+  });
+
+  // Récupérer les hébergements pour la page courante
+  // Inférer le type en utilisant typeof et une variable temporaire
+  const hostingsQuery = db.hosting.findMany({
     where: {
-      key: "variousInfosHosting",
       organizationId: user.organizationId,
     },
     include: {
-      variousInfosHosting: true,
+      roomTypes: true,
     },
+    orderBy: {
+      createdAt: "desc",
+    },
+    skip,
+    take: pageSize,
   });
 
-  const keyOptions =
-    settings?.variousInfosHosting.map((key) => ({
-      value: key.key,
-      label: key.key,
-    })) || [];
+  // On peut maintenant utiliser: type HostingsType = Awaited<typeof hostingsQuery>;
+  const hostings = await hostingsQuery;
 
-  return <Hebergement keyOptions={keyOptions} />;
-};
-
-export default HebergementPage;
+  return (
+    <Hostings
+      hostings={hostings}
+      totalHostings={totalHostings}
+      currentPage={currentPage}
+      pageSize={pageSize}
+    />
+  );
+}

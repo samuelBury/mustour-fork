@@ -101,7 +101,7 @@ export const flightService = {
     return flight;
   },
 
-  async getFlightsByOrganization() {
+  async getFlightsByOrganization(skip: number, take: number) {
     const user = await getCurrentUser();
     if (!user || !user.organizationId) return [];
 
@@ -109,6 +109,8 @@ export const flightService = {
       where: { organizationId: user.organizationId },
       include: { flightClasses: true, flightOptions: true },
       orderBy: { departureDate: "asc" },
+      skip,
+      take,
     });
 
     return flights.map((flight) => ({

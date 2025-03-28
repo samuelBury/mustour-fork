@@ -1,46 +1,52 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
-import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
+import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
 
-const prisma = new PrismaClient();
+export async function GET(req: NextRequest) {
+  try {
+    const { user } = await validateSession();
 
-const searchClient = async (req: NextRequest) => {
-  const { user } = await validateSession();
+    if (!user) {
+      return new NextResponse(JSON.stringify({ error: "Non autorisé" }), {
+        status: 401,
+      });
+    }
 
-  const searchParams = req.nextUrl.searchParams;
-  const query = searchParams.get("q");
+    const searchParams = req.nextUrl.searchParams;
+    const query = searchParams.get("q");
 
-  if (!query) {
-    return NextResponse.json(
-      { error: "Query parameter 'q' is required" },
-      { status: 400 }
+    if (!query || query.length < 2) {
+      return NextResponse.json([]);
+    }
+
+    const clients = await db.client.findMany({
+      where: {
+        organizationId: user.organizationId,
+        OR: [
+          { firstName: { contains: query, mode: "insensitive" } },
+          { lastName: { contains: query, mode: "insensitive" } },
+          { email: { contains: query, mode: "insensitive" } },
+          { phone: { contains: query, mode: "insensitive" } },
+          { reference: { contains: query, mode: "insensitive" } },
+        ],
+      },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        phone: true,
+        reference: true,
+      },
+      take: 10,
+    });
+
+    return NextResponse.json(clients);
+  } catch (error) {
+    console.error("Erreur lors de la recherche de clients:", error);
+    return new NextResponse(
+      JSON.stringify({ error: "Erreur lors de la recherche de clients" }),
+      { status: 500 }
     );
   }
-
-  const searchTerm = query.trim();
-
-  const clients = await prisma.client.findMany({
-    where: {
-      OR: [
-        { lastName: { contains: searchTerm, mode: "insensitive" } }, // Recherche dans le nom (prioritaire)
-        { firstName: { contains: searchTerm, mode: "insensitive" } }, // Puis dans le prénom
-        { email: { contains: searchTerm, mode: "insensitive" } }, // Ensuite dans l'email
-        {
-          OR: [
-            { phone: { contains: searchTerm, mode: "insensitive" } },
-            { homePhone: { contains: searchTerm, mode: "insensitive" } },
-            { officePhone: { contains: searchTerm, mode: "insensitive" } },
-          ],
-        }, // Enfin, recherche dans tous les numéros de téléphone
-      ],
-      organizationId: user.organizationId,
-    },
-    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-    take: 5,
-  });
-
-  return NextResponse.json(clients);
-};
-
-export const GET = withErrorHandling(searchClient);
+}
