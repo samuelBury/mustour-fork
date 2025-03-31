@@ -8,7 +8,7 @@ import {
   FlightAgencyFormData,
   FlightAgencySeatFormData,
   FlightClassFormData,
-  FlightRawData,
+  FlightWithMaxBaggageWeight,
 } from "@/types/flight";
 import { toast } from "@/components/ui/use-toast";
 import BlockTitle from "@/components/BlockTitle";
@@ -38,7 +38,7 @@ import SeatsInfo from "./SeatInfos";
 import FlightInfo from "./FlightInfo";
 
 interface FlightAgenciesTabProps {
-  flight: FlightRawData;
+  flight: FlightWithMaxBaggageWeight;
   flightClasses: FlightClassFormData[];
   initialAgencies: any[];
 }
@@ -428,6 +428,8 @@ export default function FlightAgenciesTab({
         arrivalTime={flight.arrivalTime}
         airline={flight.airline}
         flightNumber={flight.flightNumber}
+        handLuggageCount={flight.maxHandLuggageWeight}
+        holdLuggageCount={flight.maxHoldLuggageWeight}
       />
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-xl font-bold flex items-center gap-2">
@@ -579,9 +581,6 @@ export default function FlightAgenciesTab({
                                 availableSeats[fc.id || ""] || 0
                               } sièges disponibles)`,
                             }))}
-                            // value={watch(
-                            //   `flightAgencySeats.${index}.flightClassId`
-                            // )}
                             onChange={(value) => {
                               const event = { target: { value } };
                               register(

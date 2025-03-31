@@ -3,7 +3,7 @@ import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { MapPin, Plus, Trash2 } from "lucide-react";
 import InfoBlock from "@/components/Form/InfoBlock";
-import { StopoverSectionProps } from "./types";
+import { StopoverSectionProps } from "../types";
 import { colorBlockTitle, colorLabelBlock, timeOptions } from "./utils";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";

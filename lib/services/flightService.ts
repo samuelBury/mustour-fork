@@ -2,9 +2,12 @@ import { db } from "@/lib/database/db";
 import { getCurrentUser } from "@/lib/lucia";
 import { flightReferenceGenerator } from "@/utils/flight";
 import { formatFlightData } from "@/lib/flight/helpers";
-import type { FlightFormData, FlightRawData } from "@/types/flight";
-import { SeatPurchaseItem, SeatBaggage } from "@/types/seatPurchase";
+import type {
+  FlightFormData,
+  FlightWithMaxBaggageWeight,
+} from "@/types/flight";
 import { SeatPurchase } from "@prisma/client";
+
 export const flightService = {
   async createFlight(data: FlightFormData) {
     const user = await getCurrentUser();
@@ -170,7 +173,7 @@ export const flightService = {
     }));
   },
 
-  async getFlightById(id: string): Promise<FlightRawData | null> {
+  async getFlightById(id: string): Promise<FlightWithMaxBaggageWeight | null> {
     const flight = await db.flight.findUnique({
       where: { id },
       include: {
@@ -201,6 +204,27 @@ export const flightService = {
       totalAllocatedSeats += agency.totalSeats;
     }
 
+    // Récupérer les bagages avec le poids maximum pour chaque type
+    let maxHandLuggageWeight = 0;
+    let maxHoldLuggageWeight = 0;
+
+    flight.seatPurchases.forEach((purchase) => {
+      purchase.seatBaggages.forEach((baggage) => {
+        if (
+          baggage.baggageType === "handLuggage" &&
+          baggage.weight > maxHandLuggageWeight
+        ) {
+          maxHandLuggageWeight = baggage.weight;
+        }
+        if (
+          baggage.baggageType === "holdLuggage" &&
+          baggage.weight > maxHoldLuggageWeight
+        ) {
+          maxHoldLuggageWeight = baggage.weight;
+        }
+      });
+    });
+
     // Convertir les types de baggageType en valeurs valides
     const flightWithFixedBaggageTypes = {
       ...flight,
@@ -221,6 +245,8 @@ export const flightService = {
 
     return {
       ...formattedFlight,
+      maxHandLuggageWeight,
+      maxHoldLuggageWeight,
       totalAllocatedSeats,
     };
   },

@@ -2,7 +2,7 @@
 import { Controller, UseFormRegister, Control } from "react-hook-form";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
-import { FieldConfig } from "./types";
+import { FieldConfig } from "../types";
 import type { FlightFormData } from "@/types/flight";
 
 // Constantes visuelles

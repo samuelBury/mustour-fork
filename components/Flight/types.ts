@@ -1,7 +1,6 @@
 import { FlightFormData } from "@/types/flight";
-import { UseFieldArrayRemove, UseFormSetValue } from "react-hook-form";
-
-// Types et interfaces pour les composants de création/édition de vol
+import { SeatPurchaseItem } from "@/types/seatPurchase";
+import { Control, UseFieldArrayRemove, UseFormSetValue } from "react-hook-form";
 
 export interface FlightFormProps {
   initialData?: FlightFormData;
@@ -64,4 +63,15 @@ export interface OptionSectionProps extends SectionProps {
   fields: Record<string, any>[];
   append: (value: any) => void;
   remove: (index: number) => void;
+}
+
+export interface SeatPurchaseRowProps {
+  index: number;
+  item: SeatPurchaseItem;
+  control: Control<FlightFormData>;
+  register: any;
+  remove: (index: number) => void;
+  errors: any;
+  setValue: UseFormSetValue<FlightFormData>;
+  variant?: "default" | "agnostic";
 }

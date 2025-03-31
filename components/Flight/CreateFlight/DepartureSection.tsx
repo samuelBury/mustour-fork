@@ -4,7 +4,7 @@ import LabelBlock from "@/components/Form/LabelBlock";
 import { PlaneTakeoff, Files } from "lucide-react";
 import InfoBlock from "@/components/Form/InfoBlock";
 import Button from "@/components/Button";
-import { SectionProps } from "./types";
+import { SectionProps } from "../types";
 import { departureFields, colorBlockTitle, colorLabelBlock } from "./utils";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";

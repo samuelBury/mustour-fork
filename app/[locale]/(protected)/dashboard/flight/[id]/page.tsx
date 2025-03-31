@@ -4,7 +4,6 @@ import FlightTabs from "@/components/Flight/FlightTabs";
 
 import { FlightFormData } from "@/types/flight";
 import { logger } from "@/utils/logger";
-import { Flight, Document, FlightClass, FlightOption } from "@prisma/client";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasFeature } from "@/actions/user-features";

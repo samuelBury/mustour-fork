@@ -3,7 +3,7 @@ import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { PlaneLanding } from "lucide-react";
 import InfoBlock from "@/components/Form/InfoBlock";
-import { SectionProps } from "./types";
+import { SectionProps } from "../types";
 import { arrivalFields, colorBlockTitle, colorLabelBlock } from "./utils";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";

@@ -2,7 +2,7 @@ import React from "react";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { Plus, Trash2 } from "lucide-react";
-import { FlightClassSectionProps } from "./types";
+import { FlightClassSectionProps } from "../types";
 import { colorBlockTitle, colorLabelBlock, flightClasses } from "./utils";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";

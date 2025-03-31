@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "@/components/ui/use-toast";
 import { DocumentsModal } from "@/components/Form/DocumentsModal";
 import FlightInfo from "../FlightInfo";
-import { FlightFormProps } from "./types";
+import { FlightFormProps } from "../types";
 import DepartureSection from "./DepartureSection";
 import ArrivalSection from "./ArrivalSection";
 import StopoverSection from "./StopoverSection";
