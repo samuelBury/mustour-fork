@@ -172,6 +172,8 @@ const FlightForm = ({
     }
   };
 
+  console.log("values", watch());
+
   return (
     <div className="flex flex-col gap-4">
       <FlightInfo
@@ -242,6 +244,7 @@ const FlightForm = ({
           fields={seatPurchasesFields}
           append={appendSeatPurchase}
           remove={removeSeatPurchase}
+          setValue={setValue}
         />
 
         <GeneralInfoSection

@@ -53,10 +53,8 @@ const AddFlightPage = async () => {
         backgroundImage: "url('/images/plane.webp')",
       }}
     >
-      <div className="container mx-auto">
-        <h1 className="text-2xl font-bold mb-6">Ajouter un nouveau vol</h1>
-        <FlightForm onSubmit={handleCreateFlight} />
-      </div>
+      <h1 className="text-2xl font-bold mb-6">Ajouter un nouveau vol</h1>
+      <FlightForm onSubmit={handleCreateFlight} />
     </div>
   );
 };

@@ -5,8 +5,16 @@ import {
   FlightAgency,
   Document,
   FlightStopover,
+  SeatPurchase,
 } from "@prisma/client";
 import { FlightRawData, FlightOptionFormData } from "@/types/flight";
+import {
+  BaggageType,
+  ClientType,
+  SeatClass,
+  SeatCategory,
+  SeatBaggage,
+} from "@/types/seatPurchase";
 
 export const formatFlightData = (
   flightData: Flight & {
@@ -15,7 +23,9 @@ export const formatFlightData = (
     flightOptions?: FlightOption[];
     flightAgencies?: FlightAgency[];
     stopovers?: FlightStopover[];
-    seatPurchases?: any[];
+    seatPurchases?: (SeatPurchase & {
+      seatBaggages?: SeatBaggage[];
+    })[];
   }
 ): FlightRawData => {
   const formatDate = (date: Date) => date.toISOString().split("T")[0];
@@ -52,14 +62,15 @@ export const formatFlightData = (
         type: doc.mimeType,
         size: doc.fileSize,
       })) || [],
-    flightClasses: flightData.flightClasses.map((fc: FlightClass) => ({
-      id: fc.id,
-      dbId: fc.id,
-      name: fc.name,
-      availableSeats: fc.availableSeats,
-      price: fc.price,
-      baggageWeight: fc.baggageWeight,
-    })),
+    flightClasses:
+      flightData.flightClasses?.map((fc: FlightClass) => ({
+        id: fc.id,
+        dbId: fc.id,
+        name: fc.name,
+        availableSeats: fc.availableSeats,
+        price: fc.price,
+        baggageWeight: fc.baggageWeight,
+      })) || [],
     flightOptions:
       flightData.flightOptions?.map((fo: FlightOptionFormData) => ({
         id: fo.id,
@@ -68,45 +79,62 @@ export const formatFlightData = (
         details: fo.details || "",
       })) || [],
 
-    flightAgencies: flightData.flightAgencies.map((fa: FlightAgency) => ({
-      id: fa.id,
-      dbId: fa.id,
-      agencyName: fa.agencyName,
-      responsibleName: fa.responsibleName,
-      responsibleRole: fa.responsibleRole,
-      organizationId: fa.organizationId,
-      userId: fa.userId,
-      totalSeats: fa.totalSeats,
-      hasAccess: fa.hasAccess,
-      notes: fa.notes,
-      createdAt: fa.createdAt,
-      updatedAt: fa.updatedAt,
-      flightId: fa.flightId,
-    })),
-    stopovers: flightData.stopovers.map((stopover: FlightStopover) => ({
-      id: stopover.id,
-      dbId: stopover.id,
-      arrivalCountry: stopover.arrivalCountry,
-      arrivalCity: stopover.arrivalCity,
-      arrivalAirport: stopover.arrivalAirport,
-      arrivalTerminal: stopover.arrivalTerminal || "",
-      arrivalDate: formatDate(new Date(stopover.arrivalDate)),
-      arrivalTime: stopover.arrivalTime,
-      arrivalInformation: stopover.arrivalInformation || "",
-      departureCountry: stopover.departureCountry,
-      departureCity: stopover.departureCity,
-      departureAirport: stopover.departureAirport,
-      departureTerminal: stopover.departureTerminal || "",
-      departureDate: formatDate(new Date(stopover.departureDate)),
-      departureTime: stopover.departureTime,
-      departureInformation: stopover.departureInformation || "",
-    })),
+    flightAgencies:
+      flightData.flightAgencies?.map((fa: FlightAgency) => ({
+        id: fa.id,
+        dbId: fa.id,
+        agencyName: fa.agencyName,
+        responsibleName: fa.responsibleName,
+        responsibleRole: fa.responsibleRole,
+        organizationId: fa.organizationId,
+        userId: fa.userId,
+        totalSeats: fa.totalSeats,
+        hasAccess: fa.hasAccess,
+        notes: fa.notes,
+        createdAt: fa.createdAt,
+        updatedAt: fa.updatedAt,
+        flightId: fa.flightId,
+      })) || [],
+    stopovers:
+      flightData.stopovers?.map((stopover: FlightStopover) => ({
+        id: stopover.id,
+        dbId: stopover.id,
+        arrivalCountry: stopover.arrivalCountry,
+        arrivalCity: stopover.arrivalCity,
+        arrivalAirport: stopover.arrivalAirport,
+        arrivalTerminal: stopover.arrivalTerminal || "",
+        arrivalDate: formatDate(new Date(stopover.arrivalDate)),
+        arrivalTime: stopover.arrivalTime,
+        arrivalInformation: stopover.arrivalInformation || "",
+        departureCountry: stopover.departureCountry,
+        departureCity: stopover.departureCity,
+        departureAirport: stopover.departureAirport,
+        departureTerminal: stopover.departureTerminal || "",
+        departureDate: formatDate(new Date(stopover.departureDate)),
+        departureTime: stopover.departureTime,
+        departureInformation: stopover.departureInformation || "",
+      })) || [],
     seatPurchases:
-      flightData.seatPurchases?.map((sp: any) => ({
-        ...sp,
-        date: sp.date ? sp.date.toISOString().split("T")[0] : null,
-        baggage: sp.baggage || [],
-        commissions: sp.commissions || [],
+      flightData.seatPurchases?.map((sp) => ({
+        id: sp.id,
+        clientType: sp.clientType as ClientType,
+        seatClass: sp.seatClass as SeatClass,
+        category: sp.category as SeatCategory,
+        basePrice: sp.basePrice,
+        airportTax: sp.airportTax,
+        quantity: sp.quantity,
+        date: sp.date ? sp.date.toISOString().split("T")[0] : undefined,
+        baggage: sp.baggage ? (sp.baggage as any) : [],
+        seatBaggages:
+          sp.seatBaggages?.map((sb) => ({
+            id: sb.id,
+            baggageType: sb.baggageType as BaggageType,
+            weight: sb.weight,
+            isIncluded: sb.isIncluded,
+            price: sb.price,
+            customType: sb.customType || undefined,
+          })) || [],
+        commissions: sp.commissions ? (sp.commissions as any) : [],
       })) || [],
   };
 };

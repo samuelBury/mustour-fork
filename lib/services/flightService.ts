@@ -3,8 +3,8 @@ import { getCurrentUser } from "@/lib/lucia";
 import { flightReferenceGenerator } from "@/utils/flight";
 import { formatFlightData } from "@/lib/flight/helpers";
 import type { FlightFormData, FlightRawData } from "@/types/flight";
-import { SeatPurchaseItem } from "@/types/seatPurchase";
-
+import { SeatPurchaseItem, SeatBaggage } from "@/types/seatPurchase";
+import { SeatPurchase } from "@prisma/client";
 export const flightService = {
   async createFlight(data: FlightFormData) {
     const user = await getCurrentUser();
@@ -35,7 +35,8 @@ export const flightService = {
     const arrivalDateFormatted = new Date(`${arrivalDate}T${arrivalTime}`);
 
     const flight = await db.$transaction(async (prisma) => {
-      return await prisma.flight.create({
+      // Créer le vol principal
+      const createdFlight = await prisma.flight.create({
         data: {
           reference,
           organizationId: user.organizationId,
@@ -96,18 +97,49 @@ export const flightService = {
                   },
                 }
               : undefined,
-          seatPurchases:
-            seatPurchases?.length > 0
-              ? {
-                  createMany: {
-                    data: seatPurchases.map((purchase) =>
-                      formatSeatPurchaseForDB(purchase)
-                    ),
-                  },
-                }
-              : undefined,
         },
       });
+
+      // Créer les achats de sièges et leurs bagages
+      if (seatPurchases?.length > 0) {
+        for (const purchase of seatPurchases) {
+          // Créer l'achat de siège
+          const seatPurchase = await prisma.seatPurchase.create({
+            data: {
+              flightId: createdFlight.id,
+              clientType: purchase.clientType,
+              seatClass: purchase.seatClass,
+              category: purchase.category,
+              basePrice: purchase.basePrice,
+              airportTax: purchase.airportTax,
+              quantity: purchase.quantity,
+              date: purchase.date ? new Date(purchase.date) : null,
+              baggage: purchase.baggage?.length ? purchase.baggage : null,
+              commissions: purchase.commissions?.length
+                ? purchase.commissions
+                : null,
+            },
+          });
+
+          // Créer les bagages associés
+          if (purchase.seatBaggages?.length > 0) {
+            for (const baggage of purchase.seatBaggages) {
+              await prisma.seatBaggage.create({
+                data: {
+                  seatPurchaseId: seatPurchase.id,
+                  baggageType: baggage.baggageType,
+                  weight: baggage.weight,
+                  isIncluded: baggage.isIncluded,
+                  price: baggage.price,
+                  customType: baggage.customType || null,
+                },
+              });
+            }
+          }
+        }
+      }
+
+      return createdFlight;
     });
 
     return flight;
@@ -146,7 +178,11 @@ export const flightService = {
         flightOptions: true,
         documents: true,
         stopovers: true,
-        seatPurchases: true,
+        seatPurchases: {
+          include: {
+            seatBaggages: true,
+          },
+        },
         flightAgencies: {
           include: {
             flightAgencySeats: {
@@ -165,29 +201,27 @@ export const flightService = {
       totalAllocatedSeats += agency.totalSeats;
     }
 
-    const formattedFlight = formatFlightData(flight);
+    // Convertir les types de baggageType en valeurs valides
+    const flightWithFixedBaggageTypes = {
+      ...flight,
+      seatPurchases: flight.seatPurchases.map((purchase) => ({
+        ...purchase,
+        seatBaggages: purchase.seatBaggages.map((baggage) => ({
+          ...baggage,
+          baggageType: baggage.baggageType as
+            | "handLuggage"
+            | "holdLuggage"
+            | "musical"
+            | "custom",
+        })),
+      })),
+    };
 
-    const formattedSeatPurchases = flight.seatPurchases.map((sp) => ({
-      id: sp.id,
-      clientType: sp.clientType as "adult" | "child" | "infant",
-      seatClass: sp.seatClass as
-        | "economy"
-        | "business"
-        | "firstClass"
-        | "premium",
-      category: sp.category as "premium" | "standard" | "flexible",
-      basePrice: sp.basePrice,
-      airportTax: sp.airportTax,
-      quantity: sp.quantity,
-      date: sp.date ? sp.date.toISOString().split("T")[0] : undefined,
-      baggage: sp.baggage ? (sp.baggage as any) : [],
-      commissions: sp.commissions ? (sp.commissions as any) : [],
-    }));
+    const formattedFlight = formatFlightData(flightWithFixedBaggageTypes);
 
     return {
       ...formattedFlight,
       totalAllocatedSeats,
-      seatPurchases: formattedSeatPurchases,
     };
   },
 
@@ -206,7 +240,11 @@ export const flightService = {
         flightOptions: true,
         documents: true,
         stopovers: true,
-        seatPurchases: true,
+        seatPurchases: {
+          include: {
+            seatBaggages: true,
+          },
+        },
       },
     });
 
@@ -296,26 +334,121 @@ export const flightService = {
         },
       });
 
+      // Supprimer les achats de sièges à supprimer (cela supprimera aussi les bagages associés)
       if (seatPurchaseIdsToDelete.length) {
         await prisma.seatPurchase.deleteMany({
           where: { id: { in: seatPurchaseIdsToDelete }, flightId: id },
         });
       }
 
+      // Mettre à jour les achats de sièges existants
       for (const sp of seatPurchasesToUpdate) {
+        const existingSeatPurchase = existingFlight.seatPurchases.find(
+          (esp: SeatPurchase) => esp.id === sp.id
+        );
+
         await prisma.seatPurchase.update({
           where: { id: sp.id },
-          data: formatSeatPurchaseForDB(sp),
+          data: {
+            clientType: sp.clientType,
+            seatClass: sp.seatClass,
+            category: sp.category,
+            basePrice: sp.basePrice,
+            airportTax: sp.airportTax,
+            quantity: sp.quantity,
+            date: sp.date ? new Date(sp.date) : null,
+            baggage: sp.baggage?.length ? sp.baggage : null,
+            commissions: sp.commissions?.length ? sp.commissions : null,
+          },
         });
+
+        // Gérer les bagages associés à l'achat de siège
+        if (sp.seatBaggages) {
+          // Obtenir les IDs des bagages actuels pour cette achat
+          const existingBaggageIds =
+            existingSeatPurchase?.seatBaggages.map((b) => b.id) || [];
+          const currentBaggageIds = sp.seatBaggages
+            .filter((b) => b.id)
+            .map((b) => b.id as string);
+
+          // Supprimer les bagages qui ne sont plus présents
+          const baggageIdsToDelete = existingBaggageIds.filter(
+            (id) => !currentBaggageIds.includes(id)
+          );
+
+          if (baggageIdsToDelete.length > 0) {
+            await prisma.seatBaggage.deleteMany({
+              where: {
+                id: { in: baggageIdsToDelete },
+                seatPurchaseId: sp.id,
+              },
+            });
+          }
+
+          // Mettre à jour les bagages existants et ajouter les nouveaux
+          for (const baggage of sp.seatBaggages) {
+            if (baggage.id) {
+              // Mettre à jour un bagage existant
+              await prisma.seatBaggage.update({
+                where: { id: baggage.id },
+                data: {
+                  baggageType: baggage.baggageType,
+                  weight: baggage.weight,
+                  isIncluded: baggage.isIncluded,
+                  price: baggage.price,
+                  customType: baggage.customType || null,
+                },
+              });
+            } else {
+              // Créer un nouveau bagage
+              await prisma.seatBaggage.create({
+                data: {
+                  seatPurchaseId: sp.id as string,
+                  baggageType: baggage.baggageType,
+                  weight: baggage.weight,
+                  isIncluded: baggage.isIncluded,
+                  price: baggage.price,
+                  customType: baggage.customType || null,
+                },
+              });
+            }
+          }
+        }
       }
 
-      if (seatPurchasesToCreate.length) {
-        await prisma.seatPurchase.createMany({
-          data: seatPurchasesToCreate.map((sp) => ({
-            ...formatSeatPurchaseForDB(sp),
+      // Créer les nouveaux achats de sièges
+      for (const sp of seatPurchasesToCreate) {
+        // Créer l'achat de siège
+        const seatPurchase = await prisma.seatPurchase.create({
+          data: {
             flightId: id,
-          })),
+            clientType: sp.clientType,
+            seatClass: sp.seatClass,
+            category: sp.category,
+            basePrice: sp.basePrice,
+            airportTax: sp.airportTax,
+            quantity: sp.quantity,
+            date: sp.date ? new Date(sp.date) : null,
+            baggage: sp.baggage?.length ? sp.baggage : null,
+            commissions: sp.commissions?.length ? sp.commissions : null,
+          },
         });
+
+        // Créer les bagages associés
+        if (sp.seatBaggages?.length > 0) {
+          for (const baggage of sp.seatBaggages) {
+            await prisma.seatBaggage.create({
+              data: {
+                seatPurchaseId: seatPurchase.id,
+                baggageType: baggage.baggageType,
+                weight: baggage.weight,
+                isIncluded: baggage.isIncluded,
+                price: baggage.price,
+                customType: baggage.customType || null,
+              },
+            });
+          }
+        }
       }
 
       if (classIdsToDelete.length) {
@@ -432,17 +565,3 @@ export const flightService = {
     return updatedFlight;
   },
 };
-
-function formatSeatPurchaseForDB(purchase: SeatPurchaseItem) {
-  return {
-    clientType: purchase.clientType,
-    seatClass: purchase.seatClass,
-    category: purchase.category,
-    basePrice: purchase.basePrice,
-    airportTax: purchase.airportTax,
-    quantity: purchase.quantity,
-    date: purchase.date ? new Date(purchase.date) : null,
-    baggage: purchase.baggage?.length ? purchase.baggage : null,
-    commissions: purchase.commissions?.length ? purchase.commissions : null,
-  };
-}

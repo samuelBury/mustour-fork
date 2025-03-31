@@ -287,10 +287,22 @@ export const flightSchema = flightRaw
       );
 
       if (totalPurchasedSeats > data.totalSeats) {
+        // Trouver l'index du premier achat de siège qui dépasse la limite
+        const problematicIndex = data.seatPurchases.findIndex((_, index) => {
+          const subtotal = data.seatPurchases
+            .slice(0, index + 1)
+            .reduce((sum, p) => sum + Number(p.quantity), 0);
+          return subtotal > data.totalSeats;
+        });
+
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: `Le total des sièges achetés (${totalPurchasedSeats}) dépasse le nombre total de sièges disponibles (${data.totalSeats})`,
-          path: ["seatPurchases"],
+          path: [
+            "seatPurchases",
+            problematicIndex >= 0 ? problematicIndex : 0,
+            "quantity",
+          ],
         });
       }
     }

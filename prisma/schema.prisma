@@ -718,10 +718,33 @@ model SeatPurchase {
   
   // Informations supplémentaires
   seatPlan    String?
-  baggage     Json?    // Stocke un tableau d'objets avec weight et description
+  baggage     Json?    // Stocke un tableau d'objets avec weight et description (pour compatibilité)
   commissions Json?    // Stocke un tableau d'objets avec type et value
+  
+  // Nouvelle relation avec les bagages
+  seatBaggages SeatBaggage[]
 
   @@index([flightId])
+}
+
+// Modèle pour les bagages associés aux achats de sièges
+model SeatBaggage {
+  id             String       @id @default(cuid())
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  
+  // Relation avec l'achat de siège
+  seatPurchase   SeatPurchase @relation(fields: [seatPurchaseId], references: [id], onDelete: Cascade)
+  seatPurchaseId String
+  
+  // Informations sur le bagage
+  baggageType    String       // 'handLuggage', 'holdLuggage', 'musical', 'custom', etc.
+  weight         Float        // Poids en kg
+  isIncluded     Boolean      @default(false)
+  price          Float        @default(0)  // Prix si non inclus
+  customType     String?      // Type personnalisé (si baggageType est 'custom')
+  
+  @@index([seatPurchaseId])
 }
 
 enum SettingType {

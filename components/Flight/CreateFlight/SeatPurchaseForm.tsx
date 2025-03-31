@@ -1,4 +1,5 @@
 import React from "react";
+
 import SeatPurchaseRow from "./SeatPurchaseRow";
 import BlockTitle from "@/components/BlockTitle";
 import { SeatPurchaseFormProps } from "./types";
@@ -11,6 +12,7 @@ const SeatPurchaseForm: React.FC<SeatPurchaseFormProps> = ({
   fields,
   append,
   remove,
+  setValue,
 }) => {
   const headers = [
     "Date",
@@ -33,13 +35,15 @@ const SeatPurchaseForm: React.FC<SeatPurchaseFormProps> = ({
       clientType: "adult",
       seatClass: "economy",
       category: "standard",
+      basePrice: 0,
+      airportTax: 0,
+      quantity: 1,
       baggage: [],
+      seatBaggages: [],
       commissions: [],
       date: new Date().toISOString().split("T")[0],
     });
   };
-
-  console.log("errors", errors);
 
   return (
     <div className="space-y-4">
@@ -73,6 +77,7 @@ const SeatPurchaseForm: React.FC<SeatPurchaseFormProps> = ({
                   register={register}
                   remove={remove}
                   errors={errors}
+                  setValue={setValue}
                 />
               ))}
             </tbody>

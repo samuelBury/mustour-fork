@@ -1,5 +1,5 @@
 import { FlightFormData } from "@/types/flight";
-import { UseFieldArrayRemove } from "react-hook-form";
+import { UseFieldArrayRemove, UseFormSetValue } from "react-hook-form";
 
 // Types et interfaces pour les composants de création/édition de vol
 
@@ -23,6 +23,8 @@ export interface SeatPurchaseFormProps {
   fields: Record<string, any>[];
   append: (value: any) => void;
   remove: UseFieldArrayRemove;
+  onSubmit?: (data: any) => Promise<any>;
+  setValue: UseFormSetValue<FlightFormData>;
 }
 
 export interface FieldConfig {

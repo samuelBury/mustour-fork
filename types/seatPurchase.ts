@@ -14,6 +14,27 @@ export const seatClassSchema = z.enum([
 // Définition des catégories
 export const seatCategorySchema = z.enum(["standard", "flexible", "premium"]);
 
+// Définition des types de bagages
+export const baggageTypeSchema = z.enum([
+  "handLuggage", // Bagage à main
+  "holdLuggage", // Bagage en soute
+  "musical", // Instrument de musique
+  "custom", // Type personnalisé
+]);
+
+// Schéma pour un bagage
+export const seatBaggageSchema = z.object({
+  id: z.string().optional(),
+  baggageType: baggageTypeSchema,
+  weight: z.coerce.number().min(0, "Le poids ne peut pas être négatif"),
+  isIncluded: z.boolean().default(false),
+  price: z.coerce
+    .number()
+    .min(0, "Le prix ne peut pas être négatif")
+    .default(0),
+  customType: z.string().optional(),
+});
+
 // Schéma pour un achat de siège
 export const seatPurchaseItemSchema = z.object({
   id: z.string().optional(),
@@ -43,6 +64,7 @@ export const seatPurchaseItemSchema = z.object({
       })
     )
     .default([]),
+  seatBaggages: z.array(seatBaggageSchema).default([]),
   commissions: z
     .array(
       z.object({
@@ -64,6 +86,8 @@ export const seatPurchaseFormSchema = z.object({
 export type ClientType = z.infer<typeof clientTypeSchema>;
 export type SeatClass = z.infer<typeof seatClassSchema>;
 export type SeatCategory = z.infer<typeof seatCategorySchema>;
+export type BaggageType = z.infer<typeof baggageTypeSchema>;
+export type SeatBaggage = z.infer<typeof seatBaggageSchema>;
 export type SeatPurchaseItem = z.infer<typeof seatPurchaseItemSchema>;
 export type SeatPurchaseFormData = z.infer<typeof seatPurchaseFormSchema>;
 
@@ -87,4 +111,36 @@ export const seatCategoryOptions = [
   { value: "standard", label: "Standard" },
   { value: "flexible", label: "Flexible" },
   { value: "premium", label: "Premium" },
+];
+
+// Options pour les types de bagages
+export const baggageTypeOptions = [
+  {
+    value: "handLuggage",
+    label: "Bagage à main",
+    defaultWeight: 10,
+    defaultPrice: 0,
+    defaultIncluded: true,
+  },
+  {
+    value: "holdLuggage",
+    label: "Bagage en soute",
+    defaultWeight: 20,
+    defaultPrice: 0,
+    defaultIncluded: true,
+  },
+  {
+    value: "musical",
+    label: "Instrument de musique",
+    defaultWeight: 15,
+    defaultPrice: 50,
+    defaultIncluded: false,
+  },
+  {
+    value: "custom",
+    label: "Autre",
+    defaultWeight: 10,
+    defaultPrice: 50,
+    defaultIncluded: false,
+  },
 ];
