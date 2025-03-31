@@ -40,6 +40,7 @@ const ArrivalSection: React.FC<SectionProps> = ({
               name={field.name}
               control={control}
               rules={{ required: field.required }}
+              defaultValue={field.defaultValue}
               render={({ field: formField }) => (
                 <Select
                   options={field.options || []}

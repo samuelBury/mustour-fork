@@ -62,10 +62,11 @@ const DepartureSection: React.FC<DepartureSectionProps> = ({
               name={field.name}
               control={control}
               rules={{ required: field.required }}
+              defaultValue={field.defaultValue}
               render={({ field: formField }) => (
                 <Select
                   options={field.options || []}
-                  value={formField.value || ""}
+                  value={formField.value}
                   onChange={formField.onChange}
                   className="w-full"
                 />

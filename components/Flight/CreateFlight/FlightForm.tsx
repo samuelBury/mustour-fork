@@ -172,7 +172,34 @@ const FlightForm = ({
     }
   };
 
-  console.log("values", watch());
+  const seatPurchases = watch("seatPurchases");
+
+  const handLuggageCount = seatPurchases
+    .filter((b) =>
+      b.seatBaggages?.some((sb) => sb.baggageType === "handLuggage")
+    )
+    .reduce((acc, b) => {
+      const maxHandLuggageWeight = Math.max(
+        ...(b.seatBaggages
+          ?.filter((sb) => sb.baggageType === "handLuggage")
+          .map((sb) => sb.weight || 0) || [0])
+      );
+      return Math.max(acc, maxHandLuggageWeight);
+    }, 0);
+
+  const holdLuggageCount = seatPurchases
+    .filter((b) =>
+      b.seatBaggages?.some((sb) => sb.baggageType === "holdLuggage")
+    )
+    .reduce((acc, b) => {
+      const maxHoldLuggageWeight = Math.max(
+        ...(b.seatBaggages
+          ?.filter((sb) => sb.baggageType === "holdLuggage")
+          .map((sb) => sb.weight || 0) || [0])
+      );
+      return Math.max(acc, maxHoldLuggageWeight);
+    }, 0);
+  console.log("values", holdLuggageCount, handLuggageCount);
 
   return (
     <div className="flex flex-col gap-4">
@@ -191,6 +218,8 @@ const FlightForm = ({
         arrivalTime={watch("arrivalTime")}
         flightNumber={watch("flightNumber")}
         airline={watch("airline")}
+        handLuggageCount={handLuggageCount}
+        holdLuggageCount={holdLuggageCount}
       />
       <form
         onSubmit={handleSubmit(handleFormSubmit, (errors) => {

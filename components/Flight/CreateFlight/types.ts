@@ -34,6 +34,7 @@ export interface FieldConfig {
   type: string;
   options?: { value: string; label: string }[];
   required?: boolean;
+  defaultValue?: string;
 }
 
 export interface SectionProps {

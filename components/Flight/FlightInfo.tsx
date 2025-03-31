@@ -51,15 +51,15 @@ const FlightDetails = ({
 );
 
 // Sous-composant pour la section des bagages
-const BaggageSection = () => (
+const BaggageSection = ({ handLuggageCount, holdLuggageCount }) => (
   <div className="flex gap-4 items-center">
     <div className="flex flex-col items-center">
       <Briefcase className="w-6 h-6 text-white" />
-      <p className="text-white text-base">10 kg</p>
+      <p className="text-white text-base">{handLuggageCount} kg</p>
     </div>
     <div className="flex flex-col items-center">
       <Luggage className="w-6 h-6 text-white" />
-      <p className="text-white text-base">20 kg</p>
+      <p className="text-white text-base">{holdLuggageCount} kg</p>
     </div>
   </div>
 );
@@ -82,6 +82,9 @@ const FlightItinerary = ({
   arrivalDate,
   arrivalTime,
 
+  handLuggageCount,
+  holdLuggageCount,
+
   // Informations générales
   flightNumber,
   airline,
@@ -100,6 +103,8 @@ const FlightItinerary = ({
   arrivalTime: string;
   flightNumber: string;
   airline: string;
+  handLuggageCount: number;
+  holdLuggageCount: number;
 }) => (
   <div className="bg-[#42779A] p-4 font-poppins">
     {/* Section supérieure : Dates, lieux et avion aligné */}
@@ -140,7 +145,10 @@ const FlightItinerary = ({
         terminal={departureTerminal}
         isDeparture={true}
       />
-      <BaggageSection />
+      <BaggageSection
+        handLuggageCount={handLuggageCount}
+        holdLuggageCount={holdLuggageCount}
+      />
       <FlightDetails
         airline={airline}
         flightNumber={flightNumber}

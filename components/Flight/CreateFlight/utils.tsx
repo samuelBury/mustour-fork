@@ -86,6 +86,7 @@ export const departureFields: FieldConfig[] = [
     placeholder: "",
     type: "select",
     options: timeOptions,
+    defaultValue: "10:10",
   },
   {
     name: "departureGateTime",
@@ -150,6 +151,7 @@ export const arrivalFields: FieldConfig[] = [
     type: "select",
     options: timeOptions,
     required: true,
+    defaultValue: "10:10",
   },
   {
     name: "arrivalGMT",
