@@ -80,7 +80,7 @@ export default function FlightTabs({
         {activeTab === "agencies" && (
           <FlightAgenciesTab
             flight={flight}
-            flightClasses={flight.flightClasses}
+            seatPurchases={flight.seatPurchases}
             initialAgencies={flight.flightAgencies}
           />
         )}

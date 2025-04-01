@@ -6,6 +6,8 @@ import {
   Document,
   FlightStopover,
   SeatPurchase,
+  FlightAgencySeat,
+  FlightClient,
 } from "@prisma/client";
 import { FlightRawData, FlightOptionFormData } from "@/types/flight";
 import {
@@ -21,7 +23,10 @@ export const formatFlightData = (
     documents: Document[];
     flightClasses?: FlightClass[];
     flightOptions?: FlightOption[];
-    flightAgencies?: FlightAgency[];
+    flightAgencies?: (FlightAgency & {
+      flightAgencySeats?: FlightAgencySeat[];
+      flightClients?: FlightClient[];
+    })[];
     stopovers?: FlightStopover[];
     seatPurchases?: (SeatPurchase & {
       seatBaggages?: SeatBaggage[];
@@ -80,21 +85,38 @@ export const formatFlightData = (
       })) || [],
 
     flightAgencies:
-      flightData.flightAgencies?.map((fa: FlightAgency) => ({
-        id: fa.id,
-        dbId: fa.id,
-        agencyName: fa.agencyName,
-        responsibleName: fa.responsibleName,
-        responsibleRole: fa.responsibleRole,
-        organizationId: fa.organizationId,
-        userId: fa.userId,
-        totalSeats: fa.totalSeats,
-        hasAccess: fa.hasAccess,
-        notes: fa.notes,
-        createdAt: fa.createdAt,
-        updatedAt: fa.updatedAt,
-        flightId: fa.flightId,
-      })) || [],
+      flightData.flightAgencies?.map(
+        (fa: FlightAgency & { flightAgencySeats?: FlightAgencySeat[] }) => ({
+          id: fa.id,
+          dbId: fa.id,
+          agencyName: fa.agencyName,
+          responsibleName: fa.responsibleName,
+          responsibleRole: fa.responsibleRole,
+          organizationId: fa.organizationId,
+          userId: fa.userId,
+          totalSeats: fa.totalSeats,
+          hasAccess: fa.hasAccess,
+          notes: fa.notes,
+          createdAt: fa.createdAt,
+          updatedAt: fa.updatedAt,
+          flightId: fa.flightId,
+          flightAgencySeats: fa.flightAgencySeats?.map(
+            (fs: FlightAgencySeat) => ({
+              id: fs.id,
+              dbId: fs.id,
+              clientType: fs.clientType as ClientType,
+              seatClass: fs.seatClass as SeatClass,
+              category: fs.category as SeatCategory,
+              basePrice: fs.basePrice,
+              sellingPrice: fs.sellingPrice,
+              airportTax: fs.airportTax,
+              quantity: fs.quantity,
+              flightClassId: fs.seatPurchaseId,
+              totalSeats: fs.quantity,
+            })
+          ),
+        })
+      ) || [],
     stopovers:
       flightData.stopovers?.map((stopover: FlightStopover) => ({
         id: stopover.id,

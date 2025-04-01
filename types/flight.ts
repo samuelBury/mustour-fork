@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { documentSchema } from "./index";
-import { seatPurchaseItemSchema } from "./seatPurchase";
+import {
+  seatPurchaseItemSchema,
+  clientTypeSchema,
+  seatClassSchema,
+  seatCategorySchema,
+} from "./seatPurchase";
 
 export const flightClassSchema = z.object({
   id: z.string().optional(),
@@ -50,13 +55,9 @@ export const flightStopoverSchema = z.object({
 // Schéma pour les sièges attribués à une agence
 export const flightAgencySeatSchema = z.object({
   id: z.string().optional(),
-  flightClassId: z.string().min(1, "La classe de vol est requise"),
-  flightClassName: z.string().optional(),
-  seatCount: z.coerce
-    .number({
-      invalid_type_error: "Le nombre de sièges doit être un nombre",
-    })
-    .min(1, "Au moins un siège doit être attribué"),
+  clientType: clientTypeSchema.optional().default("adult"),
+  seatClass: seatClassSchema,
+  category: seatCategorySchema.optional().default("standard"),
   basePrice: z.coerce
     .number({
       invalid_type_error: "Le prix de base doit être un nombre",
@@ -67,6 +68,17 @@ export const flightAgencySeatSchema = z.object({
       invalid_type_error: "La taxe d'aéroport doit être un nombre",
     })
     .min(0, "La taxe ne peut pas être négative"),
+  sellingPrice: z.coerce
+    .number()
+    .min(0, "Le prix de vente ne peut pas être négatif")
+    .optional(),
+  quantity: z.coerce
+    .number({
+      invalid_type_error: "La quantité doit être un nombre",
+    })
+    .min(1, "Au moins un siège doit être attribué"),
+  seatPurchaseId: z.string().optional(),
+  flightClassId: z.string().optional(),
 });
 
 // Schéma pour les clients d'un vol

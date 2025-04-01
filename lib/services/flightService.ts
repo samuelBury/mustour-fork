@@ -6,7 +6,7 @@ import type {
   FlightFormData,
   FlightWithMaxBaggageWeight,
 } from "@/types/flight";
-import { SeatPurchase } from "@prisma/client";
+import { SeatPurchase, FlightAgencySeat } from "@prisma/client";
 
 export const flightService = {
   async createFlight(data: FlightFormData) {
@@ -188,9 +188,7 @@ export const flightService = {
         },
         flightAgencies: {
           include: {
-            flightAgencySeats: {
-              include: { flightClass: true },
-            },
+            flightAgencySeats: true,
             flightClients: true,
           },
         },
@@ -228,6 +226,15 @@ export const flightService = {
     // Convertir les types de baggageType en valeurs valides
     const flightWithFixedBaggageTypes = {
       ...flight,
+      flightAgencies: flight.flightAgencies.map((agency) => ({
+        ...agency,
+        flightAgencySeats: agency.flightAgencySeats.map(
+          (seat: FlightAgencySeat) => ({
+            ...seat,
+            flightClassId: seat.seatPurchaseId,
+          })
+        ),
+      })),
       seatPurchases: flight.seatPurchases.map((purchase) => ({
         ...purchase,
         seatBaggages: purchase.seatBaggages.map((baggage) => ({
@@ -241,7 +248,34 @@ export const flightService = {
       })),
     };
 
-    const formattedFlight = formatFlightData(flightWithFixedBaggageTypes);
+    console.log(
+      "flightWithFixedBaggageTypes",
+      flightWithFixedBaggageTypes.flightAgencies[0].flightAgencySeats
+    );
+
+    // Le format attendu par formatFlightData ne correspond pas à la structure actuelle
+    // Nous devons adapter la structure pour qu'elle corresponde au type attendu
+    const formattedFlight = formatFlightData({
+      ...flightWithFixedBaggageTypes,
+      flightAgencies: flightWithFixedBaggageTypes.flightAgencies.map(
+        (agency) => ({
+          id: agency.id,
+          flightId: agency.flightId,
+          createdAt: agency.createdAt,
+          updatedAt: agency.updatedAt,
+          agencyName: agency.agencyName,
+          responsibleName: agency.responsibleName || "",
+          responsibleRole: agency.responsibleRole || "",
+          organizationId: agency.organizationId || "",
+          userId: agency.userId || "",
+          totalSeats: agency.totalSeats,
+          hasAccess: agency.hasAccess,
+          notes: agency.notes || "",
+          flightAgencySeats: agency.flightAgencySeats,
+          flightClients: agency.flightClients,
+        })
+      ),
+    });
 
     return {
       ...formattedFlight,

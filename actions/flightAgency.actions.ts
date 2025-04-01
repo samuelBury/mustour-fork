@@ -35,11 +35,7 @@ export async function getFlightAgencies(flightId: string) {
         },
       },
       include: {
-        flightAgencySeats: {
-          include: {
-            flightClass: true,
-          },
-        },
+        flightAgencySeats: true,
         flightClients: true,
       },
       orderBy: {
@@ -62,7 +58,7 @@ export async function getFlightAgencies(flightId: string) {
  */
 export async function getAssignedSeatsCount(
   flightId: string,
-  flightClassId: string
+  seatClass: string
 ) {
   try {
     const assignedSeats = await db.flightAgencySeat.aggregate({
@@ -70,14 +66,14 @@ export async function getAssignedSeatsCount(
         flightAgency: {
           flightId,
         },
-        flightClassId,
+        seatClass,
       },
       _sum: {
-        seatCount: true,
+        quantity: true,
       },
     });
 
-    return assignedSeats._sum.seatCount || 0;
+    return assignedSeats._sum.quantity || 0;
   } catch (error) {
     logger({
       message: "Erreur lors du calcul des sièges attribués",
@@ -162,38 +158,27 @@ export async function saveFlightAgency(
       };
     }
 
-    // Détermine si l'agence utilise le mode avec classes de sièges ou le mode global
-    const usesClassMode =
+    // Détermine si l'agence utilise le mode avec types de sièges ou le mode global
+    const usesSeatTypesMode =
       data.flightAgencySeats && data.flightAgencySeats.length > 0;
 
-    // Si nous avons des classes de vol et que l'agence utilise le mode avec classes
-    if (flight.flightClasses.length > 0 && usesClassMode) {
-      // Vérification que le total des sièges par classe correspond au total global
-      const totalSeatsInClasses = data.flightAgencySeats.reduce(
-        (total, seat) => total + seat.seatCount,
+    // Si nous avons des sièges et que l'agence utilise le mode avec types
+    if (usesSeatTypesMode) {
+      // Vérification que le total des sièges par type correspond au total global
+      const totalSeatsInTypes = data.flightAgencySeats.reduce(
+        (total, seat) => total + (seat.quantity || 0),
         0
       );
 
-      if (totalSeatsInClasses !== data.totalSeats) {
+      if (totalSeatsInTypes !== data.totalSeats) {
         return {
           success: false,
-          error: `Le nombre total de sièges (${data.totalSeats}) ne correspond pas à la somme des sièges par classe (${totalSeatsInClasses})`,
+          error: `Le nombre total de sièges (${data.totalSeats}) ne correspond pas à la somme des sièges par type (${totalSeatsInTypes})`,
         };
       }
 
-      // Vérification des sièges pour chaque classe
+      // Pour chaque type de siège, vérifier la disponibilité
       for (const seat of data.flightAgencySeats) {
-        const flightClass = flight.flightClasses.find(
-          (fc) => fc.id === seat.flightClassId
-        );
-
-        if (!flightClass) {
-          return {
-            success: false,
-            error: `Classe de vol introuvable: ${seat.flightClassId}`,
-          };
-        }
-
         const currentAssignedSeats = data.id
           ? await db.flightAgencySeat.aggregate({
               where: {
@@ -201,10 +186,10 @@ export async function saveFlightAgency(
                   flightId,
                   id: { not: data.id },
                 },
-                flightClassId: seat.flightClassId,
+                seatClass: seat.seatClass,
               },
               _sum: {
-                seatCount: true,
+                quantity: true,
               },
             })
           : await db.flightAgencySeat.aggregate({
@@ -212,24 +197,25 @@ export async function saveFlightAgency(
                 flightAgency: {
                   flightId,
                 },
-                flightClassId: seat.flightClassId,
+                seatClass: seat.seatClass,
               },
               _sum: {
-                seatCount: true,
+                quantity: true,
               },
             });
 
-        const assignedSeats = currentAssignedSeats._sum.seatCount || 0;
-        const availableSeats = flightClass.availableSeats || 0;
+        const assignedSeats = currentAssignedSeats._sum.quantity || 0;
 
-        if (assignedSeats + seat.seatCount > availableSeats) {
+        // NOTE: Comme on n'a plus la limite par classe directement, on peut soit:
+        // 1. Vérifier par rapport à une nouvelle limite définie dans le vol
+        // 2. Vérifier simplement par rapport au total global
+        // Pour l'instant on va simplement s'assurer que le total ne dépasse pas le global
+        const availableSeats = flight.totalSeats - totalAllocatedSeats;
+
+        if (assignedSeats + seat.quantity > availableSeats) {
           return {
             success: false,
-            error: `Pas assez de sièges disponibles pour la classe ${
-              flightClass.name
-            }. Disponible: ${availableSeats - assignedSeats}, Demandé: ${
-              seat.seatCount
-            }`,
+            error: `Pas assez de sièges disponibles pour le type ${seat.seatClass}. Disponible: ${availableSeats}, Demandé: ${seat.quantity}`,
           };
         }
       }
@@ -277,15 +263,19 @@ export async function saveFlightAgency(
         });
       }
 
-      // Créer les sièges par classe seulement s'il y en a
-      if (data.flightAgencySeats.length > 0) {
+      // Créer les sièges par type seulement s'il y en a
+      if (data.flightAgencySeats && data.flightAgencySeats.length > 0) {
         await prisma.flightAgencySeat.createMany({
           data: data.flightAgencySeats.map((seat) => ({
             flightAgencyId: agency.id,
-            flightClassId: seat.flightClassId,
-            seatCount: seat.seatCount,
+            clientType: seat.clientType || "adult",
+            seatClass: seat.seatClass,
+            category: seat.category || "standard",
             basePrice: seat.basePrice,
             airportTax: seat.airportTax,
+            sellingPrice: seat.sellingPrice,
+            quantity: seat.quantity,
+            seatPurchaseId: seat.seatPurchaseId,
           })),
         });
       }
@@ -296,14 +286,17 @@ export async function saveFlightAgency(
     const completeAgency = await db.flightAgency.findUnique({
       where: { id: agency.id },
       include: {
-        flightAgencySeats: {
-          include: {
-            flightClass: true,
-          },
-        },
+        flightAgencySeats: true,
         flightClients: true,
       },
     });
+
+    if (!completeAgency) {
+      return {
+        success: false,
+        error: "Une erreur est survenue lors de la récupération de l'agence",
+      };
+    }
 
     revalidatePath(`/dashboard/flight/${flightId}`);
 
