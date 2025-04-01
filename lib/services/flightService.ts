@@ -248,13 +248,6 @@ export const flightService = {
       })),
     };
 
-    console.log(
-      "flightWithFixedBaggageTypes",
-      flightWithFixedBaggageTypes.flightAgencies[0].flightAgencySeats
-    );
-
-    // Le format attendu par formatFlightData ne correspond pas à la structure actuelle
-    // Nous devons adapter la structure pour qu'elle corresponde au type attendu
     const formattedFlight = formatFlightData({
       ...flightWithFixedBaggageTypes,
       flightAgencies: flightWithFixedBaggageTypes.flightAgencies.map(

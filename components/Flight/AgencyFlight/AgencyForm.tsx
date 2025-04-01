@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -34,8 +34,9 @@ interface AgencyFormProps {
   onSubmit: (
     data: FlightAgencyFormData,
     newAgency: FlightAgencyFormData
-  ) => Promise<FlightAgencyFormData>;
+  ) => Promise<void>;
   onCancel: () => void;
+  availableSeatsPerClass?: Record<string, number>;
 }
 
 export default function AgencyForm({
@@ -47,12 +48,12 @@ export default function AgencyForm({
   initialData,
   onSubmit,
   onCancel,
+  availableSeatsPerClass,
 }: AgencyFormProps) {
   const {
     register,
     handleSubmit,
     control,
-    reset,
     formState: { errors },
     watch,
     setValue,
@@ -100,13 +101,6 @@ export default function AgencyForm({
     setValue("totalSeats", totalSeatCount);
   }, [JSON.stringify(watchedSeatFields), setValue]);
 
-  const calculateTotalPrice = (seat: FlightAgencySeatFormData) => {
-    const basePrice = Number(seat.basePrice) || 0;
-    const airportTax = Number(seat.airportTax) || 0;
-    const seatCount = Number(seat.quantity) || 0;
-    return (basePrice + airportTax) * seatCount;
-  };
-
   const onFormSubmit = async (data: FlightAgencyFormData) => {
     if (!isEditing && data.totalSeats > globalAvailableSeats) {
       toast({
@@ -116,12 +110,17 @@ export default function AgencyForm({
       });
       return;
     }
+    console.log("data", data);
     // Ici, vous pouvez intégrer l'appel à l'API avant de notifier le parent.
     await onSubmit(data, {
       ...data,
       id: data.id || new Date().getTime().toString(),
     });
     // reset();
+  };
+
+  const availableSeatsCheck = (seatId: string) => {
+    return availableSeatsPerClass?.[seatId] || 0;
   };
 
   const toggleAgencyMode = () => {
@@ -433,10 +432,7 @@ export default function AgencyForm({
                                   placeholder="0"
                                   className="w-full"
                                   min={1}
-                                  max={
-                                    availableSeats[field.flightClassId || ""] ||
-                                    0
-                                  }
+                                  max={availableSeatsCheck(field.flightClassId)}
                                 />
                               </td>
                               <td className="p-2 border">

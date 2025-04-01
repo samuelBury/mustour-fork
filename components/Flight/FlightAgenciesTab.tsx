@@ -18,7 +18,12 @@ import {
   getAssignedSeatsCount,
   saveFlightAgency,
 } from "@/actions/flightAgency.actions";
-import { SeatPurchaseItem } from "@/types/seatPurchase";
+import {
+  SeatClass,
+  SeatCategory,
+  SeatPurchaseItem,
+  ClientType,
+} from "@/types/seatPurchase";
 
 interface FlightAgenciesTabProps {
   flight: FlightWithMaxBaggageWeight;
@@ -38,6 +43,7 @@ export default function FlightAgenciesTab({
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [agencies, setAgencies] = useState(initialAgencies);
+
   const [globalAvailableSeats, setGlobalAvailableSeats] = useState(0);
 
   const hasSeatPurchases = seatPurchases.length > 0;
@@ -140,6 +146,48 @@ export default function FlightAgenciesTab({
     }
   };
 
+  // Surveille si les sièges assignés dépassent les limites disponibles
+  // State pour stocker le nombre de sièges disponibles par classe
+  const [availableSeatsPerClass, setAvailableSeatsPerClass] = useState<
+    Record<string, number>
+  >({});
+
+  useEffect(() => {
+    if (!agencies || !seatPurchases) return;
+
+    // Vérifier pour chaque classe de siège (seatPurchase)
+    const seatAllocationByClass: Record<string, number> = {};
+    const availableSeats: Record<string, number> = {};
+
+    // Initialiser le compteur pour chaque classe de siège
+    seatPurchases.forEach((seatPurchase) => {
+      if (seatPurchase.id) {
+        seatAllocationByClass[seatPurchase.id] = 0;
+        availableSeats[seatPurchase.id] = seatPurchase.quantity || 0;
+      }
+    });
+
+    // Calculer le total des sièges assignés par classe
+    agencies.forEach((agency) => {
+      if (agency.flightAgencySeats) {
+        agency.flightAgencySeats.forEach((seat) => {
+          const seatId = seat.flightClassId;
+          if (seatId && seatAllocationByClass[seatId] !== undefined) {
+            seatAllocationByClass[seatId] += seat.quantity || 0;
+          }
+        });
+      }
+    });
+
+    // Calculer les sièges disponibles après allocation
+    Object.keys(availableSeats).forEach((seatId) => {
+      availableSeats[seatId] -= seatAllocationByClass[seatId] || 0;
+    });
+
+    // Mettre à jour le state avec les sièges disponibles
+    setAvailableSeatsPerClass(availableSeats);
+  }, [JSON.stringify(agencies), JSON.stringify(seatPurchases)]);
+
   const handleToggleAccess = async (
     agencyId: string,
     currentAccess: boolean
@@ -179,9 +227,8 @@ export default function FlightAgenciesTab({
   };
 
   const handleAgencyFormSubmit = async (
-    data: FlightAgencyFormData,
-    newAgency: FlightAgencyFormData
-  ): Promise<FlightAgencyFormData> => {
+    data: FlightAgencyFormData
+  ): Promise<void> => {
     setIsSubmitting(true);
     try {
       const result = await saveFlightAgency(flight.id, data);
@@ -193,7 +240,44 @@ export default function FlightAgenciesTab({
           status: "error",
         });
         setIsSubmitting(false);
-        return;
+        return Promise.reject(new Error(result.error));
+      }
+
+      if (result.agency) {
+        if (data.id) {
+          const updatedAgencies = agencies.map((agency) =>
+            agency.id === data.id
+              ? {
+                  ...agency,
+                  ...result.agency,
+                  flightAgencySeats: result.agency.flightAgencySeats?.map(
+                    (seat) => ({
+                      ...seat,
+                      clientType: seat.clientType as ClientType,
+                      seatClass: seat.seatClass as SeatClass,
+                      category: seat.category as SeatCategory,
+                    })
+                  ),
+                }
+              : agency
+          );
+          setAgencies(updatedAgencies);
+        } else {
+          setAgencies([
+            ...agencies,
+            {
+              ...result.agency,
+              flightAgencySeats: result.agency.flightAgencySeats?.map(
+                (seat) => ({
+                  ...seat,
+                  clientType: seat.clientType as ClientType,
+                  seatClass: seat.seatClass as SeatClass,
+                  category: seat.category as SeatCategory,
+                })
+              ),
+            },
+          ]);
+        }
       }
 
       toast({
@@ -206,15 +290,6 @@ export default function FlightAgenciesTab({
 
       setIsCreating(false);
       setEditingAgencyId(null);
-
-      // if (data.id) {
-      //   setAgencies(
-      //     agencies.map((agency) => (agency.id === data.id ? newAgency : agency))
-      //   );
-      // } else {
-      //   setAgencies([...agencies, newAgency]);
-      // }
-      return newAgency;
     } catch (error) {
       console.error("Erreur lors de la soumission du formulaire", error);
       throw error;
@@ -223,85 +298,50 @@ export default function FlightAgenciesTab({
     }
   };
 
-  const onSubmit = async (data: FlightAgencyFormData) => {
-    setIsSubmitting(true);
+  // Fonction pour recalculer correctement la disponibilité des sièges pour l'édition
+  useEffect(() => {
+    if (!editingAgencyId || !hasSeatPurchases) return;
 
-    try {
-      // Vérifier que le total des sièges assignés ne dépasse pas le nombre global disponible
-      if (data.totalSeats > globalAvailableSeats && !editingAgencyId) {
-        toast({
-          title: "Erreur",
-          description: `Vous ne pouvez pas assigner plus de ${globalAvailableSeats} sièges au total.`,
-          status: "error",
-        });
-        setIsSubmitting(false);
-        return;
-      }
+    const calculateEditingSeats = async () => {
+      const editingAgency = agencies.find((a) => a.id === editingAgencyId);
+      if (!editingAgency) return;
 
-      if (editingAgencyId) {
-        const editingAgency = agencies.find((a) => a.id === editingAgencyId);
-        if (
-          editingAgency &&
-          data.totalSeats > globalAvailableSeats + editingAgency.totalSeats
-        ) {
-          toast({
-            title: "Erreur",
-            description: `Vous ne pouvez pas assigner plus de ${
-              globalAvailableSeats + editingAgency.totalSeats
-            } sièges au total.`,
-            status: "error",
-          });
-          setIsSubmitting(false);
-          return;
+      // Créer un nouvel objet sans référencer availableSeats
+      const updatedAvailableSeats: Record<string, number> = {};
+
+      // Calculer d'abord les sièges disponibles sans l'agence en édition
+      for (const seatPurchase of seatPurchases) {
+        if (seatPurchase.id) {
+          const assignedCount = await getAssignedSeatsCount(
+            flight.id,
+            seatPurchase.id
+          );
+          updatedAvailableSeats[seatPurchase.id] =
+            (seatPurchase.quantity || 0) - assignedCount;
         }
       }
 
-      if (agencyMode === "global") {
-        data.flightAgencySeats = [];
+      // Ajouter les sièges de l'agence en cours d'édition
+      if (editingAgency.flightAgencySeats) {
+        for (const seat of editingAgency.flightAgencySeats) {
+          const seatId = seat.seatPurchaseId || seat.flightClassId;
+          if (seatId) {
+            updatedAvailableSeats[seatId] += seat.quantity || 0;
+          }
+        }
       }
 
-      const result = await saveFlightAgency(flight.id, data);
+      setAvailableSeats(updatedAvailableSeats);
+    };
 
-      if (!result.success) {
-        toast({
-          title: "Erreur",
-          description: result.error,
-          status: "error",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
-      toast({
-        title: "Succès",
-        description: `Agence ${
-          data.id ? "mise à jour" : "ajoutée"
-        } avec succès`,
-        status: "success",
-      });
-
-      setIsCreating(false);
-      setEditingAgencyId(null);
-    } catch (error) {
-      toast({
-        title: "Erreur",
-        description: "Une erreur est survenue",
-        status: "error",
-      });
-      console.error(error);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+    calculateEditingSeats();
+  }, [editingAgencyId, agencies, hasSeatPurchases, flight.id, seatPurchases]);
 
   if (isSubmitting) {
     return <div>Loading...</div>;
   }
-  console.log(
-    "flight agency",
-    agencies,
-    agencies.find((a) => a.id === editingAgencyId)
-  );
+
+  console.log("availableSeatsPerClass", availableSeatsPerClass);
 
   return (
     <div className="space-y-6">
@@ -356,6 +396,7 @@ export default function FlightAgenciesTab({
           }
           onCancel={cancelForm}
           onSubmit={handleAgencyFormSubmit}
+          availableSeatsPerClass={availableSeatsPerClass}
         />
       )}
 

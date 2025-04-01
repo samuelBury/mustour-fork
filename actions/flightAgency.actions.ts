@@ -177,46 +177,78 @@ export async function saveFlightAgency(
         };
       }
 
-      // Pour chaque type de siège, vérifier la disponibilité
-      for (const seat of data.flightAgencySeats) {
-        const currentAssignedSeats = data.id
-          ? await db.flightAgencySeat.aggregate({
-              where: {
-                flightAgency: {
-                  flightId,
-                  id: { not: data.id },
-                },
-                seatClass: seat.seatClass,
-              },
-              _sum: {
-                quantity: true,
-              },
-            })
-          : await db.flightAgencySeat.aggregate({
-              where: {
-                flightAgency: {
-                  flightId,
-                },
-                seatClass: seat.seatClass,
-              },
-              _sum: {
-                quantity: true,
-              },
-            });
+      // Amélioration des vérifications pour la mise à jour
+      if (data.id) {
+        // Récupérer l'agence existante pour connaître ses allocations actuelles
+        const existingAgency = await db.flightAgency.findUnique({
+          where: { id: data.id },
+          include: { flightAgencySeats: true },
+        });
 
-        const assignedSeats = currentAssignedSeats._sum.quantity || 0;
-
-        // NOTE: Comme on n'a plus la limite par classe directement, on peut soit:
-        // 1. Vérifier par rapport à une nouvelle limite définie dans le vol
-        // 2. Vérifier simplement par rapport au total global
-        // Pour l'instant on va simplement s'assurer que le total ne dépasse pas le global
-        const availableSeats = flight.totalSeats - totalAllocatedSeats;
-
-        if (assignedSeats + seat.quantity > availableSeats) {
+        if (!existingAgency) {
           return {
             success: false,
-            error: `Pas assez de sièges disponibles pour le type ${seat.seatClass}. Disponible: ${availableSeats}, Demandé: ${seat.quantity}`,
+            error: "Agence introuvable",
           };
+        }
+
+        // Pour chaque type de siège, vérifier en tenant compte des allocations actuelles
+        for (const seat of data.flightAgencySeats) {
+          // Trouver le siège correspondant dans l'agence existante
+          const existingSeat = existingAgency.flightAgencySeats.find(
+            (s) =>
+              s.seatClass === seat.seatClass &&
+              s.clientType === seat.clientType &&
+              s.category === seat.category
+          );
+
+          const currentSeatQuantity = existingSeat?.quantity || 0;
+
+          // Calculer combien de sièges sont déjà attribués à d'autres agences
+          const otherAgenciesSeats = await db.flightAgencySeat.aggregate({
+            where: {
+              flightAgency: {
+                flightId,
+                id: { not: data.id },
+              },
+              seatClass: seat.seatClass,
+              clientType: seat.clientType,
+              category: seat.category,
+            },
+            _sum: {
+              quantity: true,
+            },
+          });
+
+          const otherAssignedSeats = otherAgenciesSeats._sum.quantity || 0;
+
+          // Vérifier par rapport au total disponible pour cette classe
+          // On recherche le seatPurchase correspondant
+          const seatPurchase = await db.seatPurchase.findFirst({
+            where: {
+              flightId,
+              seatClass: seat.seatClass,
+              clientType: seat.clientType,
+              category: seat.category,
+            },
+          });
+
+          if (seatPurchase) {
+            const availableTotal = seatPurchase.quantity || 0;
+            const actuallyAvailable = availableTotal - otherAssignedSeats;
+
+            // Si on demande plus que ce qui est disponible en tenant compte de ce qu'on a déjà
+            if (seat.quantity > actuallyAvailable + currentSeatQuantity) {
+              return {
+                success: false,
+                error: `Pas assez de sièges disponibles pour le type ${
+                  seat.seatClass
+                }/${seat.clientType}/${seat.category}. Disponible: ${
+                  actuallyAvailable + currentSeatQuantity
+                }, Demandé: ${seat.quantity}`,
+              };
+            }
+          }
         }
       }
     }
@@ -275,7 +307,7 @@ export async function saveFlightAgency(
             airportTax: seat.airportTax,
             sellingPrice: seat.sellingPrice,
             quantity: seat.quantity,
-            seatPurchaseId: seat.seatPurchaseId,
+            seatPurchaseId: seat.flightClassId,
           })),
         });
       }
