@@ -1,15 +1,9 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  flightAgencySchema,
-  FlightAgencyFormData,
-  FlightAgencySeatFormData,
-  FlightClassFormData,
-  FlightWithMaxBaggageWeight,
-} from "@/types/flight";
+import { flightAgencySchema, FlightAgencyFormData } from "@/types/flight";
 import { toast } from "@/components/ui/use-toast";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -36,7 +30,7 @@ interface AgencyFormProps {
     newAgency: FlightAgencyFormData
   ) => Promise<void>;
   onCancel: () => void;
-  availableSeatsPerClass?: Record<string, number>;
+  getAvailableSeatsForSeat: (seatId: string) => number;
 }
 
 export default function AgencyForm({
@@ -48,7 +42,7 @@ export default function AgencyForm({
   initialData,
   onSubmit,
   onCancel,
-  availableSeatsPerClass,
+  getAvailableSeatsForSeat,
 }: AgencyFormProps) {
   const {
     register,
@@ -110,17 +104,14 @@ export default function AgencyForm({
       });
       return;
     }
-    console.log("data", data);
-    // Ici, vous pouvez intégrer l'appel à l'API avant de notifier le parent.
     await onSubmit(data, {
       ...data,
       id: data.id || new Date().getTime().toString(),
     });
-    // reset();
   };
 
   const availableSeatsCheck = (seatId: string) => {
-    return availableSeatsPerClass?.[seatId] || 0;
+    return getAvailableSeatsForSeat(seatId);
   };
 
   const toggleAgencyMode = () => {

@@ -52,7 +52,6 @@ export default function FlightAgenciesTab({
     hasSeatPurchases ? "classes" : "global"
   );
 
-  // Calcul et mise à jour des sièges disponibles
   useEffect(() => {
     const fetchAvailableSeats = async () => {
       let totalAssignedSeats = 0;
@@ -104,7 +103,6 @@ export default function FlightAgenciesTab({
     hasSeatPurchases,
   ]);
 
-  // Gestion du mode création/édition
   const startCreatingAgency = () => {
     setIsCreating(true);
     setEditingAgencyId(null);
@@ -146,47 +144,25 @@ export default function FlightAgenciesTab({
     }
   };
 
-  // Surveille si les sièges assignés dépassent les limites disponibles
-  // State pour stocker le nombre de sièges disponibles par classe
-  const [availableSeatsPerClass, setAvailableSeatsPerClass] = useState<
-    Record<string, number>
-  >({});
+  const getAvailableSeatsForSeat = (seatId: string): number => {
+    const seatPurchase = seatPurchases.find((seat) => seat.id === seatId);
+    if (!seatPurchase) return 0;
 
-  useEffect(() => {
-    if (!agencies || !seatPurchases) return;
+    let available = seatPurchase.quantity || 0;
 
-    // Vérifier pour chaque classe de siège (seatPurchase)
-    const seatAllocationByClass: Record<string, number> = {};
-    const availableSeats: Record<string, number> = {};
-
-    // Initialiser le compteur pour chaque classe de siège
-    seatPurchases.forEach((seatPurchase) => {
-      if (seatPurchase.id) {
-        seatAllocationByClass[seatPurchase.id] = 0;
-        availableSeats[seatPurchase.id] = seatPurchase.quantity || 0;
-      }
-    });
-
-    // Calculer le total des sièges assignés par classe
     agencies.forEach((agency) => {
-      if (agency.flightAgencySeats) {
-        agency.flightAgencySeats.forEach((seat) => {
-          const seatId = seat.flightClassId;
-          if (seatId && seatAllocationByClass[seatId] !== undefined) {
-            seatAllocationByClass[seatId] += seat.quantity || 0;
-          }
-        });
-      }
+      if (editingAgencyId && agency.id === editingAgencyId) return;
+      agency.flightAgencySeats?.forEach((seatAllocation) => {
+        const currentSeatId =
+          seatAllocation.seatPurchaseId || seatAllocation.flightClassId;
+        if (currentSeatId === seatId) {
+          available -= seatAllocation.quantity || 0;
+        }
+      });
     });
 
-    // Calculer les sièges disponibles après allocation
-    Object.keys(availableSeats).forEach((seatId) => {
-      availableSeats[seatId] -= seatAllocationByClass[seatId] || 0;
-    });
-
-    // Mettre à jour le state avec les sièges disponibles
-    setAvailableSeatsPerClass(availableSeats);
-  }, [JSON.stringify(agencies), JSON.stringify(seatPurchases)]);
+    return available;
+  };
 
   const handleToggleAccess = async (
     agencyId: string,
@@ -298,7 +274,6 @@ export default function FlightAgenciesTab({
     }
   };
 
-  // Fonction pour recalculer correctement la disponibilité des sièges pour l'édition
   useEffect(() => {
     if (!editingAgencyId || !hasSeatPurchases) return;
 
@@ -306,10 +281,8 @@ export default function FlightAgenciesTab({
       const editingAgency = agencies.find((a) => a.id === editingAgencyId);
       if (!editingAgency) return;
 
-      // Créer un nouvel objet sans référencer availableSeats
       const updatedAvailableSeats: Record<string, number> = {};
 
-      // Calculer d'abord les sièges disponibles sans l'agence en édition
       for (const seatPurchase of seatPurchases) {
         if (seatPurchase.id) {
           const assignedCount = await getAssignedSeatsCount(
@@ -321,7 +294,6 @@ export default function FlightAgenciesTab({
         }
       }
 
-      // Ajouter les sièges de l'agence en cours d'édition
       if (editingAgency.flightAgencySeats) {
         for (const seat of editingAgency.flightAgencySeats) {
           const seatId = seat.seatPurchaseId || seat.flightClassId;
@@ -340,8 +312,6 @@ export default function FlightAgenciesTab({
   if (isSubmitting) {
     return <div>Loading...</div>;
   }
-
-  console.log("availableSeatsPerClass", availableSeatsPerClass);
 
   return (
     <div className="space-y-6">
@@ -396,7 +366,7 @@ export default function FlightAgenciesTab({
           }
           onCancel={cancelForm}
           onSubmit={handleAgencyFormSubmit}
-          availableSeatsPerClass={availableSeatsPerClass}
+          getAvailableSeatsForSeat={getAvailableSeatsForSeat}
         />
       )}
 
