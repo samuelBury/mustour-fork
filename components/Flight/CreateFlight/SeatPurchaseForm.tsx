@@ -59,7 +59,7 @@ const SeatPurchaseForm: React.FC<AgnosticSeatPurchaseFormProps> = ({
       <h2>{title}</h2>
       <div>
         <table className={tableClassName}>
-          <thead>
+          <thead className="bg-primary-950 text-white">
             <tr>
               {headers.map((header, index) => (
                 <th key={index} className={headerClassName}>
