@@ -102,7 +102,6 @@ export const flightAgencySchema = z.object({
     })
     .min(1, "Au moins un siège doit être attribué"),
   hasAccess: z.boolean().default(false),
-  notes: z.string().optional(),
   flightAgencySeats: z.array(flightAgencySeatSchema).optional(),
   flightClients: z.array(flightClientSchema).optional().default([]),
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { flightAgencySchema, FlightAgencyFormData } from "@/types/flight";
 import { toast } from "@/components/ui/use-toast";
@@ -17,6 +17,7 @@ import {
   seatClassOptions,
   seatCategoryOptions,
 } from "@/types/seatPurchase";
+import { contactOptions } from "@/app/constants/hosting";
 
 interface AgencyFormProps {
   seatPurchases: SeatPurchaseItem[];
@@ -59,22 +60,7 @@ export default function AgencyForm({
     defaultValues: initialData || {
       agencyName: "",
       totalSeats: 0,
-      flightAgencySeats:
-        seatPurchases.length > 0
-          ? [
-              {
-                id: undefined,
-                clientType: "adult",
-                seatClass: "economy",
-                category: "standard",
-                basePrice: 0,
-                airportTax: 0,
-                quantity: 0,
-                sellingPrice: 0,
-                seatPurchaseId: seatPurchases[0].id,
-              },
-            ]
-          : [],
+      flightAgencySeats: [],
     },
   });
 
@@ -153,61 +139,55 @@ export default function AgencyForm({
         classNames={{
           container: "bg-white shadow-md rounded-lg p-6",
           content: "grid grid-cols-1 md:grid-cols-2 gap-4",
+          rightElement: "gap-2 ml-4",
         }}
+        outside
+        rightElement={
+          <>
+            <LabelBlock
+              className={{
+                label: "bg-primary-1000 after:bg-primary-1000 text-black-500",
+              }}
+              error={errors.agencyName?.message}
+              label="Nom de l'agence"
+            >
+              <Input
+                type="text"
+                {...register("agencyName")}
+                placeholder="Nom de l'agence"
+                className="w-full"
+              />
+            </LabelBlock>
+            <LabelBlock
+              className={{
+                label: "bg-primary-1000 after:bg-primary-1000 text-black-500",
+              }}
+              error={errors.responsibleName?.message}
+              label="Nom du responsable"
+            >
+              <Input
+                type="text"
+                {...register("responsibleName")}
+                placeholder="Nom du responsable"
+                className="w-full"
+              />
+              <Controller
+                name="responsibleRole"
+                control={control}
+                defaultValue="Manager" // cette valeur doit correspondre à l'option dans contactOptions
+                render={({ field }) => (
+                  <Select
+                    {...field}
+                    className="w-full bg-white p-2 outline-none"
+                    options={contactOptions}
+                  />
+                )}
+              />
+            </LabelBlock>
+          </>
+        }
       >
-        <LabelBlock
-          className={{ label: "bg-primary-950 after:bg-primary-950" }}
-          error={errors.agencyName?.message}
-          label="Nom de l'agence"
-        >
-          <Input
-            type="text"
-            {...register("agencyName")}
-            placeholder="Nom de l'agence"
-            className="w-full"
-          />
-        </LabelBlock>
-
-        <LabelBlock
-          className={{ label: "bg-primary-950 after:bg-primary-950" }}
-          error={errors.responsibleName?.message}
-          label="Nom du responsable"
-        >
-          <Input
-            type="text"
-            {...register("responsibleName")}
-            placeholder="Nom du responsable"
-            className="w-full"
-          />
-        </LabelBlock>
-
-        <LabelBlock
-          className={{ label: "bg-primary-950 after:bg-primary-950" }}
-          error={errors.responsibleRole?.message}
-          label="Poste du responsable"
-        >
-          <Input
-            type="text"
-            {...register("responsibleRole")}
-            placeholder="Poste du responsable"
-            className="w-full"
-          />
-        </LabelBlock>
-
-        <LabelBlock
-          className={{ label: "bg-primary-950 after:bg-primary-950" }}
-          error={errors.notes?.message}
-          label="Notes"
-        >
-          <Input
-            type="text"
-            {...register("notes")}
-            placeholder="Notes additionnelles"
-            className="w-full"
-          />
-        </LabelBlock>
-
-        <div className="md:col-span-2">
+        {/* <div className="md:col-span-2">
           <LabelBlock
             className={{ label: "bg-primary-950 after:bg-primary-950" }}
             error={errors.hasAccess?.message}
@@ -222,7 +202,7 @@ export default function AgencyForm({
               <span>Autoriser l'accès à cette agence</span>
             </div>
           </LabelBlock>
-        </div>
+        </div> */}
 
         <div className="md:col-span-2 mt-4">
           <h3 className="text-lg font-semibold mb-2">Attribution des sièges</h3>

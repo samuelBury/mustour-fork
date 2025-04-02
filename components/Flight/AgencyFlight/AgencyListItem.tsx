@@ -1,6 +1,6 @@
 "use client";
 
-import { FlightAgencyFormData } from "@/types/flight";
+import { FlightAgencyFormData, FlightAgencySeatFormData } from "@/types/flight";
 import { SeatPurchaseItem } from "@/types/seatPurchase";
 import BlockTitle from "@/components/BlockTitle";
 import { Unlock, Lock, Eye, Trash2, Briefcase, User } from "lucide-react";
@@ -24,6 +24,12 @@ export default function AgenciesListItem({
     const seatPurchase = seatPurchases.find((sp) => sp.id === seatPurchaseId);
     return seatPurchase?.seatClass || "N/A";
   };
+
+  const totalAmount = agency.flightAgencySeats?.reduce(
+    (sum: number, seat: FlightAgencySeatFormData) =>
+      sum + (seat.basePrice + seat.airportTax) * seat.quantity,
+    0
+  );
 
   return (
     <BlockTitle
@@ -134,7 +140,7 @@ export default function AgenciesListItem({
                       getFlightClassName(seat.seatPurchaseId)}
                   </td>
                   <td className="px-4 py-2 whitespace-nowrap text-sm">
-                    {seat.seatCount}
+                    {seat.quantity}
                   </td>
                   <td className="px-4 py-2 whitespace-nowrap text-sm">
                     {Number(seat.basePrice).toFixed(2)} €
@@ -145,7 +151,7 @@ export default function AgenciesListItem({
                   <td className="px-4 py-2 whitespace-nowrap text-sm font-semibold">
                     {(
                       (seat.basePrice + seat.airportTax) *
-                      seat.seatCount
+                      seat.quantity
                     ).toFixed(2)}{" "}
                     €
                   </td>
@@ -159,15 +165,7 @@ export default function AgenciesListItem({
                   Total
                 </td>
                 <td className="px-4 py-2 whitespace-nowrap text-sm font-bold">
-                  {agency.flightAgencySeats
-                    ?.reduce(
-                      (sum: number, seat: any) =>
-                        sum +
-                        (seat.basePrice + seat.airportTax) * seat.seatCount,
-                      0
-                    )
-                    .toFixed(2)}{" "}
-                  €
+                  {totalAmount.toFixed(2)}€
                 </td>
               </tr>
             </tbody>

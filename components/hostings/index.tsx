@@ -86,7 +86,7 @@ export default function Hostings({
                       Détails
                     </Link>
                     <Link
-                      href={`/dashboard/hebergement/edit/${hosting.id}`}
+                      href={`/dashboard/hebergement/${hosting.id}`}
                       className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300 text-sm font-medium"
                     >
                       Modifier
