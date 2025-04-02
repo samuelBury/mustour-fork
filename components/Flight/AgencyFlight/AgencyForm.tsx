@@ -122,37 +122,6 @@ export default function AgencyForm({
     });
   };
 
-  const availableSeatsCheck = (seat: any) => {
-    // Si on a un ID direct, l'utiliser
-    if (
-      seat.seatPurchaseId &&
-      availableSeats[seat.seatPurchaseId] !== undefined
-    ) {
-      return availableSeats[seat.seatPurchaseId];
-    }
-
-    // Si on a juste l'ID
-    if (typeof seat === "string" && availableSeats[seat] !== undefined) {
-      return availableSeats[seat];
-    }
-
-    // Rechercher par propriétés
-    if (seat.clientType && seat.seatClass && seat.category) {
-      const matchingSeatPurchase = seatPurchases.find(
-        (sp) =>
-          sp.clientType === seat.clientType &&
-          sp.seatClass === seat.seatClass &&
-          sp.category === seat.category
-      );
-
-      if (matchingSeatPurchase?.id) {
-        return availableSeats[matchingSeatPurchase.id] || 0;
-      }
-    }
-
-    return 0;
-  };
-
   const toggleAgencyMode = () => {
     const currentTotalSeats = getValues("totalSeats");
     if (
@@ -454,7 +423,9 @@ export default function AgencyForm({
                                   placeholder="0"
                                   className="w-full"
                                   min={1}
-                                  max={availableSeatsCheck(field)}
+                                  max={getAvailableSeatsForSeat(
+                                    field.seatPurchaseId
+                                  )}
                                 />
                               </td>
                               <td className="p-2 border">
