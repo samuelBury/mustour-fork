@@ -11,6 +11,11 @@ import { fr } from "date-fns/locale";
 import { FlightFormData } from "@/types/flight";
 import BaggageModal from "./BaggageModal";
 import Button from "@/components/Button";
+import { Pencil, Trash2 } from "lucide-react";
+import Select from "@/components/Form/Select";
+import Input from "@/components/Form/Input";
+import { editModeAtom } from "@/atoms/flight";
+import { useAtom } from "jotai";
 
 interface SeatPurchaseRowProps {
   index: number;
@@ -34,6 +39,7 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
   const [totalPrice, setTotalPrice] = useState<number>(0);
   const [pricePerPax, setPricePerPax] = useState<number>(0);
   const [isBaggageModalOpen, setIsBaggageModalOpen] = useState(false);
+  const [editMode, setEditMode] = useAtom(editModeAtom);
 
   // Surveiller les changements dans les champs qui affectent les calculs
   const basePrice = useWatch({
@@ -97,52 +103,41 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
           </div>
         </td>
         <td className="py-2 px-3">
-          <select
+          <Select
             {...register(`seatPurchases.${index}.clientType`)}
             className="w-fit p-2 border rounded"
-          >
-            {clientTypeOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            options={clientTypeOptions}
+            disabled={!editMode}
+          />
         </td>
         <td className="py-2 px-3">
-          <select
+          <Select
             {...register(`seatPurchases.${index}.category`)}
             className="w-fit p-2 border rounded"
-          >
-            {seatCategoryOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            options={seatCategoryOptions}
+            disabled={!editMode}
+          />
         </td>
         <td className="py-2 px-3">
-          <select
+          <Select
             {...register(`seatPurchases.${index}.seatClass`)}
             className="w-fit p-2 border rounded"
-          >
-            {seatClassOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            options={seatClassOptions}
+            disabled={!editMode}
+          />
         </td>
         <td className="py-2 px-3 text-center font-bold">
           {totalPrice.toLocaleString("fr-FR")} €
         </td>
         <td className="py-2 px-3">
-          <input
+          <Input
             type="number"
             step={0.01}
             {...register(`seatPurchases.${index}.basePrice`)}
             className={`w-full p-2 border rounded text-center ${getFieldClass(
               "basePrice"
             )} `}
+            disabled={!editMode}
           />
           {errors.seatPurchases?.[index]?.basePrice && (
             <p className="text-red-500 text-sm">
@@ -151,13 +146,14 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
           )}
         </td>
         <td className="py-2 px-3">
-          <input
+          <Input
             type="number"
             step={0.01}
             {...register(`seatPurchases.${index}.airportTax`)}
             className={`w-full p-2 border rounded text-center ${getFieldClass(
               "airportTax"
             )} `}
+            disabled={!editMode}
           />
           {errors.seatPurchases?.[index]?.airportTax && (
             <p className="text-red-500 text-sm">
@@ -169,13 +165,14 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
           {pricePerPax.toLocaleString("fr-FR")} €
         </td>
         <td className="py-2 px-3">
-          <input
+          <Input
             type="number"
             step={0.01}
             {...register(`seatPurchases.${index}.quantity`)}
             className={`w-full p-2 border rounded text-center ${getFieldClass(
               "quantity"
             )} `}
+            disabled={!editMode}
           />
           {errors.seatPurchases?.[index]?.quantity && (
             <p className="text-red-500 text-sm">
@@ -211,13 +208,22 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
         </td>
         <td className="py-2 px-3">
           <div className="flex justify-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => remove(index)}
+              variant="transparent"
               className="p-1 text-red-600 hover:text-red-800"
             >
-              🗑️
-            </button>
+              <Trash2 className="w-4 h-4" />
+            </Button>
+            <Button
+              type="button"
+              onClick={() => setEditMode(!editMode)}
+              variant="transparent"
+              className="p-1 text-blue-600 hover:text-blue-800"
+            >
+              <Pencil className="w-4 h-4" />
+            </Button>
           </div>
         </td>
       </tr>
