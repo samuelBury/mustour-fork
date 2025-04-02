@@ -256,8 +256,16 @@ export async function saveFlightAgency(
     // Transaction pour créer ou mettre à jour l'agence et ses sièges
     const agency = await db.$transaction(async (prisma) => {
       let agency: FlightAgency;
+      let existingSeats: FlightAgencySeat[] = [];
 
       if (data.id) {
+        // Récupérer les sièges existants pour cette agence
+        existingSeats = await prisma.flightAgencySeat.findMany({
+          where: {
+            flightAgencyId: data.id,
+          },
+        });
+
         const updateData: Partial<FlightAgency> = {
           agencyName: data.agencyName,
           responsibleName: data.responsibleName,
@@ -273,13 +281,6 @@ export async function saveFlightAgency(
             flightId,
           },
           data: updateData,
-        });
-
-        // Suppression des anciens sièges avant de recréer
-        await prisma.flightAgencySeat.deleteMany({
-          where: {
-            flightAgencyId: agency.id,
-          },
         });
       } else {
         agency = await prisma.flightAgency.create({
@@ -297,18 +298,68 @@ export async function saveFlightAgency(
 
       // Créer les sièges par type seulement s'il y en a
       if (data.flightAgencySeats && data.flightAgencySeats.length > 0) {
-        await prisma.flightAgencySeat.createMany({
-          data: data.flightAgencySeats.map((seat) => ({
+        // Identifier les IDs de sièges qui viennent du frontend
+        const frontendSeatIds = data.flightAgencySeats
+          .filter((seat) => seat.id)
+          .map((seat) => seat.id as string);
+
+        // Supprimer les sièges qui existent en base mais qui ne sont plus dans les données frontend
+        if (existingSeats.length > 0) {
+          const seatsToDelete = existingSeats.filter(
+            (seat) => !frontendSeatIds.includes(seat.id)
+          );
+
+          if (seatsToDelete.length > 0) {
+            await prisma.flightAgencySeat.deleteMany({
+              where: {
+                id: {
+                  in: seatsToDelete.map((seat) => seat.id),
+                },
+              },
+            });
+          }
+        }
+
+        // Traiter chaque siège individuellement pour créer ou mettre à jour
+        for (const seat of data.flightAgencySeats) {
+          if (seat.id && existingSeats.some((es) => es.id === seat.id)) {
+            // Mise à jour d'un siège existant
+            await prisma.flightAgencySeat.update({
+              where: { id: seat.id },
+              data: {
+                clientType: seat.clientType || "adult",
+                seatClass: seat.seatClass,
+                category: seat.category || "standard",
+                basePrice: seat.basePrice,
+                airportTax: seat.airportTax,
+                sellingPrice: seat.sellingPrice,
+                quantity: seat.quantity,
+                seatPurchaseId: seat.seatPurchaseId,
+              },
+            });
+          } else {
+            // Création d'un nouveau siège
+            await prisma.flightAgencySeat.create({
+              data: {
+                flightAgencyId: agency.id,
+                clientType: seat.clientType || "adult",
+                seatClass: seat.seatClass,
+                category: seat.category || "standard",
+                basePrice: seat.basePrice,
+                airportTax: seat.airportTax,
+                sellingPrice: seat.sellingPrice,
+                quantity: seat.quantity,
+                seatPurchaseId: seat.seatPurchaseId,
+              },
+            });
+          }
+        }
+      } else if (existingSeats.length > 0) {
+        // Si plus aucun siège n'est spécifié mais qu'il en existait, tous les supprimer
+        await prisma.flightAgencySeat.deleteMany({
+          where: {
             flightAgencyId: agency.id,
-            clientType: seat.clientType || "adult",
-            seatClass: seat.seatClass,
-            category: seat.category || "standard",
-            basePrice: seat.basePrice,
-            airportTax: seat.airportTax,
-            sellingPrice: seat.sellingPrice,
-            quantity: seat.quantity,
-            seatPurchaseId: seat.seatPurchaseId,
-          })),
+          },
         });
       }
 
