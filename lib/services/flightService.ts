@@ -231,7 +231,6 @@ export const flightService = {
         flightAgencySeats: agency.flightAgencySeats.map(
           (seat: FlightAgencySeat) => ({
             ...seat,
-            flightClassId: seat.seatPurchaseId,
           })
         ),
       })),

@@ -111,8 +111,8 @@ export const formatFlightData = (
               sellingPrice: fs.sellingPrice,
               airportTax: fs.airportTax,
               quantity: fs.quantity,
-              flightClassId: fs.seatPurchaseId,
               totalSeats: fs.quantity,
+              seatPurchaseId: fs.seatPurchaseId,
             })
           ),
         })

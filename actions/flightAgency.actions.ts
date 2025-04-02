@@ -307,7 +307,7 @@ export async function saveFlightAgency(
             airportTax: seat.airportTax,
             sellingPrice: seat.sellingPrice,
             quantity: seat.quantity,
-            seatPurchaseId: seat.flightClassId,
+            seatPurchaseId: seat.seatPurchaseId,
           })),
         });
       }
@@ -320,6 +320,11 @@ export async function saveFlightAgency(
       include: {
         flightAgencySeats: true,
         flightClients: true,
+        flight: {
+          include: {
+            seatPurchases: true,
+          },
+        },
       },
     });
 

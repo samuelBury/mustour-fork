@@ -20,9 +20,9 @@ export default function AgenciesListItem({
   onDelete,
   onToggleAccess,
 }: AgencyListItemProps) {
-  const getFlightClassName = (flightClassId: string) => {
-    const flightClass = seatPurchases.find((fc) => fc.id === flightClassId);
-    return flightClass?.seatClass || "N/A";
+  const getFlightClassName = (seatPurchaseId: string) => {
+    const seatPurchase = seatPurchases.find((sp) => sp.id === seatPurchaseId);
+    return seatPurchase?.seatClass || "N/A";
   };
 
   return (
@@ -131,7 +131,7 @@ export default function AgenciesListItem({
                 <tr key={seat.id}>
                   <td className="px-4 py-2 whitespace-nowrap text-sm">
                     {seat.flightClass?.name ||
-                      getFlightClassName(seat.flightClassId)}
+                      getFlightClassName(seat.seatPurchaseId)}
                   </td>
                   <td className="px-4 py-2 whitespace-nowrap text-sm">
                     {seat.seatCount}

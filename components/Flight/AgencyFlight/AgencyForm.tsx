@@ -28,7 +28,7 @@ interface AgencyFormProps {
   onSubmit: (
     data: FlightAgencyFormData,
     newAgency: FlightAgencyFormData
-  ) => Promise<void>;
+  ) => Promise<FlightAgencyFormData>;
   onCancel: () => void;
   getAvailableSeatsForSeat: (seatId: string) => number;
 }
@@ -69,7 +69,7 @@ export default function AgencyForm({
                 airportTax: 0,
                 quantity: 0,
                 sellingPrice: 0,
-                flightClassId: seatPurchases[0].id,
+                seatPurchaseId: seatPurchases[0].id,
               },
             ]
           : [],
@@ -104,14 +104,51 @@ export default function AgencyForm({
       });
       return;
     }
-    await onSubmit(data, {
+
+    // Normalisation des données
+    const normalizedData = {
       ...data,
-      id: data.id || new Date().getTime().toString(),
+      flightAgencySeats: data.flightAgencySeats?.map((seat) => ({
+        ...seat,
+        seatPurchaseId: seat.seatPurchaseId,
+      })),
+    };
+
+    await onSubmit(normalizedData, {
+      ...normalizedData,
+      id: normalizedData.id || new Date().getTime().toString(),
     });
   };
 
-  const availableSeatsCheck = (seatId: string) => {
-    return getAvailableSeatsForSeat(seatId);
+  const availableSeatsCheck = (seat: any) => {
+    // Si on a un ID direct, l'utiliser
+    if (
+      seat.seatPurchaseId &&
+      availableSeats[seat.seatPurchaseId] !== undefined
+    ) {
+      return availableSeats[seat.seatPurchaseId];
+    }
+
+    // Si on a juste l'ID
+    if (typeof seat === "string" && availableSeats[seat] !== undefined) {
+      return availableSeats[seat];
+    }
+
+    // Rechercher par propriétés
+    if (seat.clientType && seat.seatClass && seat.category) {
+      const matchingSeatPurchase = seatPurchases.find(
+        (sp) =>
+          sp.clientType === seat.clientType &&
+          sp.seatClass === seat.seatClass &&
+          sp.category === seat.category
+      );
+
+      if (matchingSeatPurchase?.id) {
+        return availableSeats[matchingSeatPurchase.id] || 0;
+      }
+    }
+
+    return 0;
   };
 
   const toggleAgencyMode = () => {
@@ -132,8 +169,6 @@ export default function AgencyForm({
       });
     }
   };
-
-  console.log("errors", errors.totalSeats?.message);
 
   return (
     <form
@@ -208,7 +243,7 @@ export default function AgencyForm({
             label="Accès à l'agence"
           >
             <div className="flex items-center gap-2">
-              <input
+              <Input
                 type="checkbox"
                 {...register("hasAccess")}
                 className="w-4 h-4"
@@ -280,8 +315,7 @@ export default function AgencyForm({
                             )?.label || seat.category}
                           </td>
                           <td className="p-2 border text-center">
-                            {availableSeats[seat.id || ""] || 0} places
-                            disponibles
+                            {availableSeatsCheck(seat)} places disponibles
                           </td>
                           <td className="p-2 border text-center">
                             {seat.basePrice} €
@@ -309,8 +343,8 @@ export default function AgencyForm({
                                     category: seat.category,
                                     basePrice: seat.basePrice,
                                     airportTax: seat.airportTax,
-                                    quantity: 0, // À définir par l'utilisateur
-                                    flightClassId: seat.id,
+                                    quantity: 0,
+                                    seatPurchaseId: seat.id,
                                     sellingPrice:
                                       seat.basePrice + seat.airportTax,
                                     id: seat.id,
@@ -364,12 +398,6 @@ export default function AgencyForm({
                       </thead>
                       <tbody>
                         {seatFields.map((field, index) => {
-                          const seatPurchase = seatPurchases.find(
-                            (seat) => seat.id === field.id
-                          );
-
-                          console.log("seatPurchase", availableSeats, field);
-
                           return (
                             <tr key={field.id} className="border">
                               <td className="p-2 border">
@@ -423,7 +451,7 @@ export default function AgencyForm({
                                   placeholder="0"
                                   className="w-full"
                                   min={1}
-                                  max={availableSeatsCheck(field.flightClassId)}
+                                  max={availableSeatsCheck(field)}
                                 />
                               </td>
                               <td className="p-2 border">

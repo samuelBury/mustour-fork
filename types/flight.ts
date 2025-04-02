@@ -78,7 +78,6 @@ export const flightAgencySeatSchema = z.object({
     })
     .min(1, "Au moins un siège doit être attribué"),
   seatPurchaseId: z.string().optional(),
-  flightClassId: z.string().optional(),
 });
 
 // Schéma pour les clients d'un vol

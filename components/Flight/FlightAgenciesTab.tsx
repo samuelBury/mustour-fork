@@ -79,7 +79,7 @@ export default function FlightAgenciesTab({
               );
               if (editingAgency) {
                 const agencyClassSeat = editingAgency?.flightAgencySeats?.find(
-                  (s: any) => s.flightClassId === seatPurchase.id
+                  (s: any) => s.seatPurchaseId === seatPurchase.id
                 );
                 if (agencyClassSeat) {
                   availableSeatsMap[seatPurchase.id] +=
@@ -109,7 +109,7 @@ export default function FlightAgenciesTab({
     setAgencyMode(hasSeatPurchases ? "classes" : "global");
   };
 
-  const startEditingAgency = (agency: any) => {
+  const startEditingAgency = (agency: FlightAgencyFormData) => {
     setIsCreating(false);
     setEditingAgencyId(agency.id);
   };
@@ -153,8 +153,7 @@ export default function FlightAgenciesTab({
     agencies.forEach((agency) => {
       if (editingAgencyId && agency.id === editingAgencyId) return;
       agency.flightAgencySeats?.forEach((seatAllocation) => {
-        const currentSeatId =
-          seatAllocation.seatPurchaseId || seatAllocation.flightClassId;
+        const currentSeatId = seatAllocation.seatPurchaseId;
         if (currentSeatId === seatId) {
           available -= seatAllocation.quantity || 0;
         }
@@ -204,56 +203,89 @@ export default function FlightAgenciesTab({
 
   const handleAgencyFormSubmit = async (
     data: FlightAgencyFormData
-  ): Promise<void> => {
+  ): Promise<FlightAgencyFormData> => {
     setIsSubmitting(true);
     try {
-      const result = await saveFlightAgency(flight.id, data);
+      // Normalisation des données avant envoi
+      const normalizedData = {
+        ...data,
+        flightAgencySeats: data.flightAgencySeats?.map((seat) => ({
+          ...seat,
+          seatPurchaseId: seat.seatPurchaseId || seat.id,
+          clientType: seat.clientType as "adult" | "child" | "infant",
+          seatClass: seat.seatClass as
+            | "economy"
+            | "business"
+            | "firstClass"
+            | "premium",
+          category: seat.category as "premium" | "standard" | "flexible",
+        })),
+      };
+
+      const result = await saveFlightAgency(flight.id, normalizedData);
 
       if (!result.success) {
         toast({
           title: "Erreur",
           description: result.error,
-          status: "error",
+          variant: "destructive",
         });
         setIsSubmitting(false);
         return Promise.reject(new Error(result.error));
       }
 
-      if (result.agency) {
-        if (data.id) {
-          const updatedAgencies = agencies.map((agency) =>
+      const updatedAgency = result.agency || data;
+
+      if (data.id) {
+        setAgencies(
+          agencies.map((agency) =>
             agency.id === data.id
               ? {
                   ...agency,
-                  ...result.agency,
-                  flightAgencySeats: result.agency.flightAgencySeats?.map(
+                  ...updatedAgency,
+                  flightAgencySeats: updatedAgency.flightAgencySeats?.map(
                     (seat) => ({
                       ...seat,
-                      clientType: seat.clientType as ClientType,
-                      seatClass: seat.seatClass as SeatClass,
-                      category: seat.category as SeatCategory,
+                      id: seat.id,
+                      seatPurchaseId: seat.seatPurchaseId || seat.id,
+                      clientType: seat.clientType as
+                        | "adult"
+                        | "child"
+                        | "infant",
+                      seatClass: seat.seatClass as
+                        | "economy"
+                        | "business"
+                        | "firstClass"
+                        | "premium",
+                      category: seat.category as
+                        | "premium"
+                        | "standard"
+                        | "flexible",
                     })
                   ),
                 }
               : agency
-          );
-          setAgencies(updatedAgencies);
-        } else {
-          setAgencies([
-            ...agencies,
-            {
-              ...result.agency,
-              flightAgencySeats: result.agency.flightAgencySeats?.map(
-                (seat) => ({
-                  ...seat,
-                  clientType: seat.clientType as ClientType,
-                  seatClass: seat.seatClass as SeatClass,
-                  category: seat.category as SeatCategory,
-                })
-              ),
-            },
-          ]);
-        }
+          )
+        );
+      } else {
+        setAgencies([
+          ...agencies,
+          {
+            ...updatedAgency,
+            flightAgencySeats: updatedAgency.flightAgencySeats?.map((seat) => ({
+              ...seat,
+              id: seat.id,
+              seatPurchaseId: seat.seatPurchaseId || seat.id,
+              clientType: seat.clientType as "adult" | "child" | "infant",
+              seatClass: seat.seatClass as
+                | "economy"
+                | "business"
+                | "firstClass"
+                | "premium",
+              category: seat.category as "premium" | "standard" | "flexible",
+            })),
+          },
+        ]);
       }
 
       toast({
@@ -261,11 +293,25 @@ export default function FlightAgenciesTab({
         description: `Agence ${
           data.id ? "mise à jour" : "ajoutée"
         } avec succès`,
-        status: "success",
+        variant: "default",
       });
 
       setIsCreating(false);
       setEditingAgencyId(null);
+
+      return {
+        ...updatedAgency,
+        flightAgencySeats: updatedAgency.flightAgencySeats?.map((seat) => ({
+          ...seat,
+          clientType: seat.clientType as "adult" | "child" | "infant",
+          seatClass: seat.seatClass as
+            | "economy"
+            | "business"
+            | "firstClass"
+            | "premium",
+          category: seat.category as "premium" | "standard" | "flexible",
+        })),
+      };
     } catch (error) {
       console.error("Erreur lors de la soumission du formulaire", error);
       throw error;
@@ -296,7 +342,7 @@ export default function FlightAgenciesTab({
 
       if (editingAgency.flightAgencySeats) {
         for (const seat of editingAgency.flightAgencySeats) {
-          const seatId = seat.seatPurchaseId || seat.flightClassId;
+          const seatId = seat.seatPurchaseId;
           if (seatId) {
             updatedAvailableSeats[seatId] += seat.quantity || 0;
           }
