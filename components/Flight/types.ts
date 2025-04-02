@@ -1,9 +1,9 @@
-import { FlightFormData } from "@/types/flight";
+import { FlightFormData, FlightWithMaxBaggageWeight } from "@/types/flight";
 import { SeatPurchaseItem } from "@/types/seatPurchase";
 import { Control, UseFieldArrayRemove, UseFormSetValue } from "react-hook-form";
 
 export interface FlightFormProps {
-  initialData?: FlightFormData;
+  initialData?: FlightWithMaxBaggageWeight;
   onSubmit: (
     data: FlightFormData,
     documentsToDelete?: string[]

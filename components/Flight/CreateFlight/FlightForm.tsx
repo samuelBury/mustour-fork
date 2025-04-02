@@ -16,6 +16,7 @@ import GeneralInfoSection from "./GeneralInfoSection";
 import FlightClassesSection from "./FlightClassesSection";
 import OptionsSection from "./OptionsSection";
 import SeatPurchaseForm from "./SeatPurchaseForm";
+import SeatsInfo from "../SeatInfos";
 
 const FlightForm = ({
   initialData,
@@ -199,7 +200,11 @@ const FlightForm = ({
       );
       return Math.max(acc, maxHoldLuggageWeight);
     }, 0);
-  console.log("values", holdLuggageCount, handLuggageCount);
+
+  const availableSeats = initialData?.seatPurchases.reduce(
+    (acc, seat) => acc + seat.quantity,
+    0
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -220,6 +225,13 @@ const FlightForm = ({
         airline={watch("airline")}
         handLuggageCount={handLuggageCount}
         holdLuggageCount={holdLuggageCount}
+      />
+
+      <SeatsInfo
+        totalSeats={initialData?.totalSeats}
+        availableSeats={availableSeats}
+        allocatedSeats={initialData?.totalAllocatedSeats}
+        remainingSeats={availableSeats - initialData?.totalAllocatedSeats}
       />
       <form
         onSubmit={handleSubmit(handleFormSubmit, (errors) => {

@@ -389,6 +389,11 @@ export default function FlightAgenciesTab({
     calculateEditingSeats();
   }, [editingAgencyId, agencies, hasSeatPurchases, flight.id, seatPurchases]);
 
+  const availableSeatsPurchases = flight?.seatPurchases.reduce(
+    (acc, seat) => acc + seat.quantity,
+    0
+  );
+
   if (isSubmitting) {
     return <div>Loading...</div>;
   }
@@ -427,8 +432,9 @@ export default function FlightAgenciesTab({
 
       <SeatsInfo
         totalSeats={flight.totalSeats}
-        availableSeats={flight.totalSeats - flight.totalAllocatedSeats}
+        availableSeats={availableSeatsPurchases}
         allocatedSeats={flight.totalAllocatedSeats}
+        remainingSeats={availableSeatsPurchases - flight.totalAllocatedSeats}
       />
 
       {/* Formulaire d'ajout/édition */}

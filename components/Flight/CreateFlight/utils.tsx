@@ -189,7 +189,7 @@ export const generalFields: FieldConfig[] = [
   },
   {
     name: "totalSeats",
-    label: "Nombre total de sièges",
+    label: "Capacité de sieges total du vol",
     placeholder: "180",
     type: "number",
   },
