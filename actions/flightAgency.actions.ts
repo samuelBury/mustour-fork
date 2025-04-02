@@ -272,7 +272,6 @@ export async function saveFlightAgency(
           responsibleRole: data.responsibleRole,
           totalSeats: data.totalSeats,
           hasAccess: data.hasAccess,
-          notes: data.notes,
         };
 
         agency = await prisma.flightAgency.update({
@@ -291,7 +290,6 @@ export async function saveFlightAgency(
             responsibleRole: data.responsibleRole,
             totalSeats: data.totalSeats,
             hasAccess: data.hasAccess,
-            notes: data.notes,
           },
         });
       }

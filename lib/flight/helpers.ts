@@ -96,7 +96,6 @@ export const formatFlightData = (
           userId: fa.userId,
           totalSeats: fa.totalSeats,
           hasAccess: fa.hasAccess,
-          notes: fa.notes,
           createdAt: fa.createdAt,
           updatedAt: fa.updatedAt,
           flightId: fa.flightId,

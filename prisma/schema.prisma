@@ -630,7 +630,6 @@ model FlightAgency {
   userId            String?
   totalSeats        Int
   hasAccess         Boolean             @default(false)
-  notes             String?
   flight            Flight              @relation(fields: [flightId], references: [id], onDelete: Cascade)
   organization      Organization?       @relation(fields: [organizationId], references: [id])
   user              User?               @relation(fields: [userId], references: [id])

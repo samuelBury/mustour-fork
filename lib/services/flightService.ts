@@ -262,7 +262,6 @@ export const flightService = {
           userId: agency.userId || "",
           totalSeats: agency.totalSeats,
           hasAccess: agency.hasAccess,
-          notes: agency.notes || "",
           flightAgencySeats: agency.flightAgencySeats,
           flightClients: agency.flightClients,
         })
