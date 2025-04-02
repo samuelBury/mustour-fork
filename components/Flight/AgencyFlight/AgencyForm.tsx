@@ -31,6 +31,7 @@ interface AgencyFormProps {
   ) => Promise<FlightAgencyFormData>;
   onCancel: () => void;
   getAvailableSeatsForSeat: (seatId: string) => number;
+  calculateRemainingSeatsForPurchase: (seatPurchaseId: string) => number;
 }
 
 export default function AgencyForm({
@@ -42,6 +43,7 @@ export default function AgencyForm({
   initialData,
   onSubmit,
   onCancel,
+  calculateRemainingSeatsForPurchase,
   getAvailableSeatsForSeat,
 }: AgencyFormProps) {
   const {
@@ -315,7 +317,8 @@ export default function AgencyForm({
                             )?.label || seat.category}
                           </td>
                           <td className="p-2 border text-center">
-                            {availableSeatsCheck(seat)} places disponibles
+                            {calculateRemainingSeatsForPurchase(seat.id)} places
+                            disponibles
                           </td>
                           <td className="p-2 border text-center">
                             {seat.basePrice} €

@@ -144,6 +144,40 @@ export default function FlightAgenciesTab({
     }
   };
 
+  const calculateRemainingSeatsForPurchase = (
+    seatPurchaseId: string
+  ): number => {
+    // Trouver l'achat de siège correspondant
+    const seatPurchase = seatPurchases.find(
+      (seat) => seat.id === seatPurchaseId
+    );
+    console.log("seatPurchase", seatPurchase);
+    if (!seatPurchase) return 0;
+
+    // Nombre total de sièges disponibles pour cet achat
+    const totalSeats = seatPurchase.quantity || 0;
+
+    // Calculer le nombre de sièges déjà alloués aux agences
+    const allocatedSeats = agencies.reduce((total, agency) => {
+      // Si on est en train d'éditer cette agence, ne pas compter ses allocations
+      // if (editingAgencyId && agency.id === editingAgencyId) return total;
+
+      // Additionner toutes les allocations pour ce type de siège
+      const agencyAllocated =
+        agency.flightAgencySeats?.reduce((sum, seatAllocation) => {
+          if (seatAllocation.seatPurchaseId === seatPurchaseId) {
+            return sum + (seatAllocation.quantity || 0);
+          }
+          return sum;
+        }, 0) || 0;
+
+      return total + agencyAllocated;
+    }, 0);
+
+    // Retourner le nombre de sièges restants
+    return Math.max(0, totalSeats - allocatedSeats);
+  };
+
   const getAvailableSeatsForSeat = (seatId: string): number => {
     const seatPurchase = seatPurchases.find((seat) => seat.id === seatId);
     if (!seatPurchase) return 0;
@@ -405,6 +439,9 @@ export default function FlightAgenciesTab({
           globalAvailableSeats={globalAvailableSeats}
           agencyMode={agencyMode}
           isEditing={!!editingAgencyId}
+          calculateRemainingSeatsForPurchase={
+            calculateRemainingSeatsForPurchase
+          }
           initialData={
             editingAgencyId
               ? agencies.find((a) => a.id === editingAgencyId)
