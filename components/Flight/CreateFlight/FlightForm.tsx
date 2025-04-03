@@ -17,7 +17,7 @@ import FlightClassesSection from "./FlightClassesSection";
 import OptionsSection from "./OptionsSection";
 import SeatPurchaseForm from "./SeatPurchaseForm";
 import SeatsInfo from "../SeatInfos";
-import { editModeAtom } from "@/atoms/flight";
+import { editModesAtom } from "@/atoms/flight";
 import { useSetAtom } from "jotai";
 
 const FlightForm = ({
@@ -30,7 +30,7 @@ const FlightForm = ({
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
   const [documentsToDelete, setDocumentsToDelete] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
-  const setEditModeAtom = useSetAtom(editModeAtom);
+  const setEditModesAtom = useSetAtom(editModesAtom);
   const {
     register,
     handleSubmit,
@@ -163,7 +163,7 @@ const FlightForm = ({
       }
 
       reset(result.flight);
-      setEditModeAtom(false);
+      setEditModesAtom({});
       toast({
         title: `Vol ${initialData ? "mis à jour" : "créé"} avec succès`,
         status: "success",

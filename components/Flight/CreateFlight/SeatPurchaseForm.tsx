@@ -73,6 +73,7 @@ const SeatPurchaseForm: React.FC<AgnosticSeatPurchaseFormProps> = ({
               <SeatPurchaseRow
                 key={field.id}
                 index={index}
+                id={field.id}
                 item={field}
                 control={control}
                 register={register}

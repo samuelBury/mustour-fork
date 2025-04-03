@@ -14,7 +14,7 @@ import Button from "@/components/Button";
 import { Pencil, Trash2 } from "lucide-react";
 import Select from "@/components/Form/Select";
 import Input from "@/components/Form/Input";
-import { editModeAtom } from "@/atoms/flight";
+import { editModesAtom } from "@/atoms/flight";
 import { useAtom } from "jotai";
 
 interface SeatPurchaseRowProps {
@@ -25,6 +25,7 @@ interface SeatPurchaseRowProps {
   remove: (index: number) => void;
   errors: any;
   setValue: UseFormSetValue<FlightFormData>;
+  id: string;
 }
 
 const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
@@ -35,11 +36,13 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
   remove,
   errors,
   setValue,
+  id,
 }) => {
   const [totalPrice, setTotalPrice] = useState<number>(0);
   const [pricePerPax, setPricePerPax] = useState<number>(0);
   const [isBaggageModalOpen, setIsBaggageModalOpen] = useState(false);
-  const [editMode, setEditMode] = useAtom(editModeAtom);
+  const [editModes, setEditModes] = useAtom(editModesAtom);
+  const editMode = editModes[id] || false;
 
   // Surveiller les changements dans les champs qui affectent les calculs
   const basePrice = useWatch({
@@ -218,7 +221,12 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
             </Button>
             <Button
               type="button"
-              onClick={() => setEditMode(!editMode)}
+              onClick={() =>
+                setEditModes((prev) => ({
+                  ...prev,
+                  [id]: !editMode,
+                }))
+              }
               variant="transparent"
               className="p-1 text-blue-600 hover:text-blue-800"
             >

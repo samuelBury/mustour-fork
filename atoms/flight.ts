@@ -1,3 +1,3 @@
 import { atom } from "jotai";
 
-export const editModeAtom = atom<boolean>(false);
+export const editModesAtom = atom({});
