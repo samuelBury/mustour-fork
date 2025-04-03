@@ -215,7 +215,14 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
           <div className="flex justify-center gap-2">
             <Button
               type="button"
-              onClick={() => remove(index)}
+              onClick={() => {
+                const confirm = window.confirm(
+                  "Voulez-vous vraiment supprimer cette ligne ? Les allotements liés à cette ligne seront également supprimés."
+                );
+                if (confirm) {
+                  remove(index);
+                }
+              }}
               variant="transparent"
               className="p-1 text-red-600 hover:text-red-800"
             >
