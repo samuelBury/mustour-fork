@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 import createNextIntlPlugin from "next-intl/plugin";
+import path from "path";
 
 const withNextIntl = createNextIntlPlugin();
 const nextConfig = {
@@ -39,9 +40,13 @@ const nextConfig = {
       }
     );
 
+    // Add alias for jotai to avoid the warning multiple instances of "jotai"
     config.resolve.alias = {
       ...config.resolve.alias,
-      jotai: path.resolve(__dirname, "node_modules/jotai"),
+      jotai: path.resolve(
+        path.dirname(new URL(import.meta.url).pathname),
+        "node_modules/jotai"
+      ),
     };
 
     // Modify the file loader rule to ignore *.svg, since we have it handled now.

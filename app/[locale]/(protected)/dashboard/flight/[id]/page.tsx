@@ -2,7 +2,7 @@ import { updateFlight, getFlightById } from "@/actions/flight.actions";
 
 import FlightTabs from "@/components/Flight/FlightTabs";
 
-import { FlightFormData } from "@/types/flight";
+import { FlightFormData, FlightWithMaxBaggageWeight } from "@/types/flight";
 import { logger } from "@/utils/logger";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -80,7 +80,7 @@ const EditFlightPage = async ({ params }: EditFlightPageProps) => {
 
         <div className="bg-white/90 backdrop-blur-sm p-2 rounded-lg">
           <FlightTabs
-            flight={flight}
+            flight={flight as FlightWithMaxBaggageWeight}
             onSubmit={handleUpdateFlight}
             isEdit={true}
           />

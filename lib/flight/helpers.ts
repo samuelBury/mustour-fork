@@ -9,7 +9,10 @@ import {
   FlightAgencySeat,
   FlightClient,
 } from "@prisma/client";
-import { FlightRawData, FlightOptionFormData } from "@/types/flight";
+import {
+  FlightOptionFormData,
+  FlightWithMaxBaggageWeight,
+} from "@/types/flight";
 import {
   BaggageType,
   ClientType,
@@ -32,7 +35,7 @@ export const formatFlightData = (
       seatBaggages?: SeatBaggage[];
     })[];
   }
-): FlightRawData => {
+): FlightWithMaxBaggageWeight => {
   const formatDate = (date: Date) => date.toISOString().split("T")[0];
 
   return {
