@@ -1,6 +1,7 @@
 import React from "react";
 import SeatPurchaseRow from "./SeatPurchaseRow";
 import { SeatPurchaseFormProps } from "../types";
+import { SeatPurchaseItem } from "@/types/seatPurchase";
 
 interface AgnosticSeatPurchaseFormProps extends SeatPurchaseFormProps {
   title?: string;
@@ -18,6 +19,7 @@ const SeatPurchaseForm: React.FC<AgnosticSeatPurchaseFormProps> = ({
   fields,
   append,
   remove,
+  insert,
   setValue,
   title = "Achats de Sièges",
   headers = [
@@ -41,6 +43,7 @@ const SeatPurchaseForm: React.FC<AgnosticSeatPurchaseFormProps> = ({
 }) => {
   const handleAddRow = () => {
     append({
+      id: "",
       clientType: "adult",
       seatClass: "economy",
       category: "standard",
@@ -51,7 +54,34 @@ const SeatPurchaseForm: React.FC<AgnosticSeatPurchaseFormProps> = ({
       seatBaggages: [],
       commissions: [],
       date: new Date().toISOString().split("T")[0],
+      order: fields.length,
     });
+  };
+
+  const handleInsertRow = (index: number) => {
+    const newRow: SeatPurchaseItem = {
+      clientType: "adult",
+      seatClass: "economy",
+      category: "standard",
+      basePrice: 0,
+      airportTax: 0,
+      quantity: 1,
+      baggage: [],
+      seatBaggages: [],
+      commissions: [],
+      date: new Date().toISOString().split("T")[0],
+      order: index,
+    };
+
+    append(newRow);
+
+    if (fields.length > 0) {
+      fields.forEach((field, i) => {
+        if (i >= index) {
+          setValue(`seatPurchases.${i}.order`, i + 1);
+        }
+      });
+    }
   };
 
   return (
@@ -80,6 +110,7 @@ const SeatPurchaseForm: React.FC<AgnosticSeatPurchaseFormProps> = ({
                 remove={remove}
                 errors={errors}
                 setValue={setValue}
+                insertRow={insert}
               />
             ))}
           </tbody>

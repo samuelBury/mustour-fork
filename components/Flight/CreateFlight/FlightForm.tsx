@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { flightSchema, FlightFormData } from "@/types/flight";
@@ -84,10 +84,20 @@ const FlightForm = ({
     fields: seatPurchasesFields,
     append: appendSeatPurchase,
     remove: removeSeatPurchase,
+    insert: insertSeatPurchase,
   } = useFieldArray({
     control,
     name: "seatPurchases",
   });
+
+  useEffect(() => {
+    seatPurchasesFields.forEach((field, index) => {
+      // Met à jour l'ordre pour chaque ligne si nécessaire (l'ordre sera index + 1)
+      if (field.order !== index + 1) {
+        setValue(`seatPurchases.${index}.order`, index + 1);
+      }
+    });
+  }, [seatPurchasesFields, setValue]);
 
   const documents = watch("documents");
 
@@ -289,6 +299,7 @@ const FlightForm = ({
           append={appendSeatPurchase}
           remove={removeSeatPurchase}
           setValue={setValue}
+          insert={insertSeatPurchase}
         />
 
         <GeneralInfoSection

@@ -74,6 +74,7 @@ export const seatPurchaseItemSchema = z.object({
     )
     .default([]),
   date: z.string().optional(),
+  order: z.number().optional(),
 });
 
 // Schéma pour le formulaire d'achat complet

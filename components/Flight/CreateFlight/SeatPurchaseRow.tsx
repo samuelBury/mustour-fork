@@ -11,7 +11,7 @@ import { fr } from "date-fns/locale";
 import { FlightFormData } from "@/types/flight";
 import BaggageModal from "./BaggageModal";
 import Button from "@/components/Button";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2, Plus } from "lucide-react";
 import Select from "@/components/Form/Select";
 import Input from "@/components/Form/Input";
 import { editModesAtom } from "@/atoms/flight";
@@ -26,6 +26,7 @@ interface SeatPurchaseRowProps {
   errors: any;
   setValue: UseFormSetValue<FlightFormData>;
   id: string;
+  insertRow?: (index: number, item: SeatPurchaseItem) => void;
 }
 
 const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
@@ -37,6 +38,7 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
   errors,
   setValue,
   id,
+  insertRow,
 }) => {
   const [totalPrice, setTotalPrice] = useState<number>(0);
   const [pricePerPax, setPricePerPax] = useState<number>(0);
@@ -232,6 +234,31 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
             >
               <Pencil className="w-4 h-4" />
             </Button>
+            {insertRow && (
+              <Button
+                type="button"
+                onClick={() =>
+                  insertRow(index + 1, {
+                    clientType: "adult",
+                    seatClass: "economy",
+                    category: "standard",
+                    basePrice: 0,
+                    airportTax: 0,
+                    quantity: 1,
+                    baggage: [],
+                    seatBaggages: [],
+                    commissions: [],
+                    date: new Date().toISOString().split("T")[0],
+                    order: index + 1,
+                  })
+                }
+                variant="transparent"
+                className="p-1 text-green-600 hover:text-green-800"
+                title="Insérer une ligne en dessous"
+              >
+                <Plus className="w-4 h-4" />
+              </Button>
+            )}
           </div>
         </td>
       </tr>

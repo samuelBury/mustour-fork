@@ -194,7 +194,7 @@ export const flightRaw = z.object({
   stopovers: z.array(flightStopoverSchema).optional().default([]),
 
   // Agences de voyage
-  flightAgencies: z.array(flightAgencySchema).optional(),
+  // flightAgencies: z.array(flightAgencySchema).optional(),
 });
 
 export const flightSchema = flightRaw

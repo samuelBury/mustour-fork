@@ -20,7 +20,8 @@ export interface SeatPurchaseFormProps {
   control: any;
   errors: any;
   fields: Record<string, any>[];
-  append: (value: any) => void;
+  append: (value: SeatPurchaseItem) => void;
+  insert: (index: number, item: SeatPurchaseItem) => void;
   remove: UseFieldArrayRemove;
   onSubmit?: (data: any) => Promise<any>;
   setValue: UseFormSetValue<FlightFormData>;

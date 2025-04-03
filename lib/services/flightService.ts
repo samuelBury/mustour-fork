@@ -27,7 +27,6 @@ export const flightService = {
       arrivalTime,
       stopovers = [],
       documents = [],
-      flightAgencies = [],
       seatPurchases = [],
       ...rest
     } = data;
@@ -105,7 +104,14 @@ export const flightService = {
 
       // Créer les achats de sièges et leurs bagages
       if (seatPurchases?.length > 0) {
-        for (const purchase of seatPurchases) {
+        // Trier les achats par ordre avant de les créer
+        const sortedPurchases = [...seatPurchases].sort((a, b) => {
+          const orderA = a.order ?? 0;
+          const orderB = b.order ?? 0;
+          return orderA - orderB;
+        });
+
+        for (const purchase of sortedPurchases) {
           // Créer l'achat de siège
           const seatPurchase = await prisma.seatPurchase.create({
             data: {
@@ -121,6 +127,8 @@ export const flightService = {
               commissions: purchase.commissions?.length
                 ? purchase.commissions
                 : null,
+              // Enregistrer l'ordre
+              order: purchase.order ?? null,
             },
           });
 
@@ -234,17 +242,19 @@ export const flightService = {
           })
         ),
       })),
-      seatPurchases: flight.seatPurchases.map((purchase) => ({
-        ...purchase,
-        seatBaggages: purchase.seatBaggages.map((baggage) => ({
-          ...baggage,
-          baggageType: baggage.baggageType as
-            | "handLuggage"
-            | "holdLuggage"
-            | "musical"
-            | "custom",
+      seatPurchases: flight.seatPurchases
+        .sort((a, b) => (a.order || 0) - (b.order || 0))
+        .map((purchase) => ({
+          ...purchase,
+          seatBaggages: purchase.seatBaggages.map((baggage) => ({
+            ...baggage,
+            baggageType: baggage.baggageType as
+              | "handLuggage"
+              | "holdLuggage"
+              | "musical"
+              | "custom",
+          })),
         })),
-      })),
     };
 
     const formattedFlight = formatFlightData({
@@ -314,7 +324,6 @@ export const flightService = {
       arrivalTime,
       stopovers = [],
       documents = [],
-      flightAgencies = [],
       seatPurchases = [],
       ...rest
     } = data;
@@ -335,8 +344,15 @@ export const flightService = {
       existingFlight.seatPurchases.map((sp) => sp.id)
     );
 
-    const seatPurchasesToCreate = seatPurchases.filter((sp) => !sp.id);
-    const seatPurchasesToUpdate = seatPurchases.filter(
+    // Trier les achats de sièges par ordre
+    const sortedSeatPurchases = [...seatPurchases].sort((a, b) => {
+      const orderA = a.order ?? 0;
+      const orderB = b.order ?? 0;
+      return orderA - orderB;
+    });
+
+    const seatPurchasesToCreate = sortedSeatPurchases.filter((sp) => !sp.id);
+    const seatPurchasesToUpdate = sortedSeatPurchases.filter(
       (sp) => sp.id && existingSeatPurchaseIds.has(sp.id)
     );
     const seatPurchaseIdsToKeep = new Set(
@@ -387,6 +403,35 @@ export const flightService = {
 
       // Supprimer les achats de sièges à supprimer (cela supprimera aussi les bagages associés)
       if (seatPurchaseIdsToDelete.length) {
+        // Récupérer les FlightAgencySeat associés aux seatPurchases à supprimer
+        const seatsToDelete = await prisma.flightAgencySeat.findMany({
+          where: {
+            seatPurchaseId: { in: seatPurchaseIdsToDelete },
+          },
+        });
+
+        // Regrouper par flightAgencyId pour calculer la quantité totale à décrémenter pour chaque agence
+        const updates = seatsToDelete.reduce((acc, seat) => {
+          if (seat.quantity) {
+            acc[seat.flightAgencyId] =
+              (acc[seat.flightAgencyId] || 0) + seat.quantity;
+          }
+          return acc;
+        }, {} as Record<string, number>);
+
+        // Mettre à jour chaque FlightAgency en décrémentant totalSeats
+        for (const [flightAgencyId, decrementQuantity] of Object.entries(
+          updates
+        )) {
+          await prisma.flightAgency.update({
+            where: { id: flightAgencyId },
+            data: {
+              totalSeats: { decrement: decrementQuantity },
+            },
+          });
+        }
+
+        // Supprimer les achats de sièges (ce qui supprimera aussi en cascade les FlightAgencySeat)
         await prisma.seatPurchase.deleteMany({
           where: { id: { in: seatPurchaseIdsToDelete }, flightId: id },
         });
@@ -410,6 +455,7 @@ export const flightService = {
             date: sp.date ? new Date(sp.date) : null,
             baggage: sp.baggage?.length ? sp.baggage : null,
             commissions: sp.commissions?.length ? sp.commissions : null,
+            order: sp.order ?? null, // Mettre à jour l'ordre
           },
         });
 
@@ -482,6 +528,7 @@ export const flightService = {
             date: sp.date ? new Date(sp.date) : null,
             baggage: sp.baggage?.length ? sp.baggage : null,
             commissions: sp.commissions?.length ? sp.commissions : null,
+            order: sp.order ?? null, // Enregistrer l'ordre
           },
         });
 

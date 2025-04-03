@@ -654,7 +654,7 @@ model FlightAgencySeat {
 
   flightAgency      FlightAgency @relation(fields: [flightAgencyId], references: [id], onDelete: Cascade)
   flightAgencyId    String
-  seatPurchase      SeatPurchase? @relation(fields: [seatPurchaseId], references: [id], onDelete: SetNull)
+  seatPurchase      SeatPurchase? @relation(fields: [seatPurchaseId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   seatPurchaseId    String?
 
   @@index([flightAgencyId])
@@ -724,6 +724,7 @@ model SeatPurchase {
   seatPlan       String?
   baggage        Json?           // Stocke un tableau d'objets avec weight et description (pour compatibilité)
   commissions    Json?           // Stocke un tableau d'objets avec type et value
+  order          Int?            // Stocke l'ordre d'affichage des achats de sièges
   
   // Relations
   seatBaggages   SeatBaggage[]
