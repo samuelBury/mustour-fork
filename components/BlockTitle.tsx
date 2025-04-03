@@ -15,11 +15,13 @@ interface BlockTitleProps {
     rightElement?: string;
     container?: string;
     titleContainer?: string;
+    rightElementOutside?: string;
   };
   actionButton?: React.ReactNode;
   defaultFolded?: boolean;
   forceCanBeFolded?: boolean;
   rightElement?: React.ReactNode;
+  rightElementOutside?: React.ReactNode;
   outside?: boolean;
 }
 
@@ -33,6 +35,7 @@ const BlockTitle = ({
   defaultFolded = true,
   forceCanBeFolded = false,
   rightElement,
+  rightElementOutside,
   outside = false,
 }: BlockTitleProps) => {
   const [isFolded, setIsFolded] = useState(defaultFolded);
@@ -81,6 +84,16 @@ const BlockTitle = ({
             {rightElement && outside && (
               <div className={twMerge("flex pr-5", classNames?.rightElement)}>
                 {rightElement}
+              </div>
+            )}
+            {rightElementOutside && (
+              <div
+                className={twMerge(
+                  "flex items-start justify-start ",
+                  classNames?.rightElementOutside
+                )}
+              >
+                {rightElementOutside}
               </div>
             )}
             {canBeFolded && (

@@ -221,7 +221,6 @@ export default function AgencyForm({
           </>
         }
       >
-        "use client"
         <div className="md:col-span-2 mt-4">
           <h3 className="text-lg font-semibold mb-2">Attribution des sièges</h3>
           {initialAgencyMode === "classes" ? (

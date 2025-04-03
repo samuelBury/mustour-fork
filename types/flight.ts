@@ -332,6 +332,7 @@ export type FlightAgencySeatFormData = z.infer<typeof flightAgencySeatSchema>;
 export type FlightClientFormData = z.infer<typeof flightClientSchema>;
 
 export type FlightWithMaxBaggageWeight = FlightRawData & {
+  flightAgencies: FlightAgencyFormData[];
   maxHandLuggageWeight?: number;
   maxHoldLuggageWeight?: number;
 };
