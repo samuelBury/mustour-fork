@@ -39,6 +39,11 @@ const nextConfig = {
       }
     );
 
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      jotai: path.resolve(__dirname, "node_modules/jotai"),
+    };
+
     // Modify the file loader rule to ignore *.svg, since we have it handled now.
     fileLoaderRule.exclude = /\.svg$/i;
     config.module.rules.push({
