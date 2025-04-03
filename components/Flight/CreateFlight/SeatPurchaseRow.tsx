@@ -46,7 +46,6 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
   const [editModes, setEditModes] = useAtom(editModesAtom);
   const editMode = editModes[id] || false;
 
-  // Surveiller les changements dans les champs qui affectent les calculs
   const basePrice = useWatch({
     control,
     name: `seatPurchases.${index}.basePrice`,

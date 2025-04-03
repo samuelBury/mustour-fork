@@ -145,7 +145,7 @@ export default function AgenciesListItem({
                 Taxe aéroport
               </th>
               <th className="py-2 px-3 text-sm border text-center">
-                Prix d'achat
+                Prix vente avec T.A
               </th>
               <th className="py-2 px-3 text-sm border text-center">
                 Prix total

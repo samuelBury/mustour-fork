@@ -138,29 +138,6 @@ export default function AgencyForm({
     });
   };
 
-  // Pour le mode global, on crée une assignation unique si aucun n'existe
-  // const toggleAgencyMode = () => {
-  //   const currentTotalSeats = getValues("totalSeats");
-  //   if (
-  //     initialAgencyMode === "global" &&
-  //     seatFields.length === 0 &&
-  //     seatPurchases.length > 0
-  //   ) {
-  //     const firstSeat = seatPurchases[0];
-  //     appendSeat({
-  //       clientType: firstSeat.clientType,
-  //       seatClass: firstSeat.seatClass,
-  //       category: firstSeat.category,
-  //       basePrice: firstSeat.basePrice,
-  //       airportTax: firstSeat.airportTax,
-  //       quantity: currentTotalSeats,
-  //       sellingPrice: firstSeat.basePrice + firstSeat.airportTax,
-  //       seatPurchaseId: firstSeat.id,
-  //       id: firstSeat.id,
-  //     });
-  //   }
-  // };
-
   return (
     <form
       onSubmit={handleSubmit(onFormSubmit, (errors) => console.log(errors))}
@@ -221,284 +198,285 @@ export default function AgencyForm({
           </>
         }
       >
-        <div className="md:col-span-2 mt-4">
-          <h3 className="text-lg font-semibold mb-2">Attribution des sièges</h3>
+        <div className="md:col-span-2">
           {initialAgencyMode === "classes" ? (
             <div className="space-y-4">
               <div className="overflow-x-auto">
-                <table className="min-w-full">
-                  <thead className="bg-primary-950 text-white">
-                    <tr>
-                      <th className="py-2 px-3 text-sm border text-center">
-                        Type client
-                      </th>
-                      <th className="py-2 px-3 text-sm border text-center">
-                        Classe
-                      </th>
-                      <th className="py-2 px-3 text-sm border text-center">
-                        Catégorie
-                      </th>
-                      <th className="py-2 px-3 text-sm border text-center">
-                        Disponibilité
-                      </th>
-                      <th className="py-2 px-3 text-sm border text-center">
-                        Prix de base
-                      </th>
-                      <th className="py-2 px-3 text-sm border text-center">
-                        Taxe aéroport
-                      </th>
-                      <th className="py-2 px-3 text-sm border text-center"></th>
-                      <th className="py-2 px-3 text-sm border text-center">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {seatPurchases.map((seat) => {
-                      const assignments = assignmentsBySeat[seat.id] || [];
-                      return (
-                        <React.Fragment key={`seat-${seat.id}`}>
-                          {/* Ligne de siège disponible */}
-                          <tr className="bg-primary-100 font-semibold border-t-2 border-primary-500">
-                            <td className="p-2 border text-center">
-                              {clientTypeOptions.find(
-                                (opt) => opt.value === seat.clientType
-                              )?.label || seat.clientType}
-                            </td>
-                            <td className="p-2 border text-center">
-                              {seatClassOptions.find(
-                                (opt) => opt.value === seat.seatClass
-                              )?.label || seat.seatClass}
-                            </td>
-                            <td className="p-2 border text-center">
-                              {seatCategoryOptions.find(
-                                (opt) => opt.value === seat.category
-                              )?.label || seat.category}
-                            </td>
-                            <td className="p-2 border text-center">
-                              <span className="text-sm font-medium">
-                                {calculateRemainingSeatsForPurchase(seat.id) > 0
-                                  ? `${calculateRemainingSeatsForPurchase(
-                                      seat.id
-                                    )} assignation(s) restante`
-                                  : "Complet"}
-                              </span>
-                            </td>
-                            <td className="p-2 border text-center">
-                              {seat.basePrice} €
-                            </td>
-                            <td className="p-2 border text-center">
-                              {seat.airportTax} €
-                            </td>
-                            <td className="p-2 border text-center"></td>
-                            <td className="p-2 border text-center">
-                              {calculateRemainingSeatsForPurchase(seat.id) >
-                                0 && (
-                                <Button
-                                  type="button"
-                                  onClick={() =>
-                                    appendSeat({
-                                      clientType: seat.clientType,
-                                      seatClass: seat.seatClass,
-                                      category: seat.category,
-                                      basePrice: seat.basePrice,
-                                      airportTax: seat.airportTax,
-                                      quantity: 0,
-                                      seatPurchaseId: seat.id,
-                                      sellingPrice:
-                                        seat.basePrice + seat.airportTax,
-                                      id: seat.id,
-                                    })
-                                  }
-                                  variant="transparent"
-                                  className="text-blue-500 hover:text-blue-700 mx-1"
-                                  title="Ajouter ce type de siège"
-                                >
-                                  <Plus size={18} />
-                                </Button>
-                              )}
-                            </td>
-                          </tr>
-                          {/* Titre des assignations */}
-                          {assignments.length > 0 && (
-                            <tr className="bg-green-200">
-                              <td
-                                colSpan={8}
-                                className="p-1 border text-center text-sm font-bold"
-                              >
-                                Assignations pour ce type de siège (
-                                {assignments.length})
-                              </td>
-                            </tr>
+                {/* En-tête de la grille */}
+                <div className="grid grid-cols-8 items-center bg-primary-950 text-white font-semibold">
+                  <div className="text-center border-r border-gray-300 rounded-md p-2">
+                    Type client
+                  </div>
+                  <div className="text-center border-r border-gray-300 rounded-md p-2">
+                    Classe
+                  </div>
+                  <div className="text-center border-r border-gray-300 rounded-md p-2">
+                    Catégorie
+                  </div>
+                  <div className="text-center border-r border-gray-300 rounded-md p-2">
+                    Disponibilité
+                  </div>
+                  <div className="text-center border-r border-gray-300 rounded-md p-2">
+                    Prix de base
+                  </div>
+                  <div className="text-center border-r border-gray-300 rounded-md p-2">
+                    Taxe aéroport
+                  </div>
+                  <div className="text-center border-r border-gray-300 rounded-md p-2"></div>
+                  <div className="text-center border-r border-gray-300 rounded-md p-2">
+                    Actions
+                  </div>
+                </div>
+                {seatPurchases.map((seat) => {
+                  const assignments = assignmentsBySeat[seat.id] || [];
+                  return (
+                    <div key={`seat-${seat.id}`} className="mb-4">
+                      {/* Ligne principale du siège */}
+                      <div className="grid grid-cols-8 items-center border border-black-500 rounded-lg bg-primary-100 font-semibold">
+                        <div className="text-center border-r border-gray-300 rounded-md p-2">
+                          {clientTypeOptions.find(
+                            (opt) => opt.value === seat.clientType
+                          )?.label || seat.clientType}
+                        </div>
+                        <div className="text-center border-r border-gray-300 rounded-md p-2">
+                          {seatClassOptions.find(
+                            (opt) => opt.value === seat.seatClass
+                          )?.label || seat.seatClass}
+                        </div>
+                        <div className="text-center border-r border-gray-300 rounded-md p-2">
+                          {seatCategoryOptions.find(
+                            (opt) => opt.value === seat.category
+                          )?.label || seat.category}
+                        </div>
+                        <div className="text-center border-r border-gray-300 rounded-md p-2">
+                          <span className="text-sm font-medium">
+                            {calculateRemainingSeatsForPurchase(seat.id) > 0
+                              ? `${calculateRemainingSeatsForPurchase(
+                                  seat.id
+                                )} assignation(s) restante(s)`
+                              : "Complet"}
+                          </span>
+                        </div>
+                        <div className="text-center border-r border-gray-300 rounded-md p-2">
+                          {seat.basePrice} €
+                        </div>
+                        <div className="text-center border-r border-gray-300 rounded-md p-2">
+                          {seat.airportTax} €
+                        </div>
+                        <div className="text-center border-r border-gray-300 rounded-md p-2"></div>
+                        <div className="text-center border-r border-gray-300 rounded-md p-2">
+                          {calculateRemainingSeatsForPurchase(seat.id) > 0 && (
+                            <Button
+                              type="button"
+                              onClick={() =>
+                                appendSeat({
+                                  clientType: seat.clientType,
+                                  seatClass: seat.seatClass,
+                                  category: seat.category,
+                                  basePrice: seat.basePrice,
+                                  airportTax: seat.airportTax,
+                                  quantity: 0,
+                                  seatPurchaseId: seat.id,
+                                  sellingPrice:
+                                    seat.basePrice + seat.airportTax,
+                                  id: seat.id,
+                                })
+                              }
+                              variant="transparent"
+                              className="text-blue-500 hover:text-blue-700 mx-1"
+                              title="Ajouter ce type de siège"
+                            >
+                              <Plus size={18} />
+                            </Button>
                           )}
-                          {/* Lignes d'assignation */}
-                          {assignments.map(({ field, index: fieldIndex }) => {
-                            const fieldConfig = [
-                              {
-                                title: "Type client",
-                                type: "select",
-                                name: `flightAgencySeats.${fieldIndex}.clientType`,
-                                options: clientTypeOptions,
-                                error:
-                                  errors.flightAgencySeats?.[fieldIndex]
-                                    ?.clientType,
-                                className: "w-full",
-                              },
-                              {
-                                title: "Classe",
-                                type: "select",
-                                name: `flightAgencySeats.${fieldIndex}.seatClass`,
-                                options: seatClassOptions,
-                                error:
-                                  errors.flightAgencySeats?.[fieldIndex]
-                                    ?.seatClass,
-                                className: "w-full",
-                              },
-                              {
-                                title: "Catégorie",
-                                type: "select",
-                                name: `flightAgencySeats.${fieldIndex}.category`,
-                                options: seatCategoryOptions,
-                                error:
-                                  errors.flightAgencySeats?.[fieldIndex]
-                                    ?.category,
-                                className: "w-full",
-                              },
-                              {
-                                title: "Quantité",
-                                type: "input",
-                                name: `flightAgencySeats.${fieldIndex}.quantity`,
-                                inputType: "number",
-                                placeholder: "1",
-                                min: 1,
-                                max: getAvailableSeatsForSeat(seat.id),
-                                error:
-                                  errors.flightAgencySeats?.[fieldIndex]
-                                    ?.quantity,
-                                className: "w-full",
-                                valueAsNumber: true,
-                              },
-                              {
-                                title: "Prix de base",
-                                type: "static",
-                                value: `${seat.basePrice} €`,
-                              },
-                              {
-                                title: "Taxe aéroport",
-                                type: "input",
-                                name: `flightAgencySeats.${fieldIndex}.airportTax`,
-                                inputType: "number",
-                                step: "0.01",
-                                placeholder: "0.00",
-                                min: 0,
-                                error:
-                                  errors.flightAgencySeats?.[fieldIndex]
-                                    ?.airportTax,
-                                className: "w-full",
-                                valueAsNumber: true,
-                              },
-                              {
-                                title: "Prix de vente",
-                                type: "input",
-                                name: `flightAgencySeats.${fieldIndex}.sellingPrice`,
-                                inputType: "number",
-                                step: "0.01",
-                                placeholder: "0.00",
-                                min: 0,
-                                error:
-                                  errors.flightAgencySeats?.[fieldIndex]
-                                    ?.sellingPrice,
-                                className: "w-full",
-                                valueAsNumber: true,
-                              },
-                              {
-                                title: "Actions",
-                                type: "action",
-                                action: () => removeSeat(fieldIndex),
-                              },
-                            ];
+                        </div>
+                      </div>
 
-                            return (
-                              <tr
-                                key={`assignment-${fieldIndex}`}
-                                className="bg-green-50 hover:bg-green-100 transition-colors"
-                              >
-                                {fieldConfig.map((config, configIndex) => (
-                                  <td
-                                    key={`field-${configIndex}`}
-                                    className="p-2 border text-center"
-                                  >
-                                    {config.title && (
-                                      <span className="text-lg font-bold mb-1">
-                                        {config.title}
-                                      </span>
-                                    )}
-
-                                    {config.type === "select" && (
-                                      <>
-                                        <Select
-                                          className={config.className}
-                                          {...register(config.name as any)}
-                                          options={config.options}
-                                        />
-                                        {config.error && (
-                                          <span className="text-red-500 text-xs">
-                                            {config.error.message}
-                                          </span>
-                                        )}
-                                      </>
-                                    )}
-
-                                    {config.type === "input" && (
-                                      <>
-                                        <Input
-                                          type={config.inputType}
-                                          step={config.step}
-                                          {...register(config.name as any, {
-                                            valueAsNumber: config.valueAsNumber,
-                                          })}
-                                          placeholder={config.placeholder}
-                                          className={`${config.className} border text-center`}
-                                          min={config.min}
-                                          max={config.max}
-                                        />
-                                        {config.error && (
-                                          <span className="text-red-500 text-xs">
-                                            {config.error.message}
-                                          </span>
-                                        )}
-                                      </>
-                                    )}
-
-                                    {config.type === "static" && (
-                                      <span className="text-lg inline-block font-bold mb-1">
-                                        {config.value}
-                                      </span>
-                                    )}
-
-                                    {config.type === "action" && (
-                                      <button
-                                        type="button"
-                                        onClick={config.action}
-                                        className="text-red-500 hover:text-red-700"
-                                        title="Supprimer cette assignation"
-                                      >
-                                        <Trash2 size={18} />
-                                      </button>
-                                    )}
-                                  </td>
-                                ))}
-                              </tr>
-                            );
-                          })}
-                        </React.Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                      {/* Assignations pour le siège */}
+                      {assignments.length > 0 && (
+                        <div className="ml-8 mr-8 mt-2">
+                          {/* En-tête des assignations */}
+                          <div className="grid grid-cols-8 items-center bg-[#fff9e0] text-base">
+                            <div className="text-center border-r border-gray-300 rounded-md p-2">
+                              Type client
+                            </div>
+                            <div className="text-center border-r border-gray-300 rounded-md p-2">
+                              Classe
+                            </div>
+                            <div className="text-center border-r border-gray-300 rounded-md p-2">
+                              Catégorie
+                            </div>
+                            <div className="text-center border-r border-gray-300 rounded-md p-2">
+                              Quantité
+                            </div>
+                            <div className="text-center border-r border-gray-300 rounded-md p-2">
+                              Base
+                            </div>
+                            <div className="text-center border-r border-gray-300 rounded-md p-2">
+                              Taxe
+                            </div>
+                            <div className="text-center border-r border-gray-300 rounded-md p-2">
+                              Prix de vente
+                            </div>
+                            <div className="text-center border-r border-gray-300 rounded-md p-2">
+                              Actions
+                            </div>
+                          </div>
+                          {assignments.map(({ field, index: fieldIndex }) => (
+                            <div
+                              key={`assignment-${fieldIndex}`}
+                              className="grid grid-cols-8 items-center text-lg"
+                            >
+                              <div className="text-center border-r border-gray-300 rounded-md p-2">
+                                <Select
+                                  className="w-full"
+                                  {...register(
+                                    `flightAgencySeats.${fieldIndex}.clientType`
+                                  )}
+                                  options={clientTypeOptions}
+                                />
+                                {errors.flightAgencySeats?.[fieldIndex]
+                                  ?.clientType && (
+                                  <span className="text-red-500 text-xs">
+                                    {
+                                      errors.flightAgencySeats[fieldIndex]
+                                        .clientType.message
+                                    }
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-center border-r border-gray-300 rounded-md p-2">
+                                <Select
+                                  className="w-full"
+                                  {...register(
+                                    `flightAgencySeats.${fieldIndex}.seatClass`
+                                  )}
+                                  options={seatClassOptions}
+                                />
+                                {errors.flightAgencySeats?.[fieldIndex]
+                                  ?.seatClass && (
+                                  <span className="text-red-500 text-xs">
+                                    {
+                                      errors.flightAgencySeats[fieldIndex]
+                                        .seatClass.message
+                                    }
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-center border-r border-gray-300 rounded-md p-2">
+                                <Select
+                                  className="w-full"
+                                  {...register(
+                                    `flightAgencySeats.${fieldIndex}.category`
+                                  )}
+                                  options={seatCategoryOptions}
+                                />
+                                {errors.flightAgencySeats?.[fieldIndex]
+                                  ?.category && (
+                                  <span className="text-red-500 text-xs">
+                                    {
+                                      errors.flightAgencySeats[fieldIndex]
+                                        .category.message
+                                    }
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-center border-r border-gray-300 rounded-md p-2">
+                                <Input
+                                  type="number"
+                                  {...register(
+                                    `flightAgencySeats.${fieldIndex}.quantity`,
+                                    {
+                                      valueAsNumber: true,
+                                    }
+                                  )}
+                                  placeholder="1"
+                                  className="w-full border text-center"
+                                  min={1}
+                                  max={getAvailableSeatsForSeat(seat.id)}
+                                />
+                                {errors.flightAgencySeats?.[fieldIndex]
+                                  ?.quantity && (
+                                  <span className="text-red-500 text-xs">
+                                    {
+                                      errors.flightAgencySeats[fieldIndex]
+                                        .quantity.message
+                                    }
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-center border-r border-gray-300 rounded-md p-2">
+                                {seat.basePrice} €
+                              </div>
+                              <div className="text-center border-r border-gray-300 rounded-md p-2">
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  {...register(
+                                    `flightAgencySeats.${fieldIndex}.airportTax`,
+                                    {
+                                      valueAsNumber: true,
+                                    }
+                                  )}
+                                  placeholder="0.00"
+                                  className="w-full border text-center"
+                                  min={0}
+                                />
+                                {errors.flightAgencySeats?.[fieldIndex]
+                                  ?.airportTax && (
+                                  <span className="text-red-500 text-xs">
+                                    {
+                                      errors.flightAgencySeats[fieldIndex]
+                                        .airportTax.message
+                                    }
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-center border-r border-gray-300 rounded-md p-2">
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  {...register(
+                                    `flightAgencySeats.${fieldIndex}.sellingPrice`,
+                                    {
+                                      valueAsNumber: true,
+                                    }
+                                  )}
+                                  placeholder="0.00"
+                                  className="w-full border text-center"
+                                  min={0}
+                                />
+                                {errors.flightAgencySeats?.[fieldIndex]
+                                  ?.sellingPrice && (
+                                  <span className="text-red-500 text-xs">
+                                    {
+                                      errors.flightAgencySeats[fieldIndex]
+                                        .sellingPrice.message
+                                    }
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-center border-r border-gray-300 rounded-md p-2">
+                                <button
+                                  type="button"
+                                  onClick={() => removeSeat(fieldIndex)}
+                                  className="text-red-500 hover:text-red-700"
+                                  title="Supprimer cette assignation"
+                                >
+                                  <Trash2 size={18} />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ) : (
+            // Mode "global"
             <div className="space-y-4">
               <div className="p-4 border rounded-md">
                 <LabelBlock
@@ -519,31 +497,19 @@ export default function AgencyForm({
             </div>
           )}
 
-          {/* <div className="mt-4">
-            <button
-              type="button"
-              onClick={toggleAgencyMode}
-              className="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1"
-            >
-              <Users className="h-4 w-4" />
-              {initialAgencyMode === "global"
-                ? "Passer au mode d'attribution par classes"
-                : "Passer au mode d'attribution global"}
-            </button>
-          </div> */}
-        </div>
-        {errors.totalSeats?.message && (
-          <div className="text-red-500 text-sm mt-1">
-            {errors.totalSeats.message}
+          {errors.totalSeats?.message && (
+            <div className="text-red-500 text-sm mt-1">
+              {errors.totalSeats.message}
+            </div>
+          )}
+          <div className="md:col-span-2 mt-4 flex gap-2 justify-end">
+            <Button type="button" onClick={onCancel} variant="secondary">
+              Annuler
+            </Button>
+            <Button type="submit" variant="primary" icon={Save}>
+              Enregistrer
+            </Button>
           </div>
-        )}
-        <div className="md:col-span-2 mt-4 flex gap-2 justify-end">
-          <Button type="button" onClick={onCancel} variant="secondary">
-            Annuler
-          </Button>
-          <Button type="submit" variant="primary" icon={Save}>
-            Enregistrer
-          </Button>
         </div>
       </BlockTitle>
     </form>

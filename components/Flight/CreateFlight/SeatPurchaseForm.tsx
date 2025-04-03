@@ -34,7 +34,7 @@ const SeatPurchaseForm: React.FC<AgnosticSeatPurchaseFormProps> = ({
     "Nombre places",
     "Plan avion",
     "Bagages",
-    "Commissions",
+    "Rétrocessions",
     "Actions",
   ],
   tableClassName = "min-w-full",
@@ -56,32 +56,6 @@ const SeatPurchaseForm: React.FC<AgnosticSeatPurchaseFormProps> = ({
       date: new Date().toISOString().split("T")[0],
       order: fields.length,
     });
-  };
-
-  const handleInsertRow = (index: number) => {
-    const newRow: SeatPurchaseItem = {
-      clientType: "adult",
-      seatClass: "economy",
-      category: "standard",
-      basePrice: 0,
-      airportTax: 0,
-      quantity: 1,
-      baggage: [],
-      seatBaggages: [],
-      commissions: [],
-      date: new Date().toISOString().split("T")[0],
-      order: index,
-    };
-
-    append(newRow);
-
-    if (fields.length > 0) {
-      fields.forEach((field, i) => {
-        if (i >= index) {
-          setValue(`seatPurchases.${i}.order`, i + 1);
-        }
-      });
-    }
   };
 
   return (
