@@ -265,7 +265,7 @@ export default function FlightAgenciesTab({
           variant: "destructive",
         });
         setIsSubmitting(false);
-        return Promise.reject(new Error(result.error));
+        return;
       }
 
       const updatedAgency = result.agency || data;
@@ -441,7 +441,6 @@ export default function FlightAgenciesTab({
       {(isCreating || editingAgencyId) && (
         <AgencyForm
           seatPurchases={seatPurchases}
-          availableSeats={availableSeats}
           globalAvailableSeats={globalAvailableSeats}
           agencyMode={agencyMode}
           isEditing={!!editingAgencyId}
