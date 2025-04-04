@@ -38,9 +38,6 @@ export default function FlightAgenciesTab({
 }: FlightAgenciesTabProps) {
   const [isCreating, setIsCreating] = useState(false);
   const [editingAgencyId, setEditingAgencyId] = useState<string | null>(null);
-  const [availableSeats, setAvailableSeats] = useState<Record<string, number>>(
-    {}
-  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [agencies, setAgencies] = useState(initialAgencies);
 
@@ -382,7 +379,6 @@ export default function FlightAgenciesTab({
         }
       }
 
-      setAvailableSeats(updatedAvailableSeats);
     };
 
     calculateEditingSeats();

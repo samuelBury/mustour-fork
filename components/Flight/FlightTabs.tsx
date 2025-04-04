@@ -5,6 +5,7 @@ import { PlaneTakeoff, Building2, Users, Eye } from "lucide-react";
 
 import FlightForm from "@/components/Flight/CreateFlight";
 import FlightAgenciesTab from "@/components/Flight/FlightAgenciesTab";
+import AgencySeatsTab from "@/components/Flight/AgencySeatsTab";
 import { FlightWithMaxBaggageWeight } from "@/types/flight";
 
 interface FlightTabsProps {
@@ -65,6 +66,18 @@ export default function FlightTabs({
             <Users className="h-5 w-5" />
             <span>Clients</span>
           </button>
+
+          <button
+            onClick={() => handleTabChange("agencySeats")}
+            className={`flex items-center gap-2 py-3 px-6 border-b-2 ${
+              activeTab === "agencySeats"
+                ? "border-teal-600 text-teal-600"
+                : "border-transparent hover:text-teal-600"
+            }`}
+          >
+            <Eye className="h-5 w-5" />
+            <span>Sièges par Agences</span>
+          </button>
         </div>
       </div>
 
@@ -96,6 +109,14 @@ export default function FlightTabs({
               clients sont gérés par les agences.
             </p>
           </div>
+        )}
+
+        {activeTab === "agencySeats" && (
+          <AgencySeatsTab
+            flight={flight}
+            seatPurchases={flight.seatPurchases}
+            agencies={flight.flightAgencies}
+          />
         )}
       </div>
     </div>

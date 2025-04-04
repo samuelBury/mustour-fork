@@ -29,11 +29,7 @@ export default function AgenciesListItem({
   onDelete,
   onToggleAccess,
 }: AgencyListItemProps) {
-  // Pour retrouver la classe à partir de l'assignation si elle n'est pas renseignée directement
-  const getFlightClassName = (seatPurchaseId: string) => {
-    const seatPurchase = seatPurchases.find((sp) => sp.id === seatPurchaseId);
-    return seatPurchase?.seatClass || "N/A";
-  };
+
 
   // Calcul du total de l'agence : on additionne pour chaque assignation
   const totalAmount =
