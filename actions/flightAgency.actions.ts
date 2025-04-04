@@ -152,9 +152,8 @@ export async function saveFlightAgency(
     if (totalAllocatedSeats + data.totalSeats > flight.totalSeats) {
       return {
         success: false,
-        error: `Le nombre total de sièges attribués (${
-          totalAllocatedSeats + data.totalSeats
-        }) dépasse la capacité totale du vol (${flight.totalSeats})`,
+        error: `Le nombre total de sièges attribués (${totalAllocatedSeats + data.totalSeats
+          }) dépasse la capacité totale du vol (${flight.totalSeats})`,
       };
     }
 
@@ -196,10 +195,7 @@ export async function saveFlightAgency(
         for (const seat of data.flightAgencySeats) {
           // Trouver le siège correspondant dans l'agence existante
           const existingSeat = existingAgency.flightAgencySeats.find(
-            (s) =>
-              s.seatClass === seat.seatClass &&
-              s.clientType === seat.clientType &&
-              s.category === seat.category
+            (s) => s.seatPurchaseId === seat.seatPurchaseId
           );
 
           const currentSeatQuantity = existingSeat?.quantity || 0;
@@ -211,9 +207,7 @@ export async function saveFlightAgency(
                 flightId,
                 id: { not: data.id },
               },
-              seatClass: seat.seatClass,
-              clientType: seat.clientType,
-              category: seat.category,
+              seatPurchaseId: seat.seatPurchaseId
             },
             _sum: {
               quantity: true,
@@ -224,12 +218,9 @@ export async function saveFlightAgency(
 
           // Vérifier par rapport au total disponible pour cette classe
           // On recherche le seatPurchase correspondant
-          const seatPurchase = await db.seatPurchase.findFirst({
+          const seatPurchase = await db.seatPurchase.findUnique({
             where: {
-              flightId,
-              seatClass: seat.seatClass,
-              clientType: seat.clientType,
-              category: seat.category,
+              id: seat.seatPurchaseId,
             },
           });
 
@@ -241,11 +232,9 @@ export async function saveFlightAgency(
             if (seat.quantity > actuallyAvailable + currentSeatQuantity) {
               return {
                 success: false,
-                error: `Pas assez de sièges disponibles pour le type ${
-                  seat.seatClass
-                }/${seat.clientType}/${seat.category}. Disponible: ${
-                  actuallyAvailable + currentSeatQuantity
-                }, Demandé: ${seat.quantity}`,
+                error: `Pas assez de sièges disponibles pour le type ${seat.seatClass
+                  }/${seat.clientType}/${seat.category}. Disponible: ${actuallyAvailable + currentSeatQuantity
+                  }, Demandé: ${seat.quantity}`,
               };
             }
           }

@@ -18,12 +18,7 @@ import {
   getAssignedSeatsCount,
   saveFlightAgency,
 } from "@/actions/flightAgency.actions";
-import {
-  SeatClass,
-  SeatCategory,
-  SeatPurchaseItem,
-  ClientType,
-} from "@/types/seatPurchase";
+import { SeatPurchaseItem } from "@/types/seatPurchase";
 
 interface FlightAgenciesTabProps {
   flight: FlightWithMaxBaggageWeight;
@@ -209,9 +204,8 @@ export default function FlightAgenciesTab({
       }
       toast({
         title: "Succès",
-        description: `Accès ${
-          !currentAccess ? "accordé" : "retiré"
-        } avec succès`,
+        description: `Accès ${!currentAccess ? "accordé" : "retiré"
+          } avec succès`,
         status: "success",
       });
       setAgencies(
@@ -271,29 +265,29 @@ export default function FlightAgenciesTab({
           agencies.map((agency) =>
             agency.id === data.id
               ? {
-                  ...agency,
-                  ...updatedAgency,
-                  flightAgencySeats: updatedAgency.flightAgencySeats?.map(
-                    (seat) => ({
-                      ...seat,
-                      id: seat.id,
-                      seatPurchaseId: seat.seatPurchaseId || seat.id,
-                      clientType: seat.clientType as
-                        | "adult"
-                        | "child"
-                        | "infant",
-                      seatClass: seat.seatClass as
-                        | "economy"
-                        | "business"
-                        | "firstClass"
-                        | "premium",
-                      category: seat.category as
-                        | "premium"
-                        | "standard"
-                        | "flexible",
-                    })
-                  ),
-                }
+                ...agency,
+                ...updatedAgency,
+                flightAgencySeats: updatedAgency.flightAgencySeats?.map(
+                  (seat) => ({
+                    ...seat,
+                    id: seat.id,
+                    seatPurchaseId: seat.seatPurchaseId || seat.id,
+                    clientType: seat.clientType as
+                      | "adult"
+                      | "child"
+                      | "infant",
+                    seatClass: seat.seatClass as
+                      | "economy"
+                      | "business"
+                      | "firstClass"
+                      | "premium",
+                    category: seat.category as
+                      | "premium"
+                      | "standard"
+                      | "flexible",
+                  })
+                ),
+              }
               : agency
           )
         );
@@ -320,9 +314,8 @@ export default function FlightAgenciesTab({
 
       toast({
         title: "Succès",
-        description: `Agence ${
-          data.id ? "mise à jour" : "ajoutée"
-        } avec succès`,
+        description: `Agence ${data.id ? "mise à jour" : "ajoutée"
+          } avec succès`,
         variant: "default",
       });
 
@@ -350,39 +343,6 @@ export default function FlightAgenciesTab({
     }
   };
 
-  useEffect(() => {
-    if (!editingAgencyId || !hasSeatPurchases) return;
-
-    const calculateEditingSeats = async () => {
-      const editingAgency = agencies.find((a) => a.id === editingAgencyId);
-      if (!editingAgency) return;
-
-      const updatedAvailableSeats: Record<string, number> = {};
-
-      for (const seatPurchase of seatPurchases) {
-        if (seatPurchase.id) {
-          const assignedCount = await getAssignedSeatsCount(
-            flight.id,
-            seatPurchase.id
-          );
-          updatedAvailableSeats[seatPurchase.id] =
-            (seatPurchase.quantity || 0) - assignedCount;
-        }
-      }
-
-      if (editingAgency.flightAgencySeats) {
-        for (const seat of editingAgency.flightAgencySeats) {
-          const seatId = seat.seatPurchaseId;
-          if (seatId) {
-            updatedAvailableSeats[seatId] += seat.quantity || 0;
-          }
-        }
-      }
-
-    };
-
-    calculateEditingSeats();
-  }, [editingAgencyId, agencies, hasSeatPurchases, flight.id, seatPurchases]);
 
   const availableSeatsPurchases = flight?.seatPurchases.reduce(
     (acc, seat) => acc + seat.quantity,
