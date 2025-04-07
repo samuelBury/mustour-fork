@@ -152,6 +152,7 @@ export async function saveFlightAgency(
     if (totalAllocatedSeats + data.totalSeats > flight.totalSeats) {
       return {
         success: false,
+
         error: `Le nombre total de sièges attribués (${totalAllocatedSeats + data.totalSeats
           }) dépasse la capacité totale du vol (${flight.totalSeats})`,
       };

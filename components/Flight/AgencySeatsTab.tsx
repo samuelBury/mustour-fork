@@ -4,7 +4,6 @@ import React, { useState, useMemo } from "react";
 import {
   FlightWithMaxBaggageWeight,
   FlightAgencyFormData,
-  FlightAgencySeatFormData,
 } from "@/types/flight";
 import { SeatPurchaseItem, SeatBaggage } from "@/types/seatPurchase";
 import {
