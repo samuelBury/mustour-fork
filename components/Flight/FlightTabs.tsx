@@ -33,11 +33,10 @@ export default function FlightTabs({
         <div className="flex">
           <button
             onClick={() => handleTabChange("details")}
-            className={`flex items-center gap-2 py-3 px-6 border-b-2 ${
-              activeTab === "details"
-                ? "border-teal-600 text-teal-600"
-                : "border-transparent hover:text-teal-600"
-            }`}
+            className={`flex items-center gap-2 py-3 px-6 border-b-2 ${activeTab === "details"
+              ? "border-teal-600 text-teal-600"
+              : "border-transparent hover:text-teal-600"
+              }`}
           >
             <PlaneTakeoff className="h-5 w-5" />
             <span>Détails du vol</span>
@@ -45,11 +44,10 @@ export default function FlightTabs({
 
           <button
             onClick={() => handleTabChange("agencies")}
-            className={`flex items-center gap-2 py-3 px-6 border-b-2 ${
-              activeTab === "agencies"
-                ? "border-teal-600 text-teal-600"
-                : "border-transparent hover:text-teal-600"
-            }`}
+            className={`flex items-center gap-2 py-3 px-6 border-b-2 ${activeTab === "agencies"
+              ? "border-teal-600 text-teal-600"
+              : "border-transparent hover:text-teal-600"
+              }`}
           >
             <Building2 className="h-5 w-5" />
             <span>Agences de voyage</span>
@@ -57,11 +55,10 @@ export default function FlightTabs({
 
           <button
             onClick={() => handleTabChange("clients")}
-            className={`flex items-center gap-2 py-3 px-6 border-b-2 ${
-              activeTab === "clients"
-                ? "border-teal-600 text-teal-600"
-                : "border-transparent hover:text-teal-600"
-            }`}
+            className={`flex items-center gap-2 py-3 px-6 border-b-2 ${activeTab === "clients"
+              ? "border-teal-600 text-teal-600"
+              : "border-transparent hover:text-teal-600"
+              }`}
           >
             <Users className="h-5 w-5" />
             <span>Clients</span>
@@ -69,11 +66,10 @@ export default function FlightTabs({
 
           <button
             onClick={() => handleTabChange("agencySeats")}
-            className={`flex items-center gap-2 py-3 px-6 border-b-2 ${
-              activeTab === "agencySeats"
-                ? "border-teal-600 text-teal-600"
-                : "border-transparent hover:text-teal-600"
-            }`}
+            className={`flex items-center gap-2 py-3 px-6 border-b-2 ${activeTab === "agencySeats"
+              ? "border-teal-600 text-teal-600"
+              : "border-transparent hover:text-teal-600"
+              }`}
           >
             <Eye className="h-5 w-5" />
             <span>Sièges par Agences</span>
