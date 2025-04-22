@@ -774,3 +774,13 @@ enum Role {
   MANAGER
 }
 
+model AgeType {
+  id         String   @id @default(uuid())
+  label      String
+  minAge     Int
+  maxAge     Int
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+

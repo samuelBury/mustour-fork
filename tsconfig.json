@@ -1,6 +1,10 @@
 {
   "compilerOptions": {
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": false,
@@ -18,21 +22,30 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"],
-      "@/public/*": ["./public/*"],
-      "@/assets/*": ["./assets/*"]
+      "@/*": [
+        "./*"
+      ],
+      "@/public/*": [
+        "./public/*"
+      ],
+      "@/assets/*": [
+        "./assets/*"
+      ]
     },
     "target": "ES2017"
   },
   "include": [
-    "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
-    "svgr.d.ts",
-    ".next/types/**/*.ts",
-    "types/global.d.ts",
+    ".cursor/.next/types/**/*.ts",
+    "app/[locale]/(protected)/admin/(app)/email/page.jsx",
     "i18n.ts.old",
-    "app/[locale]/(protected)/admin/(app)/email/page.jsx"
+    "next-env.d.ts",
+    "svgr.d.ts",
+    "types/global.d.ts",
+    ".next/types/**/*.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules"
+  ]
 }

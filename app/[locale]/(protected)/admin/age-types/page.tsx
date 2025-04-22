@@ -1,0 +1,92 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "@/components/ui/use-toast";
+import { AgeTypeFormData } from "@/types/age-types";
+import {
+  getAgeTypes,
+  toggleAgeTypeStatus,
+} from "@/actions/age-types/age-types";
+import useSWR from "swr";
+import AgeTypeForm from "./components/AgeTypeForm";
+import AgeTypesList from "./components/AgeTypesList";
+
+export default function AgeTypesPage() {
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingAgeType, setEditingAgeType] = useState<AgeTypeFormData | null>(
+    null
+  );
+
+  const { data, error, mutate } = useSWR("age-types", getAgeTypes);
+
+  const handleEditAgeType = (ageType: AgeTypeFormData) => {
+    setEditingAgeType(ageType);
+    setIsFormOpen(true);
+  };
+
+  const handleNewAgeType = () => {
+    setEditingAgeType(null);
+    setIsFormOpen(true);
+  };
+
+  const handleFormClose = () => {
+    setIsFormOpen(false);
+    setEditingAgeType(null);
+  };
+
+  const handleFormSuccess = () => {
+    setIsFormOpen(false);
+    setEditingAgeType(null);
+    mutate();
+    toast({
+      title: "Opération réussie!",
+      description: "Le type d'âge a été créé avec succès",
+    });
+  };
+  const handleToggleStatus = async (id: string, isActive: boolean) => {
+    const result = await toggleAgeTypeStatus(id, !isActive);
+
+    if (result.success) {
+      mutate();
+    }
+  };
+
+  if (error) {
+    return (
+      <div className="p-4 text-red-500">
+        Erreur lors du chargement des données
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 max-w-5xl mx-auto">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-semibold">Gestion des Types d'Âge</h1>
+        <button
+          onClick={handleNewAgeType}
+          className="bg-teal-700 text-white px-4 py-2 rounded-md hover:bg-teal-800 transition-colors"
+        >
+          Nouveau Type d'Âge
+        </button>
+      </div>
+
+      {isFormOpen && (
+        <div className="mb-8">
+          <AgeTypeForm
+            initialData={editingAgeType}
+            onClose={handleFormClose}
+            onSuccess={handleFormSuccess}
+          />
+        </div>
+      )}
+
+      <AgeTypesList
+        ageTypes={data?.success ? data.data : []}
+        isLoading={!data}
+        onEdit={handleEditAgeType}
+        onToggleStatus={handleToggleStatus}
+      />
+    </div>
+  );
+}

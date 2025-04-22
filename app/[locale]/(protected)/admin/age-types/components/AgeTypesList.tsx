@@ -1,0 +1,108 @@
+"use client";
+
+import { AgeType } from "@prisma/client";
+import { Switch } from "@headlessui/react";
+import { PencilIcon } from "@heroicons/react/24/outline";
+
+interface AgeTypesListProps {
+  ageTypes: AgeType[];
+  isLoading: boolean;
+  onEdit: (ageType: AgeType) => void;
+  onToggleStatus: (id: string, isActive: boolean) => void;
+}
+
+export default function AgeTypesList({
+  ageTypes,
+  isLoading,
+  onEdit,
+  onToggleStatus,
+}: AgeTypesListProps) {
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-700"></div>
+      </div>
+    );
+  }
+
+  if (ageTypes.length === 0) {
+    return (
+      <div className="bg-white rounded-lg shadow p-6 text-center">
+        <p className="text-gray-500">Aucun type d'âge n'a été créé</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-lg shadow overflow-hidden">
+      <table className="min-w-full divide-y divide-gray-200">
+        <thead className="bg-gray-50">
+          <tr>
+            <th
+              scope="col"
+              className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+            >
+              Libellé
+            </th>
+            <th
+              scope="col"
+              className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+            >
+              Plage d'Âge
+            </th>
+            <th
+              scope="col"
+              className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+            >
+              Statut
+            </th>
+            <th
+              scope="col"
+              className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider"
+            >
+              Actions
+            </th>
+          </tr>
+        </thead>
+        <tbody className="bg-white divide-y divide-gray-200">
+          {ageTypes.map((ageType) => (
+            <tr
+              key={ageType.id}
+              className={!ageType.isActive ? "bg-gray-50" : ""}
+            >
+              <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                {ageType.label}
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {ageType.minAge} - {ageType.maxAge} ans
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <Switch
+                  checked={ageType.isActive}
+                  onChange={() => onToggleStatus(ageType.id, ageType.isActive)}
+                  className={`${
+                    ageType.isActive ? "bg-teal-700" : "bg-gray-200"
+                  } relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none`}
+                >
+                  <span
+                    className={`${
+                      ageType.isActive ? "translate-x-6" : "translate-x-1"
+                    } inline-block h-4 w-4 transform rounded-full bg-white transition-transform`}
+                  />
+                </Switch>
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                <button
+                  onClick={() => onEdit(ageType)}
+                  className="text-teal-700 hover:text-teal-900"
+                >
+                  <PencilIcon className="h-5 w-5" />
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

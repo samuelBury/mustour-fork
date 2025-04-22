@@ -144,6 +144,12 @@ export const menuItems = [
         childlink: "room-type-settings",
         role: ["ADMIN"],
       },
+      {
+        childtitle: "Paramètrage des types d'âge",
+        // icon: "heroicons-outline:map",
+        childlink: "age-types",
+        role: ["ADMIN"],
+      },
     ],
   },
 
