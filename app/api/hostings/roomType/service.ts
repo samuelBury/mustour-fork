@@ -86,7 +86,6 @@ export class RoomTypeService {
           "roomPlanPhoto"
         );
       }
-      console.log("originalRoomType.photos", originalRoomType.photos);
 
       for (const photo of originalRoomType.photos) {
         await this.duplicateAdditionalPhoto(photo, newRoomType.id, userId);
@@ -97,7 +96,8 @@ export class RoomTypeService {
           data: originalRoomType.regularBeds.map((bed) => ({
             bedType: bed.bedType,
             bedCount: bed.bedCount,
-            persons: bed.persons,
+            adultCount: bed.adultCount ?? 0,
+            childCount: bed.childCount ?? 0,
             roomTypeRegularId: newRoomType.id,
           })),
         });
@@ -105,10 +105,11 @@ export class RoomTypeService {
 
       if (originalRoomType.extraBeds.length > 0) {
         await this.prisma.bed.createMany({
-          data: originalRoomType.extraBeds.map((bed) => ({
+          data: originalRoomType.extraBeds.map((bed: any) => ({
             bedType: bed.bedType,
             bedCount: bed.bedCount,
-            persons: bed.persons,
+            adultCount: bed.adultCount ?? bed.persons,
+            childCount: bed.childCount ?? 0,
             roomTypeExtraId: newRoomType.id,
           })),
         });
@@ -513,7 +514,8 @@ export class RoomTypeService {
           data: validRegularBeds.map((bed) => ({
             bedType: bed.bedType,
             bedCount: bed.bedCount,
-            persons: bed.persons,
+            adultCount: bed.adultCount ?? 0,
+            childCount: bed.childCount ?? 0,
             roomTypeRegularId: roomTypeId,
           })),
         });
@@ -528,7 +530,8 @@ export class RoomTypeService {
           data: validExtraBeds.map((bed) => ({
             bedType: bed.bedType,
             bedCount: bed.bedCount,
-            persons: bed.persons,
+            adultCount: bed.adultCount ?? 0,
+            childCount: bed.childCount ?? 0,
             roomTypeExtraId: roomTypeId,
           })),
         });

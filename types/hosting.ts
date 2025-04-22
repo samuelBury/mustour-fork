@@ -163,7 +163,8 @@ export type PhotoProps = z.infer<typeof photoSchema>;
 export const bedSchema = z.object({
   bedType: z.string(),
   bedCount: createNumberSchema("Le nombre de lits doit être un nombre"),
-  persons: createNumberSchema("Le nombre de personnes doit être un nombre"),
+  adultCount: createNumberSchema("Le nombre d'adultes doit être un nombre"),
+  childCount: createNumberSchema("Le nombre d'enfants doit être un nombre"),
 });
 
 const optionSchema = z.object({

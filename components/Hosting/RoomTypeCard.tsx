@@ -13,8 +13,18 @@ type RoomTypeCardProps = {
   allocatedRooms?: number;
   leftRoomsToAssign?: number;
   babyBed?: boolean;
-  regularBed?: { bedType: string; bedCount: number; persons: number } | null;
-  extraBed?: { bedType: string; bedCount: number; persons: number } | null;
+  regularBed?: {
+    bedType: string;
+    bedCount: number;
+    adultCount: number;
+    childCount: number;
+  } | null;
+  extraBed?: {
+    bedType: string;
+    bedCount: number;
+    adultCount: number;
+    childCount: number;
+  } | null;
   options?: Array<{ label: string; value: string }>;
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;

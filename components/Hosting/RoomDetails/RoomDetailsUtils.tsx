@@ -124,8 +124,8 @@ export const BedRow = ({
     </LabelBlock>
 
     <LabelBlock
-      label="Nombre de personnes"
-      error={errors[prefix]?.[index]?.persons?.message}
+      label="Adultes par lit"
+      error={errors[prefix]?.[index]?.adultCount?.message}
       className={{
         label: `${formColor} p-1`,
         container: "flex-col gap-2",
@@ -134,7 +134,25 @@ export const BedRow = ({
       <Input
         type="text"
         placeholder="2"
-        {...register(`${prefix}.${index}.persons`, {
+        {...register(`${prefix}.${index}.adultCount`, {
+          setValueAs: convertToNumber,
+        })}
+        className="w-24 h-full min-h-10 border-none outline-none"
+      />
+    </LabelBlock>
+
+    <LabelBlock
+      label="Enfants par lit"
+      error={errors[prefix]?.[index]?.childCount?.message}
+      className={{
+        label: `${formColor} p-1`,
+        container: "flex-col gap-2",
+      }}
+    >
+      <Input
+        type="text"
+        placeholder="1"
+        {...register(`${prefix}.${index}.childCount`, {
           setValueAs: convertToNumber,
         })}
         className="w-24 h-full min-h-10 border-none outline-none"

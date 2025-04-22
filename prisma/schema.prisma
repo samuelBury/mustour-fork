@@ -420,7 +420,8 @@ model Bed {
   id                String    @id @default(uuid())
   bedType           String
   bedCount          Int?
-  persons           Int?
+  adultCount        Int?
+  childCount        Int?
   roomTypeRegularId String?
   roomTypeExtraId   String?
   createdAt         DateTime  @default(now())

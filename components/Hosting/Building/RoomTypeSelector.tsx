@@ -239,7 +239,8 @@ export default function RoomTypeSelector({
                     ? {
                         bedType: roomType.regularBeds[0].bedType || "",
                         bedCount: roomType.regularBeds[0].bedCount || 0,
-                        persons: roomType.regularBeds[0].persons || 0,
+                        adultCount: roomType.regularBeds[0].adultCount || 0,
+                        childCount: roomType.regularBeds[0].childCount || 0,
                       }
                     : null;
 
@@ -248,7 +249,8 @@ export default function RoomTypeSelector({
                     ? {
                         bedType: roomType.extraBeds[0].bedType || "",
                         bedCount: roomType.extraBeds[0].bedCount || 0,
-                        persons: roomType.extraBeds[0].persons || 0,
+                        adultCount: roomType.extraBeds[0].adultCount || 0,
+                        childCount: roomType.extraBeds[0].childCount || 0,
                       }
                     : null;
 
