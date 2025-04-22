@@ -1,0 +1,8 @@
+---
+description: Guideline to database request
+globs: 
+---
+
+You have to import {db} from "@/lib/database/db" to request the db
+
+Use prisma to write the request, 

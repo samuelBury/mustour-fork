@@ -1,0 +1,7 @@
+---
+description: guideline to handle auth 
+globs: 
+---
+Use Lucia -auth for all auth configuration.
+
+here the main file with the auth methods @lib/lucia/index.ts
