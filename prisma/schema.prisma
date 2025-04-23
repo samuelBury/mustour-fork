@@ -776,14 +776,16 @@ enum Role {
 }
 
 model AgeType {
-  id         String   @id @default(uuid())
-  label      String
-  minAge     Int
-  maxAge     Int
-  isActive   Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  hostings   HostingAgeType[]
+  id             String   @id @default(uuid())
+  baseType       String   // Type de base: adulte, enfant, adolescent, bébé, autre
+  label          String
+  minAge         Int
+  maxAge         Int
+  includeAgeRange Boolean @default(false)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  hostings       HostingAgeType[]
 }
 
 model HostingAgeType {

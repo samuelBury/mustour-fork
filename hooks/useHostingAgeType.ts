@@ -4,7 +4,7 @@ import {
   getAgeTypesForHosting,
   getHostingDetails,
   updateHostingAgeTypes,
-} from "@/actions/hosting-age-types/hosting-age-types";
+} from "@/actions/hosting-age-types";
 import {
   AgeTypeBasic,
   AvailableAgeTypesResult,

@@ -3,10 +3,7 @@
 import { useState } from "react";
 import { toast } from "@/components/ui/use-toast";
 import { AgeTypeFormData } from "@/types/age-types";
-import {
-  getAgeTypes,
-  toggleAgeTypeStatus,
-} from "@/actions/age-types/age-types";
+import { getAgeTypes, toggleAgeTypeStatus } from "@/actions/age-types";
 import useSWR from "swr";
 import AgeTypeForm from "./components/AgeTypeForm";
 import AgeTypesList from "./components/AgeTypesList";

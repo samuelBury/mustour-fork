@@ -1,8 +1,18 @@
 "use client";
 
-import { AgeType } from "@prisma/client";
 import { Switch } from "@headlessui/react";
 import { PencilIcon } from "@heroicons/react/24/outline";
+import { getFinalLabel } from "@/services/age-types/age-type.service";
+
+interface AgeType {
+  id: string;
+  baseType: string;
+  label: string;
+  minAge: number;
+  maxAge: number;
+  includeAgeRange: boolean;
+  isActive: boolean;
+}
 
 interface AgeTypesListProps {
   ageTypes: AgeType[];
@@ -42,6 +52,12 @@ export default function AgeTypesList({
               scope="col"
               className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
+              Type de base
+            </th>
+            <th
+              scope="col"
+              className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+            >
               Libellé
             </th>
             <th
@@ -65,42 +81,54 @@ export default function AgeTypesList({
           </tr>
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
-          {ageTypes.map((ageType) => (
-            <tr
-              key={ageType.id}
-              className={!ageType.isActive ? "bg-gray-50" : ""}
-            >
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                {ageType.label}
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {ageType.minAge} - {ageType.maxAge} ans
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                <Switch
-                  checked={ageType.isActive}
-                  onChange={() => onToggleStatus(ageType.id, ageType.isActive)}
-                  className={`${
-                    ageType.isActive ? "bg-teal-700" : "bg-gray-200"
-                  } relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none`}
-                >
-                  <span
+          {ageTypes.map((ageType) => {
+            const displayLabel = ageType.includeAgeRange
+              ? `${ageType.label} (${ageType.minAge}-${ageType.maxAge} ans)`
+              : ageType.label;
+
+            return (
+              <tr
+                key={ageType.id}
+                className={!ageType.isActive ? "bg-gray-50" : ""}
+              >
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                  {ageType.baseType.charAt(0).toUpperCase() +
+                    ageType.baseType.slice(1)}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                  {displayLabel}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {ageType.minAge} - {ageType.maxAge} ans
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <Switch
+                    checked={ageType.isActive}
+                    onChange={() =>
+                      onToggleStatus(ageType.id, ageType.isActive)
+                    }
                     className={`${
-                      ageType.isActive ? "translate-x-6" : "translate-x-1"
-                    } inline-block h-4 w-4 transform rounded-full bg-white transition-transform`}
-                  />
-                </Switch>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                <button
-                  onClick={() => onEdit(ageType)}
-                  className="text-teal-700 hover:text-teal-900"
-                >
-                  <PencilIcon className="h-5 w-5" />
-                </button>
-              </td>
-            </tr>
-          ))}
+                      ageType.isActive ? "bg-teal-700" : "bg-gray-200"
+                    } relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none`}
+                  >
+                    <span
+                      className={`${
+                        ageType.isActive ? "translate-x-6" : "translate-x-1"
+                      } inline-block h-4 w-4 transform rounded-full bg-white transition-transform`}
+                    />
+                  </Switch>
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                  <button
+                    onClick={() => onEdit(ageType)}
+                    className="text-teal-700 hover:text-teal-900"
+                  >
+                    <PencilIcon className="h-5 w-5" />
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

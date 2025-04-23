@@ -1,9 +1,11 @@
 import { db } from "@/lib/database/db";
 
 export const createAgeType = async (data: {
+  baseType: string;
   label: string;
   minAge: number;
   maxAge: number;
+  includeAgeRange: boolean;
   isActive: boolean;
 }) => {
   return db.ageType.create({
@@ -14,9 +16,11 @@ export const createAgeType = async (data: {
 export const updateAgeType = async (
   id: string,
   data: {
+    baseType?: string;
     label?: string;
     minAge?: number;
     maxAge?: number;
+    includeAgeRange?: boolean;
     isActive?: boolean;
   }
 ) => {

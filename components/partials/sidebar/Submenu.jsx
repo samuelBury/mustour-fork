@@ -17,7 +17,7 @@ const Submenu = ({ activeSubmenu, item, i, locationName, role }) => {
     <Collapse isOpened={activeSubmenu === i}>
       <ul className="sub-menu  space-y-4  ">
         {item.child?.map((subItem, j) => {
-          if (!role.includes(subItem.role)) {
+          if (!role?.includes(subItem.role)) {
             return null;
           }
 

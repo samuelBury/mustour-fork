@@ -2,13 +2,13 @@
 
 import {
   AgeTypeInvalidRangeError,
-  AgeTypeOverlapError,
+  AgeTypeDuplicateLabelError,
   createAgeTypeService,
   toggleAgeTypeStatusService,
   updateAgeTypeService,
 } from "@/services/age-types/age-type.service";
 import { getAllAgeTypes } from "@/repository/age-types/queries";
-import { AgeTypeData, ageTypeSchema } from "@/types/age-types";
+import { AgeTypeFormData, ageTypeSchema } from "@/types/age-types";
 import { logger } from "@/utils/logger";
 
 export async function getAgeTypes() {
@@ -26,7 +26,7 @@ export async function getAgeTypes() {
   }
 }
 
-export async function createAgeType(formData: AgeTypeData) {
+export async function createAgeType(formData: AgeTypeFormData) {
   try {
     const validationResult = ageTypeSchema.safeParse(formData);
 
@@ -40,9 +40,11 @@ export async function createAgeType(formData: AgeTypeData) {
 
     try {
       const ageType = await createAgeTypeService({
+        baseType: validationResult.data.baseType,
         label: validationResult.data.label,
         minAge: validationResult.data.minAge,
         maxAge: validationResult.data.maxAge,
+        includeAgeRange: validationResult.data.includeAgeRange,
         isActive: validationResult.data.isActive ?? true,
       });
 
@@ -59,7 +61,7 @@ export async function createAgeType(formData: AgeTypeData) {
   } catch (error) {
     logger({ message: "Failed to create age type", context: error }).error();
 
-    if (error instanceof AgeTypeOverlapError) {
+    if (error instanceof AgeTypeDuplicateLabelError) {
       return {
         success: false,
         error: error.message,
@@ -82,16 +84,16 @@ export async function createAgeType(formData: AgeTypeData) {
 
 export async function updateAgeType(
   id: string,
-  formData: Partial<AgeTypeData>
+  formData: Partial<AgeTypeFormData>
 ) {
   try {
-    if (formData.minAge !== undefined || formData.maxAge !== undefined) {
-      const validationResult = ageTypeSchema.safeParse({
-        label: "Validation temporaire",
-        minAge: formData.minAge ?? 0,
-        maxAge: formData.maxAge ?? 100,
-        ...formData,
-      });
+    if (
+      formData.baseType !== undefined ||
+      formData.label !== undefined ||
+      formData.minAge !== undefined ||
+      formData.maxAge !== undefined
+    ) {
+      const validationResult = ageTypeSchema.safeParse(formData);
 
       if (!validationResult.success) {
         return {
@@ -111,7 +113,7 @@ export async function updateAgeType(
   } catch (error) {
     logger({ message: "Failed to update age type", context: error }).error();
 
-    if (error instanceof AgeTypeOverlapError) {
+    if (error instanceof AgeTypeDuplicateLabelError) {
       return {
         success: false,
         error: error.message,

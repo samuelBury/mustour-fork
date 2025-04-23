@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "@/components/ui/use-toast";
-import { searchHostings } from "@/actions/hosting-age-types/hosting-age-types";
+import { searchHostings } from "@/actions/hosting-age-types";
 import useSWR from "swr";
 import { Hosting } from "@/types/hosting-age-types";
 import HostingSearchBar from "./components/HostingSearchBar";

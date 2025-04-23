@@ -2,13 +2,18 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AgeTypeFormData, ageTypeSchema } from "@/types/age-types";
-import { createAgeType, updateAgeType } from "@/actions/age-types/age-types";
+import {
+  AgeTypeFormData,
+  ageTypeSchema,
+  CLIENT_TYPE_OPTIONS,
+} from "@/types/age-types";
+import { createAgeType, updateAgeType } from "@/actions/age-types";
 import LabelBlock from "@/components/Form/LabelBlock";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Button from "@/components/Button";
 import Input from "@/components/Form/Input";
 import { logger } from "@/utils/logger";
+
 interface AgeTypeFormProps {
   initialData: AgeTypeFormData | null;
   onClose: () => void;
@@ -26,16 +31,47 @@ export default function AgeTypeForm({
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<AgeTypeFormData>({
     resolver: zodResolver(ageTypeSchema),
     defaultValues: initialData || {
-      label: "",
-      minAge: 0,
-      maxAge: 18,
+      baseType: "enfant",
+      label: "Enfant",
+      minAge: 3,
+      maxAge: 12,
       isActive: true,
+      includeAgeRange: false,
     },
   });
+
+  // Observez les changements dans baseType pour mettre à jour automatiquement le libellé
+  const baseType = watch("baseType");
+  const includeAgeRange = watch("includeAgeRange");
+  const minAge = watch("minAge");
+  const maxAge = watch("maxAge");
+
+  // Mettre à jour le libellé lorsque le type de base change
+  useEffect(() => {
+    if (!isEditing || baseType === "autre") return;
+
+    // Capitaliser la première lettre du type
+    const capitalizedType =
+      baseType.charAt(0).toUpperCase() + baseType.slice(1);
+    setValue("label", capitalizedType);
+  }, [baseType, setValue, isEditing]);
+
+  // Générer un aperçu du libellé final
+  const getLabelPreview = () => {
+    const baseLabel = watch("label");
+    if (includeAgeRange) {
+      return `${baseLabel} (${minAge}-${maxAge} ans)`;
+    }
+    return baseLabel;
+  };
+
+  const baseTypeValue = watch("baseType");
 
   const onSubmit = async (data: AgeTypeFormData) => {
     setServerError(null);
@@ -45,17 +81,21 @@ export default function AgeTypeForm({
 
       if (isEditing && initialData?.id) {
         result = await updateAgeType(initialData.id, {
+          baseType: data.baseType,
           label: data.label,
           minAge: data.minAge,
           maxAge: data.maxAge,
           isActive: data.isActive,
+          includeAgeRange: data.includeAgeRange,
         });
       } else {
         result = await createAgeType({
+          baseType: data.baseType,
           label: data.label,
           minAge: data.minAge,
           maxAge: data.maxAge,
           isActive: data.isActive,
+          includeAgeRange: data.includeAgeRange,
         });
       }
 
@@ -84,15 +124,32 @@ export default function AgeTypeForm({
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div>
-          <LabelBlock label="Libellé" error={errors.label?.message}>
-            <Input
-              type="text"
-              className="w-full p-2 outline-none"
-              placeholder="Ex: Enfant, Adolescent, Adulte..."
-              {...register("label")}
-            />
+          <LabelBlock label="Type de base" error={errors.baseType?.message}>
+            <select
+              className="w-full p-2 outline-none border-0"
+              {...register("baseType")}
+            >
+              {CLIENT_TYPE_OPTIONS.map((type) => (
+                <option key={type} value={type}>
+                  {type.charAt(0).toUpperCase() + type.slice(1)}
+                </option>
+              ))}
+            </select>
           </LabelBlock>
         </div>
+
+        {baseTypeValue === "autre" && (
+          <div>
+            <LabelBlock label="Libellé" error={errors.label?.message}>
+              <Input
+                type="text"
+                className="w-full p-2 outline-none"
+                placeholder="Ex: Enfant, Adolescent, Adulte..."
+                {...register("label")}
+              />
+            </LabelBlock>
+          </div>
+        )}
 
         <div className="flex gap-4">
           <div className="flex-1">
@@ -118,7 +175,27 @@ export default function AgeTypeForm({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 mb-2">
+          <Input
+            type="checkbox"
+            id="includeAgeRange"
+            className="w-4 h-4"
+            {...register("includeAgeRange")}
+          />
+          <label htmlFor="includeAgeRange" className="text-gray-700">
+            Inclure la plage d'âge dans le libellé
+          </label>
+        </div>
+
+        {/* Aperçu du libellé final */}
+        <div className="bg-gray-50 p-3 rounded-md">
+          <div className="text-sm text-gray-600 mb-1">
+            Aperçu du libellé final:
+          </div>
+          <div className="font-medium">{getLabelPreview()}</div>
+        </div>
+
+        <div className="flex items-center gap-2 mt-4">
           <Input
             type="checkbox"
             id="isActive"
