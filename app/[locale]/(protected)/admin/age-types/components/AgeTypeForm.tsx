@@ -51,10 +51,12 @@ export default function AgeTypeForm({
   const includeAgeRange = watch("includeAgeRange");
   const minAge = watch("minAge");
   const maxAge = watch("maxAge");
+  const baseLabel = watch("label");
 
   // Mettre à jour le libellé lorsque le type de base change
   useEffect(() => {
-    if (!isEditing || baseType === "autre") return;
+    // Ne mettre à jour le libellé que si on n'est pas en mode édition et que le type n'est pas "autre"
+    if (isEditing || baseType === "autre") return;
 
     // Capitaliser la première lettre du type
     const capitalizedType =
@@ -64,14 +66,11 @@ export default function AgeTypeForm({
 
   // Générer un aperçu du libellé final
   const getLabelPreview = () => {
-    const baseLabel = watch("label");
     if (includeAgeRange) {
       return `${baseLabel} (${minAge}-${maxAge} ans)`;
     }
     return baseLabel;
   };
-
-  const baseTypeValue = watch("baseType");
 
   const onSubmit = async (data: AgeTypeFormData) => {
     setServerError(null);
@@ -138,7 +137,7 @@ export default function AgeTypeForm({
           </LabelBlock>
         </div>
 
-        {baseTypeValue === "autre" && (
+        {baseType === "autre" && (
           <div>
             <LabelBlock label="Libellé" error={errors.label?.message}>
               <Input
