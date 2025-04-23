@@ -17,6 +17,20 @@ import { logger } from "@/utils/logger";
 interface UseHostingAgeTypesParams
   extends Pick<HostingAgeTypeManagerProps, "hostingId" | "onSuccess"> {}
 
+// Fonction pour vérifier si deux tranches d'âge se chevauchent
+function doAgeRangesOverlap(
+  minAge1: number,
+  maxAge1: number,
+  minAge2: number,
+  maxAge2: number
+): boolean {
+  // Si une plage commence après que l'autre se termine, pas de chevauchement
+  if (minAge1 > maxAge2 || minAge2 > maxAge1) {
+    return false;
+  }
+  return true;
+}
+
 export function useHostingAgeTypes({
   hostingId,
   onSuccess,
@@ -28,6 +42,7 @@ export function useHostingAgeTypes({
     []
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [overlapError, setOverlapError] = useState<string | null>(null);
 
   const { data: hostingData, error: hostingError } = useSWR(
     ["hosting-details", hostingId],
@@ -50,8 +65,51 @@ export function useHostingAgeTypes({
     }
   }, [ageTypesData]);
 
+  // Vérifier le chevauchement entre un type d'âge et la liste des types sélectionnés
+  const checkOverlap = useCallback(
+    (
+      newAgeType: AgeTypeBasic
+    ): { hasOverlap: boolean; message: string | null } => {
+      // Si aucun type d'âge sélectionné, pas de chevauchement possible
+      if (selectedAgeTypes.length === 0) {
+        return { hasOverlap: false, message: null };
+      }
+
+      // Vérifier pour chaque type d'âge déjà sélectionné
+      for (const selected of selectedAgeTypes) {
+        if (
+          doAgeRangesOverlap(
+            newAgeType.minAge,
+            newAgeType.maxAge,
+            selected.ageType.minAge,
+            selected.ageType.maxAge
+          )
+        ) {
+          return {
+            hasOverlap: true,
+            message: `Chevauchement détecté: "${newAgeType.label}" (${newAgeType.minAge}-${newAgeType.maxAge} ans) et "${selected.ageType.label}" (${selected.ageType.minAge}-${selected.ageType.maxAge} ans)`,
+          };
+        }
+      }
+
+      return { hasOverlap: false, message: null };
+    },
+    [selectedAgeTypes]
+  );
+
   const handleAddAgeType = useCallback(
     (ageType: AgeTypeBasic) => {
+      // Vérifier si l'ajout créerait un chevauchement
+      const { hasOverlap, message } = checkOverlap(ageType);
+
+      if (hasOverlap) {
+        setOverlapError(message);
+        return; // Ne pas ajouter le type d'âge qui chevauche
+      }
+
+      // Effacer toute erreur précédente
+      setOverlapError(null);
+
       const newAssociation: HostingAgeTypeWithAgeType = {
         id: `temp-${ageType.id}`,
         ageTypeId: ageType.id,
@@ -66,11 +124,14 @@ export function useHostingAgeTypes({
       setSelectedAgeTypes((prev) => [...prev, newAssociation]);
       setAvailableAgeTypes((prev) => prev.filter((at) => at.id !== ageType.id));
     },
-    [hostingId, selectedAgeTypes.length]
+    [hostingId, selectedAgeTypes.length, checkOverlap]
   );
 
   const handleRemoveAgeType = useCallback(
     (ageTypeId: string) => {
+      // Effacer toute erreur de chevauchement lorsqu'on supprime un type d'âge
+      setOverlapError(null);
+
       setSelectedAgeTypes((prev) =>
         prev.filter((sat) => sat.ageTypeId !== ageTypeId)
       );
@@ -120,6 +181,7 @@ export function useHostingAgeTypes({
     availableAgeTypes,
     selectedAgeTypes,
     isSubmitting,
+    overlapError,
     handleAddAgeType,
     handleRemoveAgeType,
     handleSubmit,
