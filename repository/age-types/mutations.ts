@@ -1,4 +1,5 @@
 import { db } from "@/lib/database/db";
+import { getCurrentUser } from "@/lib/lucia";
 
 export const createAgeType = async (data: {
   baseType: string;
@@ -8,8 +9,17 @@ export const createAgeType = async (data: {
   includeAgeRange: boolean;
   isActive: boolean;
 }) => {
+  const user = await getCurrentUser();
+  const { organizationId } = user;
   return db.ageType.create({
-    data,
+    data: {
+      ...data,
+      organization: {
+        connect: {
+          id: organizationId,
+        },
+      },
+    },
   });
 };
 
@@ -24,9 +34,18 @@ export const updateAgeType = async (
     isActive?: boolean;
   }
 ) => {
+  const user = await getCurrentUser();
+  const { organizationId } = user;
   return db.ageType.update({
     where: { id },
-    data,
+    data: {
+      ...data,
+      organization: {
+        connect: {
+          id: organizationId,
+        },
+      },
+    },
   });
 };
 

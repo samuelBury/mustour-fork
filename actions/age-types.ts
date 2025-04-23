@@ -53,9 +53,19 @@ export async function createAgeType(formData: AgeTypeFormData) {
         data: ageType,
       };
     } catch (error) {
+      if (
+        error instanceof AgeTypeDuplicateLabelError ||
+        error instanceof AgeTypeInvalidRangeError
+      ) {
+        return {
+          success: false,
+          error: error.message,
+        };
+      }
+
       return {
         success: false,
-        error: error.message,
+        error: "Erreur lors de la création du type d'âge",
       };
     }
   } catch (error) {

@@ -64,6 +64,7 @@ model Organization {
   users         User[]
   clients       Client[]
   flightAgencies FlightAgency[]
+  ageTypes      AgeType[]
 }
 
 model Settings {
@@ -786,6 +787,8 @@ model AgeType {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   hostings       HostingAgeType[]
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
 }
 
 model HostingAgeType {
