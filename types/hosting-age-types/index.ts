@@ -1,0 +1,59 @@
+import { z } from "zod";
+
+export type Hosting = {
+  id: string;
+  title: string;
+  address: string;
+  city: string;
+  country: string;
+  photo?: string | null;
+  stars: number;
+  hostingType: string;
+};
+
+export type HostingDetailed = Hosting & {
+  ageTypes: HostingAgeTypeWithAgeType[];
+};
+
+export type HostingAgeTypeWithAgeType = {
+  id: string;
+  ageTypeId: string;
+  hostingId: string;
+  order: number;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  ageType: {
+    id: string;
+    label: string;
+    minAge: number;
+    maxAge: number;
+    isActive: boolean;
+  };
+};
+
+export type AgeTypeBasic = {
+  id: string;
+  label: string;
+  minAge: number;
+  maxAge: number;
+  isActive: boolean;
+};
+
+export type AvailableAgeTypesResult = {
+  available: AgeTypeBasic[];
+  associated: HostingAgeTypeWithAgeType[];
+};
+
+export const hostingAgeTypeSchema = z.object({
+  ageTypeId: z.string().min(1, "L'identifiant du type d'âge est requis"),
+  order: z.number().int().min(0, "L'ordre doit être un nombre positif"),
+  isActive: z.boolean().default(true),
+});
+
+export type HostingAgeTypeFormData = z.infer<typeof hostingAgeTypeSchema>;
+
+export interface HostingAgeTypeManagerProps {
+  hostingId: string;
+  onSuccess: () => void;
+}

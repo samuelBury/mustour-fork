@@ -272,6 +272,7 @@ model Hosting {
   organization   Organization?  @relation(fields: [organizationId], references: [id])
   roomTypes      RoomType[]
   variousInfos   VariousInfos[]
+  ageTypes       HostingAgeType[]
 
   @@unique([title, address, city, country, organizationId])
 }
@@ -782,5 +783,22 @@ model AgeType {
   isActive   Boolean  @default(true)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+  hostings   HostingAgeType[]
+}
+
+model HostingAgeType {
+  id        String   @id @default(uuid())
+  hostingId String
+  ageTypeId String
+  order     Int
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  hosting   Hosting  @relation(fields: [hostingId], references: [id], onDelete: Cascade)
+  ageType   AgeType  @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([hostingId, ageTypeId])
+  @@index([hostingId])
+  @@index([ageTypeId])
 }
 

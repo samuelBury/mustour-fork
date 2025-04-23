@@ -10,6 +10,7 @@ import {
 import useSWR from "swr";
 import AgeTypeForm from "./components/AgeTypeForm";
 import AgeTypesList from "./components/AgeTypesList";
+import Link from "next/link";
 
 export default function AgeTypesPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -62,7 +63,15 @@ export default function AgeTypesPage() {
   return (
     <div className="p-6 max-w-5xl mx-auto">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-semibold">Gestion des Types d'Âge</h1>
+        <div className="flex items-center gap-8">
+          <h1 className="text-2xl font-semibold">Gestion des Types d'Âge</h1>
+          <Link
+            href="/admin/age-types/associations"
+            className="text-teal-600 hover:text-teal-800 underline text-sm"
+          >
+            Associer aux hébergements
+          </Link>
+        </div>
         <button
           onClick={handleNewAgeType}
           className="bg-teal-700 text-white px-4 py-2 rounded-md hover:bg-teal-800 transition-colors"
