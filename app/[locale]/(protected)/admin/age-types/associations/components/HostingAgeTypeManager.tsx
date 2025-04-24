@@ -3,7 +3,17 @@
 // HostingAgeTypeManager.tsx
 import { XMarkIcon as XIcon, PlusIcon } from "@heroicons/react/24/solid";
 import { useHostingAgeTypes } from "@/hooks/useHostingAgeType";
-import type { HostingAgeTypeManagerProps } from "@/types/hosting-age-types";
+import type {
+  HostingAgeTypeManagerProps,
+  AgeTypeBasic,
+} from "@/types/hosting-age-types";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { iconMapping } from "@/app/fontawesome";
+
+// Étendre le type AgeTypeBasic pour s'assurer qu'il a iconClass
+interface AgeTypeWithIcon extends AgeTypeBasic {
+  iconClass?: string;
+}
 
 export default function HostingAgeTypeManager({
   hostingId,
@@ -82,25 +92,37 @@ export default function HostingAgeTypeManager({
             </p>
           ) : (
             <ul className="space-y-2">
-              {availableAgeTypes.map((ageType) => (
-                <li
-                  key={ageType.id}
-                  className="flex justify-between items-center p-3 bg-gray-50 rounded"
-                >
-                  <div>
-                    <div className="font-medium">{ageType.label}</div>
-                    <div className="text-sm text-gray-500">
-                      {ageType.minAge} - {ageType.maxAge} ans
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => handleAddAgeType(ageType)}
-                    className="p-1 rounded-full bg-teal-100 text-teal-700 hover:bg-teal-200"
+              {availableAgeTypes.map((ageType) => {
+                // Caster en AgeTypeWithIcon pour accéder à iconClass
+                const typedAgeType = ageType as AgeTypeWithIcon;
+                const iconClass = typedAgeType.iconClass || "fa-solid fa-child";
+
+                return (
+                  <li
+                    key={ageType.id}
+                    className="flex justify-between items-center p-3 bg-gray-50 rounded"
                   >
-                    <PlusIcon className="h-5 w-5" />
-                  </button>
-                </li>
-              ))}
+                    <div className="flex items-center gap-2">
+                      <FontAwesomeIcon
+                        icon={iconMapping[iconClass]}
+                        className="text-gray-700"
+                      />
+                      <div>
+                        <div className="font-medium">{ageType.label}</div>
+                        <div className="text-sm text-gray-500">
+                          {ageType.minAge} - {ageType.maxAge} ans
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => handleAddAgeType(ageType)}
+                      className="p-1 rounded-full bg-teal-100 text-teal-700 hover:bg-teal-200"
+                    >
+                      <PlusIcon className="h-5 w-5" />
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -112,30 +134,40 @@ export default function HostingAgeTypeManager({
             </p>
           ) : (
             <ul className="space-y-2">
-              {selectedAgeTypes.map((sat, idx) => (
-                <li
-                  key={sat.ageTypeId}
-                  className="flex justify-between items-center p-3 bg-teal-50 border-l-2 border-teal-500 rounded"
-                >
-                  <div className="flex items-center">
-                    <div className="bg-teal-200 text-teal-800 rounded-full w-6 h-6 flex items-center justify-center mr-3">
-                      {idx + 1}
-                    </div>
-                    <div>
-                      <div className="font-medium">{sat.ageType.label}</div>
-                      <div className="text-sm text-gray-500">
-                        {sat.ageType.minAge} - {sat.ageType.maxAge} ans
+              {selectedAgeTypes.map((sat, idx) => {
+                // Caster pour accéder à iconClass
+                const typedAgeType = sat.ageType as AgeTypeWithIcon;
+                const iconClass = typedAgeType.iconClass || "fa-solid fa-child";
+
+                return (
+                  <li
+                    key={sat.ageTypeId}
+                    className="flex justify-between items-center p-3 bg-teal-50 border-l-2 border-teal-500 rounded"
+                  >
+                    <div className="flex items-center">
+                      <div className="bg-teal-200 text-teal-800 rounded-full w-6 h-6 flex items-center justify-center mr-3">
+                        {idx + 1}
+                      </div>
+                      <FontAwesomeIcon
+                        icon={iconMapping[iconClass]}
+                        className="text-gray-700 mr-2"
+                      />
+                      <div>
+                        <div className="font-medium">{sat.ageType.label}</div>
+                        <div className="text-sm text-gray-500">
+                          {sat.ageType.minAge} - {sat.ageType.maxAge} ans
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <button
-                    onClick={() => handleRemoveAgeType(sat.ageTypeId)}
-                    className="p-1 rounded-full bg-red-100 text-red-600 hover:bg-red-200 ml-1"
-                  >
-                    <XIcon className="h-4 w-4" />
-                  </button>
-                </li>
-              ))}
+                    <button
+                      onClick={() => handleRemoveAgeType(sat.ageTypeId)}
+                      className="p-1 rounded-full bg-red-100 text-red-600 hover:bg-red-200 ml-1"
+                    >
+                      <XIcon className="h-4 w-4" />
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
           <div className="mt-6">

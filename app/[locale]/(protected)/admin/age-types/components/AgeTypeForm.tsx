@@ -6,6 +6,7 @@ import {
   AgeTypeFormData,
   ageTypeSchema,
   CLIENT_TYPE_OPTIONS,
+  ICON_OPTIONS,
 } from "@/types/age-types";
 import { createAgeType, updateAgeType } from "@/actions/age-types";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -13,6 +14,8 @@ import { useEffect, useState } from "react";
 import Button from "@/components/Button";
 import Input from "@/components/Form/Input";
 import { logger } from "@/utils/logger";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { iconMapping } from "@/app/fontawesome";
 
 interface AgeTypeFormProps {
   initialData: AgeTypeFormData | null;
@@ -43,6 +46,7 @@ export default function AgeTypeForm({
       maxAge: 12,
       isActive: true,
       includeAgeRange: false,
+      iconClass: "fa-solid fa-child",
     },
   });
 
@@ -52,17 +56,33 @@ export default function AgeTypeForm({
   const minAge = watch("minAge");
   const maxAge = watch("maxAge");
   const baseLabel = watch("label");
+  const iconClass = watch("iconClass");
+
+  // Vérifier si baseType est dans les valeurs prédéfinies
+  const isStandardBaseType = CLIENT_TYPE_OPTIONS.includes(baseType as any);
+  const showCustomLabel = !isStandardBaseType || baseType === "autre";
 
   // Mettre à jour le libellé lorsque le type de base change
   useEffect(() => {
     // Ne mettre à jour le libellé que si on n'est pas en mode édition et que le type n'est pas "autre"
-    if (isEditing || baseType === "autre") return;
+    if (isEditing || !isStandardBaseType || baseType === "autre") return;
 
     // Capitaliser la première lettre du type
     const capitalizedType =
       baseType.charAt(0).toUpperCase() + baseType.slice(1);
     setValue("label", capitalizedType);
-  }, [baseType, setValue, isEditing]);
+
+    // Mettre à jour l'icône en fonction du type
+    if (baseType === "adulte") {
+      setValue("iconClass", "solid fa-user-tie");
+    } else if (baseType === "enfant") {
+      setValue("iconClass", "fa-solid fa-child");
+    } else if (baseType === "adolescent") {
+      setValue("iconClass", "fa-solid fa-children");
+    } else if (baseType === "bébé") {
+      setValue("iconClass", "fa-solid fa-baby");
+    }
+  }, [baseType, setValue, isEditing, isStandardBaseType]);
 
   // Générer un aperçu du libellé final
   const getLabelPreview = () => {
@@ -79,23 +99,9 @@ export default function AgeTypeForm({
       let result: { success: boolean; error?: string } = { success: false };
 
       if (isEditing && initialData?.id) {
-        result = await updateAgeType(initialData.id, {
-          baseType: data.baseType,
-          label: data.label,
-          minAge: data.minAge,
-          maxAge: data.maxAge,
-          isActive: data.isActive,
-          includeAgeRange: data.includeAgeRange,
-        });
+        result = await updateAgeType(initialData.id, data);
       } else {
-        result = await createAgeType({
-          baseType: data.baseType,
-          label: data.label,
-          minAge: data.minAge,
-          maxAge: data.maxAge,
-          isActive: data.isActive,
-          includeAgeRange: data.includeAgeRange,
-        });
+        result = await createAgeType(data);
       }
 
       if (result.success) {
@@ -133,11 +139,41 @@ export default function AgeTypeForm({
                   {type.charAt(0).toUpperCase() + type.slice(1)}
                 </option>
               ))}
+              {!isStandardBaseType && (
+                <option value={baseType}>{baseType}</option>
+              )}
             </select>
           </LabelBlock>
         </div>
 
-        {baseType === "autre" && (
+        <div>
+          <LabelBlock label="Icône" error={errors.iconClass?.message}>
+            <div className="flex items-center space-x-3">
+              <select
+                className="w-full p-2 outline-none border-0"
+                {...register("iconClass")}
+              >
+                {ICON_OPTIONS.map((icon) => (
+                  <option key={icon.value} value={icon.value}>
+                    {icon.label}
+                  </option>
+                ))}
+              </select>
+              <div className="flex-shrink-0 w-8 h-8 flex items-center justify-center">
+                {iconClass && (
+                  <FontAwesomeIcon
+                    icon={
+                      iconMapping[iconClass] || iconMapping["fa-solid fa-child"]
+                    }
+                    className="text-gray-700 text-lg"
+                  />
+                )}
+              </div>
+            </div>
+          </LabelBlock>
+        </div>
+
+        {showCustomLabel && (
           <div>
             <LabelBlock label="Libellé" error={errors.label?.message}>
               <Input
@@ -191,7 +227,17 @@ export default function AgeTypeForm({
           <div className="text-sm text-gray-600 mb-1">
             Aperçu du libellé final:
           </div>
-          <div className="font-medium">{getLabelPreview()}</div>
+          <div className="font-medium flex items-center gap-2">
+            {iconClass && (
+              <FontAwesomeIcon
+                icon={
+                  iconMapping[iconClass] || iconMapping["fa-solid fa-child"]
+                }
+                className="text-gray-700"
+              />
+            )}
+            <span>{getLabelPreview()}</span>
+          </div>
         </div>
 
         <div className="flex items-center gap-2 mt-4">

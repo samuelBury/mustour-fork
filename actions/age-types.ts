@@ -46,6 +46,7 @@ export async function createAgeType(formData: AgeTypeFormData) {
         maxAge: validationResult.data.maxAge,
         includeAgeRange: validationResult.data.includeAgeRange,
         isActive: validationResult.data.isActive ?? true,
+        iconClass: validationResult.data.iconClass,
       });
 
       return {

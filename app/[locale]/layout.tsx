@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+// Remplacer l'import de Google Fonts par une classe locale
+// import { Inter } from "next/font/google";
 import "../../styles/index.css";
 import "@/scss/app.scss";
 import { Toaster } from "@/components/ui/toaster";
@@ -18,7 +19,9 @@ import ReduxProvider from "@/providers/redux";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-const inter = Inter({ subsets: ["latin"] });
+// Au lieu d'utiliser next/font/google, définir une classe CSS locale
+// const inter = Inter({ subsets: ["latin"] });
+const interFontClass = "font-sans"; // Utiliser la police système par défaut
 
 export const metadata: Metadata = {
   title: "Create Next App",
@@ -54,7 +57,7 @@ export default async function LocaleLayout(
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <body className={inter.className} suppressHydrationWarning>
+      <body className={interFontClass} suppressHydrationWarning>
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider>
             <TRPCProvider>

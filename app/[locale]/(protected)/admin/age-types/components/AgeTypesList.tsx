@@ -3,6 +3,8 @@
 import { Switch } from "@headlessui/react";
 import { PencilIcon } from "@heroicons/react/24/outline";
 import { AgeType } from "@prisma/client";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { iconMapping } from "@/app/fontawesome";
 
 interface AgeTypesListProps {
   ageTypes: AgeType[];
@@ -48,6 +50,12 @@ export default function AgeTypesList({
               scope="col"
               className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
+              Icône
+            </th>
+            <th
+              scope="col"
+              className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+            >
               Libellé
             </th>
             <th
@@ -76,6 +84,9 @@ export default function AgeTypesList({
               ? `${ageType.label} (${ageType.minAge}-${ageType.maxAge} ans)`
               : ageType.label;
 
+            // Traiter l'ageType comme AgeTypeExtended pour accéder à iconClass
+            const iconClass = ageType.iconClass || "fa-solid fa-child";
+
             return (
               <tr
                 key={ageType.id}
@@ -84,6 +95,12 @@ export default function AgeTypesList({
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                   {ageType.baseType.charAt(0).toUpperCase() +
                     ageType.baseType.slice(1)}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                  <FontAwesomeIcon
+                    icon={iconMapping[iconClass]}
+                    className="text-lg text-gray-700"
+                  />
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                   {displayLabel}

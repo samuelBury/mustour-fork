@@ -29,6 +29,7 @@ export type HostingAgeTypeWithAgeType = {
     minAge: number;
     maxAge: number;
     isActive: boolean;
+    iconClass?: string;
   };
 };
 
@@ -38,6 +39,7 @@ export type AgeTypeBasic = {
   minAge: number;
   maxAge: number;
   isActive: boolean;
+  iconClass?: string;
 };
 
 export type AvailableAgeTypesResult = {

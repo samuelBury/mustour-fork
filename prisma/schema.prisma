@@ -784,6 +784,7 @@ model AgeType {
   maxAge         Int
   includeAgeRange Boolean @default(false)
   isActive       Boolean  @default(true)
+  iconClass      String?  // Classe de l'icône FontAwesome
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   hostings       HostingAgeType[]

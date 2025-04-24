@@ -8,6 +8,7 @@ export const createAgeType = async (data: {
   maxAge: number;
   includeAgeRange: boolean;
   isActive: boolean;
+  iconClass?: string;
 }) => {
   const user = await getCurrentUser();
   const { organizationId } = user;
@@ -32,6 +33,7 @@ export const updateAgeType = async (
     maxAge?: number;
     includeAgeRange?: boolean;
     isActive?: boolean;
+    iconClass?: string;
   }
 ) => {
   const user = await getCurrentUser();

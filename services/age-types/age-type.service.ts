@@ -81,6 +81,7 @@ export const createAgeTypeService = async (data: AgeTypeFormData) => {
     maxAge: data.maxAge,
     includeAgeRange: data.includeAgeRange,
     isActive: data.isActive ?? true,
+    iconClass: data.iconClass,
   });
 };
 
