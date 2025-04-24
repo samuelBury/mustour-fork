@@ -8,6 +8,7 @@ import useSWR from "swr";
 import AgeTypeForm from "./components/AgeTypeForm";
 import AgeTypesList from "./components/AgeTypesList";
 import Link from "next/link";
+import { AgeType } from "@prisma/client";
 
 export default function AgeTypesPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -17,7 +18,7 @@ export default function AgeTypesPage() {
 
   const { data, error, mutate } = useSWR("age-types", getAgeTypes);
 
-  const handleEditAgeType = (ageType: AgeTypeFormData) => {
+  const handleEditAgeType = (ageType: AgeType) => {
     setEditingAgeType(ageType);
     setIsFormOpen(true);
   };

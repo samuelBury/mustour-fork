@@ -22,7 +22,7 @@ export type ClientTypeOption = (typeof CLIENT_TYPE_OPTIONS)[number];
 export const ageTypeSchema = z
   .object({
     id: z.string().optional(),
-    baseType: z.enum(CLIENT_TYPE_OPTIONS),
+    baseType: z.string(),
     label: z.string().min(1, "Le libellé est requis"),
     minAge: z.coerce
       .number()

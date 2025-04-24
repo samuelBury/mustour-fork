@@ -1,5 +1,6 @@
 import { db } from "@/lib/database/db";
 import { getCurrentUser } from "@/lib/lucia";
+
 export const getAllAgeTypes = async () => {
   const user = await getCurrentUser();
   const { organizationId } = user;
