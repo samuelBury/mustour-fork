@@ -47,10 +47,15 @@ export default function PricingPeriodForm({
       <BlockTitle
         title="Périodes tarifaires"
         icon={<Calendar className="w-5 h-5 text-white" />}
-        color="#3B82F6"
+        color="#C7B198"
         defaultFolded={false}
         rightElementOutside={
-          <Button onClick={handleAddNewPeriod} variant="primary">
+          <Button
+            type="button"
+            className="ml-4"
+            onClick={handleAddNewPeriod}
+            variant="primary"
+          >
             <Plus className="w-4 h-4" /> Nouvelle période
           </Button>
         }
