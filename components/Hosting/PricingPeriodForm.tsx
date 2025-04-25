@@ -1,7 +1,14 @@
 // PricingPeriodForm.tsx
 "use client";
 
-import { Calendar, DollarSign, Clock, Edit, Plus } from "lucide-react";
+import {
+  Calendar,
+  DollarSign,
+  Clock,
+  Edit,
+  Plus,
+  ChevronRight,
+} from "lucide-react";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -12,6 +19,8 @@ import {
   PricingPeriodFormData,
 } from "@/types/hostingPricingPeriod";
 import { usePricingPeriodForm } from "@/hooks/usePricingPeriod";
+import SubPricingPeriodForm from "./SubPricingPeriodForm";
+import { useState } from "react";
 
 interface PricingPeriodFormProps {
   pricingPeriod?: PricingPeriodFormData;
@@ -41,6 +50,19 @@ export default function PricingPeriodForm({
     setShowForm,
   } = usePricingPeriodForm({ pricingPeriod, hostingId });
 
+  // État pour suivre la période sélectionnée pour les sous-périodes
+  const [selectedPeriodForSubPeriods, setSelectedPeriodForSubPeriods] =
+    useState<PricingPeriodFormData | null>(null);
+
+  // Gérer la sélection d'une période pour afficher ses sous-périodes
+  const handleShowSubPeriods = (period: PricingPeriodFormData) => {
+    if (selectedPeriodForSubPeriods?.id === period.id) {
+      setSelectedPeriodForSubPeriods(null); // Désélectionner si déjà sélectionné
+    } else {
+      setSelectedPeriodForSubPeriods(period); // Sélectionner la période
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6">
       {/* Liste des périodes tarifaires */}
@@ -65,7 +87,11 @@ export default function PricingPeriodForm({
         ) : pricingPeriods.length === 0 ? (
           <div className="py-6 text-center bg-gray-50 rounded-md">
             <p className="text-gray-500">Aucune période tarifaire définie</p>
-            <Button variant="secondary" onClick={handleAddNewPeriod}>
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={handleAddNewPeriod}
+            >
               <Plus className="w-4 h-4" /> Ajouter une période
             </Button>
           </div>
@@ -74,32 +100,60 @@ export default function PricingPeriodForm({
             {pricingPeriods.map((period) => (
               <div
                 key={period.id}
-                className="p-4 flex justify-between items-center border rounded-md bg-white shadow-sm"
+                className="flex flex-col border rounded-md bg-white shadow-sm"
               >
-                <div>
-                  <h3 className="font-semibold text-lg">{period.name}</h3>
-                  <div className="mt-1 text-sm text-gray-600 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4" />
-                      {formatDateRange(period.startDate, period.endDate)}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <DollarSign className="w-4 h-4" />
-                      {period.currency}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4" />
-                      {period.minStay} à {period.maxStay} nuits
+                <div className="p-4 flex justify-between items-center">
+                  <div>
+                    <h3 className="font-semibold text-lg">{period.name}</h3>
+                    <div className="mt-1 text-sm text-gray-600 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4" />
+                        {formatDateRange(period.startDate, period.endDate)}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <DollarSign className="w-4 h-4" />
+                        {period.currency}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-4 h-4" />
+                        {period.minStay} à {period.maxStay} nuits
+                      </div>
                     </div>
                   </div>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => handleEditPeriod(period)}
+                    >
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => handleShowSubPeriods(period)}
+                    >
+                      <ChevronRight
+                        className={`w-4 h-4 transition-transform ${
+                          selectedPeriodForSubPeriods?.id === period.id
+                            ? "rotate-90"
+                            : ""
+                        }`}
+                      />
+                    </Button>
+                  </div>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleEditPeriod(period)}
-                >
-                  <Edit className="w-4 h-4" />
-                </Button>
+
+                {selectedPeriodForSubPeriods?.id === period.id && (
+                  <div className="border-t p-4 bg-gray-50">
+                    <SubPricingPeriodForm
+                      pricingPeriodId={period.id as string}
+                      parentStartDate={period.startDate}
+                      parentEndDate={period.endDate}
+                      parentName={period.name}
+                    />
+                  </div>
+                )}
               </div>
             ))}
           </div>

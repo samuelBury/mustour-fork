@@ -1,6 +1,9 @@
 import { db } from "@/lib/database/db";
-import { PricingPeriodFormData } from "@/types/hostingPricingPeriod";
-import { PricingPeriod } from "@prisma/client";
+import {
+  PricingPeriodFormData,
+  PricingSubPeriodFormData,
+} from "@/types/hostingPricingPeriod";
+import { PricingPeriod, PricingSubPeriod } from "@prisma/client";
 
 export const pricingRepository = {
   async getPricingPeriodById(
@@ -74,6 +77,70 @@ export const pricingRepository = {
       minStay: period.minStay,
       maxStay: period.maxStay,
       hostingId: period.hostingId,
+    }));
+  },
+
+  // Nouvelles méthodes pour les sous-périodes
+  async getSubPeriodsByPeriodId(
+    pricingPeriodId: string
+  ): Promise<PricingSubPeriodFormData[]> {
+    const subPeriods = await db.pricingSubPeriod.findMany({
+      where: {
+        pricingPeriodId,
+      },
+      orderBy: {
+        startDate: "asc",
+      },
+    });
+
+    return subPeriods.map((subPeriod: PricingSubPeriod) => ({
+      id: subPeriod.id,
+      startDate: subPeriod.startDate.toISOString(),
+      endDate: subPeriod.endDate.toISOString(),
+      periodType: subPeriod.periodType,
+      pricingPeriodId: subPeriod.pricingPeriodId,
+    }));
+  },
+
+  async getSubPeriodById(id: string): Promise<PricingSubPeriodFormData | null> {
+    const subPeriod = await db.pricingSubPeriod.findUnique({
+      where: { id },
+    });
+
+    return subPeriod
+      ? {
+          id: subPeriod.id,
+          startDate: subPeriod.startDate.toISOString(),
+          endDate: subPeriod.endDate.toISOString(),
+          periodType: subPeriod.periodType,
+          pricingPeriodId: subPeriod.pricingPeriodId,
+        }
+      : null;
+  },
+
+  async getOverlappingSubPeriods(
+    startDate: Date,
+    endDate: Date,
+    pricingPeriodId: string,
+    excludeId?: string
+  ): Promise<PricingSubPeriodFormData[]> {
+    const subPeriods = await db.pricingSubPeriod.findMany({
+      where: {
+        AND: [
+          { startDate: { lte: endDate } },
+          { endDate: { gte: startDate } },
+          { pricingPeriodId },
+          ...(excludeId ? [{ id: { not: excludeId } }] : []),
+        ],
+      },
+    });
+
+    return subPeriods.map((subPeriod: PricingSubPeriod) => ({
+      id: subPeriod.id,
+      startDate: subPeriod.startDate.toISOString(),
+      endDate: subPeriod.endDate.toISOString(),
+      periodType: subPeriod.periodType,
+      pricingPeriodId: subPeriod.pricingPeriodId,
     }));
   },
 };

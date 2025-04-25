@@ -821,5 +821,19 @@ model PricingPeriod {
   updatedAt DateTime @updatedAt
   hostingId String?
   hosting   Hosting? @relation(fields: [hostingId], references: [id])
+  subPeriods PricingSubPeriod[]
+}
+
+model PricingSubPeriod {
+  id           String    @id @default(cuid())
+  startDate    DateTime
+  endDate      DateTime
+  periodType   String    // "weekdays", "weekend", "weekly", "monthly"
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  pricingPeriodId String
+  pricingPeriod PricingPeriod @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
+
+  @@index([pricingPeriodId])
 }
 

@@ -1,6 +1,8 @@
 import {
   PricingPeriodFormData,
   PricingPeriodWithOverlaps,
+  PricingSubPeriodFormData,
+  PricingSubPeriodWithOverlaps,
 } from "@/types/hostingPricingPeriod";
 import { pricingRepository } from "@/repository/pricing/queries";
 import { pricingMutations } from "@/repository/pricing/mutations";
@@ -150,5 +152,144 @@ export const pricingService = {
     hostingId: string
   ): Promise<PricingPeriodFormData[]> {
     return pricingRepository.getPricingPeriodsByHostingId(hostingId);
+  },
+
+  // Nouvelles méthodes pour les sous-périodes
+
+  /**
+   * Vérifie si une sous-période est valide:
+   * 1. Doit être comprise dans les dates de la période globale
+   * 2. Ne doit pas chevaucher d'autres sous-périodes
+   */
+  async checkSubPeriodValidity(
+    subPeriod: PricingSubPeriodFormData,
+    excludeId?: string
+  ): Promise<PricingSubPeriodWithOverlaps> {
+    // 1. Vérifier que la sous-période est dans la période globale
+    const parentPeriod = await this.getPricingPeriodById(
+      subPeriod.pricingPeriodId
+    );
+
+    if (!parentPeriod) {
+      throw new Error("La période parente n'existe pas");
+    }
+
+    const subStartDate = new Date(subPeriod.startDate);
+    const subEndDate = new Date(subPeriod.endDate);
+    const parentStartDate = new Date(parentPeriod.startDate);
+    const parentEndDate = new Date(parentPeriod.endDate);
+
+    if (subStartDate < parentStartDate || subEndDate > parentEndDate) {
+      return {
+        ...subPeriod,
+        hasOverlaps: true,
+        overlappingPeriods: [
+          {
+            id: parentPeriod.id as string,
+            periodType: "parent_period",
+          },
+        ],
+      };
+    }
+
+    // 2. Vérifier les chevauchements avec d'autres sous-périodes
+    const overlappingSubPeriods =
+      await pricingRepository.getOverlappingSubPeriods(
+        subStartDate,
+        subEndDate,
+        subPeriod.pricingPeriodId,
+        excludeId
+      );
+
+    return {
+      ...subPeriod,
+      hasOverlaps: overlappingSubPeriods.length > 0,
+      overlappingPeriods: overlappingSubPeriods.map((p) => ({
+        id: p.id as string,
+        periodType: p.periodType,
+      })),
+    };
+  },
+
+  /**
+   * Crée une nouvelle sous-période tarifaire
+   */
+  async createSubPeriod(
+    subPeriodData: PricingSubPeriodFormData
+  ): Promise<PricingSubPeriodFormData> {
+    // Valider la sous-période avant création
+    const validityCheck = await this.checkSubPeriodValidity(subPeriodData);
+
+    if (validityCheck.hasOverlaps) {
+      const isParentOverlap = validityCheck.overlappingPeriods?.some(
+        (p: { periodType: string }) => p.periodType === "parent_period"
+      );
+
+      if (isParentOverlap) {
+        throw new Error(
+          `La sous-période doit être comprise dans les dates de la période principale`
+        );
+      } else {
+        const overlapType = validityCheck.overlappingPeriods?.[0]?.periodType;
+        throw new Error(
+          `La sous-période chevauche une sous-période existante de type "${overlapType}"`
+        );
+      }
+    }
+
+    return pricingMutations.createSubPeriod(subPeriodData);
+  },
+
+  /**
+   * Met à jour une sous-période tarifaire existante
+   */
+  async updateSubPeriod(
+    id: string,
+    subPeriodData: PricingSubPeriodFormData
+  ): Promise<PricingSubPeriodFormData> {
+    // Valider la sous-période avant mise à jour
+    const validityCheck = await this.checkSubPeriodValidity(subPeriodData, id);
+
+    if (validityCheck.hasOverlaps) {
+      const isParentOverlap = validityCheck.overlappingPeriods?.some(
+        (p: { periodType: string }) => p.periodType === "parent_period"
+      );
+
+      if (isParentOverlap) {
+        throw new Error(
+          `La sous-période doit être comprise dans les dates de la période principale`
+        );
+      } else {
+        const overlapType = validityCheck.overlappingPeriods?.[0]?.periodType;
+        throw new Error(
+          `La sous-période chevauche une sous-période existante de type "${overlapType}"`
+        );
+      }
+    }
+
+    return pricingMutations.updateSubPeriod(id, subPeriodData);
+  },
+
+  /**
+   * Récupère toutes les sous-périodes pour une période spécifique
+   */
+  getSubPeriodsByPeriodId(
+    pricingPeriodId: string
+  ): Promise<PricingSubPeriodFormData[]> {
+    return pricingRepository.getSubPeriodsByPeriodId(pricingPeriodId);
+  },
+
+  /**
+   * Récupère une sous-période par son ID
+   */
+  getSubPeriodById(id: string): Promise<PricingSubPeriodFormData | null> {
+    return pricingRepository.getSubPeriodById(id);
+  },
+
+  /**
+   * Supprime une sous-période tarifaire
+   */
+  deleteSubPeriod(id: string): Promise<PricingSubPeriodFormData> {
+    return pricingMutations.deleteSubPeriod(id);
   },
 };

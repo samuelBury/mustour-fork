@@ -1,5 +1,21 @@
 import { z } from "zod";
 
+// Types de période
+export enum PeriodType {
+  WEEKDAYS = "weekdays",
+  WEEKEND = "weekend",
+  WEEKLY = "weekly",
+  MONTHLY = "monthly",
+}
+
+export const periodTypeOptions = [
+  { value: PeriodType.WEEKDAYS, label: "Jours de semaine (lundi à vendredi)" },
+  { value: PeriodType.WEEKEND, label: "Week-end (samedi, dimanche)" },
+  { value: PeriodType.WEEKLY, label: "Hebdomadaire (tarif par semaine)" },
+  { value: PeriodType.MONTHLY, label: "Mensuel (tarif mensuel)" },
+];
+
+// Options de devise
 export const currencyOptions = [
   { value: "EUR", label: "Euro (€)" },
   { value: "USD", label: "Dollar US ($)" },
@@ -8,6 +24,7 @@ export const currencyOptions = [
   { value: "CAD", label: "Dollar Canadien (C$)" },
 ];
 
+// Schéma pour la période tarifaire principale
 export const pricingPeriodSchema = z
   .object({
     id: z.string().optional(),
@@ -50,9 +67,32 @@ export const pricingPeriodSchema = z
     }
   );
 
-export type PricingPeriodFormData = z.infer<typeof pricingPeriodSchema>;
+// Schéma pour la sous-période tarifaire
+export const pricingSubPeriodSchema = z.object({
+  startDate: z.string().min(1, "La date de début est requise"),
+  endDate: z.string().min(1, "La date de fin est requise"),
+  periodType: z.string().min(1, "Le type de période est requis"),
+  pricingPeriodId: z.string().min(1, "L'ID de la période est requis"),
+});
 
-export interface PricingPeriodWithOverlaps extends PricingPeriodFormData {
+// Types dérivés des schémas
+export type PricingPeriodFormData = z.infer<typeof pricingPeriodSchema> & {
+  id?: string;
+};
+
+export type PricingSubPeriodFormData = z.infer<
+  typeof pricingSubPeriodSchema
+> & {
+  id?: string;
+};
+
+// Type avec informations sur les chevauchements
+export type PricingPeriodWithOverlaps = PricingPeriodFormData & {
   hasOverlaps?: boolean;
-  overlappingPeriods?: { id: string; name: string }[];
-}
+  overlappingPeriods?: Array<{ id: string; name: string }>;
+};
+
+export type PricingSubPeriodWithOverlaps = PricingSubPeriodFormData & {
+  hasOverlaps?: boolean;
+  overlappingPeriods?: Array<{ id: string; periodType: string }>;
+};

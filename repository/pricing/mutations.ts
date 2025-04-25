@@ -1,5 +1,8 @@
 import { db } from "@/lib/database/db";
-import { PricingPeriodFormData } from "@/types/hostingPricingPeriod";
+import {
+  PricingPeriodFormData,
+  PricingSubPeriodFormData,
+} from "@/types/hostingPricingPeriod";
 
 export const pricingMutations = {
   async createPricingPeriod(
@@ -53,6 +56,11 @@ export const pricingMutations = {
       id: result.id,
       name: result.name,
       startDate: result.startDate.toISOString(),
+      endDate: result.endDate.toISOString(),
+      currency: result.currency,
+      minStay: result.minStay,
+      maxStay: result.maxStay,
+      hostingId: result.hostingId || "",
     };
   },
 
@@ -68,6 +76,78 @@ export const pricingMutations = {
       id: result.id,
       name: result.name,
       startDate: result.startDate.toISOString(),
+      endDate: result.endDate.toISOString(),
+      currency: result.currency,
+      minStay: result.minStay,
+      maxStay: result.maxStay,
+      hostingId: result.hostingId || "",
+    };
+  },
+
+  // Nouvelles méthodes pour les sous-périodes
+  /**
+   * Crée une nouvelle sous-période tarifaire
+   */
+  async createSubPeriod(
+    data: PricingSubPeriodFormData
+  ): Promise<PricingSubPeriodFormData> {
+    const result = await db.pricingSubPeriod.create({
+      data: {
+        startDate: new Date(data.startDate),
+        endDate: new Date(data.endDate),
+        periodType: data.periodType,
+        pricingPeriodId: data.pricingPeriodId,
+      },
+    });
+
+    return {
+      id: result.id,
+      startDate: result.startDate.toISOString(),
+      endDate: result.endDate.toISOString(),
+      periodType: result.periodType,
+      pricingPeriodId: result.pricingPeriodId,
+    };
+  },
+
+  /**
+   * Met à jour une sous-période tarifaire existante
+   */
+  async updateSubPeriod(
+    id: string,
+    data: PricingSubPeriodFormData
+  ): Promise<PricingSubPeriodFormData> {
+    const result = await db.pricingSubPeriod.update({
+      where: { id },
+      data: {
+        startDate: new Date(data.startDate),
+        endDate: new Date(data.endDate),
+        periodType: data.periodType,
+      },
+    });
+
+    return {
+      id: result.id,
+      startDate: result.startDate.toISOString(),
+      endDate: result.endDate.toISOString(),
+      periodType: result.periodType,
+      pricingPeriodId: result.pricingPeriodId,
+    };
+  },
+
+  /**
+   * Supprime une sous-période tarifaire
+   */
+  async deleteSubPeriod(id: string): Promise<PricingSubPeriodFormData> {
+    const result = await db.pricingSubPeriod.delete({
+      where: { id },
+    });
+
+    return {
+      id: result.id,
+      startDate: result.startDate.toISOString(),
+      endDate: result.endDate.toISOString(),
+      periodType: result.periodType,
+      pricingPeriodId: result.pricingPeriodId,
     };
   },
 };
