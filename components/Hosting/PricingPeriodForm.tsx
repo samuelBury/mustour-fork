@@ -17,10 +17,11 @@ import Select from "@/components/Form/Select";
 import {
   currencyOptions,
   PricingPeriodFormData,
+  PricingSubPeriodFormData,
 } from "@/types/hostingPricingPeriod";
 import { usePricingPeriodForm } from "@/hooks/usePricingPeriod";
 import SubPricingPeriodForm from "./SubPricingPeriodForm";
-import { useState } from "react";
+import { useState, useRef } from "react";
 
 interface PricingPeriodFormProps {
   pricingPeriod?: PricingPeriodFormData;
@@ -53,6 +54,22 @@ export default function PricingPeriodForm({
   // État pour suivre la période sélectionnée pour les sous-périodes
   const [selectedPeriodForSubPeriods, setSelectedPeriodForSubPeriods] =
     useState<PricingPeriodFormData | null>(null);
+
+  // Cache pour stocker les sous-périodes déjà chargées
+  const [cachedSubPeriods, setCachedSubPeriods] = useState<
+    Record<string, PricingSubPeriodFormData[]>
+  >({});
+
+  // Function pour mettre à jour le cache des sous-périodes pour une période spécifique
+  const updateSubPeriodsCache = (
+    periodId: string,
+    subPeriods: PricingSubPeriodFormData[]
+  ) => {
+    setCachedSubPeriods((prev) => ({
+      ...prev,
+      [periodId]: subPeriods,
+    }));
+  };
 
   // Gérer la sélection d'une période pour afficher ses sous-périodes
   const handleShowSubPeriods = (period: PricingPeriodFormData) => {
@@ -151,6 +168,10 @@ export default function PricingPeriodForm({
                       parentStartDate={period.startDate}
                       parentEndDate={period.endDate}
                       parentName={period.name}
+                      cachedSubPeriods={cachedSubPeriods[period.id as string]}
+                      onUpdateCache={(subPeriods) =>
+                        updateSubPeriodsCache(period.id as string, subPeriods)
+                      }
                     />
                   </div>
                 )}

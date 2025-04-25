@@ -26,4 +26,6 @@ globs:
 - **Arrow Functions**: Declare functions as constants (`const toggle = () => {}`) and type them when possible.
 - **TypeScript Types**: Never use `any`. Define interfaces or types in `types/`.
 - **Button**: use @/components/Button for the button, when the button is not inside a form set the type="button"
+- **fetch data**: Use swr to fetch data 
+
 

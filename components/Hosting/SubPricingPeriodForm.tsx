@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, Filter, Clock, Edit, Plus, Trash2 } from "lucide-react";
+import { Calendar, Filter, Edit, Plus, Trash2 } from "lucide-react";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -18,6 +18,8 @@ interface SubPricingPeriodFormProps {
   parentEndDate: string;
   parentName: string;
   subPeriod?: PricingSubPeriodFormData;
+  cachedSubPeriods?: PricingSubPeriodFormData[];
+  onUpdateCache?: (subPeriods: PricingSubPeriodFormData[]) => void;
 }
 
 export default function SubPricingPeriodForm({
@@ -26,6 +28,8 @@ export default function SubPricingPeriodForm({
   parentEndDate,
   parentName,
   subPeriod,
+  cachedSubPeriods,
+  onUpdateCache,
 }: SubPricingPeriodFormProps) {
   const {
     form: {
@@ -50,6 +54,8 @@ export default function SubPricingPeriodForm({
     subPeriod,
     parentStartDate,
     parentEndDate,
+    cachedSubPeriods,
+    onUpdateCache,
   });
 
   const formatDate = (dateStr: string) => {

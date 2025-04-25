@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/use-toast";
@@ -8,12 +8,14 @@ import {
   pricingSubPeriodSchema,
   periodTypeOptions,
 } from "@/types/hostingPricingPeriod";
-
+import useSWR from "swr";
 interface UseSubPricingPeriodParams {
   pricingPeriodId: string;
   subPeriod?: PricingSubPeriodFormData;
   parentStartDate?: string;
   parentEndDate?: string;
+  cachedSubPeriods?: PricingSubPeriodFormData[];
+  onUpdateCache?: (subPeriods: PricingSubPeriodFormData[]) => void;
 }
 
 export function useSubPricingPeriod({
@@ -21,14 +23,19 @@ export function useSubPricingPeriod({
   subPeriod,
   parentStartDate,
   parentEndDate,
+  cachedSubPeriods,
+  onUpdateCache,
 }: UseSubPricingPeriodParams) {
-  const [subPeriods, setSubPeriods] = useState<PricingSubPeriodFormData[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [subPeriods, setSubPeriods] = useState<PricingSubPeriodFormData[]>(
+    cachedSubPeriods || []
+  );
+  const [isLoading, setIsLoading] = useState(!cachedSubPeriods);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedSubPeriodId, setSelectedSubPeriodId] = useState<string | null>(
     subPeriod?.id || null
   );
   const [showForm, setShowForm] = useState(!!subPeriod);
+  const hasLoadedData = useRef(!!cachedSubPeriods);
 
   // Initialiser le formulaire avec react-hook-form
   const form = useForm<PricingSubPeriodFormData>({
@@ -41,9 +48,8 @@ export function useSubPricingPeriod({
     },
   });
 
-  // Charger les sous-périodes au démarrage
   useEffect(() => {
-    if (!pricingPeriodId) return;
+    if (!pricingPeriodId || hasLoadedData.current) return;
 
     const fetchSubPeriods = async () => {
       setIsLoading(true);
@@ -58,6 +64,13 @@ export function useSubPricingPeriod({
 
         const data = await response.json();
         setSubPeriods(data);
+
+        // Mise à jour du cache parent
+        if (onUpdateCache) {
+          onUpdateCache(data);
+        }
+
+        hasLoadedData.current = true;
       } catch (error) {
         toast({
           title: "Erreur",
@@ -72,7 +85,7 @@ export function useSubPricingPeriod({
     };
 
     fetchSubPeriods();
-  }, [pricingPeriodId]);
+  }, [pricingPeriodId, onUpdateCache]);
 
   // Gérer la création/mise à jour d'une sous-période
   const onSubmit = async (data: PricingSubPeriodFormData) => {
@@ -122,12 +135,15 @@ export function useSubPricingPeriod({
       const result = await response.json();
 
       // Mettre à jour la liste des sous-périodes
-      if (isUpdate) {
-        setSubPeriods(
-          subPeriods.map((p) => (p.id === selectedSubPeriodId ? result : p))
-        );
-      } else {
-        setSubPeriods([...subPeriods, result]);
+      const updatedSubPeriods = isUpdate
+        ? subPeriods.map((p) => (p.id === selectedSubPeriodId ? result : p))
+        : [...subPeriods, result];
+
+      setSubPeriods(updatedSubPeriods);
+
+      // Mise à jour du cache parent
+      if (onUpdateCache) {
+        onUpdateCache(updatedSubPeriods);
       }
 
       toast({
@@ -172,7 +188,13 @@ export function useSubPricingPeriod({
       }
 
       // Mettre à jour la liste des sous-périodes
-      setSubPeriods(subPeriods.filter((p) => p.id !== id));
+      const updatedSubPeriods = subPeriods.filter((p) => p.id !== id);
+      setSubPeriods(updatedSubPeriods);
+
+      // Mise à jour du cache parent
+      if (onUpdateCache) {
+        onUpdateCache(updatedSubPeriods);
+      }
 
       toast({
         title: "Sous-période supprimée",
