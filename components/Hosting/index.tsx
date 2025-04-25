@@ -19,7 +19,7 @@ import GeneralInfos from "./GeneralInfos";
 import { useRouter, useSearchParams } from "next/navigation";
 import BlockSelect from "@/components/BlockSelect";
 import LabelBlock from "@/components/Form/LabelBlock";
-import { Building, User, Building2 } from "lucide-react";
+import { Building, User, Building2, DollarSign } from "lucide-react";
 import Select from "@/components/Form/Select";
 import {
   contactOptions,
@@ -29,6 +29,7 @@ import HostingPlan from "./HostingPlan";
 import RoomTypeListing from "./RoomTypeListing";
 import TabButtons, { TabButtonConfig } from "../Buttons/TabButton";
 import Input from "@/components/Form/Input";
+import PricingPeriodForm from "./PricingPeriodForm";
 const formColor = "bg-secondary after:bg-secondary";
 
 const Hebergement = ({
@@ -156,7 +157,7 @@ const Hebergement = ({
     setDeletePhoto(true);
   };
 
-  const handleTabChange = (newTab: "global" | "roomType" | "plan") => {
+  const handleTabChange = (newTab: string) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", newTab);
     router.push(`?${params.toString()}`, {
@@ -291,9 +292,7 @@ const Hebergement = ({
               <TabButtons
                 currentTab={tab || "global"}
                 buttons={tabButtons}
-                onTabChange={(newTab) =>
-                  handleTabChange(newTab as "global" | "roomType" | "plan")
-                }
+                onTabChange={handleTabChange}
               />
             </div>
           </div>
@@ -341,6 +340,12 @@ const Hebergement = ({
         )}
         {tab === "plan" && <HostingPlan hosting={values} />}
         {tab === "roomType" && <RoomTypeListing hostingId={values.id} />}
+        {tab === "pricing" && (
+          <div className="py-4">
+            <h2 className="text-2xl font-bold mb-6">Gestion tarifaire</h2>
+            <PricingPeriodForm hostingId={values.id} />
+          </div>
+        )}
       </BlockSelect>
     </form>
   );
@@ -363,5 +368,10 @@ const tabButtons: TabButtonConfig[] = [
     value: "plan",
     label: "Plan de l'hotel",
     icon: <Building2 className="w-4 h-4" />,
+  },
+  {
+    value: "pricing",
+    label: "Tarification",
+    icon: <DollarSign className="w-4 h-4" />,
   },
 ];

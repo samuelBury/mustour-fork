@@ -1,0 +1,204 @@
+// PricingPeriodForm.tsx
+"use client";
+
+import { Calendar, DollarSign, Clock, Edit, Plus } from "lucide-react";
+import Button from "@/components/Button";
+import BlockTitle from "@/components/BlockTitle";
+import LabelBlock from "@/components/Form/LabelBlock";
+import Input from "@/components/Form/Input";
+import Select from "@/components/Form/Select";
+import {
+  currencyOptions,
+  PricingPeriodFormData,
+} from "@/types/hostingPricingPeriod";
+import { usePricingPeriodForm } from "@/hooks/usePricingPeriod";
+
+interface PricingPeriodFormProps {
+  pricingPeriod?: PricingPeriodFormData;
+  hostingId?: string;
+}
+
+export default function PricingPeriodForm({
+  pricingPeriod,
+  hostingId,
+}: PricingPeriodFormProps) {
+  const {
+    form: {
+      register,
+      handleSubmit,
+      formState: { errors },
+      reset,
+    },
+    pricingPeriods,
+    isLoading,
+    isSubmitting,
+    showForm,
+    selectedPeriodId,
+    handleAddNewPeriod,
+    handleEditPeriod,
+    onSubmit,
+    formatDateRange,
+    setShowForm,
+  } = usePricingPeriodForm({ pricingPeriod, hostingId });
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Liste des périodes tarifaires */}
+      <BlockTitle
+        title="Périodes tarifaires"
+        icon={<Calendar className="w-5 h-5 text-white" />}
+        color="#3B82F6"
+        defaultFolded={false}
+        rightElementOutside={
+          <Button onClick={handleAddNewPeriod} variant="primary">
+            <Plus className="w-4 h-4" /> Nouvelle période
+          </Button>
+        }
+      >
+        {isLoading ? (
+          <div className="py-8 text-center">Chargement...</div>
+        ) : pricingPeriods.length === 0 ? (
+          <div className="py-6 text-center bg-gray-50 rounded-md">
+            <p className="text-gray-500">Aucune période tarifaire définie</p>
+            <Button variant="secondary" onClick={handleAddNewPeriod}>
+              <Plus className="w-4 h-4" /> Ajouter une période
+            </Button>
+          </div>
+        ) : (
+          <div className="grid gap-4">
+            {pricingPeriods.map((period) => (
+              <div
+                key={period.id}
+                className="p-4 flex justify-between items-center border rounded-md bg-white shadow-sm"
+              >
+                <div>
+                  <h3 className="font-semibold text-lg">{period.name}</h3>
+                  <div className="mt-1 text-sm text-gray-600 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4" />
+                      {formatDateRange(period.startDate, period.endDate)}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <DollarSign className="w-4 h-4" />
+                      {period.currency}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-4 h-4" />
+                      {period.minStay} à {period.maxStay} nuits
+                    </div>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => handleEditPeriod(period)}
+                >
+                  <Edit className="w-4 h-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </BlockTitle>
+
+      {/* Formulaire */}
+      {showForm && (
+        <BlockTitle
+          title={selectedPeriodId ? "Modifier la période" : "Nouvelle période"}
+          icon={<DollarSign className="w-5 h-5 text-white" />}
+          color="#4F46E5"
+          defaultFolded={false}
+        >
+          <div className="space-y-6">
+            {/* Nom & Devise */}
+            <div className="grid md:grid-cols-2 gap-6">
+              <LabelBlock
+                label="Nom de la période"
+                error={errors.name?.message}
+              >
+                <Input
+                  type="text"
+                  {...register("name")}
+                  placeholder="Ex: Haute Saison Été 2025"
+                />
+              </LabelBlock>
+              <LabelBlock
+                label="Devise"
+                error={errors.currency?.message}
+                icon={DollarSign}
+              >
+                <Select {...register("currency")} options={currencyOptions} />
+              </LabelBlock>
+            </div>
+            {/* Dates */}
+            <div className="grid md:grid-cols-2 gap-6">
+              <LabelBlock
+                label="Date de début"
+                error={errors.startDate?.message}
+                icon={Calendar}
+              >
+                <Input {...register("startDate")} type="date" />
+              </LabelBlock>
+              <LabelBlock
+                label="Date de fin"
+                error={errors.endDate?.message}
+                icon={Calendar}
+              >
+                <Input {...register("endDate")} type="date" />
+              </LabelBlock>
+            </div>
+            {/* Séjours */}
+            <div className="grid md:grid-cols-2 gap-6">
+              <LabelBlock
+                label="Durée min. (nuits)"
+                error={errors.minStay?.message}
+                icon={Clock}
+              >
+                <Input
+                  {...register("minStay", { valueAsNumber: true })}
+                  type="number"
+                  min="1"
+                />
+              </LabelBlock>
+              <LabelBlock
+                label="Durée max. (nuits)"
+                error={errors.maxStay?.message}
+                icon={Clock}
+              >
+                <Input
+                  {...register("maxStay", { valueAsNumber: true })}
+                  type="number"
+                  min="1"
+                />
+              </LabelBlock>
+            </div>
+            {/* Actions */}
+            <div className="flex justify-end gap-4">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowForm(false);
+                  reset();
+                }}
+              >
+                Annuler
+              </Button>
+              <Button
+                type="button"
+                onClick={handleSubmit(onSubmit)}
+                variant="primary"
+                disabled={isSubmitting}
+              >
+                {isSubmitting
+                  ? "Enregistrement..."
+                  : selectedPeriodId
+                  ? "Mettre à jour"
+                  : "Enregistrer"}
+              </Button>
+            </div>
+          </div>
+        </BlockTitle>
+      )}
+    </div>
+  );
+}

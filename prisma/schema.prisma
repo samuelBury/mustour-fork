@@ -274,6 +274,7 @@ model Hosting {
   roomTypes      RoomType[]
   variousInfos   VariousInfos[]
   ageTypes       HostingAgeType[]
+  pricingPeriods PricingPeriod[]
 
   @@unique([title, address, city, country, organizationId])
 }
@@ -806,5 +807,19 @@ model HostingAgeType {
   @@unique([hostingId, ageTypeId])
   @@index([hostingId])
   @@index([ageTypeId])
+}
+
+model PricingPeriod {
+  id        String   @id @default(cuid())
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  currency  String
+  minStay   Int
+  maxStay   Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  hostingId String?
+  hosting   Hosting? @relation(fields: [hostingId], references: [id])
 }
 
