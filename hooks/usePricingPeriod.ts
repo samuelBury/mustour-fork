@@ -1,11 +1,34 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   PricingPeriodFormData,
   pricingPeriodSchema,
+  PricingSubPeriodFormData,
 } from "@/types/hostingPricingPeriod";
 import { toast } from "@/components/ui/use-toast";
+import useSWR from "swr";
+
+// Type pour les types de chambre
+interface RoomType {
+  id: string;
+  name: string;
+  type?: string;
+  capacity?: number;
+  adults?: number;
+  children?: number;
+  photo?: string;
+  price?: number;
+}
+
+// Fetcher global pour SWR
+const fetcher = (url: string) =>
+  fetch(url).then((res) => {
+    if (!res.ok) {
+      throw new Error(`Erreur ${res.status}: ${res.statusText}`);
+    }
+    return res.json();
+  });
 
 interface UsePricingPeriodFormProps {
   pricingPeriod?: PricingPeriodFormData;
@@ -17,14 +40,74 @@ export function usePricingPeriodForm({
   hostingId,
 }: UsePricingPeriodFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const [showForm, setShowForm] = useState(Boolean(pricingPeriod?.id));
-  const [pricingPeriods, setPricingPeriods] = useState<PricingPeriodFormData[]>(
-    []
-  );
   const [selectedPeriodId, setSelectedPeriodId] = useState<string | null>(
     pricingPeriod?.id || null
   );
+  const [selectedPeriodForSubPeriods, setSelectedPeriodForSubPeriods] =
+    useState<PricingPeriodFormData | null>(null);
+
+  // Cache pour les sous-périodes
+  const [cachedSubPeriods, setCachedSubPeriods] = useState<
+    Record<string, PricingSubPeriodFormData[]>
+  >({});
+
+  // Utiliser SWR pour récupérer les périodes tarifaires
+  const periodsUrl = hostingId
+    ? `/api/pricing/periods?hostingId=${hostingId}`
+    : null;
+  const {
+    data: pricingPeriods = [],
+    error: periodsError,
+    isLoading: isPeriodsLoading,
+    mutate: mutatePeriodsData,
+  } = useSWR<PricingPeriodFormData[]>(periodsUrl, fetcher, {
+    revalidateOnFocus: false,
+  });
+
+  // Afficher les erreurs de chargement des périodes
+  useEffect(() => {
+    if (periodsError) {
+      toast({
+        title: "Erreur de chargement",
+        description: "Impossible de charger les périodes tarifaires",
+        status: "error",
+      });
+    }
+  }, [periodsError]);
+
+  // ---- Gestion des types de chambre avec un seul chargement ----
+  const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
+  const [isLoadingRoomTypes, setIsLoadingRoomTypes] = useState(false);
+  const roomTypesLoadedRef = useRef(false);
+
+  // Fonction pour charger les types de chambre une seule fois
+  const loadRoomTypes = async () => {
+    // Si nous avons déjà chargé les types de chambre ou qu'il n'y a pas d'ID d'hébergement, on ne fait rien
+    if (roomTypesLoadedRef.current || !hostingId) return;
+
+    setIsLoadingRoomTypes(true);
+    try {
+      const response = await fetch(
+        `/api/hostings/roomType?hostingId=${hostingId}`
+      );
+      if (!response.ok) {
+        throw new Error(`Erreur lors du chargement des types de chambre`);
+      }
+      const data = await response.json();
+      setRoomTypes(data);
+      roomTypesLoadedRef.current = true;
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Impossible de charger les types de chambre",
+        status: "error",
+      });
+      console.error(error);
+    } finally {
+      setIsLoadingRoomTypes(false);
+    }
+  };
 
   const form = useForm<PricingPeriodFormData>({
     resolver: zodResolver(pricingPeriodSchema),
@@ -41,32 +124,6 @@ export function usePricingPeriodForm({
       currency: pricingPeriod?.currency || "EUR",
     },
   });
-
-  // Load existing pricing periods
-  async function loadPricingPeriods() {
-    if (!hostingId) return;
-    setIsLoading(true);
-    try {
-      const response = await fetch(
-        `/api/pricing/periods?hostingId=${hostingId}`
-      );
-      if (!response.ok) throw new Error(`Error: ${response.status}`);
-      const data: PricingPeriodFormData[] = await response.json();
-      setPricingPeriods(data);
-    } catch (err) {
-      toast({
-        title: "Erreur de chargement",
-        description: "Impossible de charger les périodes tarifaires",
-        status: "error",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    loadPricingPeriods();
-  }, [hostingId]);
 
   function handleEditPeriod(period: PricingPeriodFormData) {
     setSelectedPeriodId(period.id || null);
@@ -90,6 +147,29 @@ export function usePricingPeriodForm({
     });
     setShowForm(true);
   }
+
+  const updateSubPeriodsCache = (
+    periodId: string,
+    subPeriods: PricingSubPeriodFormData[]
+  ) => {
+    setCachedSubPeriods((prev) => ({
+      ...prev,
+      [periodId]: subPeriods,
+    }));
+  };
+
+  const handleShowSubPeriods = (period: PricingPeriodFormData) => {
+    if (selectedPeriodForSubPeriods?.id === period.id) {
+      setSelectedPeriodForSubPeriods(null);
+    } else {
+      setSelectedPeriodForSubPeriods(period);
+
+      // Charger les types de chambre si ce n'est pas déjà fait
+      if (!roomTypesLoadedRef.current) {
+        loadRoomTypes();
+      }
+    }
+  };
 
   async function onSubmit(data: PricingPeriodFormData) {
     setIsSubmitting(true);
@@ -125,7 +205,9 @@ export function usePricingPeriodForm({
         title: selectedPeriodId ? "Mise à jour réussie" : "Création réussie",
         status: "success",
       });
-      await loadPricingPeriods();
+
+      // Utiliser mutate pour mettre à jour les données
+      await mutatePeriodsData();
       setShowForm(false);
       setSelectedPeriodId(null);
       form.reset();
@@ -149,15 +231,22 @@ export function usePricingPeriodForm({
   return {
     form,
     pricingPeriods,
-    isLoading,
+    isLoading: isPeriodsLoading,
     isSubmitting,
     showForm,
     selectedPeriodId,
-    loadPricingPeriods,
+    selectedPeriodForSubPeriods,
+    cachedSubPeriods,
+    updateSubPeriodsCache,
     handleEditPeriod,
     handleAddNewPeriod,
+    handleShowSubPeriods,
     onSubmit,
     formatDateRange,
     setShowForm,
+    setSelectedPeriodForSubPeriods,
+    // Propriétés pour les types de chambre
+    roomTypes,
+    isLoadingRoomTypes,
   };
 }
