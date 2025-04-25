@@ -21,7 +21,19 @@ import {
 } from "@/types/hostingPricingPeriod";
 import { usePricingPeriodForm } from "@/hooks/usePricingPeriod";
 import SubPricingPeriodForm from "./SubPricingPeriodForm";
-import { useState, useRef } from "react";
+import { useState, useEffect } from "react";
+import { toast } from "@/components/ui/use-toast";
+
+interface RoomType {
+  id: string;
+  name: string;
+  type?: string;
+  capacity?: number;
+  adults?: number;
+  children?: number;
+  photo?: string;
+  price?: number;
+}
 
 interface PricingPeriodFormProps {
   pricingPeriod?: PricingPeriodFormData;
@@ -51,16 +63,19 @@ export default function PricingPeriodForm({
     setShowForm,
   } = usePricingPeriodForm({ pricingPeriod, hostingId });
 
-  // État pour suivre la période sélectionnée pour les sous-périodes
   const [selectedPeriodForSubPeriods, setSelectedPeriodForSubPeriods] =
     useState<PricingPeriodFormData | null>(null);
 
-  // Cache pour stocker les sous-périodes déjà chargées
+  // Cache pour les sous-périodes
   const [cachedSubPeriods, setCachedSubPeriods] = useState<
     Record<string, PricingSubPeriodFormData[]>
   >({});
 
-  // Function pour mettre à jour le cache des sous-périodes pour une période spécifique
+  // Nouvel état pour le cache des types de chambre
+  const [cachedRoomTypes, setCachedRoomTypes] = useState<RoomType[]>([]);
+  const [isLoadingRoomTypes, setIsLoadingRoomTypes] = useState(false);
+  const [roomTypesLoaded, setRoomTypesLoaded] = useState(false);
+
   const updateSubPeriodsCache = (
     periodId: string,
     subPeriods: PricingSubPeriodFormData[]
@@ -71,12 +86,52 @@ export default function PricingPeriodForm({
     }));
   };
 
-  // Gérer la sélection d'une période pour afficher ses sous-périodes
+  // Fonction pour charger les types de chambre
+  useEffect(() => {
+    if (hostingId && !roomTypesLoaded && selectedPeriodForSubPeriods) {
+      fetchRoomTypes();
+    }
+  }, [hostingId, selectedPeriodForSubPeriods, roomTypesLoaded]);
+
+  const fetchRoomTypes = async () => {
+    if (!hostingId || roomTypesLoaded) return;
+
+    setIsLoadingRoomTypes(true);
+    try {
+      const response = await fetch(
+        `/api/hostings/roomType?hostingId=${hostingId}`
+      );
+
+      if (!response.ok) {
+        throw new Error("Erreur lors du chargement des types de chambre");
+      }
+
+      const data = await response.json();
+      setCachedRoomTypes(data);
+      setRoomTypesLoaded(true);
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description:
+          "Impossible de charger les types de chambre. Veuillez réessayer.",
+        status: "error",
+      });
+      console.error(error);
+    } finally {
+      setIsLoadingRoomTypes(false);
+    }
+  };
+
   const handleShowSubPeriods = (period: PricingPeriodFormData) => {
     if (selectedPeriodForSubPeriods?.id === period.id) {
-      setSelectedPeriodForSubPeriods(null); // Désélectionner si déjà sélectionné
+      setSelectedPeriodForSubPeriods(null);
     } else {
-      setSelectedPeriodForSubPeriods(period); // Sélectionner la période
+      setSelectedPeriodForSubPeriods(period);
+
+      // Lancer le chargement des types de chambre si nécessaire
+      if (hostingId && !roomTypesLoaded) {
+        fetchRoomTypes();
+      }
     }
   };
 
@@ -172,6 +227,9 @@ export default function PricingPeriodForm({
                       onUpdateCache={(subPeriods) =>
                         updateSubPeriodsCache(period.id as string, subPeriods)
                       }
+                      hostingId={hostingId}
+                      roomTypes={cachedRoomTypes}
+                      isLoadingRoomTypes={isLoadingRoomTypes}
                     />
                   </div>
                 )}

@@ -11,6 +11,18 @@ import {
   periodTypeOptions,
 } from "@/types/hostingPricingPeriod";
 import { useSubPricingPeriod } from "@/hooks/useSubPricingPeriod";
+import RoomTypeList from "./RoomTypeList";
+
+interface RoomType {
+  id: string;
+  name: string;
+  type?: string;
+  capacity?: number;
+  adults?: number;
+  children?: number;
+  photo?: string;
+  price?: number;
+}
 
 interface SubPricingPeriodFormProps {
   pricingPeriodId: string;
@@ -20,6 +32,9 @@ interface SubPricingPeriodFormProps {
   subPeriod?: PricingSubPeriodFormData;
   cachedSubPeriods?: PricingSubPeriodFormData[];
   onUpdateCache?: (subPeriods: PricingSubPeriodFormData[]) => void;
+  hostingId?: string;
+  roomTypes?: RoomType[];
+  isLoadingRoomTypes?: boolean;
 }
 
 export default function SubPricingPeriodForm({
@@ -30,6 +45,9 @@ export default function SubPricingPeriodForm({
   subPeriod,
   cachedSubPeriods,
   onUpdateCache,
+  hostingId,
+  roomTypes = [],
+  isLoadingRoomTypes = false,
 }: SubPricingPeriodFormProps) {
   const {
     form: {
@@ -102,40 +120,53 @@ export default function SubPricingPeriodForm({
             </Button>
           </div>
         ) : (
-          <div className="grid gap-4">
+          <div className="grid gap-6">
             {subPeriods.map((period) => (
               <div
                 key={period.id}
-                className="p-4 flex justify-between items-center border rounded-md bg-white shadow-sm"
+                className="border rounded-md bg-white shadow-sm overflow-hidden"
               >
-                <div>
-                  <h3 className="font-semibold text-lg">
-                    {formatPeriodType(period.periodType)}
-                  </h3>
-                  <div className="mt-1 text-sm text-gray-600 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4" />
-                      Du {formatDate(period.startDate)} au{" "}
-                      {formatDate(period.endDate)}
+                <div className="p-4 flex justify-between items-center border-b">
+                  <div>
+                    <h3 className="font-semibold text-lg">
+                      {formatPeriodType(period.periodType)}
+                    </h3>
+                    <div className="mt-1 text-sm text-gray-600">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4" />
+                        Du {formatDate(period.startDate)} au{" "}
+                        {formatDate(period.endDate)}
+                      </div>
                     </div>
                   </div>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => handleEditSubPeriod(period)}
+                    >
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="text-red-500 hover:text-red-600 border-red-500 hover:border-red-600"
+                      onClick={() => handleDeleteSubPeriod(period.id as string)}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => handleEditSubPeriod(period)}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="text-red-500 hover:text-red-600 border-red-500 hover:border-red-600"
-                    onClick={() => handleDeleteSubPeriod(period.id as string)}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+
+                {/* Liste des types de chambre pour cette sous-période */}
+                <div className="p-4 bg-gray-50">
+                  {hostingId && (
+                    <RoomTypeList
+                      subPeriod={period}
+                      roomTypes={roomTypes}
+                      isLoading={isLoadingRoomTypes}
+                    />
+                  )}
                 </div>
               </div>
             ))}

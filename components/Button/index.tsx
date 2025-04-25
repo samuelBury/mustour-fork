@@ -22,6 +22,7 @@ const Button = ({
   iconClassName,
   children,
   className = "",
+  type = "button",
   ...props
 }: ButtonProps) => {
   const baseStyle =
@@ -48,6 +49,7 @@ const Button = ({
 
   return (
     <button
+      type={type}
       className={twMerge(baseStyle, variants[variant], sizes[size], className)}
       {...props}
     >

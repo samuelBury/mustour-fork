@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { validateSession } from "@/lib/lucia";
 import { db } from "@/lib/database/db";
-import { logger } from "@/utils/logger";
 import {
   deleteAndUploadPhoto,
   deletePhoto,

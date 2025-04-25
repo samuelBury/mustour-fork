@@ -4,13 +4,23 @@ import Hebergement from "@/components/Hosting";
 import { hostingRepository } from "@/lib/database";
 import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
+import { logger } from "@/utils/logger";
 
 const HebergementPage = async (props: { params: Promise<{ id: string }> }) => {
-  const hasUpdateHostingFeature = await hasFeature(FEATURES.CREATE_HOSTING);
+  let hasUpdateHostingFeature = false;
+
+  try {
+    hasUpdateHostingFeature = await hasFeature(FEATURES.CREATE_HOSTING);
+  } catch (error) {
+    logger({
+      message: "Erreur lors de la vérification de la fonctionnalité",
+      context: error,
+    }).error();
+  }
 
   if (!hasUpdateHostingFeature) {
     return <div>Vous n'avez pas accès à cette fonctionnalité</div>;
-  } 
+  }
 
   const params = await props.params;
   const { user } = await validateSession();
