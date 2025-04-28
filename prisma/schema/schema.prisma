@@ -1,111 +1,12 @@
 generator client {
   provider = "prisma-client-js"
+  previewFeatures = ["prismaSchemaFolder"]
+
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-}
-
-model User {
-  id                   String             @id @default(uuid())
-  email                String             @unique
-  isEmailVerified      Boolean            @default(false)
-  profilePictureUrl    String?
-  stripeCustomerId     String?            @unique
-  priceId              String?
-  name                 String?
-  nextQuotaRenewalDate DateTime?
-  subscriptionDate     DateTime?
-  subscriptionId       String?
-  organizationId       String?
-  role                 Role               @default(USER)
-  passwordHash         String?
-  magicLinks           MagicLink[]
-  oauthAccounts        OauthAccount[]
-  ProductUsage         ProductUsage[]
-  sessions             Session[]
-  organization         Organization?      @relation(fields: [organizationId], references: [id])
-  subscription         Subscription?      @relation(fields: [subscriptionId], references: [id])
-  commercialActions    CommercialAction[]
-  userFeatures         UserFeature[]
-  flightAgencies       FlightAgency[]
-}
-
-// Modèle pour les fonctionnalités d'application (à ne pas confondre avec les features de subscription)
-model AppFeature {
-  id           String        @id @default(uuid())
-  key          String        @unique
-  name         String
-  description  String?
-  userFeatures UserFeature[]
-}
-
-// Table de liaison entre les utilisateurs et les features
-model UserFeature {
-  id          String     @id @default(uuid())
-  userId      String
-  featureId   String
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  appFeature  AppFeature @relation(fields: [featureId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, featureId])
-}
-
-
-model Organization {
-  id            String         @id @default(uuid())
-  name          String
-  flights       Flight[]
-  hostings      Hosting[]
-  settings      Settings[]
-  users         User[]
-  clients       Client[]
-  flightAgencies FlightAgency[]
-  ageTypes      AgeType[]
-}
-
-model Settings {
-  id                  String                             @id @default(uuid())
-  organizationId      String
-  key                 String
-  reference           SettingValue_Reference?
-  roomType            SettingValue_roomType[]
-  variousInfosHosting SettingValue_variousInfosHosting[]
-  organization        Organization                       @relation(fields: [organizationId], references: [id])
-
-  @@unique([organizationId, key])
-}
-
-model SettingValue_roomType {
-  id         String      @id @default(uuid())
-  label      String
-  type       SettingType
-  settingsId String
-  settings   Settings    @relation(fields: [settingsId], references: [id])
-
-  @@unique([settingsId, label, type])
-}
-
-model SettingValue_variousInfosHosting {
-  id         String   @id @default(uuid())
-  key        String
-  settingsId String
-  settings   Settings @relation(fields: [settingsId], references: [id])
-
-  @@unique([settingsId, key])
-}
-
-model SettingValue_Reference {
-  id           String   @id @default(uuid())
-  prefix       String
-  fetishNumber Int
-  startNumber  Int
-  currentYear  Boolean  @default(true)
-  settingsId   String   @unique
-  settings     Settings @relation(fields: [settingsId], references: [id])
 }
 
 model Product {
@@ -152,34 +53,6 @@ model Feature {
   subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
 
   @@unique([label, subscriptionId])
-}
-
-model OauthAccount {
-  id             String   @id @default(uuid())
-  userId         String
-  provider       String
-  providerUserId String
-  accessToken    String
-  refreshToken   String?
-  expiresAt      DateTime
-  user           User     @relation(fields: [userId], references: [id])
-}
-
-model MagicLink {
-  id     Int    @id @default(autoincrement())
-  userId String
-  token  String
-  user   User   @relation(fields: [userId], references: [id])
-
-  @@unique([userId, token])
-}
-
-model Session {
-  id        String   @id @default(uuid())
-  userId    String
-  expiresAt DateTime
-  expiresIn Int
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Document {
@@ -775,38 +648,6 @@ enum Role {
   ADMIN
   USER
   MANAGER
-}
-
-model AgeType {
-  id             String   @id @default(uuid())
-  baseType       String   // Type de base: adulte, enfant, adolescent, bébé, autre
-  label          String
-  minAge         Int
-  maxAge         Int
-  includeAgeRange Boolean @default(false)
-  isActive       Boolean  @default(true)
-  iconClass      String?  // Classe de l'icône FontAwesome
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  hostings       HostingAgeType[]
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id])
-}
-
-model HostingAgeType {
-  id        String   @id @default(uuid())
-  hostingId String
-  ageTypeId String
-  order     Int
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  hosting   Hosting  @relation(fields: [hostingId], references: [id], onDelete: Cascade)
-  ageType   AgeType  @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
-
-  @@unique([hostingId, ageTypeId])
-  @@index([hostingId])
-  @@index([ageTypeId])
 }
 
 model PricingPeriod {
