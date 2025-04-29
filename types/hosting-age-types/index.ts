@@ -40,6 +40,7 @@ export type AgeTypeBasic = {
   maxAge: number;
   isActive: boolean;
   iconClass?: string;
+  outsideParentRoom?: boolean;
 };
 
 export type AvailableAgeTypesResult = {
