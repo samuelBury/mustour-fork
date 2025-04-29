@@ -46,15 +46,16 @@ model UserFeature {
 }
 
 model Organization {
-  id             String         @id @default(uuid())
-  name           String
-  flights        Flight[]
-  hostings       Hosting[]
-  settings       Settings[]
-  users          User[]
-  clients        Client[]
-  flightAgencies FlightAgency[]
-  ageTypes       AgeType[]
+  id                 String               @id @default(uuid())
+  name               String
+  flights            Flight[]
+  hostings           Hosting[]
+  settings           Settings[]
+  users              User[]
+  clients            Client[]
+  flightAgencies     FlightAgency[]
+  ageTypes           AgeType[]
+  AgeTypeCombination AgeTypeCombination[]
 }
 
 model Settings {
@@ -127,22 +128,23 @@ model Session {
 }
 
 model AgeType {
-  id              String            @id @default(uuid())
-  baseType        String // Type de base: adulte, enfant, adolescent, bébé, autre
-  label           String
-  minAge          Int
-  maxAge          Int
-  includeAgeRange Boolean           @default(false)
-  isActive        Boolean           @default(true)
-  iconClass       String? // Classe de l'icône FontAwesome
-  outsideParentRoom Boolean?        @default(false)
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
-  hostings        HostingAgeType[]
-  organizationId  String
-  organization    Organization      @relation(fields: [organizationId], references: [id])
-  RoomType        RoomType?         @relation(fields: [roomTypeId], references: [id])
-  roomTypeId      String?
+  id                        String                      @id @default(uuid())
+  baseType                  String // Type de base: adulte, enfant, adolescent, bébé, autre
+  label                     String
+  minAge                    Int
+  maxAge                    Int
+  includeAgeRange           Boolean                     @default(false)
+  isActive                  Boolean                     @default(true)
+  iconClass                 String? // Classe de l'icône FontAwesome
+  outsideParentRoom         Boolean?                    @default(false)
+  createdAt                 DateTime                    @default(now())
+  updatedAt                 DateTime                    @updatedAt
+  hostings                  HostingAgeType[]
+  organizationId            String
+  organization              Organization                @relation(fields: [organizationId], references: [id])
+  RoomType                  RoomType?                   @relation(fields: [roomTypeId], references: [id])
+  roomTypeId                String?
+  AgeTypeCombinationAgeType AgeTypeCombinationAgeType[]
 }
 
 model HostingAgeType {

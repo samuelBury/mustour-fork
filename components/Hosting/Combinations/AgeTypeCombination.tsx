@@ -3,31 +3,60 @@
 
 import { Plus } from "lucide-react";
 import Button from "@/components/Button";
-import { useAgeTypeCombination } from "@/hooks/useAgeTypeCombination";
-import AgeTypeSelectionForm from "./AgeTypeCombinationForm";
+import {
+  CombinationStep,
+  useAgeTypeCombination,
+} from "@/hooks/useAgeTypeCombination";
+import AgeTypeCombinationForm from "./AgeTypeCombinationForm";
+import RoomTypeSelectionForm from "./RoomTypeSelectionForm";
 
-type Props = { hostingId: string };
+type AgeTypeCombinationProps = {
+  hostingId: string;
+};
 
-export default function AgeTypeCombination({ hostingId }: Props) {
+const AgeTypeCombination = ({ hostingId }: AgeTypeCombinationProps) => {
   const {
-    ageTypes,
-    error,
+    // États
+    currentStep,
+    selectedAgeTypes,
+    selectedAgeTypeDetails,
+    selectedCounts,
+    selectedRoomTypeIds,
     isLoading,
-    showForm,
-    openForm,
-    cancelForm,
+
+    // Données
+    ageTypes,
+    roomTypes,
+    combinations,
+    ageTypesError,
+    roomTypesError,
+
+    // Actions
+    openAgeTypeSelectionForm,
     toggleAgeType,
     changeCount,
-    submitSelection,
-    selectedAgeTypes,
-    selectedCounts,
+    submitAgeTypeSelection,
+    toggleRoomType,
+    submitCombination,
+    goBack,
+    cancelForm,
   } = useAgeTypeCombination(hostingId);
 
-  if (error) {
+  if (ageTypesError) {
     return (
       <div className="p-4 bg-red-50 rounded-md">
         <p className="text-red-600">
           Erreur lors du chargement des types d'âge.
+        </p>
+      </div>
+    );
+  }
+
+  if (roomTypesError) {
+    return (
+      <div className="p-4 bg-red-50 rounded-md">
+        <p className="text-red-600">
+          Erreur lors du chargement des types de chambres.
         </p>
       </div>
     );
@@ -44,36 +73,107 @@ export default function AgeTypeCombination({ hostingId }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center gap-2">
         <h2 className="text-[2.5rem] font-bold">Combinaisons</h2>
-        <Button onClick={openForm} disabled={isLoading}>
-          <Plus className="w-4 h-4 mr-2" />
-          Créer une combinaison
-        </Button>
+        {currentStep === CombinationStep.LIST && (
+          <Button
+            type="button"
+            variant="primary"
+            className="text-white"
+            onClick={openAgeTypeSelectionForm}
+            disabled={isLoading}
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Créer une combinaison
+          </Button>
+        )}
       </div>
 
-      {showForm ? (
-        <AgeTypeSelectionForm
+      {currentStep === CombinationStep.AGE_TYPE_SELECTION && (
+        <AgeTypeCombinationForm
           hostingId={hostingId}
-          ageTypes={ageTypes}
-          isLoading={isLoading}
+          ageTypes={ageTypes || []}
           selectedAgeTypes={selectedAgeTypes}
           selectedCounts={selectedCounts}
           onToggle={toggleAgeType}
           onCountChange={changeCount}
-          onSubmit={submitSelection}
+          onSubmit={submitAgeTypeSelection}
           onCancel={cancelForm}
+          isLoading={isLoading}
         />
-      ) : (
-        <div className="text-center py-8 bg-gray-50 rounded-lg">
-          <p className="text-gray-500">
-            Aucune combinaison créée pour cet hébergement.
-          </p>
-          <p className="text-gray-500 mt-2">
-            Cliquez sur "Créer une combinaison" pour commencer.
-          </p>
-        </div>
+      )}
+
+      {currentStep === CombinationStep.ROOM_TYPE_SELECTION && (
+        <RoomTypeSelectionForm
+          hostingId={hostingId}
+          roomTypes={roomTypes || []}
+          selectedAgeTypes={selectedAgeTypeDetails}
+          selectedCounts={selectedCounts}
+          onToggle={toggleRoomType}
+          selectedRoomTypeIds={selectedRoomTypeIds}
+          onSubmit={submitCombination}
+          onBack={goBack}
+          isLoading={isLoading}
+        />
+      )}
+
+      {currentStep === CombinationStep.LIST && (
+        <>
+          {!combinations || combinations.length === 0 ? (
+            <div className="text-center py-8 bg-gray-50 rounded-lg">
+              <p className="text-gray-500">
+                Aucune combinaison créée pour cet hébergement.
+              </p>
+              <p className="text-gray-500 mt-2">
+                Cliquez sur "Créer une combinaison" pour commencer.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4">
+              {combinations.map((combination: any) => (
+                <div key={combination.id} className="p-4 border rounded-md">
+                  <h3 className="font-semibold text-lg mb-2">
+                    {combination.name}
+                  </h3>
+                  <div className="flex flex-col gap-2">
+                    <div>
+                      <h4 className="font-medium text-sm text-gray-600">
+                        Types d'âge:
+                      </h4>
+                      <ul className="list-disc pl-5 mt-1">
+                        {combination.ageTypes.map((item: any) => (
+                          <li key={item.ageTypeId} className="text-sm">
+                            {item.ageType.label} ({item.count})
+                            {item.ageType.outsideParentRoom && (
+                              <span className="ml-2 text-orange-600">
+                                En dehors de la chambre des parents
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div>
+                      <h4 className="font-medium text-sm text-gray-600">
+                        Chambres compatibles:
+                      </h4>
+                      <ul className="list-disc pl-5 mt-1">
+                        {combination.roomTypes.map((item: any) => (
+                          <li key={item.roomTypeId} className="text-sm">
+                            {item.roomType.name}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
-}
+};
+
+export default AgeTypeCombination;

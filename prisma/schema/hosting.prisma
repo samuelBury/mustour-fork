@@ -1,38 +1,39 @@
 model Hosting {
-  id             String           @id @default(uuid())
-  title          String
-  address        String
-  city           String
-  region         String
-  country        String
-  phone1         String?
-  phone2         String?
-  fax            String?
-  website        String?
-  company        String?
-  contact        String?
-  responsible    String?
-  exchangeRate   String?
-  typeOfPlace    String?
-  photo          String?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-  organizationId String?
-  hostingType    String
-  postalCode     String
-  stars          Int
-  latitude       Float?
-  longitude      Float?
-  parking        Boolean?
-  contactName    String?
-  buildings      Building[]
-  distances      Distance[]
-  generalInfos   GeneralInfos?
-  organization   Organization?    @relation(fields: [organizationId], references: [id])
-  roomTypes      RoomType[]
-  variousInfos   VariousInfos[]
-  ageTypes       HostingAgeType[]
-  pricingPeriods PricingPeriod[]
+  id                 String               @id @default(uuid())
+  title              String
+  address            String
+  city               String
+  region             String
+  country            String
+  phone1             String?
+  phone2             String?
+  fax                String?
+  website            String?
+  company            String?
+  contact            String?
+  responsible        String?
+  exchangeRate       String?
+  typeOfPlace        String?
+  photo              String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  organizationId     String?
+  hostingType        String
+  postalCode         String
+  stars              Int
+  latitude           Float?
+  longitude          Float?
+  parking            Boolean?
+  contactName        String?
+  buildings          Building[]
+  distances          Distance[]
+  generalInfos       GeneralInfos?
+  organization       Organization?        @relation(fields: [organizationId], references: [id])
+  roomTypes          RoomType[]
+  variousInfos       VariousInfos[]
+  ageTypes           HostingAgeType[]
+  pricingPeriods     PricingPeriod[]
+  AgeTypeCombination AgeTypeCombination[]
 
   @@unique([title, address, city, country, organizationId])
 }
@@ -70,40 +71,41 @@ model VariousInfos {
 }
 
 model RoomType {
-  id                     String             @id @default(uuid())
-  name                   String?
-  type                   String?
-  size                   Int?
-  cleaningTimeStart      String?
-  cleaningTimeEnd        String?
-  maxOccupancy           Int?
-  adults                 Int?
-  children               Int?
-  infants                Int?
-  arrivalTime            String?
-  departureTime          String?
-  minStay                Int?
-  maxStay                Int?
-  description            String?
-  price                  Float?
-  capacity               Int?
-  photo                  String?
-  roomPlanPhoto          String?
-  hostingId              String
-  createdAt              DateTime           @default(now())
-  updatedAt              DateTime           @updatedAt
-  numberOfRoomsAllocated Int?
-  totalRooms             Int?
-  babyBed                Boolean?
-  extraBeds              Bed[]              @relation("ExtraBeds")
-  regularBeds            Bed[]              @relation("RegularBeds")
-  buildingRoomTypes      BuildingRoomType[]
-  equipmentOptions       EquipmentOption[]
-  options                Option[]
-  photos                 RoomPhoto[]
-  hosting                Hosting            @relation(fields: [hostingId], references: [id], onDelete: Cascade)
-  supplyEquipment        SupplyEquipment[]
-  ageTypes               AgeType[]
+  id                         String                       @id @default(uuid())
+  name                       String?
+  type                       String?
+  size                       Int?
+  cleaningTimeStart          String?
+  cleaningTimeEnd            String?
+  maxOccupancy               Int?
+  adults                     Int?
+  children                   Int?
+  infants                    Int?
+  arrivalTime                String?
+  departureTime              String?
+  minStay                    Int?
+  maxStay                    Int?
+  description                String?
+  price                      Float?
+  capacity                   Int?
+  photo                      String?
+  roomPlanPhoto              String?
+  hostingId                  String
+  createdAt                  DateTime                     @default(now())
+  updatedAt                  DateTime                     @updatedAt
+  numberOfRoomsAllocated     Int?
+  totalRooms                 Int?
+  babyBed                    Boolean?
+  extraBeds                  Bed[]                        @relation("ExtraBeds")
+  regularBeds                Bed[]                        @relation("RegularBeds")
+  buildingRoomTypes          BuildingRoomType[]
+  equipmentOptions           EquipmentOption[]
+  options                    Option[]
+  photos                     RoomPhoto[]
+  hosting                    Hosting                      @relation(fields: [hostingId], references: [id], onDelete: Cascade)
+  supplyEquipment            SupplyEquipment[]
+  ageTypes                   AgeType[]
+  AgeTypeCombinationRoomType AgeTypeCombinationRoomType[]
 }
 
 model Bed {
@@ -263,15 +265,67 @@ model PricingPeriod {
 }
 
 model PricingSubPeriod {
-  id               String            @id @default(cuid())
-  startDate        DateTime
-  endDate          DateTime
-  periodType       String // "weekdays", "weekend", "weekly", "monthly"
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  pricingPeriodId  String
-  pricingPeriod    PricingPeriod     @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
+  id              String        @id @default(cuid())
+  startDate       DateTime
+  endDate         DateTime
+  periodType      String // "weekdays", "weekend", "weekly", "monthly"
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  pricingPeriodId String
+  pricingPeriod   PricingPeriod @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
 
   @@index([pricingPeriodId])
 }
 
+// Modèle pour les combinaisons de types d'âge
+model AgeTypeCombination {
+  id             String   @id @default(cuid())
+  name           String
+  hostingId      String
+  organizationId String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  hosting      Hosting                      @relation(fields: [hostingId], references: [id], onDelete: Cascade)
+  organization Organization                 @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  ageTypes     AgeTypeCombinationAgeType[]
+  roomTypes    AgeTypeCombinationRoomType[]
+
+  @@index([hostingId])
+  @@index([organizationId])
+}
+
+// Relation entre combinaison et types d'âge
+model AgeTypeCombinationAgeType {
+  id                   String   @id @default(cuid())
+  ageTypeCombinationId String
+  ageTypeId            String
+  count                Int      @default(1)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  // Relations
+  ageTypeCombination AgeTypeCombination @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
+  ageType            AgeType            @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
+
+  @@index([ageTypeCombinationId])
+  @@index([ageTypeId])
+}
+
+// Relation entre combinaison et types de chambres
+model AgeTypeCombinationRoomType {
+  id                   String   @id @default(cuid())
+  ageTypeCombinationId String
+  roomTypeId           String
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  // Relations
+  ageTypeCombination AgeTypeCombination @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
+  roomType           RoomType           @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+
+  @@index([ageTypeCombinationId])
+  @@index([roomTypeId])
+}
