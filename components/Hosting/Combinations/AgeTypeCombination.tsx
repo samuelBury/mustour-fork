@@ -135,70 +135,64 @@ const AgeTypeCombination = ({ hostingId }: AgeTypeCombinationProps) => {
           ) : (
             <div className="grid grid-cols-1 gap-4">
               {combinations.map((combination: any) => (
-                <div key={combination.id} className="p-4 border rounded-md">
-                  <div className="flex justify-between items-start">
-                    <h3 className="font-semibold text-lg mb-2">
+                <div key={combination.id} className="p-3 border rounded-md">
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-semibold text-lg">
                       {combination.name}
                     </h3>
-                    <div className="flex space-x-2">
-                      <button
+                    <div className="flex space-x-1">
+                      <Button
+                        variant="transparent"
                         onClick={() => editCombination(combination.id)}
                         className="p-1 text-blue-600 hover:text-blue-800"
                         title="Modifier cette combinaison"
                       >
-                        <Pencil className="w-5 h-5" />
-                      </button>
-                      <button
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="transparent"
                         onClick={() => deleteCombination(combination.id)}
                         className="p-1 text-red-600 hover:text-red-800"
                         title="Supprimer cette combinaison"
                       >
-                        <Trash2 className="w-5 h-5" />
-                      </button>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
                   </div>
-                  <div className="flex flex-col gap-2">
-                    <div>
-                      <h4 className="font-medium text-sm text-gray-600">
-                        Types d'âge:
-                      </h4>
-                      <ul className="list-disc pl-5 mt-1">
-                        {combination.ageTypes.map((item: any) => {
-                          const iconClass =
-                            item.ageType.iconClass || "fa-solid fa-child";
-                          return (
-                            <li
-                              key={item.ageTypeId}
-                              className="text-sm flex items-center gap-2"
-                            >
-                              <FontAwesomeIcon
-                                icon={iconMapping[iconClass]}
-                                className="text-gray-700"
-                              />
-                              <span>
-                                {item.ageType.label} ({item.count})
-                                {item.ageType.outsideParentRoom && (
-                                  <span className="ml-2 text-orange-600">
-                                    En dehors de la chambre des parents
-                                  </span>
-                                )}
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ul>
+                  <div className="flex flex-wrap gap-2 mt-1 text-base">
+                    <div className="flex-1 min-w-0">
+                      <span className="font-medium text-gray-600">Types:</span>{" "}
+                      {combination.ageTypes.map((item: any, idx: number) => {
+                        const iconClass =
+                          item.ageType.iconClass || "fa-solid fa-child";
+                        return (
+                          <span
+                            key={item.ageTypeId}
+                            className="inline-flex items-center"
+                          >
+                            {idx > 0 && ", "}
+                            <FontAwesomeIcon
+                              icon={iconMapping[iconClass]}
+                              className="text-gray-700 w-3 h-3 mr-1"
+                            />
+                            {item.ageType.label} ({item.count})
+                            {item.ageType.outsideParentRoom && (
+                              <span className="text-orange-600">*</span>
+                            )}
+                          </span>
+                        );
+                      })}
                     </div>
-                    <div>
-                      <h4 className="font-medium text-sm text-gray-600">
-                        Chambres compatibles:
-                      </h4>
-                      <ul className="list-disc pl-5 mt-1">
-                        {combination.roomTypes.map((item: any) => (
-                          <li key={item.roomTypeId} className="text-sm">
-                            {item.roomType.name}
-                          </li>
-                        ))}
-                      </ul>
+                    <div className="flex-1 min-w-0">
+                      <span className="font-medium text-gray-600">
+                        Chambres:
+                      </span>{" "}
+                      {combination.roomTypes.map((item: any, idx: number) => (
+                        <span key={item.roomTypeId}>
+                          {idx > 0 && ", "}
+                          {item.roomType.name}
+                        </span>
+                      ))}
                     </div>
                   </div>
                 </div>
