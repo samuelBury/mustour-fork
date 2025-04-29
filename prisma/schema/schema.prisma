@@ -1,7 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
   previewFeatures = ["prismaSchemaFolder"]
-
 }
 
 datasource db {
@@ -113,77 +112,6 @@ model Client {
   @@map("clients")
 }
 
-model Hosting {
-  id             String         @id @default(uuid())
-  title          String
-  address        String
-  city           String
-  region         String
-  country        String
-  phone1         String?
-  phone2         String?
-  fax            String?
-  website        String?
-  company        String?
-  contact        String?
-  responsible    String?
-  exchangeRate   String?
-  typeOfPlace    String?
-  photo          String?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  organizationId String?
-  hostingType    String
-  postalCode     String
-  stars          Int
-  latitude       Float?
-  longitude      Float?
-  parking        Boolean?
-  contactName    String?
-  buildings      Building[]
-  distances      Distance[]
-  generalInfos   GeneralInfos?
-  organization   Organization?  @relation(fields: [organizationId], references: [id])
-  roomTypes      RoomType[]
-  variousInfos   VariousInfos[]
-  ageTypes       HostingAgeType[]
-  pricingPeriods PricingPeriod[]
-
-  @@unique([title, address, city, country, organizationId])
-}
-
-model GeneralInfos {
-  id                String  @id @default(uuid())
-  numberOfRooms     Int?
-  numberOfBeds      Int?
-  numberOfMaxPeople Int?
-  numberOfBabyBeds  Int?
-  hostingId         String  @unique
-  hosting           Hosting @relation(fields: [hostingId], references: [id])
-}
-
-model Distance {
-  id        String  @id @default(uuid())
-  place     String
-  distance  String
-  hours     String
-  minutes   String
-  hostingId String
-  hosting   Hosting @relation(fields: [hostingId], references: [id])
-
-  @@unique([hostingId, place])
-}
-
-model VariousInfos {
-  id        String  @id @default(uuid())
-  key       String
-  value     String
-  hostingId String
-  hosting   Hosting @relation(fields: [hostingId], references: [id])
-
-  @@unique([hostingId, key])
-}
-
 model SecondaryAddress {
   id          String  @id @default(uuid())
   address     String
@@ -256,232 +184,55 @@ model CommercialAction {
   @@map("commercial_actions")
 }
 
-model RoomType {
-  id                     String             @id @default(uuid())
-  name                   String?
-  type                   String?
-  size                   Int?
-  cleaningTimeStart      String?
-  cleaningTimeEnd        String?
-  maxOccupancy           Int?
-  adults                 Int?
-  children               Int?
-  infants                Int?
-  arrivalTime            String?
-  departureTime          String?
-  minStay                Int?
-  maxStay                Int?
-  description            String?
-  price                  Float?
-  capacity               Int?
-  photo                  String?
-  roomPlanPhoto          String?
-  hostingId              String
-  createdAt              DateTime           @default(now())
-  updatedAt              DateTime           @updatedAt
-  numberOfRoomsAllocated Int?
-  totalRooms             Int?
-  babyBed                Boolean?
-  extraBeds              Bed[]              @relation("ExtraBeds")
-  regularBeds            Bed[]              @relation("RegularBeds")
-  buildingRoomTypes      BuildingRoomType[]
-  equipmentOptions       EquipmentOption[]
-  options                Option[]
-  photos                 RoomPhoto[]
-  hosting                Hosting            @relation(fields: [hostingId], references: [id], onDelete: Cascade)
-  supplyEquipment        SupplyEquipment[]
-}
-
-model Bed {
-  id                String    @id @default(uuid())
-  bedType           String
-  bedCount          Int?
-  adultCount        Int?
-  childCount        Int?
-  roomTypeRegularId String?
-  roomTypeExtraId   String?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-  roomTypeExtra     RoomType? @relation("ExtraBeds", fields: [roomTypeExtraId], references: [id], onDelete: Cascade)
-  roomTypeRegular   RoomType? @relation("RegularBeds", fields: [roomTypeRegularId], references: [id], onDelete: Cascade)
-}
-
-model RoomPhoto {
-  id          String   @id @default(uuid())
-  fileUrl     String
-  description String?
-  roomTypeId  String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  roomType    RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
-}
-
-model EquipmentOption {
-  id         String   @id @default(uuid())
-  name       String
-  value      Boolean  @default(false)
-  roomTypeId String
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  roomType   RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
-
-  @@unique([roomTypeId, name])
-}
-
-model Option {
-  id         String   @id @default(uuid())
-  label      String
-  roomTypeId String
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  roomType   RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
-}
-
-model SupplyEquipment {
-  id         String   @id @default(uuid())
-  label      String
-  roomTypeId String
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  roomType   RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
-}
-
-model Building {
-  id                String             @id @default(uuid())
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-  type              String?
-  name              String?
-  buildingNumber    Int?
-  totalRooms        Int?
-  floorsCount       Int?
-  hostingId         String
-  hosting           Hosting            @relation(fields: [hostingId], references: [id], onDelete: Cascade)
-  buildingRoomTypes BuildingRoomType[]
-  floors            Floor[]
-}
-
-model Floor {
-  id                  String            @id @default(uuid())
-  createdAt           DateTime          @default(now())
-  updatedAt           DateTime          @updatedAt
-  number              Int?
-  side                String?
-  roomsCount          Int?
-  corridorsCount      Int?
-  buildingId          String
-  connectingRooms     ConnectingRooms[]
-  corridors           Corridor[]
-  building            Building          @relation(fields: [buildingId], references: [id], onDelete: Cascade)
-  roomTypeAssignments FloorRoomType[]
-}
-
-model Corridor {
-  id            String         @id @default(uuid())
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  floorId       String
-  floor         Floor          @relation(fields: [floorId], references: [id], onDelete: Cascade)
-  corridorSides CorridorSide[]
-}
-
-model CorridorSide {
-  id         String   @id @default(uuid())
-  type       String
-  side       String?
-  fromRoom   Int?
-  toRoom     Int?
-  view       String?
-  corridorId String
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  corridor   Corridor @relation(fields: [corridorId], references: [id], onDelete: Cascade)
-}
-
-model ConnectingRooms {
-  id        String   @id @default(uuid())
-  rooms     Int[]
-  floorId   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  floor     Floor    @relation(fields: [floorId], references: [id], onDelete: Cascade)
-}
-
-model BuildingRoomType {
-  id                     String   @id @default(uuid())
-  buildingId             String
-  roomTypeId             String
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
-  numberOfRoomsAllocated Int?
-  building               Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
-  roomType               RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
-
-  @@unique([buildingId, roomTypeId])
-}
-
-model FloorRoomType {
-  id         String   @id @default(cuid())
-  floorId    String
-  roomNumber Int
-  roomTypeId String
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  floor      Floor    @relation(fields: [floorId], references: [id], onDelete: Cascade)
-
-  @@index([floorId, roomNumber])
-  @@index([floorId, roomTypeId])
-}
-
 model Flight {
-  id                 String             @id @default(uuid())
-  reference          String             @unique
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
-  departureCountry   String?
-  departureCity      String?
-  departureAirport   String?
-  departureTerminal  String?
-  departureDate      DateTime?
-  departureTime      String?
-  departureGateTime  String?
-  departureGatePlace String?
+  id                   String           @id @default(uuid())
+  reference            String           @unique
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  departureCountry     String?
+  departureCity        String?
+  departureAirport     String?
+  departureTerminal    String?
+  departureDate        DateTime?
+  departureTime        String?
+  departureGateTime    String?
+  departureGatePlace   String?
   departureInformation String?
   departureAirportIATA String?
-  arrivalCountry     String?
-  arrivalCity        String?
-  arrivalAirport     String?
-  arrivalTerminal    String?
-  arrivalDate        DateTime?
-  arrivalTime        String?
-  arrivalGMT         String?
-  arrivalLandingTime String?
-  arrivalInformation String?
-  arrivalAirportIATA String?
-  flightNumber       String?
-  airline            String?
-  aircraftType       String?
-  totalSeats         Int?
-  organizationId     String
-  organization       Organization       @relation(fields: [organizationId], references: [id])
-  flightClasses      FlightClass[]
-  flightOptions      FlightOption[]
-  documents          Document[]
-  flightAgencies     FlightAgency[]
-  stopovers          FlightStopover[]
-  seatPurchases      SeatPurchase[]
+  arrivalCountry       String?
+  arrivalCity          String?
+  arrivalAirport       String?
+  arrivalTerminal      String?
+  arrivalDate          DateTime?
+  arrivalTime          String?
+  arrivalGMT           String?
+  arrivalLandingTime   String?
+  arrivalInformation   String?
+  arrivalAirportIATA   String?
+  flightNumber         String?
+  airline              String?
+  aircraftType         String?
+  totalSeats           Int?
+  organizationId       String
+  organization         Organization     @relation(fields: [organizationId], references: [id])
+  flightClasses        FlightClass[]
+  flightOptions        FlightOption[]
+  documents            Document[]
+  flightAgencies       FlightAgency[]
+  stopovers            FlightStopover[]
+  seatPurchases        SeatPurchase[]
 }
 
 model FlightClass {
-  id             String              @id @default(uuid())
+  id             String   @id @default(uuid())
   name           String?
   availableSeats Int?
   price          Float?
   baggageWeight  Float?
   flightId       String
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
-  flight         Flight              @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  flight         Flight   @relation(fields: [flightId], references: [id], onDelete: Cascade)
 }
 
 model FlightOption {
@@ -496,20 +247,20 @@ model FlightOption {
 
 // Modèle pour les agences attribuées à un vol
 model FlightAgency {
-  id                String              @id @default(uuid())
+  id                String             @id @default(uuid())
   flightId          String
-  createdAt         DateTime            @default(now())
-  updatedAt         DateTime            @updatedAt
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
   agencyName        String
   responsibleName   String?
   responsibleRole   String?
   organizationId    String?
   userId            String?
   totalSeats        Int
-  hasAccess         Boolean             @default(false)
-  flight            Flight              @relation(fields: [flightId], references: [id], onDelete: Cascade)
-  organization      Organization?       @relation(fields: [organizationId], references: [id])
-  user              User?               @relation(fields: [userId], references: [id])
+  hasAccess         Boolean            @default(false)
+  flight            Flight             @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  organization      Organization?      @relation(fields: [organizationId], references: [id])
+  user              User?              @relation(fields: [userId], references: [id])
   flightAgencySeats FlightAgencySeat[]
   flightClients     FlightClient[]
 
@@ -518,21 +269,21 @@ model FlightAgency {
 
 // Modèle pour les sièges attribués aux agences
 model FlightAgencySeat {
-  id                String      @id @default(cuid())
-  clientType        String?      // adult, child, infant
-  seatClass         String?      // economy, business, firstClass, premium
-  category          String?      // standard, flexible, premium
-  basePrice         Float?
-  airportTax        Float?
-  sellingPrice      Float?
-  quantity          Int?
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
+  id           String   @id @default(cuid())
+  clientType   String? // adult, child, infant
+  seatClass    String? // economy, business, firstClass, premium
+  category     String? // standard, flexible, premium
+  basePrice    Float?
+  airportTax   Float?
+  sellingPrice Float?
+  quantity     Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  flightAgency      FlightAgency @relation(fields: [flightAgencyId], references: [id], onDelete: Cascade)
-  flightAgencyId    String
-  seatPurchase      SeatPurchase? @relation(fields: [seatPurchaseId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  seatPurchaseId    String?
+  flightAgency   FlightAgency  @relation(fields: [flightAgencyId], references: [id], onDelete: Cascade)
+  flightAgencyId String
+  seatPurchase   SeatPurchase? @relation(fields: [seatPurchaseId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  seatPurchaseId String?
 
   @@index([flightAgencyId])
   @@index([seatPurchaseId])
@@ -554,57 +305,57 @@ model FlightClient {
 
 // Modèle pour les escales de vol
 model FlightStopover {
-  id                      String    @id @default(uuid())
-  flightId                String
-  departureCountry        String
-  departureCity           String
-  departureAirport        String
-  departureAirportIATA    String?
-  departureTerminal       String?
-  departureDate           DateTime
-  departureTime           String
-  departureInformation    String?
-  arrivalCountry          String
-  arrivalCity             String
-  arrivalAirport          String
-  arrivalAirportIATA      String?
-  arrivalTerminal         String?
-  arrivalDate             DateTime
-  arrivalTime             String
-  arrivalInformation      String?
-  hasBaggageTransfer      Boolean   @default(true)
-  createdAt               DateTime  @default(now())
-  updatedAt               DateTime  @updatedAt
-  flight                  Flight    @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  id                   String   @id @default(uuid())
+  flightId             String
+  departureCountry     String
+  departureCity        String
+  departureAirport     String
+  departureAirportIATA String?
+  departureTerminal    String?
+  departureDate        DateTime
+  departureTime        String
+  departureInformation String?
+  arrivalCountry       String
+  arrivalCity          String
+  arrivalAirport       String
+  arrivalAirportIATA   String?
+  arrivalTerminal      String?
+  arrivalDate          DateTime
+  arrivalTime          String
+  arrivalInformation   String?
+  hasBaggageTransfer   Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  flight               Flight   @relation(fields: [flightId], references: [id], onDelete: Cascade)
 }
 
 // Modèle pour les achats de sièges
 model SeatPurchase {
-  id             String          @id @default(cuid())
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Relation avec le vol
-  flight         Flight          @relation(fields: [flightId], references: [id], onDelete: Cascade)
-  flightId       String
+  flight   Flight @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  flightId String
 
   // Données de l'achat
-  clientType     String          // 'adult', 'child', 'infant'
-  seatClass      String          // 'economy', 'business', 'firstClass', 'premium'
-  category       String          // 'standard', 'flexible', 'premium'
-  basePrice      Float
-  airportTax     Float
-  quantity       Int
-  date           DateTime?
-  
+  clientType String // 'adult', 'child', 'infant'
+  seatClass  String // 'economy', 'business', 'firstClass', 'premium'
+  category   String // 'standard', 'flexible', 'premium'
+  basePrice  Float
+  airportTax Float
+  quantity   Int
+  date       DateTime?
+
   // Informations supplémentaires
-  seatPlan       String?
-  baggage        Json?           // Stocke un tableau d'objets avec weight et description (pour compatibilité)
-  commissions    Json?           // Stocke un tableau d'objets avec type et value
-  order          Int?            // Stocke l'ordre d'affichage des achats de sièges
-  
+  seatPlan    String?
+  baggage     Json? // Stocke un tableau d'objets avec weight et description (pour compatibilité)
+  commissions Json? // Stocke un tableau d'objets avec type et value
+  order       Int? // Stocke l'ordre d'affichage des achats de sièges
+
   // Relations
-  seatBaggages   SeatBaggage[]
+  seatBaggages      SeatBaggage[]
   flightAgencySeats FlightAgencySeat[]
 
   @@index([flightId])
@@ -612,21 +363,21 @@ model SeatPurchase {
 
 // Modèle pour les bagages associés aux achats de sièges
 model SeatBaggage {
-  id             String       @id @default(cuid())
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-  
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   // Relation avec l'achat de siège
   seatPurchase   SeatPurchase @relation(fields: [seatPurchaseId], references: [id], onDelete: Cascade)
   seatPurchaseId String
-  
+
   // Informations sur le bagage
-  baggageType    String       // 'handLuggage', 'holdLuggage', 'musical', 'custom', etc.
-  weight         Float        // Poids en kg
-  isIncluded     Boolean      @default(false)
-  price          Float        @default(0)  // Prix si non inclus
-  customType     String?      // Type personnalisé (si baggageType est 'custom')
-  
+  baggageType String // 'handLuggage', 'holdLuggage', 'musical', 'custom', etc.
+  weight      Float // Poids en kg
+  isIncluded  Boolean @default(false)
+  price       Float   @default(0) // Prix si non inclus
+  customType  String? // Type personnalisé (si baggageType est 'custom')
+
   @@index([seatPurchaseId])
 }
 
@@ -649,32 +400,3 @@ enum Role {
   USER
   MANAGER
 }
-
-model PricingPeriod {
-  id        String   @id @default(cuid())
-  name      String
-  startDate DateTime
-  endDate   DateTime
-  currency  String
-  minStay   Int
-  maxStay   Int
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  hostingId String?
-  hosting   Hosting? @relation(fields: [hostingId], references: [id])
-  subPeriods PricingSubPeriod[]
-}
-
-model PricingSubPeriod {
-  id           String    @id @default(cuid())
-  startDate    DateTime
-  endDate      DateTime
-  periodType   String    // "weekdays", "weekend", "weekly", "monthly"
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  pricingPeriodId String
-  pricingPeriod PricingPeriod @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
-
-  @@index([pricingPeriodId])
-}
-
