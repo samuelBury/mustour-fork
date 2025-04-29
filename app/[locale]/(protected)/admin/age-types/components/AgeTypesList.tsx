@@ -1,16 +1,18 @@
 "use client";
 
 import { Switch } from "@headlessui/react";
-import { PencilIcon } from "@heroicons/react/24/outline";
+import { PencilIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { AgeType } from "@prisma/client";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { iconMapping } from "@/app/fontawesome";
+import { PARENT_ROOM_TYPES } from "@/types/age-types";
 
 interface AgeTypesListProps {
   ageTypes: AgeType[];
   isLoading: boolean;
   onEdit: (ageType: AgeType) => void;
   onToggleStatus: (id: string, isActive: boolean) => void;
+  onDelete: (id: string) => void;
 }
 
 export default function AgeTypesList({
@@ -18,6 +20,7 @@ export default function AgeTypesList({
   isLoading,
   onEdit,
   onToggleStatus,
+  onDelete,
 }: AgeTypesListProps) {
   if (isLoading) {
     return (
@@ -68,6 +71,12 @@ export default function AgeTypesList({
               scope="col"
               className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
+              En dehors de la chambre des parents
+            </th>
+            <th
+              scope="col"
+              className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+            >
               Statut
             </th>
             <th
@@ -84,8 +93,11 @@ export default function AgeTypesList({
               ? `${ageType.label} (${ageType.minAge}-${ageType.maxAge} ans)`
               : ageType.label;
 
-            // Traiter l'ageType comme AgeTypeExtended pour accéder à iconClass
             const iconClass = ageType.iconClass || "fa-solid fa-child";
+
+            const canBeOutsideParentRoom = PARENT_ROOM_TYPES.includes(
+              ageType.baseType as any
+            );
 
             return (
               <tr
@@ -109,6 +121,21 @@ export default function AgeTypesList({
                   {ageType.minAge} - {ageType.maxAge} ans
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {canBeOutsideParentRoom ? (
+                    ageType.outsideParentRoom ? (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                        Oui
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                        Non
+                      </span>
+                    )
+                  ) : (
+                    <span className="text-gray-400">N/A</span>
+                  )}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                   <Switch
                     checked={ageType.isActive}
                     onChange={() =>
@@ -128,9 +155,15 @@ export default function AgeTypesList({
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <button
                     onClick={() => onEdit(ageType)}
-                    className="text-teal-700 hover:text-teal-900"
+                    className="text-teal-700 hover:text-teal-900 mr-2"
                   >
                     <PencilIcon className="h-5 w-5" />
+                  </button>
+                  <button
+                    onClick={() => onDelete(ageType.id)}
+                    className="text-red-500 hover:text-red-700"
+                  >
+                    <TrashIcon className="h-5 w-5" />
                   </button>
                 </td>
               </tr>

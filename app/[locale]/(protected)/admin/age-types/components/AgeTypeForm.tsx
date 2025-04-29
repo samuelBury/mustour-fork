@@ -7,6 +7,8 @@ import {
   ageTypeSchema,
   CLIENT_TYPE_OPTIONS,
   ICON_OPTIONS,
+  PARENT_ROOM_TYPES,
+  ClientTypeOption,
 } from "@/types/age-types";
 import { createAgeType, updateAgeType } from "@/actions/age-types";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -47,6 +49,7 @@ export default function AgeTypeForm({
       isActive: true,
       includeAgeRange: false,
       iconClass: "fa-solid fa-child",
+      outsideParentRoom: false,
     },
   });
 
@@ -57,10 +60,17 @@ export default function AgeTypeForm({
   const maxAge = watch("maxAge");
   const baseLabel = watch("label");
   const iconClass = watch("iconClass");
+  const outsideParentRoom = watch("outsideParentRoom");
 
   // Vérifier si baseType est dans les valeurs prédéfinies
-  const isStandardBaseType = CLIENT_TYPE_OPTIONS.includes(baseType as any);
+  const isStandardBaseType = CLIENT_TYPE_OPTIONS.includes(
+    baseType as ClientTypeOption
+  );
   const showCustomLabel = !isStandardBaseType || baseType === "autre";
+
+  const canBeOutsideParentRoom = PARENT_ROOM_TYPES.includes(
+    baseType as (typeof PARENT_ROOM_TYPES)[number]
+  );
 
   // Mettre à jour le libellé lorsque le type de base change
   useEffect(() => {
@@ -82,14 +92,23 @@ export default function AgeTypeForm({
     } else if (baseType === "bébé") {
       setValue("iconClass", "fa-solid fa-baby");
     }
+
+    setValue("outsideParentRoom", false);
   }, [baseType, setValue, isEditing, isStandardBaseType]);
 
   // Générer un aperçu du libellé final
   const getLabelPreview = () => {
+    let label = baseLabel;
+
     if (includeAgeRange) {
-      return `${baseLabel} (${minAge}-${maxAge} ans)`;
+      label += ` (${minAge}-${maxAge} ans)`;
     }
-    return baseLabel;
+
+    if (canBeOutsideParentRoom && outsideParentRoom) {
+      label += " - En dehors de la chambre des parents";
+    }
+
+    return label;
   };
 
   const onSubmit = async (data: AgeTypeFormData) => {
@@ -221,6 +240,20 @@ export default function AgeTypeForm({
             Inclure la plage d'âge dans le libellé
           </label>
         </div>
+
+        {canBeOutsideParentRoom && (
+          <div className="flex items-center gap-2 mb-2">
+            <Input
+              type="checkbox"
+              id="outsideParentRoom"
+              className="w-4 h-4"
+              {...register("outsideParentRoom")}
+            />
+            <label htmlFor="outsideParentRoom" className="text-gray-700">
+              En dehors de la chambre des parents
+            </label>
+          </div>
+        )}
 
         {/* Aperçu du libellé final */}
         <div className="bg-gray-50 p-3 rounded-md">

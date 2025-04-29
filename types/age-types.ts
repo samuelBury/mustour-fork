@@ -7,6 +7,7 @@ export interface AgeTypeData {
   maxAge: number;
   isActive?: boolean;
   iconClass?: string;
+  outsideParentRoom?: boolean;
 }
 
 // Types de client prédéfinis
@@ -25,6 +26,9 @@ export const ICON_OPTIONS = [
   { value: "fa-solid fa-baby", label: "Bébé" },
   { value: "fa-solid fa-child", label: "Adolescent" },
 ] as const;
+
+// Types qui peuvent utiliser l'option "chambre des parents"
+export const PARENT_ROOM_TYPES = ["enfant", "adolescent"] as const;
 
 export type ClientTypeOption = (typeof CLIENT_TYPE_OPTIONS)[number];
 
@@ -47,6 +51,7 @@ export const ageTypeSchema = z
     isActive: z.boolean().default(true),
     includeAgeRange: z.boolean().default(false),
     iconClass: z.string().optional(),
+    outsideParentRoom: z.boolean().optional(),
   })
   .refine((data) => data.minAge <= data.maxAge, {
     message: "L'âge minimum doit être inférieur ou égal à l'âge maximum",

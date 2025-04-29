@@ -6,6 +6,7 @@ import {
   createAgeTypeService,
   toggleAgeTypeStatusService,
   updateAgeTypeService,
+  deleteAgeTypeService,
 } from "@/services/age-types/age-type.service";
 import { getAllAgeTypes } from "@/repository/age-types/queries";
 import { AgeTypeFormData, ageTypeSchema } from "@/types/age-types";
@@ -47,6 +48,7 @@ export async function createAgeType(formData: AgeTypeFormData) {
         includeAgeRange: validationResult.data.includeAgeRange,
         isActive: validationResult.data.isActive ?? true,
         iconClass: validationResult.data.iconClass,
+        outsideParentRoom: validationResult.data.outsideParentRoom,
       });
 
       return {
@@ -162,6 +164,27 @@ export async function toggleAgeTypeStatus(id: string, isActive: boolean) {
     return {
       success: false,
       error: "Erreur lors de la modification du statut du type d'âge",
+    };
+  }
+}
+
+export async function deleteAgeType(id: string) {
+  try {
+    const ageType = await deleteAgeTypeService(id);
+
+    return {
+      success: true,
+      data: ageType,
+    };
+  } catch (error) {
+    logger({
+      message: "Failed to delete age type",
+      context: error,
+    }).error();
+
+    return {
+      success: false,
+      error: "Erreur lors de la suppression du type d'âge",
     };
   }
 }

@@ -1,8 +1,9 @@
-import { getAllAgeTypes, getAgeTypeById } from "@/repository/age-types/queries";
+import { getAgeTypeById } from "@/repository/age-types/queries";
 import {
   createAgeType,
   updateAgeType,
   toggleAgeTypeStatus,
+  deleteAgeType,
 } from "@/repository/age-types/mutations";
 import { AgeTypeFormData } from "@/types/age-types";
 
@@ -35,44 +36,12 @@ export const getFinalLabel = (data: AgeTypeFormData) => {
   return data.label;
 };
 
-export const checkLabelUniqueness = async (
-  label: string,
-  currentId?: string
-): Promise<boolean> => {
-  const existingAgeTypes = await getAllAgeTypes();
-
-  for (const ageType of existingAgeTypes) {
-    // Ignorer la comparaison avec le type d'âge en cours de modification
-    if (currentId && ageType.id === currentId) {
-      continue;
-    }
-
-    const existingLabel = ageType.includeAgeRange
-      ? `${ageType.label} (${ageType.minAge}-${ageType.maxAge} ans)`
-      : ageType.label;
-
-    if (existingLabel === label) {
-      return false; // Doublon trouvé
-    }
-  }
-
-  return true; // Pas de doublon
-};
-
 export const createAgeTypeService = async (data: AgeTypeFormData) => {
   // Valider la plage d'âge
   validateAgeTypeRange(data.minAge, data.maxAge);
 
   // Obtenir le libellé final avec plage d'âge si nécessaire
   const finalLabel = getFinalLabel(data);
-
-  // Vérifier l'unicité du libellé final
-  const isLabelUnique = await checkLabelUniqueness(finalLabel);
-  if (!isLabelUnique) {
-    throw new AgeTypeDuplicateLabelError(
-      "Ce libellé existe déjà. Veuillez choisir un autre libellé ou modifier la plage d'âge."
-    );
-  }
 
   return createAgeType({
     baseType: data.baseType,
@@ -118,13 +87,6 @@ export const updateAgeTypeService = async (
       maxAge: data.maxAge ?? currentAgeType.maxAge,
       includeAgeRange: data.includeAgeRange ?? currentAgeType.includeAgeRange,
     } as AgeTypeFormData);
-
-    const isLabelUnique = await checkLabelUniqueness(finalLabel, id);
-    if (!isLabelUnique) {
-      throw new AgeTypeDuplicateLabelError(
-        "Ce libellé existe déjà. Veuillez choisir un autre libellé ou modifier la plage d'âge."
-      );
-    }
   }
 
   return updateAgeType(id, data);
@@ -135,4 +97,8 @@ export const toggleAgeTypeStatusService = async (
   isActive: boolean
 ) => {
   return toggleAgeTypeStatus(id, isActive);
+};
+
+export const deleteAgeTypeService = async (id: string) => {
+  return deleteAgeType(id);
 };

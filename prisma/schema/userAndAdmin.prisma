@@ -135,6 +135,7 @@ model AgeType {
   includeAgeRange Boolean           @default(false)
   isActive        Boolean           @default(true)
   iconClass       String? // Classe de l'icône FontAwesome
+  outsideParentRoom Boolean?        @default(false)
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
   hostings        HostingAgeType[]

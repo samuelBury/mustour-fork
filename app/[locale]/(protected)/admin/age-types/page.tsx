@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { toast } from "@/components/ui/use-toast";
 import { AgeTypeFormData } from "@/types/age-types";
-import { getAgeTypes, toggleAgeTypeStatus } from "@/actions/age-types";
+import {
+  getAgeTypes,
+  toggleAgeTypeStatus,
+  deleteAgeType,
+} from "@/actions/age-types";
 import useSWR from "swr";
 import AgeTypeForm from "./components/AgeTypeForm";
 import AgeTypesList from "./components/AgeTypesList";
@@ -50,6 +54,13 @@ export default function AgeTypesPage() {
     }
   };
 
+  const handleDeleteAgeType = async (id: string) => {
+    const result = await deleteAgeType(id);
+    if (result.success) {
+      mutate();
+    }
+  };
+
   if (error) {
     return (
       <div className="p-4 text-red-500">
@@ -89,6 +100,7 @@ export default function AgeTypesPage() {
       )}
 
       <AgeTypesList
+        onDelete={handleDeleteAgeType}
         ageTypes={data?.success ? data.data : []}
         isLoading={!data}
         onEdit={handleEditAgeType}

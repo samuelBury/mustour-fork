@@ -57,3 +57,9 @@ export const toggleAgeTypeStatus = async (id: string, isActive: boolean) => {
     data: { isActive },
   });
 };
+
+export const deleteAgeType = async (id: string) => {
+  return db.ageType.delete({
+    where: { id },
+  });
+};
