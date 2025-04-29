@@ -242,7 +242,8 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
           <div className="border-b border-gray-200 mb-4">
             <ul className="flex flex-wrap -mb-px text-sm font-medium text-center">
               <li className="mr-2">
-                <button
+                <Button
+                  variant="transparent"
                   onClick={() => handleTabChange("roomTypes")}
                   className={`inline-block p-4 rounded-t-lg ${
                     activeTab === "roomTypes"
@@ -251,10 +252,11 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
                   }`}
                 >
                   Types de chambres
-                </button>
+                </Button>
               </li>
               <li className="mr-2">
-                <button
+                <Button
+                  variant="transparent"
                   onClick={() => handleTabChange("combinations")}
                   className={`inline-block p-4 rounded-t-lg ${
                     activeTab === "combinations"
@@ -263,7 +265,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
                   }`}
                 >
                   Combinaisons
-                </button>
+                </Button>
               </li>
             </ul>
           </div>

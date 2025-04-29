@@ -3,6 +3,9 @@
 
 import { AgeTypeBasic } from "@/types/hosting-age-types";
 import Button from "@/components/Button";
+import Input from "@/components/Form/Input";
+import { useState } from "react";
+import LabelBlock from "@/components/Form/LabelBlock";
 
 type AgeTypeCombinationFormProps = {
   hostingId: string;
@@ -11,7 +14,7 @@ type AgeTypeCombinationFormProps = {
   selectedCounts: Record<string, number>;
   onToggle: (id: string) => void;
   onCountChange: (id: string, count: number) => void;
-  onSubmit: () => void;
+  onSubmit: (name: string) => void;
   onCancel: () => void;
   isLoading: boolean;
 };
@@ -27,9 +30,25 @@ const AgeTypeCombinationForm = ({
   onCancel,
   isLoading,
 }: AgeTypeCombinationFormProps) => {
+  const [combinationName, setCombinationName] = useState<string>(
+    "Nouvelle combinaison"
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold">Sélectionner les types d'âge</h2>
+
+      <div className="mb-4">
+        <LabelBlock label="Nom de la combinaison">
+          <Input
+            id="combination-name"
+            type="text"
+            value={combinationName}
+            onChange={(e) => setCombinationName(e.target.value)}
+          />
+        </LabelBlock>
+      </div>
+
       <p className="text-gray-600 mb-2">
         Vous pouvez sélectionner plusieurs types d'âge pour cette combinaison.
       </p>
@@ -142,7 +161,7 @@ const AgeTypeCombinationForm = ({
         </Button>
         <Button
           type="button"
-          onClick={onSubmit}
+          onClick={() => onSubmit(combinationName)}
           disabled={selectedAgeTypes.length === 0 || isLoading}
         >
           Continuer

@@ -6,6 +6,7 @@ import { RoomTypeFormData } from "@/types/hosting";
 import { AgeTypeBasic } from "@/types/hosting-age-types";
 import { toast } from "@/components/ui/use-toast";
 import Input from "@/components/Form/Input";
+
 type RoomTypeSelectionFormProps = {
   hostingId: string;
   roomTypes: RoomTypeFormData[];
@@ -56,15 +57,14 @@ const RoomTypeSelectionForm = ({
   );
 
   const handleSubmit = () => {
-    console.log(selectedRoomTypeIds.length);
-    // if (selectedRoomTypeIds.length === 0) {
-    //   toast({
-    //     title: "Sélection requise",
-    //     description: "Veuillez sélectionner au moins un type de chambre.",
-    //     status: "error",
-    //   });
-    //   return;
-    // }
+    if (selectedRoomTypeIds.length === 0) {
+      toast({
+        title: "Sélection requise",
+        description: "Veuillez sélectionner au moins un type de chambre.",
+        status: "error",
+      });
+      return;
+    }
 
     onSubmit(selectedRoomTypeIds);
   };

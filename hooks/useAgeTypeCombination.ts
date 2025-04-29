@@ -15,13 +15,26 @@ export enum CombinationStep {
   ROOM_TYPE_SELECTION = "roomTypeSelection",
 }
 
+type CombinationMode = "create" | "edit";
+
 export function useAgeTypeCombination(hostingId: string) {
   // Étape actuelle
   const [currentStep, setCurrentStep] = useState<CombinationStep>(
     CombinationStep.LIST
   );
 
+  // Mode actuel (création ou édition)
+  const [mode, setMode] = useState<CombinationMode>("create");
+
+  // ID de la combinaison en cours d'édition
+  const [currentCombinationId, setCurrentCombinationId] = useState<
+    string | null
+  >(null);
+
   // État pour les sélections
+  const [combinationName, setCombinationName] = useState<string>(
+    "Nouvelle combinaison"
+  );
   const [selectedAgeTypes, setSelectedAgeTypes] = useState<string[]>([]);
   const [selectedAgeTypeDetails, setSelectedAgeTypeDetails] = useState<
     AgeTypeBasic[]
@@ -114,6 +127,9 @@ export function useAgeTypeCombination(hostingId: string) {
 
   // Ouvrir le formulaire de sélection de types d'âge
   const openAgeTypeSelectionForm = () => {
+    setMode("create");
+    setCurrentCombinationId(null);
+    setCombinationName("Nouvelle combinaison");
     setSelectedAgeTypes([]);
     setSelectedAgeTypeDetails([]);
     setSelectedCounts({});
@@ -122,7 +138,7 @@ export function useAgeTypeCombination(hostingId: string) {
   };
 
   // Valider la sélection des types d'âge et passer à la sélection des chambres
-  const submitAgeTypeSelection = () => {
+  const submitAgeTypeSelection = (name: string) => {
     if (selectedAgeTypes.length === 0) {
       toast({
         title: "Sélection requise",
@@ -132,19 +148,17 @@ export function useAgeTypeCombination(hostingId: string) {
       return;
     }
 
+    setCombinationName(name);
     setCurrentStep(CombinationStep.ROOM_TYPE_SELECTION);
   };
 
   // Gérer la sélection des types de chambres
   const toggleRoomType = (roomTypeId: string) => {
-    console.log("roomTypeId", roomTypeId);
-    if (selectedRoomTypeIds.includes(roomTypeId)) {
-      setSelectedRoomTypeIds(
-        selectedRoomTypeIds.filter((id) => id !== roomTypeId)
-      );
-    } else {
-      setSelectedRoomTypeIds([...selectedRoomTypeIds, roomTypeId]);
-    }
+    setSelectedRoomTypeIds((prev) =>
+      prev.includes(roomTypeId)
+        ? prev.filter((id) => id !== roomTypeId)
+        : [...prev, roomTypeId]
+    );
   };
 
   // Soumettre la combinaison complète
@@ -161,13 +175,20 @@ export function useAgeTypeCombination(hostingId: string) {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("/api/hostings/ageTypeCombinations", {
-        method: "POST",
+      const url =
+        mode === "edit" && currentCombinationId
+          ? `/api/hostings/ageTypeCombinations?id=${currentCombinationId}`
+          : "/api/hostings/ageTypeCombinations";
+
+      const method = mode === "edit" ? "PUT" : "POST";
+
+      const response = await fetch(url, {
+        method,
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          name: "Nouvelle combinaison", // Possibilité d'ajouter un champ pour le nom
+          name: combinationName,
           hostingId,
           selectedAgeTypes,
           selectedCounts,
@@ -178,7 +199,10 @@ export function useAgeTypeCombination(hostingId: string) {
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(
-          errorData.message || "Erreur lors de la création de la combinaison"
+          errorData.message ||
+            `Erreur lors de la ${
+              mode === "edit" ? "modification" : "création"
+            } de la combinaison`
         );
       }
 
@@ -189,8 +213,10 @@ export function useAgeTypeCombination(hostingId: string) {
       setCurrentStep(CombinationStep.LIST);
 
       toast({
-        title: "Combinaison créée",
-        description: "La combinaison a été créée avec succès.",
+        title: mode === "edit" ? "Combinaison modifiée" : "Combinaison créée",
+        description: `La combinaison a été ${
+          mode === "edit" ? "modifiée" : "créée"
+        } avec succès.`,
         status: "success",
       });
     } catch (error) {
@@ -199,7 +225,118 @@ export function useAgeTypeCombination(hostingId: string) {
         description:
           error instanceof Error
             ? error.message
-            : "Erreur lors de la création de la combinaison",
+            : `Erreur lors de la ${
+                mode === "edit" ? "modification" : "création"
+              } de la combinaison`,
+        status: "error",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Ouvrir le formulaire d'édition d'une combinaison existante
+  const editCombination = async (combinationId: string) => {
+    setIsSubmitting(true);
+    setMode("edit");
+    setCurrentCombinationId(combinationId);
+
+    try {
+      // Récupérer les détails de la combinaison
+      const response = await fetch(
+        `/api/hostings/ageTypeCombinations?id=${combinationId}`
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          "Impossible de récupérer les détails de la combinaison"
+        );
+      }
+
+      const combination = await response.json();
+
+      // Mettre à jour le state avec les valeurs existantes
+      setCombinationName(combination.name);
+
+      // Traiter les types d'âge
+      const ageTypeIds: string[] = combination.ageTypes.map(
+        (item: any) => item.ageTypeId
+      );
+      setSelectedAgeTypes(ageTypeIds);
+
+      if (ageTypes) {
+        const details = ageTypes.filter((type: AgeTypeBasic) =>
+          ageTypeIds.includes(type.id)
+        );
+        setSelectedAgeTypeDetails(details);
+      }
+
+      // Traiter les compteurs
+      const counts: Record<string, number> = {};
+      combination.ageTypes.forEach((item: any) => {
+        counts[item.ageTypeId] = item.count;
+      });
+      setSelectedCounts(counts);
+
+      // Traiter les chambres
+      const roomTypeIds = combination.roomTypes.map(
+        (item: any) => item.roomTypeId
+      );
+      setSelectedRoomTypeIds(roomTypeIds);
+
+      // Passer à l'étape de sélection des types d'âge
+      setCurrentStep(CombinationStep.AGE_TYPE_SELECTION);
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Erreur lors de la récupération de la combinaison",
+        status: "error",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Supprimer une combinaison
+  const deleteCombination = async (combinationId: string) => {
+    if (!confirm("Êtes-vous sûr de vouloir supprimer cette combinaison ?")) {
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch(
+        `/api/hostings/ageTypeCombinations?id=${combinationId}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.message || "Erreur lors de la suppression de la combinaison"
+        );
+      }
+
+      await mutateCombinations();
+
+      toast({
+        title: "Combinaison supprimée",
+        description: "La combinaison a été supprimée avec succès",
+        status: "success",
+      });
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Erreur lors de la suppression de la combinaison",
         status: "error",
       });
     } finally {
@@ -219,6 +356,9 @@ export function useAgeTypeCombination(hostingId: string) {
   // Annuler et retourner à la liste
   const cancelForm = () => {
     setCurrentStep(CombinationStep.LIST);
+    setMode("create");
+    setCurrentCombinationId(null);
+    setCombinationName("Nouvelle combinaison");
     setSelectedAgeTypes([]);
     setSelectedAgeTypeDetails([]);
     setSelectedCounts({});
@@ -228,6 +368,8 @@ export function useAgeTypeCombination(hostingId: string) {
   return {
     // États
     currentStep,
+    mode,
+    combinationName,
     selectedAgeTypes,
     selectedAgeTypeDetails,
     selectedCounts,
@@ -250,6 +392,8 @@ export function useAgeTypeCombination(hostingId: string) {
     submitAgeTypeSelection,
     toggleRoomType,
     submitCombination,
+    editCombination,
+    deleteCombination,
     goBack,
     cancelForm,
   };

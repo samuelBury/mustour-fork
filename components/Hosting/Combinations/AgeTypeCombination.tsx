@@ -1,7 +1,7 @@
 // src/components/hosting/AgeTypeCombination.tsx
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, Pencil, Trash2 } from "lucide-react";
 import Button from "@/components/Button";
 import {
   CombinationStep,
@@ -9,6 +9,8 @@ import {
 } from "@/hooks/useAgeTypeCombination";
 import AgeTypeCombinationForm from "./AgeTypeCombinationForm";
 import RoomTypeSelectionForm from "./RoomTypeSelectionForm";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { iconMapping } from "@/app/fontawesome";
 
 type AgeTypeCombinationProps = {
   hostingId: string;
@@ -38,6 +40,8 @@ const AgeTypeCombination = ({ hostingId }: AgeTypeCombinationProps) => {
     submitAgeTypeSelection,
     toggleRoomType,
     submitCombination,
+    editCombination,
+    deleteCombination,
     goBack,
     cancelForm,
   } = useAgeTypeCombination(hostingId);
@@ -132,25 +136,56 @@ const AgeTypeCombination = ({ hostingId }: AgeTypeCombinationProps) => {
             <div className="grid grid-cols-1 gap-4">
               {combinations.map((combination: any) => (
                 <div key={combination.id} className="p-4 border rounded-md">
-                  <h3 className="font-semibold text-lg mb-2">
-                    {combination.name}
-                  </h3>
+                  <div className="flex justify-between items-start">
+                    <h3 className="font-semibold text-lg mb-2">
+                      {combination.name}
+                    </h3>
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={() => editCombination(combination.id)}
+                        className="p-1 text-blue-600 hover:text-blue-800"
+                        title="Modifier cette combinaison"
+                      >
+                        <Pencil className="w-5 h-5" />
+                      </button>
+                      <button
+                        onClick={() => deleteCombination(combination.id)}
+                        className="p-1 text-red-600 hover:text-red-800"
+                        title="Supprimer cette combinaison"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
                   <div className="flex flex-col gap-2">
                     <div>
                       <h4 className="font-medium text-sm text-gray-600">
                         Types d'âge:
                       </h4>
                       <ul className="list-disc pl-5 mt-1">
-                        {combination.ageTypes.map((item: any) => (
-                          <li key={item.ageTypeId} className="text-sm">
-                            {item.ageType.label} ({item.count})
-                            {item.ageType.outsideParentRoom && (
-                              <span className="ml-2 text-orange-600">
-                                En dehors de la chambre des parents
+                        {combination.ageTypes.map((item: any) => {
+                          const iconClass =
+                            item.ageType.iconClass || "fa-solid fa-child";
+                          return (
+                            <li
+                              key={item.ageTypeId}
+                              className="text-sm flex items-center gap-2"
+                            >
+                              <FontAwesomeIcon
+                                icon={iconMapping[iconClass]}
+                                className="text-gray-700"
+                              />
+                              <span>
+                                {item.ageType.label} ({item.count})
+                                {item.ageType.outsideParentRoom && (
+                                  <span className="ml-2 text-orange-600">
+                                    En dehors de la chambre des parents
+                                  </span>
+                                )}
                               </span>
-                            )}
-                          </li>
-                        ))}
+                            </li>
+                          );
+                        })}
                       </ul>
                     </div>
                     <div>
