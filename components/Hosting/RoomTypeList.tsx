@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Bed, Plus } from "lucide-react";
 import Button from "@/components/Button";
 import { PricingSubPeriodFormData } from "@/types/hostingPricingPeriod";
 import { Modal } from "@/components/ui/Modal";
+import CombinationList from "@/components/Hosting/Combinations/CombinationList";
+import PricingForm from "@/components/Hosting/PricingForm";
+import { usePricing } from "@/hooks/usePricing";
 
 interface RoomType {
   id: string;
@@ -41,14 +44,49 @@ export default function RoomTypeList({
     return typeMapping[type] || type;
   };
 
+  // Utiliser notre hook de tarification avec l'ID de la chambre sélectionnée
+  const pricing = usePricing(selectedRoom?.id || "", subPeriod?.id || "");
+
+  // Surveiller les changements des données pour initialiser le formulaire
+  useEffect(() => {
+    if (
+      isModalOpen &&
+      selectedRoom &&
+      pricing.currentPrices &&
+      pricing.combinations
+    ) {
+      pricing.initializeFormWithExistingPrices();
+    }
+  }, [isModalOpen, selectedRoom, pricing.currentPrices, pricing.combinations]);
+
   const openModal = (room: RoomType) => {
     setSelectedRoom(room);
     setIsModalOpen(true);
+    // Ne pas appeler initializeFormWithExistingPrices ici
+    // L'effet useEffect s'en chargera une fois les données chargées
   };
 
   const closeModal = () => {
+    pricing.resetForm();
     setIsModalOpen(false);
     setSelectedRoom(null);
+  };
+
+  const handleSelectCombination = (combinationId: string) => {
+    pricing.selectCombination(combinationId);
+  };
+
+  const handleUpdatePrice = (
+    combinationId: string,
+    index: number,
+    field: "purchasePrice" | "sellingPrice",
+    value: number
+  ) => {
+    pricing.updatePrice(combinationId, index, field, value);
+  };
+
+  const handleSubmitPrices = () => {
+    pricing.submitPrices();
   };
 
   return (
@@ -108,11 +146,38 @@ export default function RoomTypeList({
       <Modal
         isOpen={isModalOpen}
         onClose={closeModal}
-        title={selectedRoom ? `Tarification pour ${selectedRoom.name}` : ""}
+        title={
+          selectedRoom
+            ? `Tarification pour ${selectedRoom.name} - ${formatPeriodType(
+                subPeriod.periodType
+              )}`
+            : ""
+        }
+        classNames={{
+          content: "max-w-4xl",
+        }}
       >
-        <div className="py-6 text-center text-gray-500">
-          Fonctionnalité de tarification à venir dans la prochaine étape.
-        </div>
+        {pricing.isLoading && !pricing.combinations ? (
+          <div className="py-6 text-center text-gray-500">
+            Chargement des données...
+          </div>
+        ) : pricing.selectedCombinationId ? (
+          <PricingForm
+            combinationId={pricing.selectedCombinationId}
+            prices={pricing.priceData[pricing.selectedCombinationId] || []}
+            isLoading={pricing.isSubmitting}
+            onUpdatePrice={handleUpdatePrice}
+            onSubmit={handleSubmitPrices}
+            onCancel={pricing.resetForm}
+          />
+        ) : (
+          <CombinationList
+            combinations={pricing.combinations || []}
+            selectedCombinationId={pricing.selectedCombinationId}
+            isLoading={pricing.isLoading}
+            onSelect={handleSelectCombination}
+          />
+        )}
       </Modal>
     </div>
   );

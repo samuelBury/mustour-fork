@@ -106,6 +106,7 @@ model RoomType {
   supplyEquipment            SupplyEquipment[]
   ageTypes                   AgeType[]
   AgeTypeCombinationRoomType AgeTypeCombinationRoomType[]
+  RoomPrice                  RoomPrice[]
 }
 
 model Bed {
@@ -273,6 +274,7 @@ model PricingSubPeriod {
   updatedAt       DateTime      @updatedAt
   pricingPeriodId String
   pricingPeriod   PricingPeriod @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
+  RoomPrice       RoomPrice[]
 
   @@index([pricingPeriodId])
 }
@@ -292,6 +294,7 @@ model AgeTypeCombination {
   organization Organization                 @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   ageTypes     AgeTypeCombinationAgeType[]
   roomTypes    AgeTypeCombinationRoomType[]
+  RoomPrice    RoomPrice[]
 
   @@index([hostingId])
   @@index([organizationId])
@@ -328,4 +331,29 @@ model AgeTypeCombinationRoomType {
 
   @@index([ageTypeCombinationId])
   @@index([roomTypeId])
+}
+
+model RoomPrice {
+  id                   String   @id @default(cuid())
+  roomTypeId           String
+  subPeriodId          String
+  ageTypeCombinationId String
+  ageTypeId            String
+  position             Int      @default(0)
+  purchasePrice        Float    @default(0)
+  sellingPrice         Float    @default(0)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  // Relations
+  roomType           RoomType           @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  subPeriod          PricingSubPeriod   @relation(fields: [subPeriodId], references: [id], onDelete: Cascade)
+  ageTypeCombination AgeTypeCombination @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
+  ageType            AgeType            @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([roomTypeId, subPeriodId, ageTypeCombinationId, ageTypeId, position])
+  @@index([roomTypeId])
+  @@index([subPeriodId])
+  @@index([ageTypeCombinationId])
+  @@index([ageTypeId])
 }

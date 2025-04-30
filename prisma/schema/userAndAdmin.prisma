@@ -145,6 +145,7 @@ model AgeType {
   RoomType                  RoomType?                   @relation(fields: [roomTypeId], references: [id])
   roomTypeId                String?
   AgeTypeCombinationAgeType AgeTypeCombinationAgeType[]
+  RoomPrice                 RoomPrice[]
 }
 
 model HostingAgeType {

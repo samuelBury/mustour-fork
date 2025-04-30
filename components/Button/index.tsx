@@ -26,7 +26,7 @@ const Button = ({
   ...props
 }: ButtonProps) => {
   const baseStyle =
-    "inline-flex w-fit border-black border-1 items-center gap-2 rounded-sm font-medium transition-all";
+    "inline-flex w-fit border-black border-1 items-center gap-2 rounded-sm font-medium transition-all disabled:opacity-50";
 
   const variants = {
     primary: "bg-blue-600 text-white hover:bg-blue-700",
