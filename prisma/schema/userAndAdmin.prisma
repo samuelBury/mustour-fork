@@ -146,6 +146,8 @@ model AgeType {
   roomTypeId                String?
   AgeTypeCombinationAgeType AgeTypeCombinationAgeType[]
   RoomPrice                 RoomPrice[]
+  MealDefault               MealDefault[]
+  MealSubPeriodOverride     MealSubPeriodOverride[]
 }
 
 model HostingAgeType {
