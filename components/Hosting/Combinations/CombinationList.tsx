@@ -91,6 +91,56 @@ export default function CombinationList({
   onSelect,
   pricesByCombination,
 }: CombinationListProps) {
+  // Précalculer les prix pour toutes les combinaisons en dehors de la boucle
+  const combinationPricesMap = useMemo(() => {
+    const pricesMap = new Map<
+      string,
+      {
+        totalSellingPrice: number;
+        pricesByAgeType: Map<string, number[]>;
+        hasPrices: boolean;
+      }
+    >();
+
+    if (combinations) {
+      combinations.forEach((combination) => {
+        // Valeurs par défaut
+        const result = {
+          totalSellingPrice: 0,
+          pricesByAgeType: new Map<string, number[]>(),
+          hasPrices: false,
+        };
+
+        // Si pas de prix disponibles, utiliser les valeurs par défaut
+        if (!pricesByCombination || !pricesByCombination[combination.id]) {
+          pricesMap.set(combination.id, result);
+          return;
+        }
+
+        const prices = pricesByCombination[combination.id];
+        result.hasPrices = prices.length > 0;
+
+        // Calculer le total
+        result.totalSellingPrice = prices.reduce(
+          (sum, price) => sum + (price.sellingPrice || 0),
+          0
+        );
+
+        // Regrouper les prix par type d'âge
+        prices.forEach((price) => {
+          if (!result.pricesByAgeType.has(price.ageTypeId)) {
+            result.pricesByAgeType.set(price.ageTypeId, []);
+          }
+          result.pricesByAgeType.get(price.ageTypeId)?.push(price.sellingPrice);
+        });
+
+        pricesMap.set(combination.id, result);
+      });
+    }
+
+    return pricesMap;
+  }, [combinations, pricesByCombination]);
+
   if (isLoading) {
     return (
       <div className="text-center py-4">
@@ -121,7 +171,11 @@ export default function CombinationList({
       <div className="grid grid-cols-1 gap-2">
         {combinations.map((combination) => {
           const { totalSellingPrice, pricesByAgeType, hasPrices } =
-            useCombinationPrices(combination, pricesByCombination);
+            combinationPricesMap.get(combination.id) || {
+              totalSellingPrice: 0,
+              pricesByAgeType: new Map<string, number[]>(),
+              hasPrices: false,
+            };
 
           return (
             <div
