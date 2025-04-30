@@ -169,6 +169,7 @@ export default function RoomTypeList({
             selectedCombinationId={pricing.selectedCombinationId}
             isLoading={pricing.isLoading}
             onSelect={handleSelectCombination}
+            pricesByCombination={pricing.priceData}
           />
         )}
       </Modal>

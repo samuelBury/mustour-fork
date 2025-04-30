@@ -85,30 +85,39 @@ export class RoomPricingService {
       const pricesByCombination: Record<string, PriceWithAgeType[]> = {};
 
       for (const combo of compatibleCombinations as AgeTypeCombinationWithDetails[]) {
-        // Si la combinaison a des prix dans RoomPrice
+        // Générer des prix pour chaque type d'âge dans la combinaison
+        const prices: PriceWithAgeType[] = [];
+
+        // Créer un map des prix existants par ageTypeId et position
+        const existingPricesMap = new Map<string, Map<number, any>>();
+
         if (combo.RoomPrice && combo.RoomPrice.length > 0) {
-          // Organiser les prix existants
-          pricesByCombination[combo.id] = combo.RoomPrice.map((price) => {
-            // Trouver l'ageType correspondant dans la combinaison
-            const ageTypeItem = combo.ageTypes.find(
-              (at) => at.ageTypeId === price.ageTypeId
-            );
-
-            return {
-              ...price,
-              ageType: ageTypeItem?.ageType || null,
-            };
+          combo.RoomPrice.forEach((price) => {
+            if (!existingPricesMap.has(price.ageTypeId)) {
+              existingPricesMap.set(price.ageTypeId, new Map());
+            }
+            existingPricesMap.get(price.ageTypeId)?.set(price.position, price);
           });
-        } else {
-          // Générer des prix vides pour chaque type d'âge dans la combinaison
-          const emptyPrices: PriceWithAgeType[] = [];
+        }
 
-          combo.ageTypes.forEach((ageTypeItem) => {
-            const { ageTypeId, count } = ageTypeItem;
+        // Pour chaque type d'âge dans la combinaison
+        combo.ageTypes.forEach((ageTypeItem) => {
+          const { ageTypeId, count } = ageTypeItem;
 
-            // Pour chaque personne de ce type dans la combinaison
-            for (let i = 0; i < count; i++) {
-              emptyPrices.push({
+          // Pour chaque personne de ce type dans la combinaison
+          for (let i = 0; i < count; i++) {
+            // Vérifier si un prix existe déjà pour ce type d'âge et cette position
+            const existingPrice = existingPricesMap.get(ageTypeId)?.get(i);
+
+            if (existingPrice) {
+              // Utiliser le prix existant
+              prices.push({
+                ...existingPrice,
+                ageType: ageTypeItem.ageType,
+              });
+            } else {
+              // Créer un nouveau prix avec des valeurs par défaut
+              prices.push({
                 id: "",
                 roomTypeId,
                 subPeriodId: subPeriodId || "",
@@ -122,10 +131,10 @@ export class RoomPricingService {
                 ageType: ageTypeItem.ageType,
               });
             }
-          });
+          }
+        });
 
-          pricesByCombination[combo.id] = emptyPrices;
-        }
+        pricesByCombination[combo.id] = prices;
       }
 
       return {
