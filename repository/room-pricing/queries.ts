@@ -1,5 +1,6 @@
 import { db } from "@/lib/database/db";
 import { getCurrentUser } from "@/lib/lucia";
+import { Prisma } from "@prisma/client";
 
 /**
  * Récupère les prix pour un type de chambre et une sous-période
@@ -47,9 +48,11 @@ export const verifyRoomTypeOwnership = async (roomTypeId: string) => {
  */
 export const getCompatibleCombinations = async (
   roomTypeId: string,
-  organizationId: string
+  organizationId: string,
+  subPeriodId?: string
 ) => {
-  return db.ageTypeCombination.findMany({
+  // Requête de base pour les combinaisons
+  const query = {
     where: {
       organizationId,
       roomTypes: {
@@ -66,7 +69,7 @@ export const getCompatibleCombinations = async (
         },
         orderBy: {
           ageType: {
-            minAge: "desc", // Trier par âge, adultes d'abord
+            minAge: Prisma.SortOrder.desc, // Trier par âge, adultes d'abord
           },
         },
       },
@@ -75,9 +78,19 @@ export const getCompatibleCombinations = async (
           roomType: true,
         },
       },
+      RoomPrice: subPeriodId
+        ? {
+            where: {
+              roomTypeId,
+              subPeriodId,
+            },
+          }
+        : true,
     },
     orderBy: {
-      createdAt: "desc",
+      createdAt: Prisma.SortOrder.desc,
     },
-  });
+  };
+
+  return db.ageTypeCombination.findMany(query);
 };

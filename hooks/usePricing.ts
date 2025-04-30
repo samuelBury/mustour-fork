@@ -5,10 +5,21 @@ import { toast } from "@/components/ui/use-toast";
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
 type PriceData = {
+  id?: string;
+  roomTypeId?: string;
+  subPeriodId?: string;
+  ageTypeCombinationId?: string;
   ageTypeId: string;
+  position?: number;
   count: number;
   purchasePrice: number;
   sellingPrice: number;
+  ageType?: {
+    id?: string;
+    label: string;
+    iconClass?: string;
+    outsideParentRoom?: boolean;
+  };
 };
 
 export function usePricing(roomTypeId: string, subPeriodId: string) {
@@ -19,31 +30,21 @@ export function usePricing(roomTypeId: string, subPeriodId: string) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dataInitialized, setDataInitialized] = useState(false);
 
-  // Récupérer les combinaisons compatibles avec ce type de chambre
+  // Récupérer les combinaisons compatibles avec ce type de chambre (incluant les prix)
   const {
-    data: combinations,
+    data: combinationsAndPrices,
     error: combinationsError,
     mutate: mutateCombinations,
     isLoading: isLoadingCombinations,
   } = useSWR(
-    roomTypeId
-      ? `/api/hostings/roomPricing/combinations?roomTypeId=${roomTypeId}`
+    roomTypeId && subPeriodId
+      ? `/api/hostings/roomPricing/combinations?roomTypeId=${roomTypeId}&subPeriodId=${subPeriodId}`
       : null,
     fetcher
   );
 
-  // Récupérer les prix actuels pour cette chambre et cette période
-  const {
-    data: currentPrices,
-    error: pricesError,
-    mutate: mutatePrices,
-    isLoading: isLoadingPrices,
-  } = useSWR(
-    roomTypeId && subPeriodId
-      ? `/api/hostings/roomPricing?roomTypeId=${roomTypeId}&subPeriodId=${subPeriodId}`
-      : null,
-    fetcher
-  );
+  const combinations = combinationsAndPrices?.combinations;
+  const pricesByCombination = combinationsAndPrices?.pricesByCombination || {};
 
   // Réinitialiser l'état quand la chambre ou la période change
   useEffect(() => {
@@ -54,108 +55,32 @@ export function usePricing(roomTypeId: string, subPeriodId: string) {
 
   // Initialiser le formulaire avec les prix existants
   const initializeFormWithExistingPrices = useCallback(() => {
-    if (!currentPrices || !combinations) {
-      console.log("Données manquantes pour l'initialisation des prix", {
-        currentPrices,
-        combinations,
-      });
+    if (!combinations) {
       return;
     }
 
     if (dataInitialized) {
-      console.log("Les données sont déjà initialisées");
       return;
     }
 
-    console.log("Initialisation des prix avec", {
-      currentPrices,
-      combinations,
-    });
+    // Utiliser pricesByCombination directement s'il est disponible
+    if (pricesByCombination) {
+      setPriceData(pricesByCombination);
+      setDataInitialized(true);
 
-    const initialData: Record<string, PriceData[]> = {};
+      return;
+    }
 
-    combinations.forEach((combination: any) => {
-      // Filtrer les prix pour cette combinaison
-      const combinationPrices = currentPrices.filter(
-        (price: any) => price.ageTypeCombinationId === combination.id
-      );
-
-      console.log(
-        "Prix pour la combinaison",
-        combination.id,
-        combinationPrices
-      );
-
-      if (!combinationPrices.length) {
-        // Si aucun prix n'existe pour cette combinaison, créer des prix à zéro
-        const pricesForCombination: PriceData[] = [];
-
-        combination.ageTypes.forEach((ageTypeItem: any) => {
-          const { ageTypeId, count } = ageTypeItem;
-
-          // Pour chaque personne de ce type d'âge dans la combinaison
-          for (let i = 0; i < count; i++) {
-            pricesForCombination.push({
-              ageTypeId,
-              count: 1, // Une seule personne par ligne
-              purchasePrice: 0,
-              sellingPrice: 0,
-            });
-          }
-        });
-
-        initialData[combination.id] = pricesForCombination;
-      } else {
-        // Organiser les prix existants par type d'âge et position
-        const pricesByAgeTypeAndPosition = new Map<string, Map<number, any>>();
-
-        combinationPrices.forEach((price) => {
-          if (!pricesByAgeTypeAndPosition.has(price.ageTypeId)) {
-            pricesByAgeTypeAndPosition.set(price.ageTypeId, new Map());
-          }
-          pricesByAgeTypeAndPosition
-            .get(price.ageTypeId)
-            ?.set(price.position, price);
-        });
-
-        // Créer un tableau de prix en respectant l'ordre des types d'âge et des positions
-        const pricesForCombination: PriceData[] = [];
-
-        // Pour chaque type d'âge dans la combinaison
-        combination.ageTypes.forEach((ageTypeItem: any) => {
-          const { ageTypeId, count } = ageTypeItem;
-          const pricesForAgeType =
-            pricesByAgeTypeAndPosition.get(ageTypeId) || new Map();
-
-          // Pour chaque personne de ce type d'âge
-          for (let position = 0; position < count; position++) {
-            const existingPrice = pricesForAgeType.get(position);
-
-            pricesForCombination.push({
-              ageTypeId,
-              count: 1, // Une seule personne par ligne
-              purchasePrice: existingPrice?.purchasePrice || 0,
-              sellingPrice: existingPrice?.sellingPrice || 0,
-            });
-          }
-        });
-
-        initialData[combination.id] = pricesForCombination;
-      }
-    });
-
-    console.log("Prix initialisés", initialData);
-    setPriceData(initialData);
+    // Fallback à l'ancienne méthode si nécessaire
+    const initialData = combinations.pricesByCombination;
+    setPriceData(initialData || {});
     setDataInitialized(true);
-  }, [currentPrices, combinations, dataInitialized]);
+  }, [combinations, pricesByCombination, dataInitialized]);
 
   // Sélectionner une combinaison
   const selectCombination = useCallback(
     (combinationId: string) => {
       if (!combinations) {
-        console.warn(
-          "Impossible de sélectionner une combinaison: données manquantes"
-        );
         return;
       }
 
@@ -166,31 +91,93 @@ export function usePricing(roomTypeId: string, subPeriodId: string) {
         const selectedCombination = combinations.find(
           (c: any) => c.id === combinationId
         );
+
         if (selectedCombination) {
-          const newPrices: PriceData[] = [];
+          // Utiliser directement les prix depuis pricesByCombination si disponibles
+          if (pricesByCombination && pricesByCombination[combinationId]) {
+            setPriceData((prev) => ({
+              ...prev,
+              [combinationId]: pricesByCombination[combinationId],
+            }));
+            return;
+          }
 
-          selectedCombination.ageTypes.forEach((ageTypeItem: any) => {
-            const { ageTypeId, count } = ageTypeItem;
+          // Sinon utiliser la méthode originale
+          const combinationPrices = selectedCombination.RoomPrice || [];
 
-            // Pour chaque personne de ce type dans la combinaison
-            for (let i = 0; i < count; i++) {
-              newPrices.push({
-                ageTypeId,
-                count: 1,
-                purchasePrice: 0,
-                sellingPrice: 0,
-              });
-            }
-          });
+          if (combinationPrices.length > 0) {
+            // Organiser les prix existants par type d'âge et position
+            const pricesByAgeTypeAndPosition = new Map<
+              string,
+              Map<number, any>
+            >();
 
-          setPriceData((prev) => ({
-            ...prev,
-            [combinationId]: newPrices,
-          }));
+            combinationPrices.forEach((price: any) => {
+              if (!pricesByAgeTypeAndPosition.has(price.ageTypeId)) {
+                pricesByAgeTypeAndPosition.set(price.ageTypeId, new Map());
+              }
+              pricesByAgeTypeAndPosition
+                .get(price.ageTypeId)
+                ?.set(price.position, price);
+            });
+
+            // Créer un tableau de prix en respectant l'ordre des types d'âge et des positions
+            const pricesForCombination: PriceData[] = [];
+
+            // Pour chaque type d'âge dans la combinaison
+            selectedCombination.ageTypes.forEach((ageTypeItem: any) => {
+              const { ageTypeId, count } = ageTypeItem;
+              const pricesForAgeType =
+                pricesByAgeTypeAndPosition.get(ageTypeId) || new Map();
+
+              // Pour chaque personne de ce type d'âge
+              for (let position = 0; position < count; position++) {
+                const existingPrice = pricesForAgeType.get(position);
+
+                pricesForCombination.push({
+                  ageTypeId,
+                  count: 1, // Une seule personne par ligne
+                  purchasePrice: existingPrice?.purchasePrice || 0,
+                  sellingPrice: existingPrice?.sellingPrice || 0,
+                  position,
+                  ageType: ageTypeItem.ageType,
+                });
+              }
+            });
+
+            setPriceData((prev) => ({
+              ...prev,
+              [combinationId]: pricesForCombination,
+            }));
+          } else {
+            // Si pas de prix existants, initialiser avec des valeurs à zéro
+            const newPrices: PriceData[] = [];
+
+            selectedCombination.ageTypes.forEach((ageTypeItem: any) => {
+              const { ageTypeId, count } = ageTypeItem;
+
+              // Pour chaque personne de ce type dans la combinaison
+              for (let i = 0; i < count; i++) {
+                newPrices.push({
+                  ageTypeId,
+                  count: 1,
+                  purchasePrice: 0,
+                  sellingPrice: 0,
+                  position: i,
+                  ageType: ageTypeItem.ageType,
+                });
+              }
+            });
+
+            setPriceData((prev) => ({
+              ...prev,
+              [combinationId]: newPrices,
+            }));
+          }
         }
       }
     },
-    [combinations, priceData]
+    [combinations, priceData, pricesByCombination]
   );
 
   // Mettre à jour les données de prix
@@ -241,8 +228,9 @@ export function usePricing(roomTypeId: string, subPeriodId: string) {
 
       const pricesWithPosition = selectedPrices.map((price, index) => ({
         ...price,
-        position: index,
-        ageTypeCombinationId: selectedCombinationId,
+        position: price.position !== undefined ? price.position : index,
+        ageTypeCombinationId:
+          price.ageTypeCombinationId || selectedCombinationId,
         subPeriodId,
         roomTypeId,
       }));
@@ -266,7 +254,7 @@ export function usePricing(roomTypeId: string, subPeriodId: string) {
         );
       }
 
-      await mutatePrices();
+      await mutateCombinations();
 
       toast({
         title: "Succès",
@@ -288,7 +276,13 @@ export function usePricing(roomTypeId: string, subPeriodId: string) {
     } finally {
       setIsSubmitting(false);
     }
-  }, [selectedCombinationId, subPeriodId, roomTypeId, priceData, mutatePrices]);
+  }, [
+    selectedCombinationId,
+    subPeriodId,
+    roomTypeId,
+    priceData,
+    mutateCombinations,
+  ]);
 
   // Réinitialiser le formulaire
   const resetForm = useCallback(() => {
@@ -298,13 +292,11 @@ export function usePricing(roomTypeId: string, subPeriodId: string) {
   return {
     combinations,
     combinationsError,
-    currentPrices,
-    pricesError,
     selectedCombinationId,
     priceData,
     dataInitialized,
     isSubmitting,
-    isLoading: isLoadingCombinations || isLoadingPrices || isSubmitting,
+    isLoading: isLoadingCombinations || isSubmitting,
     selectCombination,
     updatePrice,
     submitPrices,

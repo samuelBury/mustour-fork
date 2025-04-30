@@ -49,21 +49,14 @@ export default function RoomTypeList({
 
   // Surveiller les changements des données pour initialiser le formulaire
   useEffect(() => {
-    if (
-      isModalOpen &&
-      selectedRoom &&
-      pricing.currentPrices &&
-      pricing.combinations
-    ) {
+    if (isModalOpen && selectedRoom && pricing.combinations) {
       pricing.initializeFormWithExistingPrices();
     }
-  }, [isModalOpen, selectedRoom, pricing.currentPrices, pricing.combinations]);
+  }, [isModalOpen, selectedRoom, pricing.combinations]);
 
   const openModal = (room: RoomType) => {
     setSelectedRoom(room);
     setIsModalOpen(true);
-    // Ne pas appeler initializeFormWithExistingPrices ici
-    // L'effet useEffect s'en chargera une fois les données chargées
   };
 
   const closeModal = () => {

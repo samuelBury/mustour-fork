@@ -8,18 +8,21 @@ import Button from "@/components/Button";
 import Input from "@/components/Form/Input";
 
 type PriceItem = {
+  id?: string;
+  roomTypeId?: string;
+  subPeriodId?: string;
+  ageTypeCombinationId?: string;
   ageTypeId: string;
+  position?: number;
   count: number;
   purchasePrice: number;
   sellingPrice: number;
   ageType?: {
+    id?: string;
     label: string;
     iconClass?: string;
     outsideParentRoom?: boolean;
   };
-  ageTypeLabel?: string;
-  ageTypeIconClass?: string;
-  ageTypeOutsideParentRoom?: boolean;
 };
 
 interface PricingFormProps {
@@ -65,16 +68,12 @@ export default function PricingForm({
     >
   >((acc, price, index) => {
     const ageTypeId = price.ageTypeId;
-    const outsideParentRoom =
-      price.ageTypeOutsideParentRoom ||
-      (price.ageType?.outsideParentRoom ?? false);
+    const outsideParentRoom = price.ageType?.outsideParentRoom ?? false;
 
     if (!acc[ageTypeId]) {
       // Trouver le premier item avec cet ageTypeId pour récupérer les informations
-      const ageTypeLabel =
-        price.ageTypeLabel || price.ageType?.label || "Type inconnu";
-      const ageTypeIconClass =
-        price.ageTypeIconClass || price.ageType?.iconClass;
+      const ageTypeLabel = price.ageType?.label || "Type inconnu";
+      const ageTypeIconClass = price.ageType?.iconClass;
 
       acc[ageTypeId] = {
         label: ageTypeLabel,
@@ -92,8 +91,6 @@ export default function PricingForm({
 
     return acc;
   }, {});
-
-  console.log("groupedPrices", prices);
 
   return (
     <div className="mt-4">

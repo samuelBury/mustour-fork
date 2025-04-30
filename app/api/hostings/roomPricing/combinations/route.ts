@@ -9,6 +9,7 @@ const roomPricingService = new RoomPricingService();
 export const GET = withErrorHandling(async (request: NextRequest) => {
   const searchParams = request.nextUrl.searchParams;
   const roomTypeId = searchParams.get("roomTypeId");
+  const subPeriodId = searchParams.get("subPeriodId");
 
   if (!roomTypeId) {
     return NextResponse.json(
@@ -18,7 +19,8 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   }
 
   const combinations = await roomPricingService.getCompatibleCombinations(
-    roomTypeId
+    roomTypeId,
+    subPeriodId || undefined
   );
   return NextResponse.json(combinations);
 });

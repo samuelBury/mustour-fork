@@ -9,6 +9,31 @@ import {
   savePrices,
   SavePricesInput,
 } from "@/repository/room-pricing/mutations";
+import { AgeType, RoomPrice } from "@prisma/client";
+
+interface AgeTypeItem {
+  ageTypeId: string;
+  count: number;
+  ageType: AgeType;
+}
+
+interface AgeTypeCombinationWithDetails {
+  id: string;
+  name: string;
+  ageTypes: AgeTypeItem[];
+  roomTypes: Array<{
+    roomTypeId: string;
+    roomType: {
+      id: string;
+      name: string;
+    };
+  }>;
+  RoomPrice: RoomPrice[];
+}
+
+interface PriceWithAgeType extends RoomPrice {
+  ageType: AgeType | null;
+}
 
 export class RoomPricingService {
   /**
@@ -36,7 +61,7 @@ export class RoomPricingService {
   /**
    * Récupère les combinaisons compatibles avec un type de chambre
    */
-  async getCompatibleCombinations(roomTypeId: string) {
+  async getCompatibleCombinations(roomTypeId: string, subPeriodId?: string) {
     try {
       // Récupérer l'utilisateur et son organisation
       const user = await getCurrentUser();
@@ -50,7 +75,63 @@ export class RoomPricingService {
       }
 
       // Récupérer les combinaisons compatibles
-      return await getCompatibleCombinations(roomTypeId, organizationId);
+      const compatibleCombinations = await getCompatibleCombinations(
+        roomTypeId,
+        organizationId,
+        subPeriodId
+      );
+
+      // Transformer les données pour inclure les informations d'ageType avec chaque prix
+      const pricesByCombination: Record<string, PriceWithAgeType[]> = {};
+
+      for (const combo of compatibleCombinations as AgeTypeCombinationWithDetails[]) {
+        // Si la combinaison a des prix dans RoomPrice
+        if (combo.RoomPrice && combo.RoomPrice.length > 0) {
+          // Organiser les prix existants
+          pricesByCombination[combo.id] = combo.RoomPrice.map((price) => {
+            // Trouver l'ageType correspondant dans la combinaison
+            const ageTypeItem = combo.ageTypes.find(
+              (at) => at.ageTypeId === price.ageTypeId
+            );
+
+            return {
+              ...price,
+              ageType: ageTypeItem?.ageType || null,
+            };
+          });
+        } else {
+          // Générer des prix vides pour chaque type d'âge dans la combinaison
+          const emptyPrices: PriceWithAgeType[] = [];
+
+          combo.ageTypes.forEach((ageTypeItem) => {
+            const { ageTypeId, count } = ageTypeItem;
+
+            // Pour chaque personne de ce type dans la combinaison
+            for (let i = 0; i < count; i++) {
+              emptyPrices.push({
+                id: "",
+                roomTypeId,
+                subPeriodId: subPeriodId || "",
+                ageTypeCombinationId: combo.id,
+                ageTypeId,
+                position: i,
+                purchasePrice: 0,
+                sellingPrice: 0,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                ageType: ageTypeItem.ageType,
+              });
+            }
+          });
+
+          pricesByCombination[combo.id] = emptyPrices;
+        }
+      }
+
+      return {
+        combinations: compatibleCombinations,
+        pricesByCombination,
+      };
     } catch (error) {
       logger({
         message: "Erreur lors de la récupération des combinaisons compatibles",

@@ -1,0 +1,10 @@
+---
+description: most important rules
+globs: 
+---
+Do not use any type always try to find the best type to use
+
+for the back end always use a controller, service, repository pattern, the controller can be a route or a server action.
+
+for react component do not mix the logic with the vue, use hooks for the logic
+
