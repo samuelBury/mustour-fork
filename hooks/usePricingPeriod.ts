@@ -8,6 +8,7 @@ import {
 } from "@/types/hostingPricingPeriod";
 import { toast } from "@/components/ui/use-toast";
 import useSWR from "swr";
+import { AgeType } from "@prisma/client";
 
 // Type pour les types de chambre
 interface RoomType {
@@ -64,6 +65,17 @@ export function usePricingPeriodForm({
   } = useSWR<PricingPeriodFormData[]>(periodsUrl, fetcher, {
     revalidateOnFocus: false,
   });
+
+  const ageTypesUrl = hostingId
+    ? `/api/hostings/ageTypes?hostingId=${hostingId}`
+    : null;
+  const { data: ageTypes = [], error: ageTypesError } = useSWR<AgeType[]>(
+    ageTypesUrl,
+    fetcher,
+    {
+      revalidateOnFocus: false,
+    }
+  );
 
   // Afficher les erreurs de chargement des périodes
   useEffect(() => {
@@ -248,5 +260,7 @@ export function usePricingPeriodForm({
     // Propriétés pour les types de chambre
     roomTypes,
     isLoadingRoomTypes,
+    ageTypes,
+    ageTypesError,
   };
 }

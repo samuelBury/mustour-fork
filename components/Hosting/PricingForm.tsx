@@ -2,11 +2,9 @@
 
 import { useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { iconMapping } from "@/app/fontawesome";
 import Button from "@/components/Button";
 import Input from "@/components/Form/Input";
-
+import { AgeTypeDisplay } from "@/components/AgeType";
 type PriceItem = {
   id?: string;
   roomTypeId?: string;
@@ -125,27 +123,12 @@ export default function PricingForm({
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex flex-col">
                       <div className="flex items-center">
-                        {group.iconClass && (
-                          <FontAwesomeIcon
-                            icon={
-                              iconMapping[group.iconClass] ||
-                              iconMapping["fa-solid fa-child"]
-                            }
-                            className="mr-2 text-gray-700"
-                          />
-                        )}
-                        <span className="font-medium">{group.label}</span>
-                        {idx > 0 && (
-                          <span className="ml-1 text-gray-500">
-                            ({idx + 1})
-                          </span>
-                        )}
+                        <AgeTypeDisplay
+                          iconClass={group.iconClass}
+                          label={group.label}
+                          outsideParentRoom={group.outsideParentRoom}
+                        />
                       </div>
-                      {group.outsideParentRoom && (
-                        <span className="text-sm text-orange-600 mt-1">
-                          En dehors de la chambre des parents
-                        </span>
-                      )}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">

@@ -9,6 +9,7 @@ interface CheckboxProps {
     input?: string;
   };
   icon?: React.ReactNode;
+  props?: React.HTMLAttributes<HTMLInputElement>;
 }
 
 const Checkbox: React.FC<CheckboxProps> = ({

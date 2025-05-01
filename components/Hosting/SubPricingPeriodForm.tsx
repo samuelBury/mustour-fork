@@ -1,6 +1,7 @@
 "use client";
 
-import { Calendar, Filter, Edit, Plus, Trash2 } from "lucide-react";
+import React from "react";
+import { Calendar, Edit, Plus, Trash2, Filter } from "lucide-react";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";

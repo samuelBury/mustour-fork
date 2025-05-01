@@ -2,13 +2,13 @@ import { forwardRef } from "react";
 import { twMerge } from "tailwind-merge";
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
-  type: string;
+  type?: string;
   placeholder?: string;
   className?: string;
 }
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ type, placeholder, className, ...props }, ref) => {
+  ({ type = "text", placeholder, className, ...props }, ref) => {
     return (
       <input
         {...props}
