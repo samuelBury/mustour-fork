@@ -1,0 +1,277 @@
+import {
+  MealRepository,
+  MealDefaultCreateInput,
+} from "@/repositories/mealRepository";
+import { MealDefault, MealType } from "@prisma/client";
+
+export interface MealFormData {
+  [ageTypeId: string]: {
+    [mealType: string]: {
+      included: boolean;
+      buyingPrice?: number | null;
+      sellingPrice?: number | null;
+    };
+  };
+}
+
+export class MealService {
+  private repository: MealRepository;
+
+  constructor() {
+    this.repository = new MealRepository();
+  }
+
+  // Récupérer tous les types de repas
+  async getAllMealTypes(): Promise<MealType[]> {
+    return this.repository.getAllMealTypes();
+  }
+
+  // Récupérer tous les repas par défaut pour une période
+  async getMealDefaultsByPeriodId(periodId: string) {
+    const mealDefaults = await this.repository.getMealDefaultsByPeriodId(
+      periodId
+    );
+
+    // Organiser les données pour le client
+    const formattedData: MealFormData = {};
+
+    for (const mealDefault of mealDefaults) {
+      if (!formattedData[mealDefault.ageTypeId]) {
+        formattedData[mealDefault.ageTypeId] = {};
+      }
+
+      // Nous savons que les propriétés devraient exister grâce au cast dans le Repository
+      const buyingPrice = (mealDefault as any).buyingPrice;
+      const sellingPrice = (mealDefault as any).sellingPrice;
+
+      formattedData[mealDefault.ageTypeId][mealDefault.mealType.name] = {
+        included: mealDefault.included,
+        buyingPrice: buyingPrice,
+        sellingPrice: sellingPrice,
+      };
+    }
+
+    return {
+      rawData: mealDefaults,
+      formattedData,
+    };
+  }
+
+  // Enregistrer de multiples repas par défaut pour une période
+  async saveMealDefaults(
+    periodId: string,
+    formData: MealFormData,
+    mealTypes: MealType[]
+  ) {
+    // Transformer les données du formulaire en format pour le repository
+    const promises: Promise<MealDefault>[] = [];
+
+    // Créer un mappage entre les noms de repas et les IDs
+    const mealTypeMap = new Map<string, string>();
+    for (const mealType of mealTypes) {
+      mealTypeMap.set(mealType.name, mealType.id);
+    }
+
+    // Pour chaque type d'âge et repas
+    for (const [ageTypeId, meals] of Object.entries(formData)) {
+      for (const [mealTypeName, mealData] of Object.entries(meals)) {
+        const mealTypeId = mealTypeMap.get(mealTypeName);
+
+        if (!mealTypeId) {
+          continue; // Ignorer les repas qui n'ont pas d'ID correspondant
+        }
+
+        const mealDefaultData: MealDefaultCreateInput = {
+          pricingPeriodId: periodId,
+          ageTypeId,
+          mealTypeId,
+          included: mealData.included,
+          buyingPrice: !mealData.included ? mealData.buyingPrice : null,
+          sellingPrice: !mealData.included ? mealData.sellingPrice : null,
+        };
+
+        promises.push(this.repository.upsertMealDefault(mealDefaultData));
+      }
+    }
+
+    // Exécuter toutes les opérations en parallèle
+    return Promise.all(promises);
+  }
+
+  // Supprimer un repas par défaut
+  async deleteMealDefault(id: string) {
+    return this.repository.deleteMealDefault(id);
+  }
+
+  // Supprimer un type de repas
+  async deleteMealType(id: string) {
+    return this.repository.deleteMealType(id);
+  }
+
+  // Supprimer tous les repas par défaut pour une période et un type de repas
+  async deleteMealsByPeriodAndType(periodId: string, mealTypeId: string) {
+    return this.repository.deleteMealDefaultsByPeriodAndType(
+      periodId,
+      mealTypeId
+    );
+  }
+
+  // Créer un nouveau type de repas
+  async createMealType(name: string) {
+    return this.repository.createMealType(name);
+  }
+
+  // Mise à jour d'un type de repas
+  async updateMealType(id: string, name: string) {
+    return this.repository.updateMealType(id, name);
+  }
+
+  // Vérifier si un type de repas est utilisé dans d'autres périodes
+  async isMealTypeUsedInOtherPeriods(
+    mealTypeId: string,
+    currentPeriodId: string
+  ): Promise<boolean> {
+    return this.repository.isMealTypeUsedInOtherPeriods(
+      mealTypeId,
+      currentPeriodId
+    );
+  }
+
+  // Fonction qui gère tout le processus de mise à jour des repas pour une période
+  async processMealUpdates(
+    periodId: string,
+    formData: MealFormData,
+    halfBoardVariant?: string
+  ) {
+    // 1. Récupérer les repas existants pour cette période
+    const existingMeals = await this.getMealDefaultsByPeriodId(periodId);
+
+    // 2. Récupérer tous les types de repas existants
+    const existingMealTypes = await this.getAllMealTypes();
+
+    // 3. Créer un mapping des types de repas existants (nom -> objet MealType)
+    const mealTypeMap = new Map<string, MealType>();
+    existingMealTypes.forEach((mealType) => {
+      mealTypeMap.set(mealType.name, mealType);
+    });
+
+    // 4. Collecter tous les noms de types de repas utilisés dans les données soumises
+    const usedMealTypeNames = new Set<string>();
+    for (const ageTypeData of Object.values(formData)) {
+      for (const mealTypeName of Object.keys(ageTypeData)) {
+        usedMealTypeNames.add(mealTypeName);
+      }
+    }
+
+    // 5. Créer les types de repas manquants
+    const newMealTypes: MealType[] = [];
+    const newMealTypesPromises = [];
+
+    for (const mealTypeName of usedMealTypeNames) {
+      if (!mealTypeMap.has(mealTypeName)) {
+        newMealTypesPromises.push(
+          this.createMealType(mealTypeName).then((newType) => {
+            mealTypeMap.set(newType.name, newType);
+            newMealTypes.push(newType);
+            return newType;
+          })
+        );
+      }
+    }
+
+    if (newMealTypesPromises.length > 0) {
+      await Promise.all(newMealTypesPromises);
+    }
+
+    // 6. Collecter tous les types de repas (existants + nouveaux)
+    const allMealTypes = [...existingMealTypes, ...newMealTypes];
+
+    // 7. Identifier les repas à supprimer (ceux qui existaient mais ne sont plus dans le formulaire)
+    const mealsToDelete = [];
+
+    if (existingMeals?.rawData?.length > 0) {
+      const existingMealData = existingMeals.rawData;
+
+      for (const existingMeal of existingMealData) {
+        const ageTypeId = existingMeal.ageTypeId;
+        const mealTypeName = existingMeal.mealType.name;
+
+        // Vérifier si ce type de repas pour ce type d'âge existe encore dans le formulaire
+        const stillExists =
+          formData[ageTypeId] &&
+          formData[ageTypeId][mealTypeName] !== undefined;
+
+        if (!stillExists) {
+          mealsToDelete.push(existingMeal.id);
+        }
+      }
+    }
+
+    // 8. Supprimer les repas qui ne sont plus présents
+    const deletePromises = mealsToDelete.map((id) =>
+      this.deleteMealDefault(id)
+    );
+
+    if (deletePromises.length > 0) {
+      await Promise.all(deletePromises);
+    }
+
+    // 9. Sauvegarder les repas
+    const savedMeals = await this.saveMealDefaults(
+      periodId,
+      formData,
+      allMealTypes
+    );
+
+    // 10. Supprimer les types de repas inutilisés
+    const updatedMeals = await this.getMealDefaultsByPeriodId(periodId);
+
+    const stillUsedMealTypeIds = new Set<string>();
+    if (updatedMeals?.rawData?.length > 0) {
+      updatedMeals.rawData.forEach((meal) => {
+        stillUsedMealTypeIds.add(meal.mealTypeId);
+      });
+    }
+
+    const mealTypeDeletePromises: Promise<any>[] = [];
+
+    for (const mealType of allMealTypes) {
+      if (!stillUsedMealTypeIds.has(mealType.id)) {
+        const isUsedElsewhere = await this.isMealTypeUsedInOtherPeriods(
+          mealType.id,
+          periodId
+        );
+
+        if (!isUsedElsewhere) {
+          mealTypeDeletePromises.push(this.deleteMealType(mealType.id));
+        }
+      }
+    }
+
+    let deletedMealTypesCount = 0;
+    if (mealTypeDeletePromises.length > 0) {
+      await Promise.all(mealTypeDeletePromises);
+      deletedMealTypesCount = mealTypeDeletePromises.length;
+    }
+
+    // 11. Sauvegarder la variante de demi-pension si elle est fournie
+    if (halfBoardVariant !== undefined) {
+      // Temporairement désactivé jusqu'à l'implémentation complète
+      // await this.saveHalfBoardVariant(periodId, halfBoardVariant);
+      console.log(
+        `Info: halfBoardVariant sera implémenté ultérieurement (${halfBoardVariant})`
+      );
+    }
+
+    return {
+      success: true,
+      stats: {
+        saved: savedMeals.length,
+        deleted: deletePromises.length,
+        newMealTypes: newMealTypes.length,
+        deletedMealTypes: deletedMealTypesCount,
+      },
+      halfBoardVariant: halfBoardVariant || null,
+    };
+  }
+}

@@ -7,14 +7,14 @@ import { Edit3 } from "lucide-react";
 import { AgeType } from "@prisma/client";
 import { AgeTypeDisplay } from "@/components/AgeType";
 import { baseMealOptions, halfBoardVariants } from "@/app/constants/hosting";
-import { RestorationFormData } from "@/types/hostingRestoration";
 import { useHostingRestoration } from "@/hooks/useHostingRestoration";
+
 type Props = {
   ageTypes: AgeType[];
-  defaultData?: RestorationFormData;
+  periodId?: string;
 };
 
-export function RestorationForm({ ageTypes, defaultData }: Props) {
+export function RestorationForm({ ageTypes, periodId }: Props) {
   const {
     columns,
     selectedMeal,
@@ -29,7 +29,33 @@ export function RestorationForm({ ageTypes, defaultData }: Props) {
     register,
     errors,
     watchData,
-  } = useHostingRestoration({ ageTypes, defaultData });
+    watchHalfBoardVariant,
+    halfBoardOptions,
+    isLoading,
+    mealTypes,
+  } = useHostingRestoration({ ageTypes, periodId });
+
+  if (isLoading) {
+    return (
+      <div className="p-6 text-center">
+        Chargement des données de restauration...
+      </div>
+    );
+  }
+
+  // Créer une liste de tous les types de repas disponibles (prédefinis + ceux de la base de données)
+  const allMealOptions = [
+    ...baseMealOptions,
+    ...(mealTypes
+      ?.filter(
+        (type) => !baseMealOptions.some((option) => option.value === type.name)
+      )
+      .map((type) => ({
+        value: type.name,
+        label: type.name,
+      })) || []),
+  ];
+
   return (
     <FormProvider {...methods}>
       {isEditing ? (
@@ -38,7 +64,7 @@ export function RestorationForm({ ageTypes, defaultData }: Props) {
             <Select
               options={[
                 { value: "", label: "Sélectionnez un repas..." },
-                ...baseMealOptions.filter((o) => !columns.includes(o.value)),
+                ...allMealOptions.filter((o) => !columns.includes(o.value)),
               ]}
               value={selectedMeal}
               onChange={(e) => setSelectedMeal(e.target.value)}
@@ -74,8 +100,8 @@ export function RestorationForm({ ageTypes, defaultData }: Props) {
                     >
                       <div className="flex justify-between items-center">
                         <span>
-                          {baseMealOptions.find((o) => o.value === key)
-                            ?.label || key}
+                          {allMealOptions.find((o) => o.value === key)?.label ||
+                            key}
                         </span>
                         <button
                           onClick={() => removeMeal(key)}
@@ -107,7 +133,7 @@ export function RestorationForm({ ageTypes, defaultData }: Props) {
                           className="px-4 py-3 align-top border border-white"
                         >
                           <label className="block mb-2">
-                            <input
+                            <Input
                               type="checkbox"
                               {...register(`data.${a.id}.${key}.included`)}
                               className="mr-2"
@@ -158,9 +184,19 @@ export function RestorationForm({ ageTypes, defaultData }: Props) {
           </div>
         </div>
       ) : (
-        <div className="w-full max-w-screen-xl mx-auto my-6 px-6 font-sans leading-relaxed flex justify-between items-center bg-white rounded-lg shadow">
+        <div className="w-full max-w-screen-xl mx-auto my-6 px-6 font-sans leading-relaxed flex justify-between items-center bg-white rounded-lg shadow p-4">
           <div className="flex-1 overflow-x-auto text-base font-normal leading-relaxed">
-            {summary}
+            <div className="flex flex-col gap-1">
+              <p>{summary}</p>
+              {watchHalfBoardVariant && (
+                <p className="text-sm text-gray-600">
+                  Demi-pension:{" "}
+                  <span className="font-medium">
+                    exclut {watchHalfBoardVariant}
+                  </span>
+                </p>
+              )}
+            </div>
           </div>
           <Button
             variant="secondary"

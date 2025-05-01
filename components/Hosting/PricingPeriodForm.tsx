@@ -20,7 +20,6 @@ import {
 import { usePricingPeriodForm } from "@/hooks/usePricingPeriod";
 import SubPricingPeriodForm from "./SubPricingPeriodForm";
 import { RestorationForm } from "./restauration/RestaurationForm";
-
 interface PricingPeriodFormProps {
   pricingPeriod?: PricingPeriodFormData;
   hostingId?: string;
@@ -55,48 +54,6 @@ export default function PricingPeriodForm({
     isLoadingRoomTypes,
     ageTypes,
   } = usePricingPeriodForm({ pricingPeriod, hostingId });
-
-  const defaultData = {
-    data: {
-      "3cd46a32-5aac-476e-b7f1-829a89720e96": {
-        breakfast: {
-          included: false,
-          buyingPrice: "50",
-          sellingPrice: "80",
-        },
-        fullboard: {
-          included: true,
-          buyingPrice: "",
-          sellingPrice: "",
-        },
-      },
-      "562a25ae-b84c-430a-867e-fc173d0b4a62": {
-        breakfast: {
-          included: false,
-          buyingPrice: "50",
-          sellingPrice: "50",
-        },
-        fullboard: {
-          included: true,
-          buyingPrice: "",
-          sellingPrice: "",
-        },
-      },
-      "3875d186-fec1-4bda-9832-6c9f6f05c1cd": {
-        breakfast: {
-          included: true,
-          buyingPrice: "",
-          sellingPrice: "",
-        },
-        fullboard: {
-          included: true,
-          buyingPrice: "",
-          sellingPrice: "",
-        },
-      },
-    },
-    halfBoardVariant: "lunch-dinner",
-  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -185,7 +142,8 @@ export default function PricingPeriodForm({
                     <div className="mb-6">
                       <RestorationForm
                         ageTypes={ageTypes}
-                        defaultData={defaultData}
+                        periodId={period.id}
+                        // defaultData={defaultData}
                       />
                     </div>
 

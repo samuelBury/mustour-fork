@@ -1,16 +1,16 @@
-export type MealData = {
+export interface MealData {
   included: boolean;
-  buyingPrice: string;
-  sellingPrice: string;
-};
+  buyingPrice?: number | null;
+  sellingPrice?: number | null;
+}
 
-export type SubmittedRestorationData = {
-  [ageTypeId: string]: {
-    [mealKey: string]: MealData;
+export interface AgeTypeMeals {
+  [mealType: string]: MealData;
+}
+
+export interface RestorationFormData {
+  data: {
+    [ageTypeId: string]: AgeTypeMeals;
   };
-};
-
-export type RestorationFormData = {
-  data: SubmittedRestorationData;
   halfBoardVariant?: string;
-};
+}
