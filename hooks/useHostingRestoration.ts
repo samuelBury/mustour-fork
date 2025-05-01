@@ -41,8 +41,7 @@ export const useHostingRestoration = ({
     },
   });
 
-  const { register, handleSubmit, watch, setValue, getValues, formState } =
-    methods;
+  const { register, watch, setValue, getValues, formState } = methods;
   const { errors } = formState;
   const watchData = watch("data");
 

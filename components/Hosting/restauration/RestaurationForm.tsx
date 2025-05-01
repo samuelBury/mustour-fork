@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { useForm, FormProvider } from "react-hook-form";
+import React from "react";
+import { FormProvider } from "react-hook-form";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import Button from "@/components/Button";
@@ -7,10 +7,7 @@ import { Edit3 } from "lucide-react";
 import { AgeType } from "@prisma/client";
 import { AgeTypeDisplay } from "@/components/AgeType";
 import { baseMealOptions, halfBoardVariants } from "@/app/constants/hosting";
-import {
-  RestorationFormData,
-  SubmittedRestorationData,
-} from "@/types/hostingRestoration";
+import { RestorationFormData } from "@/types/hostingRestoration";
 import { useHostingRestoration } from "@/hooks/useHostingRestoration";
 type Props = {
   ageTypes: AgeType[];
@@ -29,7 +26,6 @@ export function RestorationForm({ ageTypes, defaultData }: Props) {
     onSave,
     setIsEditing,
     setSelectedMeal,
-
     register,
     errors,
     watchData,

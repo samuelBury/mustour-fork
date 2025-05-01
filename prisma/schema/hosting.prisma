@@ -386,8 +386,8 @@ model MealDefault {
   mealTypeId String
 
   included    Boolean @default(false)
-  price       Float? // si included = false
-  chargeCount Int     @default(1)
+  buyingPrice Float? // si included = false
+  sellingPrice Float? // si included = false
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
