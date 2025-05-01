@@ -137,6 +137,12 @@ export class MealService {
     );
   }
 
+  // Mettre à jour la variante demi-pension
+  async updateHalfBoardVariant(variant: string): Promise<MealType> {
+    // On utilise "demi-pension" comme nom du type de repas par défaut
+    return this.repository.updateHalfBoardVariant("demi-pension", variant);
+  }
+
   // Fonction qui gère tout le processus de mise à jour des repas pour une période
   async processMealUpdates(
     periodId: string,
@@ -255,12 +261,31 @@ export class MealService {
     }
 
     // 11. Sauvegarder la variante de demi-pension si elle est fournie
-    if (halfBoardVariant !== undefined) {
-      // Temporairement désactivé jusqu'à l'implémentation complète
-      // await this.saveHalfBoardVariant(periodId, halfBoardVariant);
-      console.log(
-        `Info: halfBoardVariant sera implémenté ultérieurement (${halfBoardVariant})`
+    let updatedHalfBoardVariant = null;
+    if (halfBoardVariant) {
+      // Mettre à jour le type de repas "demi-pension" avec la variante
+      const updatedMealType = await this.updateHalfBoardVariant(
+        halfBoardVariant
       );
+      updatedHalfBoardVariant = (updatedMealType as any).halfBoardVariant;
+
+      // Assurer que le type "demi-pension" est créé s'il ne l'est pas déjà
+      if (!usedMealTypeNames.has("demi-pension")) {
+        console.log(
+          "Le type de repas demi-pension n'est pas utilisé - création automatique"
+        );
+        // Si le type "demi-pension" n'est pas dans les données soumises, on l'ajoute
+        for (const ageTypeId of Object.keys(formData)) {
+          if (!formData[ageTypeId]["demi-pension"]) {
+            // Ajouter la demi-pension avec des valeurs par défaut pour chaque type d'âge
+            formData[ageTypeId]["demi-pension"] = {
+              included: false,
+              buyingPrice: null,
+              sellingPrice: null,
+            };
+          }
+        }
+      }
     }
 
     return {
@@ -271,7 +296,7 @@ export class MealService {
         newMealTypes: newMealTypes.length,
         deletedMealTypes: deletedMealTypesCount,
       },
-      halfBoardVariant: halfBoardVariant || null,
+      halfBoardVariant: updatedHalfBoardVariant,
     };
   }
 }

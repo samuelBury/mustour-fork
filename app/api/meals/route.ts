@@ -41,9 +41,12 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
   const mealService = new MealService();
   const mealDefaults = await mealService.getMealDefaultsByPeriodId(periodId);
 
-  // Temporairement désactivé jusqu'à l'implémentation complète
-  // const halfBoardVariant = await mealService.getHalfBoardVariant(periodId);
-  const halfBoardVariant = null;
+  // Récupérer tous les types de repas pour trouver la variante demi-pension
+  const mealTypes = await mealService.getAllMealTypes();
+  const halfBoardType = mealTypes.find((type) => type.name === "demi-pension");
+  const halfBoardVariant = halfBoardType
+    ? (halfBoardType as any).halfBoardVariant
+    : null;
 
   return NextResponse.json({
     success: true,
@@ -57,7 +60,6 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
 // POST: Sauvegarder les repas
 export const POST = withErrorHandling(async (req: NextRequest) => {
   const body = await req.json();
-
   // Valider les données entrantes
   let validatedData = null;
   try {

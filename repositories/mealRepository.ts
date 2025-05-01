@@ -159,4 +159,30 @@ export class MealRepository {
     return count > 0;
   }
 
+  // Mettre à jour la variante demi-pension pour un type de repas
+  async updateHalfBoardVariant(
+    mealTypeName: string,
+    variant: string
+  ): Promise<MealType> {
+    // Trouver le type de repas par son nom (généralement "demi-pension")
+    const mealType = await db.mealType.findFirst({
+      where: { name: mealTypeName },
+    });
+
+    if (!mealType) {
+      // Si le type n'existe pas, le créer avec la variante
+      return db.mealType.create({
+        data: {
+          name: mealTypeName,
+          halfBoardVariant: variant,
+        },
+      });
+    } else {
+      // Sinon, mettre à jour le type existant
+      return db.mealType.update({
+        where: { id: mealType.id },
+        data: { halfBoardVariant: variant },
+      });
+    }
+  }
 }

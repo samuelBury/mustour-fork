@@ -367,6 +367,7 @@ model MealType {
   name      String   @unique()
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  halfBoardVariant String?
 
   defaults      MealDefault[]
   subOverrides  MealSubPeriodOverride[]

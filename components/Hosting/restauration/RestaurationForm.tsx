@@ -30,10 +30,14 @@ export function RestorationForm({ ageTypes, periodId }: Props) {
     errors,
     watchData,
     watchHalfBoardVariant,
-    halfBoardOptions,
     isLoading,
     mealTypes,
   } = useHostingRestoration({ ageTypes, periodId });
+
+  console.log(
+    "watchHalfBoardVariant",
+    halfBoardVariants.find((o) => o.value === watchHalfBoardVariant)
+  );
 
   if (isLoading) {
     return (
@@ -192,7 +196,11 @@ export function RestorationForm({ ageTypes, periodId }: Props) {
                 <p className="text-sm text-gray-600">
                   Demi-pension:{" "}
                   <span className="font-medium">
-                    exclut {watchHalfBoardVariant}
+                    {
+                      halfBoardVariants.find(
+                        (o) => o.value === watchHalfBoardVariant
+                      )?.label
+                    }
                   </span>
                 </p>
               )}
