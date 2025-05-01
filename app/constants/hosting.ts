@@ -38,3 +38,17 @@ export const hostingTypeSelectOptions = [
   { label: "Resort Hotel", value: hostingTypeOptions[1] },
   { label: "Village Vacances", value: hostingTypeOptions[2] },
 ];
+
+export const baseMealOptions = [
+  { value: "breakfast", label: "Petit-déjeuner" },
+  { value: "halfboard", label: "Demi-pension" },
+  { value: "fullboard", label: "Pension complète" },
+  { value: "allinclusive", label: "All inclusive" },
+  { value: "custom", label: "Repas spécial..." },
+];
+
+export const halfBoardVariants = [
+  { value: "breakfast-lunch", label: "Petit-déjeuner + Déjeuner" },
+  { value: "lunch-dinner", label: "Déjeuner + Dîner" },
+  { value: "breakfast-dinner", label: "Petit-déjeuner + Dîner" },
+];

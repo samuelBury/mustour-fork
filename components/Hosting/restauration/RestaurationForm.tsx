@@ -6,139 +6,34 @@ import Button from "@/components/Button";
 import { Edit3 } from "lucide-react";
 import { AgeType } from "@prisma/client";
 import { AgeTypeDisplay } from "@/components/AgeType";
-
-const baseMealOptions = [
-  { value: "breakfast", label: "Petit-déjeuner" },
-  { value: "halfboard", label: "Demi-pension" },
-  { value: "fullboard", label: "Pension complète" },
-  { value: "allinclusive", label: "All inclusive" },
-  { value: "custom", label: "Repas spécial..." },
-];
-
-const halfBoardVariants = [
-  { value: "breakfast-lunch", label: "Petit-déjeuner + Déjeuner" },
-  { value: "lunch-dinner", label: "Déjeuner + Dîner" },
-  { value: "breakfast-dinner", label: "Petit-déjeuner + Dîner" },
-];
-
-export type MealData = {
-  included: boolean;
-  buyingPrice: string;
-  sellingPrice: string;
-};
-
-export type SubmittedRestorationData = {
-  [ageTypeId: string]: {
-    [mealKey: string]: MealData;
-  };
-};
-
-export type RestorationFormData = {
-  data: SubmittedRestorationData;
-  halfBoardVariant?: string;
-};
-
+import { baseMealOptions, halfBoardVariants } from "@/app/constants/hosting";
+import {
+  RestorationFormData,
+  SubmittedRestorationData,
+} from "@/types/hostingRestoration";
+import { useHostingRestoration } from "@/hooks/useHostingRestoration";
 type Props = {
   ageTypes: AgeType[];
   defaultData?: RestorationFormData;
 };
 
 export function RestorationForm({ ageTypes, defaultData }: Props) {
-  const initialColumns = defaultData?.data
-    ? Array.from(
-        new Set(
-          Object.values(defaultData.data).flatMap((meals) => Object.keys(meals))
-        )
-      )
-    : ["breakfast"];
+  const {
+    columns,
+    selectedMeal,
+    isEditing,
+    summary,
+    methods,
+    addMeal,
+    removeMeal,
+    onSave,
+    setIsEditing,
+    setSelectedMeal,
 
-  const [columns, setColumns] = useState<string[]>(initialColumns);
-  const [selectedMeal, setSelectedMeal] = useState<string>("");
-  const [isEditing, setIsEditing] = useState(true);
-  const [summary, setSummary] = useState<string>("");
-
-  const methods = useForm<RestorationFormData>({
-    defaultValues: defaultData || {
-      data: ageTypes.reduce((acc, a) => {
-        acc[a.id] = {
-          breakfast: { included: false, buyingPrice: "", sellingPrice: "" },
-        };
-        return acc;
-      }, {} as SubmittedRestorationData),
-      halfBoardVariant: "",
-    },
-  });
-
-  const { register, handleSubmit, watch, setValue, getValues, formState } =
-    methods;
-  const { errors } = formState;
-  const watchData = watch("data");
-
-  useEffect(() => {
-    ageTypes.forEach((a) => {
-      columns.forEach((key) => {
-        const current = getValues(`data.${a.id}.${key}`);
-        if (!current) {
-          setValue(`data.${a.id}.${key}`, {
-            included: false,
-            buyingPrice: "",
-            sellingPrice: "",
-          });
-        }
-      });
-    });
-  }, [columns, ageTypes]);
-
-  const addMeal = () => {
-    if (!selectedMeal) return;
-    let key = selectedMeal;
-    if (key === "custom") {
-      const custom = prompt("Nom du repas personnalisé ?");
-      if (!custom) return;
-      key = custom;
-    }
-    if (!columns.includes(key)) {
-      setColumns([...columns, key]);
-    }
-    setSelectedMeal("");
-  };
-
-  const removeMeal = (key: string) => {
-    setColumns(columns.filter((c) => c !== key));
-    ageTypes.forEach((a) => {
-      const cur = getValues(`data.${a.id}`);
-      const { [key]: _, ...rest } = cur;
-      setValue(`data.${a.id}`, rest);
-    });
-  };
-
-  const onSave = (values: RestorationFormData) => {
-    const parts: string[] = [];
-    ageTypes.forEach((a) => {
-      const meals = values.data[a.id] || {};
-      columns.forEach((key) => {
-        const m = meals[key];
-        const label =
-          baseMealOptions.find((o) => o.value === key)?.label || key;
-        if (m?.included) parts.push(`${a.label} - ${label} (incl.)`);
-        else
-          parts.push(
-            `${a.label} - ${label} : Achat ${m?.buyingPrice || 0}€ • Vente ${
-              m?.sellingPrice || 0
-            }€`
-          );
-      });
-    });
-    if (columns.includes("halfboard") && values.halfBoardVariant) {
-      const v = halfBoardVariants.find(
-        (v) => v.value === values.halfBoardVariant
-      )?.label;
-      if (v) parts.push(`Demi-pension : ${v}`);
-    }
-    setSummary(parts.join(" • "));
-    setIsEditing(false);
-  };
-
+    register,
+    errors,
+    watchData,
+  } = useHostingRestoration({ ageTypes, defaultData });
   return (
     <FormProvider {...methods}>
       {isEditing ? (
@@ -263,7 +158,7 @@ export function RestorationForm({ ageTypes, defaultData }: Props) {
           </div>
 
           <div className="text-right mt-4">
-            <Button onClick={handleSubmit(onSave)}>Enregistrer</Button>
+            <Button onClick={methods.handleSubmit(onSave)}>Enregistrer</Button>
           </div>
         </div>
       ) : (
