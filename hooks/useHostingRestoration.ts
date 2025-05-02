@@ -116,18 +116,29 @@ export function useHostingRestoration({
   const addMeal = () => {
     if (!selectedMeal || columns.includes(selectedMeal)) return;
 
-    const newColumns = [...columns, selectedMeal];
-    setColumns(newColumns);
+    let mealName: string;
 
-    // Initialiser les valeurs pour chaque type d'âge
+    if (selectedMeal === "custom") {
+      const customMeal = prompt("Entrez le nom du repas personnalisé :");
+      if (!customMeal) return;
+      mealName = customMeal; // on garde le vrai nom
+    } else {
+      mealName = selectedMeal; // on garde le nom standard
+    }
+
+    // 1) On ajoute la colonne affichée
+    setColumns((prev) => [...prev, mealName]);
+
+    // 2) On initialise les données sous mealName (et non "custom")
     ageTypes.forEach((ageType) => {
-      setValue(`data.${ageType.id}.${selectedMeal}`, {
+      setValue(`data.${ageType.id}.${mealName}`, {
         included: false,
         buyingPrice: null,
         sellingPrice: null,
       });
     });
 
+    // 3) On réinitialise la sélection
     setSelectedMeal("");
   };
 

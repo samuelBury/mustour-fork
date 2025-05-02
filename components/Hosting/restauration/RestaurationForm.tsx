@@ -34,11 +34,6 @@ export function RestorationForm({ ageTypes, periodId }: Props) {
     mealTypes,
   } = useHostingRestoration({ ageTypes, periodId });
 
-  console.log(
-    "watchHalfBoardVariant",
-    halfBoardVariants.find((o) => o.value === watchHalfBoardVariant)
-  );
-
   if (isLoading) {
     return (
       <div className="p-6 text-center">
@@ -151,7 +146,12 @@ export function RestorationForm({ ageTypes, periodId }: Props) {
                               <Input
                                 type="number"
                                 step="0.01"
-                                {...register(`data.${a.id}.${key}.buyingPrice`)}
+                                {...register(
+                                  `data.${a.id}.${key}.buyingPrice`,
+                                  {
+                                    valueAsNumber: true,
+                                  }
+                                )}
                                 placeholder="Achat €"
                                 className="px-3 py-2 min-w-[130px] flex-1"
                               />
@@ -159,7 +159,10 @@ export function RestorationForm({ ageTypes, periodId }: Props) {
                                 type="number"
                                 step="0.01"
                                 {...register(
-                                  `data.${a.id}.${key}.sellingPrice`
+                                  `data.${a.id}.${key}.sellingPrice`,
+                                  {
+                                    valueAsNumber: true,
+                                  }
                                 )}
                                 placeholder="Vente €"
                                 className="px-3 py-2 min-w-[130px] flex-1"
