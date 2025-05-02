@@ -1,30 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
 import { MealService } from "@/services/hosting/mealService";
 import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
-
+import { saveMealDefaultsSchema } from "@/types/hostingRestoration";
 // Schéma de validation pour les données de repas
-const mealItemSchema = z.object({
-  included: z.boolean(),
-  buyingPrice: z.number().optional().nullable(),
-  sellingPrice: z.number().nullable().optional(),
-});
-
-// Schéma de validation pour les données de formulaire de repas
-const mealFormDataSchema = z.record(
-  z.string(), // ageTypeId
-  z.record(
-    z.string(), // mealTypeName
-    mealItemSchema
-  )
-);
-
-// Schéma pour la sauvegarde des repas
-const saveMealDefaultsSchema = z.object({
-  periodId: z.string(),
-  formData: mealFormDataSchema,
-  halfBoardVariant: z.string().optional(),
-});
 
 // GET: Récupérer les repas pour une période
 export const GET = withErrorHandling(async (req: NextRequest) => {
@@ -72,22 +50,12 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
   }
   // Assurer que les données correspondent bien au type MealFormData
   const { periodId, formData, halfBoardVariant } = validatedData;
-  Object.keys(formData).forEach((ageTypeId) => {
-    Object.keys(formData[ageTypeId]).forEach((mealTypeName) => {
-      if (formData[ageTypeId][mealTypeName].included === undefined) {
-        formData[ageTypeId][mealTypeName].included = true;
-      }
-    });
-  });
 
   const mealService = new MealService();
 
-  //   // Utiliser la méthode processMealUpdates qui encapsule toute la logique
-  //   // Utilisation de cast TS explicite pour correspondre au type attendu
   const result = await mealService.processMealUpdates(
     periodId,
-    // Cette conversion est sûre car nous avons validé et complété les données manquantes
-    formData as unknown as import("@/services/hosting/mealService").MealFormData,
+    formData,
     halfBoardVariant
   );
 

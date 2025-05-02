@@ -1,6 +1,7 @@
 import { MealDefault } from "@prisma/client";
 
 import { MealType } from "@prisma/client";
+import { z } from "zod";
 
 export interface MealData {
   included: boolean;
@@ -67,3 +68,25 @@ export type MealOverrideDTO = {
   sellingPrice?: number;
   mealType?: MealType;
 };
+
+const mealItemSchema = z.object({
+  included: z.boolean(),
+  buyingPrice: z.number().optional().nullable(),
+  sellingPrice: z.number().nullable().optional(),
+});
+
+// Schéma de validation pour les données de formulaire de repas
+const mealFormDataSchema = z.record(
+  z.string(), // ageTypeId
+  z.record(
+    z.string(), // mealTypeName
+    mealItemSchema
+  )
+);
+
+// Schéma pour la sauvegarde des repas
+export const saveMealDefaultsSchema = z.object({
+  periodId: z.string(),
+  formData: mealFormDataSchema,
+  halfBoardVariant: z.string().optional(),
+});

@@ -2,7 +2,6 @@ import { MealMutationsRepository } from "@/repository/restauration-hosting/mutat
 import { MealQueriesRepository } from "@/repository/restauration-hosting/queries";
 import {
   MealDefaultCreateInput,
-  MergedMealPrice,
   MealDefaultDTO,
   MealOverrideDTO,
   MealDefaultWithRelations,
