@@ -62,9 +62,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
   // Retourner une réponse simplifiée
   return NextResponse.json({
     success: true,
-    data: {
-      stats: result.stats,
-      halfBoardVariant: result.halfBoardVariant,
-    },
+    stats: result.stats,
+    halfBoardVariant: result.halfBoardVariant,
   });
 });

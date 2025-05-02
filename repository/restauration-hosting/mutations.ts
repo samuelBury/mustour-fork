@@ -1,5 +1,5 @@
 import { db } from "@/lib/database/db";
-import { MealType, MealDefault } from "@prisma/client";
+import { MealType, MealDefault, MealSubPeriodOverride } from "@prisma/client";
 import { MealDefaultCreateInput } from "@/types/hostingRestoration";
 
 export class MealMutationsRepository {
@@ -101,5 +101,48 @@ export class MealMutationsRepository {
         data: { halfBoardVariant: variant },
       });
     }
+  }
+
+  async deleteMealSubPeriodOverride(
+    id: string
+  ): Promise<MealSubPeriodOverride> {
+    return db.mealSubPeriodOverride.delete({
+      where: { id },
+    });
+  }
+
+  async upsertMealSubPeriodOverride(data: {
+    pricingPeriodId: string;
+    pricingSubPeriodId: string;
+    ageTypeId: string;
+    mealTypeId: string;
+    included: boolean;
+    buyingPrice?: number | null;
+    sellingPrice?: number | null;
+  }) {
+    return db.mealSubPeriodOverride.upsert({
+      where: {
+        pricingPeriodId_ageTypeId_mealTypeId: {
+          pricingPeriodId: data.pricingPeriodId,
+          ageTypeId: data.ageTypeId,
+          mealTypeId: data.mealTypeId,
+        },
+      },
+      update: {
+        included: data.included,
+        buyingPrice: data.buyingPrice,
+        sellingPrice: data.sellingPrice,
+        pricingSubPeriodId: data.pricingSubPeriodId ?? null,
+      },
+      create: {
+        pricingPeriodId: data.pricingPeriodId,
+        pricingSubPeriodId: data.pricingSubPeriodId ?? null,
+        ageTypeId: data.ageTypeId,
+        mealTypeId: data.mealTypeId,
+        included: data.included,
+        buyingPrice: data.buyingPrice,
+        sellingPrice: data.sellingPrice,
+      },
+    });
   }
 }

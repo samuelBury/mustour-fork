@@ -110,14 +110,5 @@ export function handlePrismaError(error: unknown) {
     };
   }
 
-  // Si ce n’est pas une erreur Prisma connue
-  logger({
-    message: "Erreur non gérée",
-    context: error,
-  }).error();
-
-  return {
-    error: "Erreur interne du serveur.",
-    status: 500,
-  };
+  return {};
 }

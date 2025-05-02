@@ -80,7 +80,6 @@ export default function SubPricingPeriodForm({
     hostingId,
   });
 
-  console.log("subPeriod", subPeriods);
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
     return date.toLocaleDateString("fr-FR");
@@ -131,7 +130,11 @@ export default function SubPricingPeriodForm({
                 key={period.id}
                 className="border rounded-md bg-white shadow-sm overflow-hidden"
               >
-                <RestorationForm ageTypes={ageTypes} subPeriodId={period.id} />
+                <RestorationForm
+                  ageTypes={ageTypes}
+                  periodId={pricingPeriodId}
+                  subPeriodId={period.id}
+                />
 
                 <div className="p-4 flex justify-between items-center border-b">
                   <div>

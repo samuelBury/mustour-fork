@@ -143,15 +143,21 @@ export function useHostingRestoration({
     if (!periodId && !subPeriodId) {
       toast({
         title: "Erreur",
-        description: "ID de période manquant",
+        description: "Un souci est survenu lors de l'enregistrement",
         variant: "destructive",
       });
       return;
     }
+    const url = subPeriodId
+      ? `/api/meals/subPeriod?subPeriodId=${subPeriodId}`
+      : periodId
+      ? `/api/meals?periodId=${periodId}`
+      : null;
 
     try {
       setIsSaving(true);
-      const response = await fetch("/api/meals", {
+
+      const response = await fetch(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -159,25 +165,28 @@ export function useHostingRestoration({
         body: JSON.stringify({
           periodId,
           formData: formData.data,
+          subPeriodId,
           halfBoardVariant: formData.halfBoardVariant,
         }),
       });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Erreur lors de l'enregistrement");
+      if (!response.ok || response.status !== 200) {
+        // const error = response.json ? await response.json() : {};
+        let errorMessage = "Erreur lors de l'enregistrement";
+        try {
+          const error = await response.json();
+          if (error.error) {
+            errorMessage = error.error;
+          }
+        } catch (e) {
+          // Si on ne peut pas parser la réponse, on garde le message d'erreur par défaut
+        }
+        throw new Error(errorMessage);
       }
-
-      const result = await response.json();
-
-      const { data } = result || {};
-
-      const { stats } = data || {};
-      const { saved, deleted } = stats || {};
 
       toast({
         title: "Succès",
-        description: `Configuration enregistrée: ${saved} repas sauvegardés, ${deleted} supprimés.`,
+        description: `Configuration enregistrée: des repas enregistés`,
       });
 
       // Mettre à jour les données

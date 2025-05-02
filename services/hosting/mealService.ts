@@ -7,7 +7,7 @@ import {
   MealDefaultWithRelations,
 } from "@/types/hostingRestoration";
 import { logger } from "@/utils/logger";
-import { MealDefault, MealType } from "@prisma/client";
+import { MealDefault, MealSubPeriodOverride, MealType } from "@prisma/client";
 
 export interface MealFormData {
   [ageTypeId: string]: {
@@ -322,7 +322,6 @@ export class MealService {
     rawData: Array<MealDefaultDTO | MealOverrideDTO>;
     formattedData: MealFormData;
   }> {
-    // 👇 on récupère defaults + overrides
     let defaults: MealDefaultWithRelations[] = [];
     let overrides: MealOverrideDTO[] = [];
 
@@ -355,5 +354,97 @@ export class MealService {
       rawData: merged,
       formattedData,
     };
+  }
+
+  async processSubPeriodMealOverrides(
+    subPeriodId: string,
+    periodId: string,
+    subPeriodFormData: MealFormData
+  ) {
+    const [periodMeals, subPeriodMeals] = await Promise.all([
+      this.getMealDefaultsByPeriodId(periodId),
+      this.getMergedMealPrices(subPeriodId),
+    ]);
+
+    const mealTypes = await this.getAllMealTypes();
+    const mealTypeMap = new Map<string, string>();
+    mealTypes.forEach((type) => mealTypeMap.set(type.name, type.id));
+
+    const toUpsert: Parameters<
+      MealMutationsRepository["upsertMealSubPeriodOverride"]
+    >[0][] = [];
+    const toDelete: string[] = [];
+
+    const subPeriodRaw = subPeriodMeals.rawData.filter(
+      (m) => "buyingPrice" in m && (m as any).pricingSubPeriodId
+    ) as (MealSubPeriodOverride & { id: string })[];
+
+    const subPeriodRawMap = new Map<string, MealSubPeriodOverride>();
+    subPeriodRaw.forEach((m) => {
+      const key = `${m.ageTypeId}::${m.mealTypeId}`;
+      subPeriodRawMap.set(key, m);
+    });
+
+    for (const [ageTypeId, meals] of Object.entries(subPeriodFormData)) {
+      for (const [mealTypeName, subMeal] of Object.entries(meals)) {
+        const mealTypeId = mealTypeMap.get(mealTypeName);
+        if (!mealTypeId) continue;
+
+        const key = `${ageTypeId}::${mealTypeId}`;
+        const periodMeal = periodMeals.formattedData[ageTypeId]?.[mealTypeName];
+
+        const isDifferent =
+          !periodMeal ||
+          periodMeal.included !== subMeal.included ||
+          (!subMeal.included &&
+            (periodMeal.buyingPrice !== subMeal.buyingPrice ||
+              periodMeal.sellingPrice !== subMeal.sellingPrice));
+
+        if (isDifferent) {
+          toUpsert.push({
+            pricingPeriodId: periodId,
+            pricingSubPeriodId: subPeriodId,
+            ageTypeId,
+            mealTypeId,
+            included: subMeal.included,
+            buyingPrice: !subMeal.included ? subMeal.buyingPrice ?? null : null,
+            sellingPrice: !subMeal.included
+              ? subMeal.sellingPrice ?? null
+              : null,
+          });
+        } else if (subPeriodRawMap.has(key)) {
+          toDelete.push(subPeriodRawMap.get(key)!.id);
+        }
+      }
+    }
+
+    await Promise.all(
+      toDelete.map((id) =>
+        this.mutationsRepository.deleteMealSubPeriodOverride(id)
+      )
+    );
+
+    try {
+      const saved = await Promise.all(
+        toUpsert.map((data) =>
+          this.mutationsRepository.upsertMealSubPeriodOverride({
+            ...data,
+            pricingPeriodId: periodId,
+          })
+        )
+      );
+      return {
+        success: true,
+        stats: {
+          saved: saved.length,
+          deleted: toDelete.length,
+        },
+      };
+    } catch (error) {
+      console.log("error", JSON.stringify(error));
+      return {
+        success: false,
+      };
+    }
   }
 }

@@ -86,7 +86,8 @@ const mealFormDataSchema = z.record(
 
 // Schéma pour la sauvegarde des repas
 export const saveMealDefaultsSchema = z.object({
-  periodId: z.string(),
+  periodId: z.string().optional(),
+  subPeriodId: z.string().optional(),
   formData: mealFormDataSchema,
   halfBoardVariant: z.string().optional(),
 });

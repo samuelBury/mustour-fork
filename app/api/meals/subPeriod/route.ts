@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
 import { NextResponse } from "next/server";
 import { saveMealDefaultsSchema } from "@/types/hostingRestoration";
+import { logger } from "@/utils/logger";
 
 export const GET = withErrorHandling(async (req: NextRequest) => {
   const { searchParams } = new URL(req.url);
@@ -17,7 +18,7 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
 
   const mealService = new MealService();
   const mealDefaults = await mealService.getMergedMealPrices(subPeriodId);
-  // Récupérer tous les types de repas pour trouver la variante demi-pension
+
   const mealTypes = await mealService.getAllMealTypes();
   const halfBoardType = mealTypes.find((type) => type.name === "demi-pension");
   const halfBoardVariant = halfBoardType
@@ -47,9 +48,30 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
     );
   }
   // Assurer que les données correspondent bien au type MealFormData
-  const { periodId, formData, halfBoardVariant } = validatedData;
+  const { subPeriodId, periodId, formData, halfBoardVariant } = validatedData;
 
   const mealService = new MealService();
 
-  return NextResponse.json({})
+  if (subPeriodId && periodId && formData) {
+    const result = await mealService.processSubPeriodMealOverrides(
+      subPeriodId,
+      periodId,
+      formData
+    );
+
+    return NextResponse.json(result);
+  } else {
+    logger({
+      message: "Données manquantes",
+      context: {
+        subPeriodId,
+        periodId,
+        formData,
+      },
+    }).error();
+    return NextResponse.json(
+      { success: false, error: "Données invalides" },
+      { status: 400 }
+    );
+  }
 });
