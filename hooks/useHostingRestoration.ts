@@ -29,23 +29,16 @@ export function useHostingRestoration({
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [summary, setSummary] = useState<string>("");
 
-  // Utiliser SWR pour récupérer les données de restauration si un periodId est fourni
-  const { data, error, mutate } = useSWR(
-    periodId ? `/api/meals?periodId=${periodId}` : null,
-    fetcher,
-    {
-      revalidateOnFocus: false,
-    }
-  );
-
   // Utiliser SWR pour récupérer les types de repas
-  const { data: mealTypesData } = useSWR<{
-    success: boolean;
-    data: Array<{ id: string; name: string }>;
-  }>("/api/meals/types", fetcher, {
+  const { data: mealTypesData } = useSWR("/api/meals/types", fetcher, {
     revalidateOnFocus: false,
+    onError: () =>
+      toast({
+        title: "Erreur de chargement",
+        description: "Impossible de charger les données de restauration",
+        variant: "destructive",
+      }),
   });
-
   const mealTypes = mealTypesData?.data || [];
 
   // Configurer react-hook-form
@@ -57,44 +50,29 @@ export function useHostingRestoration({
     register,
     watch,
     setValue,
+    reset,
     formState: { errors },
   } = methods;
 
+  // Utiliser SWR pour récupérer les données de restauration si un periodId est fourni
+  const { data, error, mutate } = useSWR(
+    periodId ? `/api/meals?periodId=${periodId}` : null,
+    fetcher,
+    {
+      revalidateOnFocus: false,
+      onSuccess: (res) => {
+        const fd = res.data.formattedData;
+        if (!fd) return;
+        reset({ data: fd, halfBoardVariant: res.data.halfBoardVariant });
+        const firstId = Object.keys(fd)[0]!;
+        setColumns(Object.keys(fd[firstId]));
+        generateSummary(fd);
+      },
+    }
+  );
+
   const watchData = watch("data") || {};
   const watchHalfBoardVariant = watch("halfBoardVariant");
-
-  useEffect(() => {
-    if (
-      data?.data?.formattedData &&
-      Object.keys(data.data.formattedData).length > 0
-    ) {
-      setValue("data", data.data.formattedData);
-
-      // Définir la variante demi-pension si elle existe
-      if (data.data.halfBoardVariant) {
-        setValue("halfBoardVariant", data.data.halfBoardVariant);
-      }
-
-      // Mettre à jour les colonnes
-      const firstAgeTypeId = Object.keys(data.data.formattedData)[0];
-      if (firstAgeTypeId) {
-        setColumns(Object.keys(data.data.formattedData[firstAgeTypeId]));
-      }
-
-      // Générer le résumé
-      generateSummary(data.data.formattedData);
-    }
-  }, [data, setValue]);
-
-  useEffect(() => {
-    if (error) {
-      toast({
-        title: "Erreur de chargement",
-        description: "Impossible de charger les données de restauration",
-        variant: "destructive",
-      });
-    }
-  }, [error]);
 
   // Fonction pour générer un résumé
   const generateSummary = (data: Record<string, Record<string, MealData>>) => {
