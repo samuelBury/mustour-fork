@@ -28,7 +28,7 @@ export function useHostingRestoration({
   const [selectedMeal, setSelectedMeal] = useState<string>("");
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [summary, setSummary] = useState<string>("");
-
+  const [isSaving, setIsSaving] = useState<boolean>(false);
   // Utiliser SWR pour récupérer les types de repas
   const { data: mealTypesData } = useSWR("/api/meals/types", fetcher, {
     revalidateOnFocus: false,
@@ -146,6 +146,7 @@ export function useHostingRestoration({
     }
 
     try {
+      setIsSaving(true);
       const response = await fetch("/api/meals", {
         method: "POST",
         headers: {
@@ -189,6 +190,8 @@ export function useHostingRestoration({
         description: error instanceof Error ? error.message : "Erreur inconnue",
         variant: "destructive",
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -201,6 +204,7 @@ export function useHostingRestoration({
     register,
     errors,
     watchData,
+    isSaving,
     watchHalfBoardVariant,
     addMeal,
     removeMeal,

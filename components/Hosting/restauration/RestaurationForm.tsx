@@ -31,6 +31,7 @@ export function RestorationForm({ ageTypes, periodId }: Props) {
     watchData,
     watchHalfBoardVariant,
     isLoading,
+    isSaving,
     mealTypes,
   } = useHostingRestoration({ ageTypes, periodId });
 
@@ -187,14 +188,16 @@ export function RestorationForm({ ageTypes, periodId }: Props) {
           </div>
 
           <div className="text-right mt-4">
-            <Button onClick={methods.handleSubmit(onSave)}>Enregistrer</Button>
+            <Button disabled={isSaving} onClick={methods.handleSubmit(onSave)}>
+              Enregistrer
+            </Button>
           </div>
         </div>
       ) : (
         <div className="w-full max-w-screen-xl mx-auto my-6 px-6 font-sans leading-relaxed flex justify-between items-center bg-white rounded-lg shadow p-4">
           <div className="flex-1 overflow-x-auto text-base font-normal leading-relaxed">
             <div className="flex flex-col gap-1">
-              <p>{summary}</p>
+              <p>{summary || "Configuration de la restauration"}</p>
               {watchHalfBoardVariant && (
                 <p className="text-sm text-gray-600">
                   Demi-pension:{" "}

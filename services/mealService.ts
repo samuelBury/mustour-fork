@@ -1,7 +1,6 @@
-import {
-  MealRepository,
-  MealDefaultCreateInput,
-} from "@/repositories/mealRepository";
+import { MealMutationsRepository } from "@/repository/restauration-hosting/mutations";
+import { MealQueriesRepository } from "@/repository/restauration-hosting/queries";
+import { MealDefaultCreateInput } from "@/types/hostingRestoration";
 import { MealDefault, MealType } from "@prisma/client";
 
 export interface MealFormData {
@@ -15,20 +14,22 @@ export interface MealFormData {
 }
 
 export class MealService {
-  private repository: MealRepository;
+  private queriesRepository: MealQueriesRepository;
+  private mutationsRepository: MealMutationsRepository;
 
   constructor() {
-    this.repository = new MealRepository();
+    this.queriesRepository = new MealQueriesRepository();
+    this.mutationsRepository = new MealMutationsRepository();
   }
 
   // Récupérer tous les types de repas
   async getAllMealTypes(): Promise<MealType[]> {
-    return this.repository.getAllMealTypes();
+    return this.queriesRepository.getAllMealTypes();
   }
 
   // Récupérer tous les repas par défaut pour une période
   async getMealDefaultsByPeriodId(periodId: string) {
-    const mealDefaults = await this.repository.getMealDefaultsByPeriodId(
+    const mealDefaults = await this.queriesRepository.getMealDefaultsByPeriodId(
       periodId
     );
 
@@ -90,7 +91,9 @@ export class MealService {
           sellingPrice: !mealData.included ? mealData.sellingPrice : null,
         };
 
-        promises.push(this.repository.upsertMealDefault(mealDefaultData));
+        promises.push(
+          this.mutationsRepository.upsertMealDefault(mealDefaultData)
+        );
       }
     }
 
@@ -100,17 +103,17 @@ export class MealService {
 
   // Supprimer un repas par défaut
   async deleteMealDefault(id: string) {
-    return this.repository.deleteMealDefault(id);
+    return this.mutationsRepository.deleteMealDefault(id);
   }
 
   // Supprimer un type de repas
   async deleteMealType(id: string) {
-    return this.repository.deleteMealType(id);
+    return this.mutationsRepository.deleteMealType(id);
   }
 
   // Supprimer tous les repas par défaut pour une période et un type de repas
   async deleteMealsByPeriodAndType(periodId: string, mealTypeId: string) {
-    return this.repository.deleteMealDefaultsByPeriodAndType(
+    return this.mutationsRepository.deleteMealDefaultsByPeriodAndType(
       periodId,
       mealTypeId
     );
@@ -118,12 +121,12 @@ export class MealService {
 
   // Créer un nouveau type de repas
   async createMealType(name: string) {
-    return this.repository.createMealType(name);
+    return this.mutationsRepository.createMealType(name);
   }
 
   // Mise à jour d'un type de repas
   async updateMealType(id: string, name: string) {
-    return this.repository.updateMealType(id, name);
+    return this.mutationsRepository.updateMealType(id, name);
   }
 
   // Vérifier si un type de repas est utilisé dans d'autres périodes
@@ -131,7 +134,7 @@ export class MealService {
     mealTypeId: string,
     currentPeriodId: string
   ): Promise<boolean> {
-    return this.repository.isMealTypeUsedInOtherPeriods(
+    return this.queriesRepository.isMealTypeUsedInOtherPeriods(
       mealTypeId,
       currentPeriodId
     );
@@ -140,7 +143,10 @@ export class MealService {
   // Mettre à jour la variante demi-pension
   async updateHalfBoardVariant(variant: string): Promise<MealType> {
     // On utilise "demi-pension" comme nom du type de repas par défaut
-    return this.repository.updateHalfBoardVariant("demi-pension", variant);
+    return this.mutationsRepository.updateHalfBoardVariant(
+      "demi-pension",
+      variant
+    );
   }
 
   // Fonction qui gère tout le processus de mise à jour des repas pour une période
