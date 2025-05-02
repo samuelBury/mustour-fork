@@ -28,10 +28,6 @@ export function useHostingRestoration({
   const [selectedMeal, setSelectedMeal] = useState<string>("");
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [summary, setSummary] = useState<string>("");
-  const [halfBoardOptions, setHalfBoardOptions] = useState<string[]>([
-    "dîner",
-    "petit-déjeuner",
-  ]);
 
   // Utiliser SWR pour récupérer les données de restauration si un periodId est fourni
   const { data, error, mutate } = useSWR(
@@ -150,39 +146,6 @@ export function useHostingRestoration({
     });
   };
 
-  // Créer un nouveau type de repas
-  const createMealType = async (name: string) => {
-    try {
-      const response = await fetch("/api/meals/types", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ name }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Erreur lors de la création");
-      }
-
-      const result = await response.json();
-      toast({
-        title: "Succès",
-        description: `Type de repas "${name}" créé`,
-      });
-
-      return result.data;
-    } catch (error) {
-      toast({
-        title: "Erreur",
-        description: error instanceof Error ? error.message : "Erreur inconnue",
-        variant: "destructive",
-      });
-      return null;
-    }
-  };
-
   const onSave = async (formData: RestorationFormData) => {
     if (!periodId) {
       toast({
@@ -250,11 +213,9 @@ export function useHostingRestoration({
     errors,
     watchData,
     watchHalfBoardVariant,
-    halfBoardOptions,
     addMeal,
     removeMeal,
     onSave,
-    createMealType,
     setIsEditing,
     setSelectedMeal,
     isLoading: !data && !error && periodId !== undefined,
