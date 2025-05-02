@@ -39,4 +39,33 @@ export class MealQueriesRepository {
 
     return count > 0;
   }
+
+  async getSubPeriodMealDefaults(subPeriodId: string) {
+    const sub = await db.pricingSubPeriod.findUnique({
+      where: { id: subPeriodId },
+      select: { pricingPeriodId: true },
+    });
+
+    if (!sub) throw new Error("Sub-period not found");
+
+    // 2️⃣ En transaction, charger les defaults et les overrides
+    const [defaults, overrides] = await db.$transaction([
+      db.mealDefault.findMany({
+        where: { pricingPeriodId: sub.pricingPeriodId },
+        include: {
+          mealType: true,
+          ageType: true,
+        },
+      }),
+      db.mealSubPeriodOverride.findMany({
+        where: { pricingSubPeriodId: subPeriodId },
+        include: {
+          mealType: true,
+          ageType: true,
+        },
+      }),
+    ]);
+
+    return { defaults, overrides };
+  }
 }

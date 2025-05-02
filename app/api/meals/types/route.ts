@@ -1,4 +1,4 @@
-import { MealService } from "@/services/mealService";
+import { MealService } from "@/services/hosting/mealService";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withErrorHandling } from "@/lib/handlers/withErrorHandling";

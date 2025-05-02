@@ -1,6 +1,13 @@
 import { MealMutationsRepository } from "@/repository/restauration-hosting/mutations";
 import { MealQueriesRepository } from "@/repository/restauration-hosting/queries";
-import { MealDefaultCreateInput } from "@/types/hostingRestoration";
+import {
+  MealDefaultCreateInput,
+  MergedMealPrice,
+  MealDefaultDTO,
+  MealOverrideDTO,
+  MealDefaultWithRelations,
+} from "@/types/hostingRestoration";
+import { logger } from "@/utils/logger";
 import { MealDefault, MealType } from "@prisma/client";
 
 export interface MealFormData {
@@ -33,6 +40,15 @@ export class MealService {
       periodId
     );
 
+    const formattedData = await this.formatData(mealDefaults);
+
+    return {
+      rawData: mealDefaults,
+      formattedData,
+    };
+  }
+
+  async formatData(mealDefaults: MealDefaultDTO[] | MealOverrideDTO[]) {
     // Organiser les données pour le client
     const formattedData: MealFormData = {};
 
@@ -52,10 +68,7 @@ export class MealService {
       };
     }
 
-    return {
-      rawData: mealDefaults,
-      formattedData,
-    };
+    return formattedData;
   }
 
   // Enregistrer de multiples repas par défaut pour une période
@@ -303,6 +316,45 @@ export class MealService {
         deletedMealTypes: deletedMealTypesCount,
       },
       halfBoardVariant: updatedHalfBoardVariant,
+    };
+  }
+
+  async getMergedMealPrices(subPeriodId: string): Promise<{
+    rawData: Array<MealDefaultDTO | MealOverrideDTO>;
+    formattedData: MealFormData;
+  }> {
+    // 👇 on récupère defaults + overrides
+    let defaults: MealDefaultWithRelations[] = [];
+    let overrides: MealOverrideDTO[] = [];
+
+    try {
+      ({ defaults, overrides } =
+        await this.queriesRepository.getSubPeriodMealDefaults(subPeriodId));
+    } catch (error) {
+      logger({
+        message: "Erreur lors de la récupération des données de restauration",
+        context: error,
+      }).error();
+    }
+
+    // 👇 fusion en Map pour écraser defaults par overrides
+    const map = new Map<string, MealDefaultDTO | MealOverrideDTO>();
+    defaults.forEach((d) => {
+      const key = `${d.ageTypeId}::${d.mealTypeId}`;
+      map.set(key, d);
+    });
+    overrides.forEach((o) => {
+      const key = `${o.ageTypeId}::${o.mealTypeId}`;
+      map.set(key, o);
+    });
+
+    const merged = Array.from(map.values());
+
+    const formattedData = await this.formatData(merged);
+
+    return {
+      rawData: merged,
+      formattedData,
     };
   }
 }

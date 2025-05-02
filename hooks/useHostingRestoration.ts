@@ -18,11 +18,13 @@ const fetcher = (url: string) =>
 interface UseHostingRestorationProps {
   ageTypes: AgeType[];
   periodId?: string;
+  subPeriodId?: string;
 }
 
 export function useHostingRestoration({
   ageTypes,
   periodId,
+  subPeriodId,
 }: UseHostingRestorationProps) {
   const [columns, setColumns] = useState<string[]>([]);
   const [selectedMeal, setSelectedMeal] = useState<string>("");
@@ -55,21 +57,23 @@ export function useHostingRestoration({
   } = methods;
 
   // Utiliser SWR pour récupérer les données de restauration si un periodId est fourni
-  const { data, error, mutate } = useSWR(
-    periodId ? `/api/meals?periodId=${periodId}` : null,
-    fetcher,
-    {
-      revalidateOnFocus: false,
-      onSuccess: (res) => {
-        const fd = res.data.formattedData;
-        if (!fd) return;
-        reset({ data: fd, halfBoardVariant: res.data.halfBoardVariant });
-        const firstId = Object.keys(fd)[0]!;
-        setColumns(Object.keys(fd[firstId]));
-        generateSummary(fd);
-      },
-    }
-  );
+  const url = subPeriodId
+    ? `/api/meals/subPeriod?subPeriodId=${subPeriodId}`
+    : periodId
+    ? `/api/meals?periodId=${periodId}`
+    : null;
+
+  const { data, error, mutate } = useSWR(url, fetcher, {
+    revalidateOnFocus: false,
+    onSuccess: (res) => {
+      const fd = res.data.formattedData;
+      if (!fd) return;
+      reset({ data: fd, halfBoardVariant: res.data.halfBoardVariant });
+      const firstId = Object.keys(fd)[0]!;
+      setColumns(Object.keys(fd[firstId]));
+      generateSummary(fd);
+    },
+  });
 
   const watchData = watch("data") || {};
   const watchHalfBoardVariant = watch("halfBoardVariant");
@@ -136,7 +140,7 @@ export function useHostingRestoration({
   };
 
   const onSave = async (formData: RestorationFormData) => {
-    if (!periodId) {
+    if (!periodId && !subPeriodId) {
       toast({
         title: "Erreur",
         description: "ID de période manquant",

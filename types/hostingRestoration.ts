@@ -36,3 +36,34 @@ export interface MealDefaultWithRelations extends MealDefault {
     label: string;
   };
 }
+
+export type MergedMealPrice = {
+  ageTypeId: string;
+  mealTypeId: string;
+  included: boolean;
+  // prix « par défaut »
+  buyingPrice?: number;
+  sellingPrice?: number;
+  // override de sous-période
+  price?: number;
+  chargeCount?: number;
+  isOverride: boolean;
+};
+
+export type MealDefaultDTO = {
+  ageTypeId: string;
+  mealTypeId: string;
+  included: boolean;
+  buyingPrice?: number;
+  sellingPrice?: number;
+  mealType?: MealType;
+};
+
+export type MealOverrideDTO = {
+  ageTypeId: string;
+  mealTypeId: string;
+  included: boolean;
+  buyingPrice?: number;
+  sellingPrice?: number;
+  mealType?: MealType;
+};

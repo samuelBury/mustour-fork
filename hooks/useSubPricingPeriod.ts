@@ -9,6 +9,7 @@ import {
   periodTypeOptions,
 } from "@/types/hostingPricingPeriod";
 import useSWR from "swr";
+import { AgeType } from "@prisma/client";
 interface UseSubPricingPeriodParams {
   pricingPeriodId: string;
   subPeriod?: PricingSubPeriodFormData;
@@ -16,6 +17,7 @@ interface UseSubPricingPeriodParams {
   parentEndDate?: string;
   cachedSubPeriods?: PricingSubPeriodFormData[];
   onUpdateCache?: (subPeriods: PricingSubPeriodFormData[]) => void;
+  hostingId?: string;
 }
 
 export function useSubPricingPeriod({
@@ -25,6 +27,7 @@ export function useSubPricingPeriod({
   parentEndDate,
   cachedSubPeriods,
   onUpdateCache,
+  hostingId,
 }: UseSubPricingPeriodParams) {
   const [subPeriods, setSubPeriods] = useState<PricingSubPeriodFormData[]>(
     cachedSubPeriods || []
@@ -36,6 +39,23 @@ export function useSubPricingPeriod({
   );
   const [showForm, setShowForm] = useState(!!subPeriod);
   const hasLoadedData = useRef(!!cachedSubPeriods);
+
+  const fetcher = (url: string) =>
+    fetch(url).then((res) => {
+      if (!res.ok) throw new Error("Erreur lors du chargement des données");
+      return res.json();
+    });
+
+  const ageTypesUrl = hostingId
+    ? `/api/hostings/ageTypes?hostingId=${hostingId}`
+    : null;
+  const { data: ageTypes = [], error: ageTypesError } = useSWR<AgeType[]>(
+    ageTypesUrl,
+    fetcher,
+    {
+      revalidateOnFocus: false,
+    }
+  );
 
   // Initialiser le formulaire avec react-hook-form
   const form = useForm<PricingSubPeriodFormData>({
@@ -256,6 +276,7 @@ export function useSubPricingPeriod({
     handleEditSubPeriod,
     handleAddNewSubPeriod,
     onSubmit,
+    ageTypes,
     formatPeriodType,
   };
 }

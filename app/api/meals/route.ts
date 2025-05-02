@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { MealService } from "@/services/mealService";
+import { MealService } from "@/services/hosting/mealService";
 import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
 
 // Schéma de validation pour les données de repas
@@ -87,7 +87,7 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
   const result = await mealService.processMealUpdates(
     periodId,
     // Cette conversion est sûre car nous avons validé et complété les données manquantes
-    formData as unknown as import("@/services/mealService").MealFormData,
+    formData as unknown as import("@/services/hosting/mealService").MealFormData,
     halfBoardVariant
   );
 

@@ -409,9 +409,9 @@ model MealSubPeriodOverride {
   mealType   MealType @relation(fields: [mealTypeId], references: [id])
   mealTypeId String
 
-  included    Boolean @default(false)
-  price       Float?
-  chargeCount Int     @default(1)
+  included     Boolean @default(false)
+  buyingPrice  Float? // si included = false
+  sellingPrice Float? // si included = false
 
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
@@ -430,9 +430,9 @@ model MealRoomOverride {
   mealType   MealType @relation(fields: [mealTypeId], references: [id])
   mealTypeId String
 
-  included    Boolean @default(false)
-  price       Float?
-  chargeCount Int     @default(1)
+  included     Boolean @default(false)
+  buyingPrice  Float? // si included = false
+  sellingPrice Float? // si included = false
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

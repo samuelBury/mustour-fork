@@ -143,7 +143,6 @@ export default function PricingPeriodForm({
                       <RestorationForm
                         ageTypes={ageTypes}
                         periodId={period.id}
-                        // defaultData={defaultData}
                       />
                     </div>
 
@@ -158,6 +157,7 @@ export default function PricingPeriodForm({
                         updateSubPeriodsCache(period.id as string, subPeriods)
                       }
                       hostingId={hostingId}
+                      subPeriod={selectedPeriodForSubPeriods}
                       roomTypes={roomTypes}
                       isLoadingRoomTypes={isLoadingRoomTypes}
                     />

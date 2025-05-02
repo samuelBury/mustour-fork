@@ -13,6 +13,7 @@ import {
 } from "@/types/hostingPricingPeriod";
 import { useSubPricingPeriod } from "@/hooks/useSubPricingPeriod";
 import RoomTypeList from "./RoomTypeList";
+import { RestorationForm } from "./restauration/RestaurationForm";
 
 interface RoomType {
   id: string;
@@ -68,6 +69,7 @@ export default function SubPricingPeriodForm({
     handleDeleteSubPeriod,
     onSubmit,
     formatPeriodType,
+    ageTypes,
   } = useSubPricingPeriod({
     pricingPeriodId,
     subPeriod,
@@ -75,8 +77,10 @@ export default function SubPricingPeriodForm({
     parentEndDate,
     cachedSubPeriods,
     onUpdateCache,
+    hostingId,
   });
 
+  console.log("subPeriod", subPeriods);
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
     return date.toLocaleDateString("fr-FR");
@@ -127,6 +131,8 @@ export default function SubPricingPeriodForm({
                 key={period.id}
                 className="border rounded-md bg-white shadow-sm overflow-hidden"
               >
+                <RestorationForm ageTypes={ageTypes} subPeriodId={period.id} />
+
                 <div className="p-4 flex justify-between items-center border-b">
                   <div>
                     <h3 className="font-semibold text-lg">

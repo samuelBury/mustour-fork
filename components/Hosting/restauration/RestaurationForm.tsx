@@ -12,9 +12,10 @@ import { useHostingRestoration } from "@/hooks/useHostingRestoration";
 type Props = {
   ageTypes: AgeType[];
   periodId?: string;
+  subPeriodId?: string;
 };
 
-export function RestorationForm({ ageTypes, periodId }: Props) {
+export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
   const {
     columns,
     selectedMeal,
@@ -33,7 +34,7 @@ export function RestorationForm({ ageTypes, periodId }: Props) {
     isLoading,
     isSaving,
     mealTypes,
-  } = useHostingRestoration({ ageTypes, periodId });
+  } = useHostingRestoration({ ageTypes, periodId, subPeriodId });
 
   if (isLoading) {
     return (
@@ -43,7 +44,6 @@ export function RestorationForm({ ageTypes, periodId }: Props) {
     );
   }
 
-  // Créer une liste de tous les types de repas disponibles (prédefinis + ceux de la base de données)
   const allMealOptions = [
     ...baseMealOptions,
     ...(mealTypes
@@ -187,8 +187,15 @@ export function RestorationForm({ ageTypes, periodId }: Props) {
             </table>
           </div>
 
-          <div className="text-right mt-4">
-            <Button disabled={isSaving} onClick={methods.handleSubmit(onSave)}>
+          <div className="flex gap-2 justify-end mt-4">
+            <Button variant="secondary" onClick={() => setIsEditing(false)}>
+              Annuler
+            </Button>
+            <Button
+              disabled={isSaving}
+              onClick={methods.handleSubmit(onSave)}
+              className="bg-primary-950 text-white"
+            >
               Enregistrer
             </Button>
           </div>
