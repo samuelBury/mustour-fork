@@ -1,9 +1,9 @@
+// repository/room-pricing/mutations.ts
 import { Prisma, RoomPrice, AgeType, AgeTypeCombination } from "@prisma/client";
-import { db } from "@/lib/database/db";
+import { db } from "@/lib/database/db"; // Assurez-vous que c'est votre instance Prisma client renommée
 
-export interface SavePricesInput {
+export interface SavePricesBaseInput {
   roomTypeId: string;
-  subPeriodId: string;
   ageTypeCombinationId: string;
   prices: Array<{
     ageTypeId: string;
@@ -13,37 +13,63 @@ export interface SavePricesInput {
   }>;
 }
 
+// Soit periodId est fourni, soit subPeriodId, mais pas les deux.
+export type SavePricesInput = SavePricesBaseInput &
+  (
+    | { periodId: string; subPeriodId?: never }
+    | { subPeriodId: string; periodId?: never }
+  );
+
 export const savePrices = async (input: SavePricesInput) => {
-  const { roomTypeId, subPeriodId, ageTypeCombinationId, prices } = input;
+  const { roomTypeId, ageTypeCombinationId, prices, periodId, subPeriodId } =
+    input;
+
+  if (!periodId && !subPeriodId) {
+    throw new Error("Either periodId or subPeriodId must be provided.");
+  }
+  if (periodId && subPeriodId) {
+    throw new Error("Provide either periodId or subPeriodId, not both.");
+  }
 
   return db.$transaction(async (tx) => {
     try {
+      const whereClauseBase = {
+        roomTypeId,
+        ageTypeCombinationId,
+      };
+
+      const whereClause = periodId
+        ? { ...whereClauseBase, periodId, subPeriodId: null }
+        : { ...whereClauseBase, subPeriodId };
+
+      const createDataCommon = {
+        roomTypeId,
+        ageTypeCombinationId,
+        ...(periodId && { periodId, subPeriodId: null }), // subPeriodId est null si periodId est fourni
+        ...(subPeriodId && { subPeriodId }), // periodId sera undefined si subPeriodId est fourni
+      };
+
       // 1. Récupérer les prix existants
       const existingPrices = await tx.roomPrice.findMany({
-        where: { roomTypeId, subPeriodId, ageTypeCombinationId },
+        where: whereClause,
       });
 
       // 2. Mettre à jour ou créer les prix
-      for (const price of prices) {
+      const upsertPromises = prices.map((price) => {
         const { ageTypeId, position, purchasePrice, sellingPrice } = price;
-
         const existingPrice = existingPrices.find(
           (p) => p.ageTypeId === ageTypeId && p.position === position
         );
 
         if (existingPrice) {
-          // Mettre à jour le prix existant
-          await tx.roomPrice.update({
+          return tx.roomPrice.update({
             where: { id: existingPrice.id },
             data: { purchasePrice, sellingPrice },
           });
         } else {
-          // Créer un nouveau prix
-          await tx.roomPrice.create({
+          return tx.roomPrice.create({
             data: {
-              roomTypeId,
-              subPeriodId,
-              ageTypeCombinationId,
+              ...createDataCommon,
               ageTypeId,
               position,
               purchasePrice,
@@ -51,11 +77,13 @@ export const savePrices = async (input: SavePricesInput) => {
             },
           });
         }
-      }
+      });
+
+      await Promise.all(upsertPromises);
 
       // 3. Recharger les prix avec les infos liées
       const rows = await tx.roomPrice.findMany({
-        where: { roomTypeId, subPeriodId, ageTypeCombinationId },
+        where: whereClause,
         orderBy: [{ ageTypeId: "asc" }, { position: "asc" }],
         include: {
           ageType: {
@@ -73,23 +101,24 @@ export const savePrices = async (input: SavePricesInput) => {
         },
       });
 
-      // 4. Aplatir la structure pour correspondre à votre shape d'origine
-      return rows.map(
-        (
-          rp: RoomPrice & {
-            ageType: AgeType;
-            ageTypeCombination: AgeTypeCombination;
-          }
-        ) => ({
+      // 4. Aplatir la structure
+      return rows.map((rp) => {
+        // Pour éviter l'erreur si ageType ou ageTypeCombination est null (ne devrait pas arriver avec l'include)
+        const ageTypeData = rp.ageType || {
+          label: "",
+          iconClass: "",
+          outsideParentRoom: false,
+        };
+        const combinationData = rp.ageTypeCombination || { name: "" };
+        return {
           ...rp,
-          ageTypeLabel: rp.ageType.label,
-          ageTypeIconClass: rp.ageType.iconClass,
-          ageTypeOutsideParentRoom: rp.ageType.outsideParentRoom,
-          combinationName: rp.ageTypeCombination.name,
-        })
-      );
+          ageTypeLabel: ageTypeData.label,
+          ageTypeIconClass: ageTypeData.iconClass,
+          ageTypeOutsideParentRoom: ageTypeData.outsideParentRoom,
+          combinationName: combinationData.name,
+        };
+      });
     } catch (error) {
-      // Gestion de la contrainte d'unicité
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === "P2002"
@@ -98,7 +127,6 @@ export const savePrices = async (input: SavePricesInput) => {
           "Une entrée avec ces paramètres existe déjà. Veuillez vérifier les positions des prix."
         );
       }
-
       throw error;
     }
   });

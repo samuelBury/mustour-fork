@@ -1,11 +1,4 @@
-// types/periodMultiRoomPricing.ts
-
-// Assuming you have base types from Prisma or a central location
-// For example, if you have types like Hosting_RoomType, Hosting_AgeTypeCombination etc.
-// from a generation tool or a main types file.
-
-// These are simplified versions for the hook and component.
-// Adjust them to match your actual full Prisma types.
+import { z } from "zod";
 
 export interface RoomTypeFields {
   id: string;
@@ -63,3 +56,29 @@ export type PriceItem = {
     outsideParentRoom?: boolean;
   };
 };
+
+// types/dtos/pricing.dto.ts
+
+export const PriceItemSchema = z.object({
+  ageTypeId: z.string(),
+  purchasePrice: z.number().min(0, "Purchase price must be non-negative"),
+  sellingPrice: z.number().min(0, "Selling price must be non-negative"),
+  position: z.number().int().min(0, "Position must be non-negative"),
+});
+
+export type PriceItemDto = z.infer<typeof PriceItemSchema>;
+
+export const SavePeriodBulkRoomPricesSchema = z.object({
+  periodId: z.string(),
+  roomTypeIds: z
+    .array(z.string())
+    .min(1, "At least one RoomType ID must be provided"),
+  ageTypeCombinationId: z.string(),
+  prices: z
+    .array(PriceItemSchema)
+    .min(1, "At least one price item must be provided"),
+});
+
+export type SavePeriodBulkRoomPricesDto = z.infer<
+  typeof SavePeriodBulkRoomPricesSchema
+>;

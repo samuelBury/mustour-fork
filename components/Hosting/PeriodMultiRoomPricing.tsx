@@ -57,8 +57,6 @@ export default function PeriodMultiRoomPricing({
     handleSubmitPricesFromModal,
   } = usePeriodMultiRoomPricing({ hostingId, periodId });
 
-  // ... (console.logs et useEffect de diagnostic si toujours utiles) ...
-
   if (isLoadingData) {
     return <div className="p-4 text-center">Chargement des données...</div>;
   }
@@ -84,10 +82,9 @@ export default function PeriodMultiRoomPricing({
                 Aucun type de chambre configuré pour cet hébergement.
               </p>
             ) : (
-              <div className="max-h-72 overflow-y-auto border rounded-md p-3 bg-white space-y-2 mb-4">
+              <div className="max-h-72 flex gap-2 overflow-y-auto border rounded-md p-3 bg-white mb-4">
                 {availableRoomTypesForSelection.map((room: RoomTypeFields) => {
                   const isSelected = selectedRoomTypeIds.includes(room.id);
-                  // La logique de isDisabled peut être simplifiée si availableRoomTypesForSelection est toujours correct
                   const isDisabled = !allRoomTypes.find(
                     (rt) => rt.id === room.id
                   );
@@ -95,7 +92,7 @@ export default function PeriodMultiRoomPricing({
                   return (
                     <label
                       key={room.id}
-                      className={`flex items-center gap-3 p-2 rounded-md cursor-pointer transition-colors hover:bg-slate-100 ${
+                      className={`flex  items-center gap-3 p-2 rounded-md cursor-pointer transition-colors hover:bg-slate-100 ${
                         isSelected
                           ? "bg-blue-50 border border-blue-200"
                           : "bg-white"

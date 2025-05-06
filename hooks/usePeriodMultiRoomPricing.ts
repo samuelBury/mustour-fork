@@ -3,15 +3,13 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import useSWR from "swr";
 import type {
   RoomTypeFields,
-  AgeTypeCombinationFields,
-  AgeTypeCombinationRoomTypeLinkFields,
   PriceItem,
+  SavePeriodBulkRoomPricesDto,
 } from "@/types/periodMultiRoomPricing";
-// Assurez-vous d'importer les types pour CombinationWithDetails si CombinationList les attend
-// Ou adaptez CombinationList pour utiliser AgeTypeCombinationFields
-import { CombinationWithDetails } from "@/types/ageTypeCombination";
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
+import { CombinationWithDetails } from "@/types/ageTypeCombination";
+import { toast } from "@/components/ui/use-toast";
+import { fetcher } from "@/utils/request";
 
 const swrOptions = {
   revalidateOnFocus: false,
@@ -225,9 +223,6 @@ export function usePeriodMultiRoomPricing({
   const closePricingModal = useCallback(() => {
     setIsPricingModalOpen(false);
     setCurrentPriceItems([]);
-    // Ne pas réinitialiser selectedCombinationId ici, l'utilisateur pourrait vouloir rouvrir
-    // Ou réinitialiser et revenir à l'étape de sélection de combinaison ? À discuter.
-    // Pour l'instant, on reste sur l'étape SelectCombination après fermeture.
   }, []);
 
   const handleUpdatePriceInModal = useCallback(
@@ -237,21 +232,63 @@ export function usePeriodMultiRoomPricing({
       field: "purchasePrice" | "sellingPrice",
       value: number
     ) => {
-      console.log("Prices updated:", combinationId, index, field, value);
+      setCurrentPriceItems((prev) =>
+        prev.map((item, i) =>
+          // on vérifie à la fois l'index et l'id de combinaison au besoin
+          i === index && item.ageTypeCombinationId === combinationId
+            ? { ...item, [field]: value }
+            : item
+        )
+      );
     },
     []
   );
-  const handleSubmitPricesFromModal = useCallback(() => {
-    console.log("Prices submitted:", currentPriceItems);
-  }, [currentPriceItems]);
-  console.log("currentPriceItems", currentPriceItems);
+  const handleSubmitPricesFromModal = useCallback(async () => {
+    setIsSubmitting(true);
+    const savePricesInput: SavePeriodBulkRoomPricesDto = {
+      periodId,
+      roomTypeIds: selectedRoomTypeIds,
+      ageTypeCombinationId: selectedCombinationId,
+      prices: currentPriceItems,
+    };
+
+    try {
+      const response = await fetch(
+        "/api/hostings/roomPricing/multiple-pricing",
+        {
+          method: "POST",
+          body: JSON.stringify(savePricesInput),
+        }
+      );
+
+      if (response.ok) {
+        toast({
+          title: "Prix enregistrés avec succès",
+          description: "Les prix ont été enregistrés avec succès",
+        });
+      } else {
+        toast({
+          title: "Erreur lors de l'enregistrement des prix",
+          description:
+            "Une erreur est survenue lors de l'enregistrement des prix",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Une erreur est survenue",
+        description:
+          "Une erreur est survenue lors de l'enregistrement des prix",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [currentPriceItems, selectedRoomTypeIds, selectedCombinationId, periodId]);
 
   return {
     currentStep,
     allRoomTypes: allRoomTypesData || [],
     availableRoomTypesForSelection,
-    // commonAgeTypeCombinations, // Peut-être pas nécessaire d'exposer si CombinationList utilise combinationsForList
-    combinationsForList, // Pour CombinationList
+    combinationsForList,
     selectedRoomTypeIds,
     selectedCombinationId,
     currentPriceItems,

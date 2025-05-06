@@ -10,6 +10,7 @@ import {
   SavePricesInput,
 } from "@/repository/room-pricing/mutations";
 import { AgeType, RoomPrice } from "@prisma/client";
+import { SavePeriodBulkRoomPricesDto } from "@/types/periodMultiRoomPricing";
 
 interface AgeTypeItem {
   ageTypeId: string;
@@ -36,9 +37,6 @@ interface PriceWithAgeType extends RoomPrice {
 }
 
 export class RoomPricingService {
-  /**
-   * Récupère les prix pour un type de chambre et une période
-   */
   async getPrices(roomTypeId: string, subPeriodId: string) {
     try {
       // Vérifier que le type de chambre appartient à l'organisation
@@ -58,9 +56,50 @@ export class RoomPricingService {
     }
   }
 
-  /**
-   * Récupère les combinaisons compatibles avec un type de chambre
-   */
+  async savePeriodBulkRoomPrices(
+    data: SavePeriodBulkRoomPricesDto
+  ): Promise<any[]> {
+    const { periodId, roomTypeIds, ageTypeCombinationId, prices } = data;
+
+    if (!prices || prices.length === 0) {
+      throw new Error("Aucun prix fourni pour l'enregistrement");
+    }
+    for (const price of prices) {
+      if (price.purchasePrice < 0 || price.sellingPrice < 0) {
+        throw new Error("Les prix doivent être positifs ou nuls");
+      }
+    }
+
+    const allResults = [];
+
+    for (const roomTypeId of roomTypeIds) {
+      const inputForSave: SavePricesInput = {
+        roomTypeId,
+        periodId,
+        ageTypeCombinationId,
+        prices: prices.map((p) => ({
+          ageTypeId: p.ageTypeId,
+          position: p.position,
+          purchasePrice: p.purchasePrice,
+          sellingPrice: p.sellingPrice,
+        })),
+      };
+
+      try {
+        const savedRoomTypePrices = await savePrices(inputForSave);
+        allResults.push(...savedRoomTypePrices);
+      } catch (error) {
+        logger({
+          message: `Service: Erreur lors de la sauvegarde des prix pour roomTypeId: ${roomTypeId}`,
+          context: { error, inputForSave },
+        }).error();
+        throw error;
+      }
+    }
+
+    return allResults;
+  }
+
   async getCompatibleCombinations(roomTypeId: string, subPeriodId?: string) {
     try {
       // Récupérer l'utilisateur et son organisation
@@ -121,6 +160,7 @@ export class RoomPricingService {
                 id: "",
                 roomTypeId,
                 subPeriodId: subPeriodId || "",
+                periodId: null,
                 ageTypeCombinationId: combo.id,
                 ageTypeId,
                 position: i,
@@ -150,14 +190,10 @@ export class RoomPricingService {
     }
   }
 
-  /**
-   * Enregistre les prix pour un type de chambre, une combinaison et une période
-   */
   async savePrices(input: SavePricesInput) {
     try {
-      const { roomTypeId, ageTypeCombinationId, prices } = input;
+      const { roomTypeId, prices } = input;
 
-      // Vérifier que le type de chambre appartient à l'organisation
       const roomType = await verifyRoomTypeOwnership(roomTypeId);
 
       if (!roomType) {
