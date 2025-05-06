@@ -1,3 +1,4 @@
+// components/Hosting/PricingPeriodForm.tsx
 "use client";
 
 import {
@@ -7,6 +8,7 @@ import {
   Edit,
   Plus,
   ChevronRight,
+  Users, // Nouvelle icône
 } from "lucide-react";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
@@ -20,6 +22,9 @@ import {
 import { usePricingPeriodForm } from "@/hooks/usePricingPeriod";
 import SubPricingPeriodForm from "./SubPricingPeriodForm";
 import { RestorationForm } from "./restauration/RestaurationForm";
+import PeriodMultiRoomPricing from "./PeriodMultiRoomPricing"; // Import du nouveau composant
+import { useState } from "react"; // Importer useState
+
 interface PricingPeriodFormProps {
   pricingPeriod?: PricingPeriodFormData;
   hostingId?: string;
@@ -54,6 +59,26 @@ export default function PricingPeriodForm({
     isLoadingRoomTypes,
     ageTypes,
   } = usePricingPeriodForm({ pricingPeriod, hostingId });
+
+  // Nouvel état pour gérer l'affichage du composant PeriodMultiRoomPricing
+  const [
+    editingMultiRoomPricingForPeriodId,
+    setEditingMultiRoomPricingForPeriodId,
+  ] = useState<string | null>(null);
+
+  // components/Hosting/PricingPeriodForm.tsx
+  const toggleMultiRoomPricingEditor = (periodId: string) => {
+    setEditingMultiRoomPricingForPeriodId((currentId) =>
+      currentId === periodId ? null : periodId
+    );
+    // // Si on ouvre l'éditeur multi-room, on s'assure que la section des sous-périodes est bien visible pour ce parent.
+    // if (selectedPeriodForSubPeriods?.id !== periodId) {
+    //   const periodToSelect = pricingPeriods.find((p) => p.id === periodId);
+    //   if (periodToSelect) {
+    //     handleShowSubPeriods(periodToSelect);
+    //   }
+    // }
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -117,17 +142,35 @@ export default function PricingPeriodForm({
                       type="button"
                       variant="outline"
                       onClick={() => handleEditPeriod(period)}
+                      title="Modifier la période"
                     >
                       <Edit className="w-4 h-4" />
+                    </Button>
+                    {/* Bouton pour la tarification multi-chambres */}
+                    <Button
+                      type="button"
+                      variant={
+                        editingMultiRoomPricingForPeriodId === period.id
+                          ? "primary"
+                          : "outline"
+                      }
+                      onClick={() =>
+                        toggleMultiRoomPricingEditor(period.id as string)
+                      }
+                      title="Définir les tarifs pour plusieurs chambres"
+                    >
+                      <Users className="w-4 h-4" />
                     </Button>
                     <Button
                       type="button"
                       variant="outline"
                       onClick={() => handleShowSubPeriods(period)}
+                      title="Gérer les sous-périodes et tarifs de restauration"
                     >
                       <ChevronRight
                         className={`w-4 h-4 transition-transform ${
-                          selectedPeriodForSubPeriods?.id === period.id
+                          selectedPeriodForSubPeriods?.id === period.id &&
+                          editingMultiRoomPricingForPeriodId !== period.id
                             ? "rotate-90"
                             : ""
                         }`}
@@ -136,40 +179,58 @@ export default function PricingPeriodForm({
                   </div>
                 </div>
 
-                {selectedPeriodForSubPeriods?.id === period.id && (
-                  <div className="border-t p-4 bg-gray-50">
-                    {/* Tarifs de restauration par défaut */}
-                    <div className="mb-6">
-                      <RestorationForm
-                        ageTypes={ageTypes}
-                        periodId={period.id}
+                {/* Section pour PeriodMultiRoomPricing */}
+                {editingMultiRoomPricingForPeriodId === period.id &&
+                  hostingId && (
+                    <div className="border-t p-0">
+                      {" "}
+                      {/* p-0 pour que PeriodMultiRoomPricing gère son propre padding */}
+                      <PeriodMultiRoomPricing
+                        hostingId={hostingId}
+                        periodId={period.id as string}
+                        periodName={period.name}
+                        onClose={() =>
+                          setEditingMultiRoomPricingForPeriodId(null)
+                        }
                       />
                     </div>
+                  )}
 
-                    {/* Sous-périodes */}
-                    <SubPricingPeriodForm
-                      pricingPeriodId={period.id as string}
-                      parentStartDate={period.startDate}
-                      parentEndDate={period.endDate}
-                      parentName={period.name}
-                      cachedSubPeriods={cachedSubPeriods[period.id as string]}
-                      onUpdateCache={(subPeriods) =>
-                        updateSubPeriodsCache(period.id as string, subPeriods)
-                      }
-                      hostingId={hostingId}
-                      subPeriod={selectedPeriodForSubPeriods}
-                      roomTypes={roomTypes}
-                      isLoadingRoomTypes={isLoadingRoomTypes}
-                    />
-                  </div>
-                )}
+                {/* Section existante pour sous-périodes et restauration */}
+                {selectedPeriodForSubPeriods?.id === period.id &&
+                  editingMultiRoomPricingForPeriodId !== period.id && (
+                    <div className="border-t p-4 bg-gray-50">
+                      <div className="mb-6">
+                        <RestorationForm
+                          ageTypes={ageTypes} // Assurez-vous que ageTypes est bien récupéré et passé
+                          periodId={period.id}
+                        />
+                      </div>
+                      <SubPricingPeriodForm
+                        pricingPeriodId={period.id as string}
+                        parentStartDate={period.startDate}
+                        parentEndDate={period.endDate}
+                        parentName={period.name}
+                        cachedSubPeriods={cachedSubPeriods[period.id as string]}
+                        onUpdateCache={(subPeriods) =>
+                          updateSubPeriodsCache(period.id as string, subPeriods)
+                        }
+                        hostingId={hostingId}
+                        // subPeriod prop n'existe pas sur SubPricingPeriodForm, vérifier si c'est une erreur
+                        // S'il s'agit des données de la sous-période sélectionnée pour édition, cela doit être géré différemment.
+                        // Pour l'instant, je suppose que SubPricingPeriodForm gère ses propres sous-périodes.
+                        roomTypes={roomTypes} // Transmis pour RoomTypeList dans SubPricingPeriodForm
+                        isLoadingRoomTypes={isLoadingRoomTypes}
+                      />
+                    </div>
+                  )}
               </div>
             ))}
           </div>
         )}
       </BlockTitle>
 
-      {/* Formulaire */}
+      {/* Formulaire pour ajouter/modifier une période principale */}
       {showForm && (
         <BlockTitle
           title={selectedPeriodId ? "Modifier la période" : "Nouvelle période"}
@@ -246,13 +307,14 @@ export default function PricingPeriodForm({
                 variant="outline"
                 onClick={() => {
                   setShowForm(false);
-                  reset();
+                  reset(); // Réinitialise le formulaire RHF
+                  // selectedPeriodId est déjà géré par usePricingPeriodForm lors de l'annulation/création
                 }}
               >
                 Annuler
               </Button>
               <Button
-                type="button"
+                type="button" // Important car le formulaire BlockTitle n'est pas un <form>
                 onClick={handleSubmit(onSubmit)}
                 variant="primary"
                 disabled={isSubmitting}

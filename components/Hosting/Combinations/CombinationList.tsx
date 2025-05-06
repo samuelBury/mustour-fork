@@ -4,38 +4,8 @@ import { useMemo } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { iconMapping } from "@/app/fontawesome";
 import Button from "@/components/Button";
-import { AgeType } from "@prisma/client";
-
-interface AgeTypeItem {
-  ageTypeId: string;
-  count: number;
-  ageType: AgeType;
-}
-
-interface CombinationWithDetails {
-  id: string;
-  name: string;
-  ageTypes: AgeTypeItem[];
-}
-
-// Interface qui correspond au type PriceData de usePricing.ts
-interface PriceData {
-  id?: string;
-  roomTypeId?: string;
-  subPeriodId?: string;
-  ageTypeCombinationId?: string;
-  ageTypeId: string;
-  position?: number;
-  count: number;
-  purchasePrice: number;
-  sellingPrice: number;
-  ageType?: {
-    id?: string;
-    label: string;
-    iconClass?: string;
-    outsideParentRoom?: boolean;
-  };
-}
+import { CombinationWithDetails } from "@/types/ageTypeCombination";
+import { PriceData } from "@/types/ageTypeCombination";
 
 interface CombinationListProps {
   combinations: CombinationWithDetails[];

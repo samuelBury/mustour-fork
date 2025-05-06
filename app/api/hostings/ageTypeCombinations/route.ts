@@ -99,7 +99,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 
     // Sinon, on récupère toutes les combinaisons de l'hébergement
     const combinations =
-      await ageTypeCombinationService.getCombinationsByHostingId(hostingId!);
+      await ageTypeCombinationService.getCombinationsByHostingId(hostingId);
     return NextResponse.json(combinations);
   } catch (error) {
     logger({
