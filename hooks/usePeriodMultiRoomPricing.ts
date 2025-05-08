@@ -78,9 +78,6 @@ export function usePeriodMultiRoomPricing({
 
     allCombinationsData.forEach((combo) => {
       combo.roomTypes?.forEach((rtLink) => {
-        // rtLink.roomTypeId est la clé, combo.id est la valeur à ajouter au tableau
-        // rtLink.roomType.id est l'ID de la chambre si la structure est { roomType: { id: '...' } }
-        // Adaptez en fonction de la structure exacte de rtLink
         const actualRoomTypeId = rtLink.roomTypeId;
         if (actualRoomTypeId) {
           if (!map[actualRoomTypeId]) {
@@ -97,7 +94,6 @@ export function usePeriodMultiRoomPricing({
 
   const commonAgeTypeCombinations =
     useMemo((): CombinationWithPricedAgeTypes[] => {
-      // ... (logique existante, inchangée)
       if (selectedRoomTypeIds.length === 0 || !allCombinationsData) {
         return [];
       }
@@ -117,8 +113,6 @@ export function usePeriodMultiRoomPricing({
       );
     }, [selectedRoomTypeIds, allCombinationsData, combinationsByRoomTypeId]);
 
-  // Adapter commonAgeTypeCombinations pour CombinationList.tsx
-  // CombinationList attend CombinationWithDetails[]
   const combinationsForList = useMemo((): CombinationWithPricedAgeTypes[] => {
     return commonAgeTypeCombinations.map((combo) => {
       return {
@@ -128,20 +122,27 @@ export function usePeriodMultiRoomPricing({
   }, [commonAgeTypeCombinations]);
 
   const availableRoomTypesForSelection = useMemo((): RoomTypeFields[] => {
-    // ... (logique existante, inchangée)
     if (!allRoomTypesData) return [];
     if (selectedRoomTypeIds.length === 0) return allRoomTypesData;
-    const currentCommonCombinationIds = commonAgeTypeCombinations.map(
-      (c) => c.id
-    );
-    if (
-      selectedRoomTypeIds.length > 0 &&
-      currentCommonCombinationIds.length === 0
-    ) {
+
+    if (isLoadingCombinations || !allCombinationsData) {
+      return allRoomTypesData;
+    }
+
+    const currentCommonCombinationIds = allCombinationsData
+      .filter((c) =>
+        selectedRoomTypeIds.every((rtId) =>
+          c.roomTypes?.some((rtLink) => rtLink.roomTypeId === rtId)
+        )
+      )
+      .map((c) => c.id);
+
+    if (currentCommonCombinationIds.length === 0) {
       return allRoomTypesData.filter((rt) =>
         selectedRoomTypeIds.includes(rt.id)
       );
     }
+
     return allRoomTypesData.filter((rt) => {
       if (selectedRoomTypeIds.includes(rt.id)) return true;
       const roomCombinations = combinationsByRoomTypeId[rt.id] || [];
@@ -152,8 +153,9 @@ export function usePeriodMultiRoomPricing({
   }, [
     allRoomTypesData,
     selectedRoomTypeIds,
-    commonAgeTypeCombinations,
+    allCombinationsData,
     combinationsByRoomTypeId,
+    isLoadingCombinations,
   ]);
 
   const handleToggleRoomTypeSelection = useCallback((roomTypeId: string) => {
@@ -162,7 +164,6 @@ export function usePeriodMultiRoomPricing({
         ? prevSelected.filter((id) => id !== roomTypeId)
         : [...prevSelected, roomTypeId];
 
-      // Si les sélections changent, réinitialiser la combinaison sélectionnée car les options peuvent changer
       setSelectedCombinationId(null);
       return newSelected;
     });
@@ -182,14 +183,13 @@ export function usePeriodMultiRoomPricing({
     if (selectedRoomTypeIds.length > 0) {
       setCurrentStep(PricingStep.SelectCombination);
     } else {
-      // Afficher une erreur/toast: "Veuillez sélectionner au moins un type de chambre"
       console.warn("Veuillez sélectionner au moins un type de chambre");
     }
   };
 
   const goBackToSelectRooms = () => {
     setCurrentStep(PricingStep.SelectRooms);
-    setSelectedCombinationId(null); // Réinitialiser la combinaison en retournant en arrière
+    setSelectedCombinationId(null);
   };
 
   const handleSelectCombination = useCallback(
@@ -218,7 +218,7 @@ export function usePeriodMultiRoomPricing({
                 iconClass: atLink.ageType.iconClass,
                 outsideParentRoom: atLink.ageType.outsideParentRoom,
               }
-            : { label: "Unknown Age Type" },
+            : { label: "Age type non trouvé" },
         })
       );
       setCurrentPriceItems(initialPrices);
@@ -229,7 +229,7 @@ export function usePeriodMultiRoomPricing({
 
   const closePricingModal = useCallback(() => {
     setIsPricingModalOpen(false);
-    setCurrentPriceItems([]);
+    // setCurrentPriceItems([]);
   }, []);
 
   const handleUpdatePriceInModal = useCallback(
@@ -241,7 +241,6 @@ export function usePeriodMultiRoomPricing({
     ) => {
       setCurrentPriceItems((prev) =>
         prev.map((item, i) =>
-          // on vérifie à la fois l'index et l'id de combinaison au besoin
           i === index && item.ageTypeCombinationId === combinationId
             ? { ...item, [field]: value }
             : item
@@ -298,6 +297,8 @@ export function usePeriodMultiRoomPricing({
     combinationsForList,
     selectedRoomTypeIds,
     selectedCombinationId,
+    isLoadingRoomTypes,
+    isLoadingCombinations,
     currentPriceItems,
     isPricingModalOpen,
     isLoadingData,

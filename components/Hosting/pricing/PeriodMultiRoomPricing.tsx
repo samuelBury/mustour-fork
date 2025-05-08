@@ -41,6 +41,8 @@ export default function PeriodMultiRoomPricing({
     selectedCombinationId, // Toujours utile pour savoir quelle combi est sélectionnée
     currentPriceItems,
     isPricingModalOpen,
+    isLoadingRoomTypes,
+    isLoadingCombinations,
     isLoadingData,
     isSubmitting,
     errors,
@@ -53,8 +55,14 @@ export default function PeriodMultiRoomPricing({
     handleSubmitPricesFromModal,
   } = usePeriodMultiRoomPricing({ hostingId, periodId });
 
-  if (isLoadingData) {
-    return <div className="p-4 text-center">Chargement des données...</div>;
+  if (currentStep === PricingStep.SelectRooms && isLoadingRoomTypes) {
+    return <div>Chargement des types de chambre...</div>;
+  }
+  if (
+    currentStep === PricingStep.SelectCombination &&
+    (isLoadingRoomTypes || isLoadingCombinations)
+  ) {
+    return <div>Chargement des combinaisons tarifaires...</div>;
   }
 
   if (errors.roomTypesError || errors.combinationsError) {
@@ -125,6 +133,7 @@ export default function PeriodMultiRoomPricing({
               </div>
             )}
             {selectedRoomTypeIds.length > 0 &&
+              !isLoadingCombinations &&
               availableRoomTypesForSelection.length !== allRoomTypes.length && (
                 <p className="text-xs text-slate-500 italic mb-4">
                   Certains types de chambres sont masqués car ils ne partagent
