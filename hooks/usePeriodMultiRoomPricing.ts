@@ -7,7 +7,7 @@ import type {
   SavePeriodBulkRoomPricesDto,
 } from "@/types/periodMultiRoomPricing";
 
-import { CombinationWithDetails } from "@/types/ageTypeCombination";
+import type { CombinationWithPricedAgeTypes } from "@/types/ageTypeCombination";
 import { toast } from "@/components/ui/use-toast";
 import { fetcher } from "@/utils/request";
 
@@ -43,6 +43,11 @@ export function usePeriodMultiRoomPricing({
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const selectedRoomTypeIdsString = useMemo(
+    () => selectedRoomTypeIds.join(","),
+    [selectedRoomTypeIds]
+  );
+
   // Data Fetching
   const {
     data: allRoomTypesData,
@@ -57,10 +62,10 @@ export function usePeriodMultiRoomPricing({
     data: allCombinationsData,
     error: combinationsError,
     isLoading: isLoadingCombinations,
-  } = useSWR<CombinationWithDetails[]>(
-    hostingId
-      ? `/api/hostings/ageTypeCombinations?hostingId=${hostingId}`
-      : null, // Placeholder
+  } = useSWR<CombinationWithPricedAgeTypes[]>(
+    hostingId && periodId
+      ? `/api/hostings/ageTypeCombinations?hostingId=${hostingId}&periodId=${periodId}&roomTypeIds=${selectedRoomTypeIdsString}`
+      : null,
     fetcher,
     swrOptions
   );
@@ -90,28 +95,31 @@ export function usePeriodMultiRoomPricing({
     return map;
   }, [allCombinationsData]);
 
-  const commonAgeTypeCombinations = useMemo((): CombinationWithDetails[] => {
-    // ... (logique existante, inchangée)
-    if (selectedRoomTypeIds.length === 0 || !allCombinationsData) {
-      return [];
-    }
-    let commonIds: string[] | null = null;
-    for (const roomTypeId of selectedRoomTypeIds) {
-      const roomCombinations = combinationsByRoomTypeId[roomTypeId] || [];
-      if (commonIds === null) {
-        commonIds = [...roomCombinations];
-      } else {
-        commonIds = commonIds.filter((id) => roomCombinations.includes(id));
+  const commonAgeTypeCombinations =
+    useMemo((): CombinationWithPricedAgeTypes[] => {
+      // ... (logique existante, inchangée)
+      if (selectedRoomTypeIds.length === 0 || !allCombinationsData) {
+        return [];
       }
-      if (commonIds.length === 0) break;
-    }
-    if (!commonIds || commonIds.length === 0) return [];
-    return allCombinationsData.filter((combo) => commonIds!.includes(combo.id));
-  }, [selectedRoomTypeIds, allCombinationsData, combinationsByRoomTypeId]);
+      let commonIds: string[] | null = null;
+      for (const roomTypeId of selectedRoomTypeIds) {
+        const roomCombinations = combinationsByRoomTypeId[roomTypeId] || [];
+        if (commonIds === null) {
+          commonIds = [...roomCombinations];
+        } else {
+          commonIds = commonIds.filter((id) => roomCombinations.includes(id));
+        }
+        if (commonIds.length === 0) break;
+      }
+      if (!commonIds || commonIds.length === 0) return [];
+      return allCombinationsData.filter((combo) =>
+        commonIds!.includes(combo.id)
+      );
+    }, [selectedRoomTypeIds, allCombinationsData, combinationsByRoomTypeId]);
 
   // Adapter commonAgeTypeCombinations pour CombinationList.tsx
   // CombinationList attend CombinationWithDetails[]
-  const combinationsForList = useMemo((): CombinationWithDetails[] => {
+  const combinationsForList = useMemo((): CombinationWithPricedAgeTypes[] => {
     return commonAgeTypeCombinations.map((combo) => {
       return {
         ...combo,
@@ -187,7 +195,6 @@ export function usePeriodMultiRoomPricing({
   const handleSelectCombination = useCallback(
     (combinationId: string) => {
       setSelectedCombinationId(combinationId);
-      // Ouvrir directement la modale après sélection de la combinaison
       const combination = allCombinationsData?.find(
         (c) => c.id === combinationId
       );
@@ -197,19 +204,19 @@ export function usePeriodMultiRoomPricing({
       }
 
       const initialPrices: PriceItem[] = combination.ageTypes.map(
-        (atc, index) => ({
+        (atLink, index) => ({
           ageTypeCombinationId: combinationId,
-          ageTypeId: atc.ageTypeId,
+          ageTypeId: atLink.ageTypeId,
           position: index,
-          count: atc.count,
-          purchasePrice: 0,
-          sellingPrice: 0,
-          ageType: atc.ageType
+          count: atLink.count,
+          purchasePrice: atLink.determinedPurchasePrice,
+          sellingPrice: atLink.determinedSellingPrice,
+          ageType: atLink.ageType
             ? {
-                id: atc.ageType.id,
-                label: atc.ageType.label,
-                iconClass: atc.ageType.iconClass,
-                outsideParentRoom: atc.ageType.outsideParentRoom,
+                id: atLink.ageType.id,
+                label: atLink.ageType.label,
+                iconClass: atLink.ageType.iconClass,
+                outsideParentRoom: atLink.ageType.outsideParentRoom,
               }
             : { label: "Unknown Age Type" },
         })

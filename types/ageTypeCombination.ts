@@ -1,8 +1,15 @@
 import { z } from "zod";
 import { RoomTypeFormData } from "./hosting";
 import { AgeTypeBasic } from "./hosting-age-types";
-import { AgeType, Prisma } from "@prisma/client";
-// Schéma pour une combinaison de types d'âge
+import {
+  AgeType,
+  AgeTypeCombination,
+  AgeTypeCombinationAgeType,
+  RoomType,
+  AgeTypeCombinationRoomType,
+  Prisma,
+} from "@prisma/client";
+
 export const ageTypeCombinationSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(1, "Le nom de la combinaison est requis"),
@@ -75,3 +82,24 @@ export interface PriceData {
     outsideParentRoom?: boolean;
   };
 }
+
+export type BaseAgeTypeLink = AgeTypeCombinationAgeType & {
+  ageType: AgeType;
+};
+
+export type PricedAgeTypeLink = BaseAgeTypeLink & {
+  determinedPurchasePrice: number;
+  determinedSellingPrice: number;
+};
+
+export type BaseCombinationWithDetails = AgeTypeCombination & {
+  ageTypes: BaseAgeTypeLink[];
+  roomTypes: (AgeTypeCombinationRoomType & { roomType: RoomType })[];
+};
+
+export type CombinationWithPricedAgeTypes = Omit<
+  BaseCombinationWithDetails,
+  "ageTypes"
+> & {
+  ageTypes: PricedAgeTypeLink[];
+};

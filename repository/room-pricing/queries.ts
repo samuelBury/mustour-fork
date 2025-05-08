@@ -94,3 +94,18 @@ export const getCompatibleCombinations = async (
 
   return db.ageTypeCombination.findMany(query);
 };
+
+export const getRoomPricesForPeriodAndRoomTypes = async (
+  periodId: string,
+  roomTypeIds: string[]
+) => {
+  if (roomTypeIds.length === 0) {
+    return [];
+  }
+  return db.roomPrice.findMany({
+    where: {
+      periodId,
+      roomTypeId: { in: roomTypeIds },
+    },
+  });
+};

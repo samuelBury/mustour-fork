@@ -51,7 +51,7 @@ export default function PeriodMultiRoomPricing({
     handleToggleRoomTypeSelection,
     proceedToSelectCombination,
     goBackToSelectRooms,
-    handleSelectCombination, // Passé à CombinationList
+    handleSelectCombination,
     closePricingModal,
     handleUpdatePriceInModal,
     handleSubmitPricesFromModal,

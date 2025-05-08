@@ -80,6 +80,13 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   const searchParams = request.nextUrl.searchParams;
   const hostingId = searchParams.get("hostingId");
   const combinationId = searchParams.get("id");
+  const periodId = searchParams.get("periodId");
+  const roomTypeIdsParam = searchParams.get("roomTypeIds");
+
+  const roomTypeIds =
+    roomTypeIdsParam && roomTypeIdsParam.length > 0
+      ? roomTypeIdsParam.split(",")
+      : [];
 
   if (!hostingId && !combinationId) {
     return NextResponse.json(
@@ -89,22 +96,34 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   }
 
   try {
-    // Si un ID de combinaison est fourni, on récupère cette combinaison spécifique
     if (combinationId) {
       const combination = await ageTypeCombinationService.getCombinationById(
-        combinationId
+        combinationId,
+        periodId ?? undefined,
+        roomTypeIds
       );
       return NextResponse.json(combination);
     }
 
-    // Sinon, on récupère toutes les combinaisons de l'hébergement
-    const combinations =
-      await ageTypeCombinationService.getCombinationsByHostingId(hostingId);
-    return NextResponse.json(combinations);
+    if (hostingId) {
+      const combinations =
+        await ageTypeCombinationService.getCombinationsByHostingId(
+          hostingId,
+          periodId ?? undefined,
+          roomTypeIds
+        );
+      return NextResponse.json(combinations);
+    }
+    // Ce cas ne devrait pas être atteint à cause de la vérification initiale,
+    // mais on le garde pour la complétude.
+    return NextResponse.json(
+      { message: "Paramètres de requête invalides" },
+      { status: 400 }
+    );
   } catch (error) {
     logger({
-      message: "Erreur lors de la récupération des combinaisons",
-      context: { error, hostingId, combinationId },
+      message: "Erreur API lors de la récupération des combinaisons",
+      context: { error, hostingId, combinationId, periodId, roomTypeIds },
     }).error();
 
     const errorMessage =
