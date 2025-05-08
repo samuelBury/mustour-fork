@@ -1,6 +1,6 @@
 import {
-  getCombinationsByHostingId as getCombinationsByHostingIdRepo,
-  getCombinationById as getCombinationByIdRepo,
+  getCombinationsByHostingId,
+  getCombinationById,
 } from "@/repository/age-type-combinations/queries";
 import {
   createCombination,
@@ -10,7 +10,6 @@ import {
 } from "@/repository/age-type-combinations/mutations";
 import { logger } from "@/utils/logger";
 import { getRoomPricesForPeriodAndRoomTypes } from "@/repository/room-pricing/queries";
-import { getCurrentUser } from "@/lib/lucia";
 import type {
   CombinationWithPricedAgeTypes,
   PricedAgeTypeLink,
@@ -32,11 +31,6 @@ export class AgeTypeCombinationService {
           determinedSellingPrice: 0,
         })),
       }));
-    }
-
-    const user = await getCurrentUser();
-    if (!user?.organizationId) {
-      throw new Error("User or organization not found");
     }
 
     const roomPrices = await getRoomPricesForPeriodAndRoomTypes(
@@ -129,7 +123,7 @@ export class AgeTypeCombinationService {
     selectedRoomTypeIds?: string[]
   ): Promise<CombinationWithPricedAgeTypes[]> {
     try {
-      const combinations = await getCombinationsByHostingIdRepo(hostingId);
+      const combinations = await getCombinationsByHostingId(hostingId);
       return this.enrichCombinationsWithPrices(
         combinations,
         periodId,
@@ -153,7 +147,7 @@ export class AgeTypeCombinationService {
     selectedRoomTypeIds?: string[]
   ): Promise<CombinationWithPricedAgeTypes> {
     try {
-      const combination = await getCombinationByIdRepo(id);
+      const combination = await getCombinationById(id);
       if (!combination) {
         throw new Error("Combinaison non trouvée");
       }
