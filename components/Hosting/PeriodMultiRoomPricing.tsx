@@ -18,10 +18,7 @@ import {
   usePeriodMultiRoomPricing,
   PricingStep,
 } from "@/hooks/usePeriodMultiRoomPricing";
-import type {
-  RoomTypeFields,
-  // AgeTypeCombinationFields, // Moins nécessaire ici directement
-} from "@/types/periodMultiRoomPricing";
+import type { RoomTypeFields } from "@/types/periodMultiRoomPricing";
 
 interface PeriodMultiRoomPricingProps {
   hostingId: string;

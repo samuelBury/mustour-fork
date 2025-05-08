@@ -1,6 +1,21 @@
 import { db } from "@/lib/database/db";
 import { getCurrentUser } from "@/lib/lucia";
 import { Prisma } from "@prisma/client";
+import type { RoomType } from "@prisma/client";
+import type { RoomPriceWithDetails } from "@/types/hostingPricingDetails";
+
+export const getRoomTypesByHostingId = async (
+  hostingId: string
+): Promise<RoomType[]> => {
+  return db.roomType.findMany({
+    where: {
+      hostingId,
+    },
+    orderBy: {
+      name: "asc",
+    },
+  });
+};
 
 /**
  * Récupère les prix pour un type de chambre et une sous-période
@@ -106,6 +121,33 @@ export const getRoomPricesForPeriodAndRoomTypes = async (
     where: {
       periodId,
       roomTypeId: { in: roomTypeIds },
+    },
+  });
+};
+
+export const getDetailedRoomPricesForPeriodAndRoomTypes = async (
+  periodId: string,
+  roomTypeIds: string[]
+): Promise<RoomPriceWithDetails[]> => {
+  if (roomTypeIds.length === 0) {
+    return [];
+  }
+  return db.roomPrice.findMany({
+    where: {
+      periodId,
+      roomTypeId: { in: roomTypeIds },
+    },
+    include: {
+      ageTypeCombination: {
+        include: {
+          ageTypes: {
+            include: {
+              ageType: true,
+            },
+          },
+        },
+      },
+      ageType: true,
     },
   });
 };

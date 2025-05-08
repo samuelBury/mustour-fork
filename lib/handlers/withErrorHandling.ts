@@ -6,7 +6,7 @@ import { isEmpty } from "@/utils/checker";
 export function withErrorHandling(
   handler: (
     request: Request,
-    { params }: { params?: Promise<{ id?: string }> }
+    { params }: { params?: Promise<{ [key: string]: string }> }
   ) => Promise<NextResponse>
 ) {
   return async (

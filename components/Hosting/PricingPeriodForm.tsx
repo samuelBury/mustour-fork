@@ -23,6 +23,7 @@ import { usePricingPeriodForm } from "@/hooks/usePricingPeriod";
 import SubPricingPeriodForm from "./SubPricingPeriodForm";
 import { RestorationForm } from "./restauration/RestaurationForm";
 import PeriodMultiRoomPricing from "./PeriodMultiRoomPricing"; // Import du nouveau composant
+import PeriodRoomPricingDetails from "./PeriodRoomPricingDetails";
 import { useState } from "react"; // Importer useState
 
 interface PricingPeriodFormProps {
@@ -66,23 +67,40 @@ export default function PricingPeriodForm({
     setEditingMultiRoomPricingForPeriodId,
   ] = useState<string | null>(null);
 
+  const [showingPriceDetailsForPeriodId, setShowingPriceDetailsForPeriodId] =
+    useState<string | null>(null);
+
   // components/Hosting/PricingPeriodForm.tsx
   const toggleMultiRoomPricingEditor = (periodId: string) => {
-    setEditingMultiRoomPricingForPeriodId((currentId) =>
-      currentId === periodId ? null : periodId
-    );
-    // // Si on ouvre l'éditeur multi-room, on s'assure que la section des sous-périodes est bien visible pour ce parent.
-    // if (selectedPeriodForSubPeriods?.id !== periodId) {
-    //   const periodToSelect = pricingPeriods.find((p) => p.id === periodId);
-    //   if (periodToSelect) {
-    //     handleShowSubPeriods(periodToSelect);
-    //   }
-    // }
+    setEditingMultiRoomPricingForPeriodId((currentId) => {
+      const newId = currentId === periodId ? null : periodId;
+      if (newId) {
+        setShowingPriceDetailsForPeriodId(null);
+      }
+      return newId;
+    });
+  };
+
+  const togglePriceDetails = (periodId: string) => {
+    setShowingPriceDetailsForPeriodId((currentId) => {
+      const newId = currentId === periodId ? null : periodId;
+      if (newId) {
+        setEditingMultiRoomPricingForPeriodId(null);
+      }
+      return newId;
+    });
+  };
+
+  const handleShowSubPeriodsClick = (period: PricingPeriodFormData) => {
+    if (selectedPeriodForSubPeriods?.id !== period.id) {
+      setEditingMultiRoomPricingForPeriodId(null);
+      setShowingPriceDetailsForPeriodId(null);
+    }
+    handleShowSubPeriods(period);
   };
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Liste des périodes tarifaires */}
       <BlockTitle
         title="Périodes tarifaires"
         icon={<Calendar className="w-5 h-5 text-white" />}
@@ -146,7 +164,6 @@ export default function PricingPeriodForm({
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
-                    {/* Bouton pour la tarification multi-chambres */}
                     <Button
                       type="button"
                       variant={
@@ -163,14 +180,27 @@ export default function PricingPeriodForm({
                     </Button>
                     <Button
                       type="button"
+                      variant={
+                        showingPriceDetailsForPeriodId === period.id
+                          ? "primary"
+                          : "outline"
+                      }
+                      onClick={() => togglePriceDetails(period.id as string)}
+                      title="Voir les prix par chambre/combinaison"
+                    >
+                      <DollarSign className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      type="button"
                       variant="outline"
-                      onClick={() => handleShowSubPeriods(period)}
+                      onClick={() => handleShowSubPeriodsClick(period)}
                       title="Gérer les sous-périodes et tarifs de restauration"
                     >
                       <ChevronRight
                         className={`w-4 h-4 transition-transform ${
                           selectedPeriodForSubPeriods?.id === period.id &&
-                          editingMultiRoomPricingForPeriodId !== period.id
+                          editingMultiRoomPricingForPeriodId !== period.id &&
+                          showingPriceDetailsForPeriodId !== period.id
                             ? "rotate-90"
                             : ""
                         }`}
@@ -179,7 +209,6 @@ export default function PricingPeriodForm({
                   </div>
                 </div>
 
-                {/* Section pour PeriodMultiRoomPricing */}
                 {editingMultiRoomPricingForPeriodId === period.id &&
                   hostingId && (
                     <div className="border-t p-0">
@@ -196,9 +225,19 @@ export default function PricingPeriodForm({
                     </div>
                   )}
 
-                {/* Section existante pour sous-périodes et restauration */}
+                {showingPriceDetailsForPeriodId === period.id && hostingId && (
+                  <div className="border-t p-4 bg-gray-50">
+                    <PeriodRoomPricingDetails
+                      hostingId={hostingId}
+                      periodId={period.id as string}
+                      periodName={period.name}
+                    />
+                  </div>
+                )}
+
                 {selectedPeriodForSubPeriods?.id === period.id &&
-                  editingMultiRoomPricingForPeriodId !== period.id && (
+                  editingMultiRoomPricingForPeriodId !== period.id &&
+                  showingPriceDetailsForPeriodId !== period.id && (
                     <div className="border-t p-4 bg-gray-50">
                       <div className="mb-6">
                         <RestorationForm
