@@ -8,21 +8,23 @@ import { useState } from "react";
 import LabelBlock from "@/components/Form/LabelBlock";
 
 type AgeTypeCombinationFormProps = {
-  hostingId: string;
   ageTypes: AgeTypeBasic[];
   selectedAgeTypes: string[];
+  combinationName: string;
+  setCombinationName: (name: string) => void;
   selectedCounts: Record<string, number>;
   onToggle: (id: string) => void;
   onCountChange: (id: string, count: number) => void;
-  onSubmit: (name: string) => void;
+  onSubmit: () => void;
   onCancel: () => void;
   isLoading: boolean;
 };
 
 const AgeTypeCombinationForm = ({
-  hostingId,
   ageTypes,
   selectedAgeTypes,
+  setCombinationName,
+  combinationName,
   selectedCounts,
   onToggle,
   onCountChange,
@@ -30,10 +32,6 @@ const AgeTypeCombinationForm = ({
   onCancel,
   isLoading,
 }: AgeTypeCombinationFormProps) => {
-  const [combinationName, setCombinationName] = useState<string>(
-    "Nouvelle combinaison"
-  );
-
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold">Sélectionner les types d'âge</h2>
@@ -161,7 +159,7 @@ const AgeTypeCombinationForm = ({
         </Button>
         <Button
           type="button"
-          onClick={() => onSubmit(combinationName)}
+          onClick={() => onSubmit()}
           disabled={selectedAgeTypes.length === 0 || isLoading}
         >
           Continuer

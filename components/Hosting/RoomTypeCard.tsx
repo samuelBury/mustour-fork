@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Edit, Trash2, Home, Bed, Copy } from "lucide-react";
 import Button from "@/components/Button";
-import LabelBlock from "../Form/LabelBlock";
+import LabelBlock from "@/components/Form/LabelBlock";
 import OptionsIcon from "./OptionsIcon";
 
 type RoomTypeCardProps = {

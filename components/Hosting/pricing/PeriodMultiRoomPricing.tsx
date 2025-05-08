@@ -3,7 +3,6 @@
 
 import {
   Bed,
-  Users,
   X,
   CheckSquare,
   Square,
@@ -12,7 +11,7 @@ import {
 } from "lucide-react"; // Ajout des flèches
 import Button from "@/components/Button";
 import { Modal } from "@/components/ui/Modal";
-import PricingForm from "@/components/Hosting/PricingForm";
+import PricingForm from "@/components/Hosting/pricing/PricingForm";
 import CombinationList from "@/components/Hosting/Combinations/CombinationList"; // Importer CombinationList
 import {
   usePeriodMultiRoomPricing,

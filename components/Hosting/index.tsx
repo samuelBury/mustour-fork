@@ -29,7 +29,7 @@ import HostingPlan from "./HostingPlan";
 import RoomTypeListing from "./RoomTypeListing";
 import TabButtons, { TabButtonConfig } from "../Buttons/TabButton";
 import Input from "@/components/Form/Input";
-import PricingPeriodForm from "./PricingPeriodForm";
+import PricingPeriodForm from "./pricing/PricingPeriodForm";
 const formColor = "bg-secondary after:bg-secondary";
 
 const Hebergement = ({

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Button from "@/components/Button";
 import { RoomTypeFormData } from "@/types/hosting";
 import { AgeTypeBasic } from "@/types/hosting-age-types";
@@ -8,7 +7,6 @@ import { toast } from "@/components/ui/use-toast";
 import Input from "@/components/Form/Input";
 
 type RoomTypeSelectionFormProps = {
-  hostingId: string;
   roomTypes: RoomTypeFormData[];
   selectedAgeTypes: AgeTypeBasic[];
   selectedCounts: Record<string, number>;
@@ -20,7 +18,6 @@ type RoomTypeSelectionFormProps = {
 };
 
 const RoomTypeSelectionForm = ({
-  hostingId,
   roomTypes,
   selectedAgeTypes,
   selectedCounts,

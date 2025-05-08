@@ -15,45 +15,6 @@ interface CombinationListProps {
   pricesByCombination?: Record<string, PriceData[]>;
 }
 
-// Hook pour calculer les prix par type d'âge et le total
-const useCombinationPrices = (
-  combination: CombinationWithDetails,
-  pricesByCombination?: Record<string, PriceData[]>
-) => {
-  return useMemo(() => {
-    // Valeurs par défaut
-    const result = {
-      totalSellingPrice: 0,
-      pricesByAgeType: new Map<string, number[]>(),
-      hasPrices: false,
-    };
-
-    // Si pas de prix disponibles, retourner les valeurs par défaut
-    if (!pricesByCombination || !pricesByCombination[combination.id]) {
-      return result;
-    }
-
-    const prices = pricesByCombination[combination.id];
-    result.hasPrices = prices.length > 0;
-
-    // Calculer le total
-    result.totalSellingPrice = prices.reduce(
-      (sum, price) => sum + (price.sellingPrice || 0),
-      0
-    );
-
-    // Regrouper les prix par type d'âge
-    prices.forEach((price) => {
-      if (!result.pricesByAgeType.has(price.ageTypeId)) {
-        result.pricesByAgeType.set(price.ageTypeId, []);
-      }
-      result.pricesByAgeType.get(price.ageTypeId)?.push(price.sellingPrice);
-    });
-
-    return result;
-  }, [combination, pricesByCombination]);
-};
-
 export default function CombinationList({
   combinations,
   selectedCombinationId,

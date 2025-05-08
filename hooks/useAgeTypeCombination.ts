@@ -48,21 +48,13 @@ export function useAgeTypeCombination(hostingId: string) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Récupérer les types d'âge associés à l'hébergement
-  const {
-    data: ageTypes,
-    error: ageTypesError,
-    mutate: mutateAgeTypes,
-  } = useSWR(
+  const { data: ageTypes, error: ageTypesError } = useSWR(
     hostingId ? `/api/hostings/ageTypes?hostingId=${hostingId}` : null,
     fetcher
   );
 
   // Récupérer les types de chambres associés à l'hébergement
-  const {
-    data: roomTypes,
-    error: roomTypesError,
-    mutate: mutateRoomTypes,
-  } = useSWR(
+  const { data: roomTypes, error: roomTypesError } = useSWR(
     hostingId ? `/api/hostings/roomType?hostingId=${hostingId}` : null,
     fetcher
   );
@@ -138,7 +130,7 @@ export function useAgeTypeCombination(hostingId: string) {
   };
 
   // Valider la sélection des types d'âge et passer à la sélection des chambres
-  const submitAgeTypeSelection = (name: string) => {
+  const submitAgeTypeSelection = () => {
     if (selectedAgeTypes.length === 0) {
       toast({
         title: "Sélection requise",
@@ -148,7 +140,6 @@ export function useAgeTypeCombination(hostingId: string) {
       return;
     }
 
-    setCombinationName(name);
     setCurrentStep(CombinationStep.ROOM_TYPE_SELECTION);
   };
 
@@ -370,6 +361,7 @@ export function useAgeTypeCombination(hostingId: string) {
     currentStep,
     mode,
     combinationName,
+    setCombinationName,
     selectedAgeTypes,
     selectedAgeTypeDetails,
     selectedCounts,

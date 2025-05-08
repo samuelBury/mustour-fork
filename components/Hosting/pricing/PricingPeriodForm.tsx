@@ -21,10 +21,10 @@ import {
 } from "@/types/hostingPricingPeriod";
 import { usePricingPeriodForm } from "@/hooks/usePricingPeriod";
 import SubPricingPeriodForm from "./SubPricingPeriodForm";
-import { RestorationForm } from "./restauration/RestaurationForm";
-import PeriodMultiRoomPricing from "./PeriodMultiRoomPricing"; // Import du nouveau composant
+import { RestorationForm } from "@/components/Hosting/restauration/RestaurationForm";
+import PeriodMultiRoomPricing from "./PeriodMultiRoomPricing";
 import PeriodRoomPricingDetails from "./PeriodRoomPricingDetails";
-import { useState } from "react"; // Importer useState
+import { useState } from "react";
 
 interface PricingPeriodFormProps {
   pricingPeriod?: PricingPeriodFormData;
@@ -61,7 +61,6 @@ export default function PricingPeriodForm({
     ageTypes,
   } = usePricingPeriodForm({ pricingPeriod, hostingId });
 
-  // Nouvel état pour gérer l'affichage du composant PeriodMultiRoomPricing
   const [
     editingMultiRoomPricingForPeriodId,
     setEditingMultiRoomPricingForPeriodId,

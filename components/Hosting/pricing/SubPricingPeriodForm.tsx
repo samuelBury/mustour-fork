@@ -13,7 +13,7 @@ import {
 } from "@/types/hostingPricingPeriod";
 import { useSubPricingPeriod } from "@/hooks/useSubPricingPeriod";
 import RoomTypeList from "./RoomTypeList";
-import { RestorationForm } from "./restauration/RestaurationForm";
+import { RestorationForm } from "../restauration/RestaurationForm";
 
 interface RoomType {
   id: string;

@@ -30,6 +30,8 @@ const AgeTypeCombination = ({ hostingId }: AgeTypeCombinationProps) => {
     ageTypes,
     roomTypes,
     combinations,
+    combinationName,
+    setCombinationName,
     ageTypesError,
     roomTypesError,
 
@@ -95,8 +97,9 @@ const AgeTypeCombination = ({ hostingId }: AgeTypeCombinationProps) => {
 
       {currentStep === CombinationStep.AGE_TYPE_SELECTION && (
         <AgeTypeCombinationForm
-          hostingId={hostingId}
           ageTypes={ageTypes || []}
+          combinationName={combinationName}
+          setCombinationName={setCombinationName}
           selectedAgeTypes={selectedAgeTypes}
           selectedCounts={selectedCounts}
           onToggle={toggleAgeType}
@@ -109,7 +112,6 @@ const AgeTypeCombination = ({ hostingId }: AgeTypeCombinationProps) => {
 
       {currentStep === CombinationStep.ROOM_TYPE_SELECTION && (
         <RoomTypeSelectionForm
-          hostingId={hostingId}
           roomTypes={roomTypes || []}
           selectedAgeTypes={selectedAgeTypeDetails}
           selectedCounts={selectedCounts}
