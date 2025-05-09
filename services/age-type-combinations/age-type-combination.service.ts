@@ -124,6 +124,7 @@ export class AgeTypeCombinationService {
   ): Promise<CombinationWithPricedAgeTypes[]> {
     try {
       const combinations = await getCombinationsByHostingId(hostingId);
+
       return this.enrichCombinationsWithPrices(
         combinations,
         periodId,

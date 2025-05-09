@@ -2,7 +2,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
 import { RoomPricingService } from "@/services/room-pricing/room-pricing.service"; // Assurez-vous que le chemin est correct
-import { logger } from "@/utils/logger";
 import { SavePeriodBulkRoomPricesSchema } from "@/types/periodMultiRoomPricing";
 
 const roomPriceService = new RoomPricingService(); // Instance du service modifié
