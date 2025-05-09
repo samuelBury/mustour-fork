@@ -100,7 +100,10 @@ export class RoomPricingService {
     return allResults;
   }
 
-  async getCompatibleCombinations(roomTypeId: string, subPeriodId?: string) {
+  async getCompatibleCombinationsAndPrices(
+    roomTypeId: string,
+    subPeriodId?: string
+  ) {
     try {
       // Récupérer l'utilisateur et son organisation
       const user = await getCurrentUser();

@@ -18,9 +18,10 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  const combinations = await roomPricingService.getCompatibleCombinations(
-    roomTypeId,
-    subPeriodId || undefined
-  );
+  const combinations =
+    await roomPricingService.getCompatibleCombinationsAndPrices(
+      roomTypeId,
+      subPeriodId || undefined
+    );
   return NextResponse.json(combinations);
 });
