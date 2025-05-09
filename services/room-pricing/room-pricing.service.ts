@@ -9,32 +9,9 @@ import {
   savePrices,
   SavePricesInput,
 } from "@/repository/room-pricing/mutations";
-import { AgeType, RoomPrice } from "@prisma/client";
 import { SavePeriodBulkRoomPricesDto } from "@/types/periodMultiRoomPricing";
-
-interface AgeTypeItem {
-  ageTypeId: string;
-  count: number;
-  ageType: AgeType;
-}
-
-interface AgeTypeCombinationWithDetails {
-  id: string;
-  name: string;
-  ageTypes: AgeTypeItem[];
-  roomTypes: Array<{
-    roomTypeId: string;
-    roomType: {
-      id: string;
-      name: string;
-    };
-  }>;
-  RoomPrice: RoomPrice[];
-}
-
-interface PriceWithAgeType extends RoomPrice {
-  ageType: AgeType | null;
-}
+import { AgeTypeCombinationAndDetails } from "@/types/ageTypeCombination";
+import { buildPricesByCombination } from "@/utils/pricing";
 
 export class RoomPricingService {
   async getPrices(roomTypeId: string, subPeriodId: string) {
@@ -124,61 +101,11 @@ export class RoomPricingService {
       );
 
       // Transformer les données pour inclure les informations d'ageType avec chaque prix
-      const pricesByCombination: Record<string, PriceWithAgeType[]> = {};
-
-      for (const combo of compatibleCombinations as AgeTypeCombinationWithDetails[]) {
-        // Générer des prix pour chaque type d'âge dans la combinaison
-        const prices: PriceWithAgeType[] = [];
-
-        // Créer un map des prix existants par ageTypeId et position
-        const existingPricesMap = new Map<string, Map<number, any>>();
-
-        if (combo.RoomPrice && combo.RoomPrice.length > 0) {
-          combo.RoomPrice.forEach((price) => {
-            if (!existingPricesMap.has(price.ageTypeId)) {
-              existingPricesMap.set(price.ageTypeId, new Map());
-            }
-            existingPricesMap.get(price.ageTypeId)?.set(price.position, price);
-          });
-        }
-
-        // Pour chaque type d'âge dans la combinaison
-        combo.ageTypes.forEach((ageTypeItem) => {
-          const { ageTypeId, count } = ageTypeItem;
-
-          // Pour chaque personne de ce type dans la combinaison
-          for (let i = 0; i < count; i++) {
-            // Vérifier si un prix existe déjà pour ce type d'âge et cette position
-            const existingPrice = existingPricesMap.get(ageTypeId)?.get(i);
-
-            if (existingPrice) {
-              // Utiliser le prix existant
-              prices.push({
-                ...existingPrice,
-                ageType: ageTypeItem.ageType,
-              });
-            } else {
-              // Créer un nouveau prix avec des valeurs par défaut
-              prices.push({
-                id: "",
-                roomTypeId,
-                subPeriodId: subPeriodId || "",
-                periodId: null,
-                ageTypeCombinationId: combo.id,
-                ageTypeId,
-                position: i,
-                purchasePrice: 0,
-                sellingPrice: 0,
-                createdAt: new Date(),
-                updatedAt: new Date(),
-                ageType: ageTypeItem.ageType,
-              });
-            }
-          }
-        });
-
-        pricesByCombination[combo.id] = prices;
-      }
+      const pricesByCombination = buildPricesByCombination(
+        compatibleCombinations as AgeTypeCombinationAndDetails[],
+        roomTypeId,
+        subPeriodId
+      );
 
       return {
         combinations: compatibleCombinations,

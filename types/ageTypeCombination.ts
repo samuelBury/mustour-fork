@@ -8,6 +8,7 @@ import {
   RoomType,
   AgeTypeCombinationRoomType,
   Prisma,
+  RoomPrice,
 } from "@prisma/client";
 
 export const ageTypeCombinationSchema = z.object({
@@ -103,3 +104,21 @@ export type CombinationWithPricedAgeTypes = Omit<
 > & {
   ageTypes: PricedAgeTypeLink[];
 };
+
+export interface AgeTypeCombinationAndDetails {
+  id: string;
+  name: string;
+  ageTypes: AgeTypeItem[];
+  roomTypes: Array<{
+    roomTypeId: string;
+    roomType: {
+      id: string;
+      name: string;
+    };
+  }>;
+  RoomPrice: RoomPrice[];
+}
+
+export interface PriceWithAgeType extends RoomPrice {
+  ageType: AgeType | null;
+}
