@@ -24,6 +24,7 @@ export const getCombinationsByHostingId = async (hostingId: string) => {
           roomType: true,
         },
       },
+      RoomPrice: true,
     },
     orderBy: {
       createdAt: "desc",
@@ -54,6 +55,32 @@ export const getCombinationById = async (id: string) => {
           roomType: true,
         },
       },
+      RoomPrice: true,
     },
   });
 };
+
+export async function getPricesCombinationByPeriod(periodId: string) {
+  // 1) fetch en une seule requête
+  const period = await db.pricingPeriod.findUnique({
+    where: { id: periodId },
+    include: {
+      RoomPrice: {
+        include: {
+          roomType: true,
+          ageTypeCombination: {
+            include: {
+              ageTypes: {
+                include: { ageType: true },
+              },
+            },
+          },
+          ageType: true,
+        },
+      },
+    },
+  });
+  if (!period) return null;
+
+  return period;
+}

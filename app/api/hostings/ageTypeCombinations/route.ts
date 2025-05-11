@@ -107,7 +107,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 
     if (hostingId) {
       const combinations =
-        await ageTypeCombinationService.getCombinationsByHostingId(
+        await ageTypeCombinationService.getCombinationsListing(
           hostingId,
           periodId ?? undefined,
           roomTypeIds

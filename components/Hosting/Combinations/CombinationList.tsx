@@ -4,11 +4,11 @@ import { useMemo } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { iconMapping } from "@/app/fontawesome";
 import Button from "@/components/Button";
-import { CombinationWithDetails } from "@/types/ageTypeCombination";
 import { PriceData } from "@/types/ageTypeCombination";
+import { FrontendCombination } from "@/types/periodMultiRoomPricing";
 
 interface CombinationListProps {
-  combinations: CombinationWithDetails[];
+  combinations: FrontendCombination[];
   selectedCombinationId: string | null;
   isLoading: boolean;
   onSelect: (combinationId: string) => void;
@@ -100,7 +100,7 @@ export default function CombinationList({
         Sélectionnez une combinaison pour définir ses tarifs:
       </h3>
       <div className="grid grid-cols-1 gap-2">
-        {combinations.map((combination) => {
+        {combinations.map((combination, idx) => {
           const { totalSellingPrice, pricesByAgeType, hasPrices } =
             combinationPricesMap.get(combination.id) || {
               totalSellingPrice: 0,
@@ -110,7 +110,7 @@ export default function CombinationList({
 
           return (
             <div
-              key={combination.id}
+              key={idx}
               className={`border rounded-md p-3 ${
                 selectedCombinationId === combination.id
                   ? "border-blue-500 bg-blue-50"
@@ -132,16 +132,13 @@ export default function CombinationList({
                     )}
                   </div>
                   <div className="flex flex-wrap mt-1 text-sm text-gray-600">
-                    {combination.ageTypes.map((item) => {
+                    {combination.ageTypes.map((item, idx) => {
                       const iconClass =
                         item.ageType.iconClass || "fa-solid fa-child";
                       const prices = pricesByAgeType.get(item.ageTypeId) || [];
 
                       return (
-                        <div
-                          key={item.ageTypeId}
-                          className="mr-3 flex flex-col"
-                        >
+                        <div key={idx} className="mr-3 flex flex-col">
                           <span className="flex items-center">
                             <FontAwesomeIcon
                               icon={iconMapping[iconClass]}

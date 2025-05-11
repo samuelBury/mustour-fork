@@ -2,11 +2,10 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import useSWR from "swr";
 import type {
-  RoomTypeFields,
   PriceItem,
   SavePeriodBulkRoomPricesDto,
+  FrontendCombination,
 } from "@/types/periodMultiRoomPricing";
-
 import type { CombinationWithPricedAgeTypes } from "@/types/ageTypeCombination";
 import { toast } from "@/components/ui/use-toast";
 import { fetcher } from "@/utils/request";
@@ -14,18 +13,35 @@ import { fetcher } from "@/utils/request";
 const swrOptions = {
   revalidateOnFocus: false,
   revalidateOnReconnect: false,
-  errorRetryCount: 0, // Important !
+  errorRetryCount: 0,
 };
 
 export enum PricingStep {
   SelectRooms = 1,
   SelectCombination = 2,
-  // DefinePrices is handled by the modal
 }
 
 interface UsePeriodMultiRoomPricingProps {
   hostingId: string;
   periodId: string;
+}
+
+// ce que renvoie le back
+interface PeriodRoomPricing {
+  roomId: string;
+  roomName: string;
+  combinations: Array<{
+    combinationId: string;
+    combinationName: string;
+    ageTypes: Array<{
+      id: string;
+      ageTypeId: string;
+      count: number;
+      label: string;
+      purchasePrice: number | null;
+      sellingPrice: number | null;
+    }>;
+  }>;
 }
 
 export function usePeriodMultiRoomPricing({
@@ -43,131 +59,121 @@ export function usePeriodMultiRoomPricing({
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const selectedRoomTypeIdsString = useMemo(
-    () => selectedRoomTypeIds.join(","),
-    [selectedRoomTypeIds]
-  );
-
-  // Data Fetching
+  // SWR pour récupérer le JSON complet
   const {
-    data: allRoomTypesData,
-    error: roomTypesError,
-    isLoading: isLoadingRoomTypes,
-  } = useSWR<RoomTypeFields[]>(
-    hostingId ? `/api/hostings/roomType?hostingId=${hostingId}` : null, // Votre URL corrigée
-    fetcher,
-    swrOptions
-  );
-  const {
-    data: allCombinationsData,
+    data: pricesByPeriod,
     error: combinationsError,
-    isLoading: isLoadingCombinations,
-  } = useSWR<CombinationWithPricedAgeTypes[]>(
+    isLoading: isLoadingData,
+  } = useSWR<PeriodRoomPricing[]>(
     hostingId && periodId
-      ? `/api/hostings/ageTypeCombinations?hostingId=${hostingId}&periodId=${periodId}&roomTypeIds=${selectedRoomTypeIdsString}`
+      ? `/api/hostings/ageTypeCombinations?hostingId=${hostingId}&periodId=${periodId}`
       : null,
     fetcher,
     swrOptions
   );
 
-  const isLoadingData = isLoadingRoomTypes || isLoadingCombinations;
+  // liste des roomTypes pour étape 1
+  const allRoomTypes = useMemo(
+    () =>
+      pricesByPeriod?.map((r) => ({
+        id: r.roomId,
+        name: r.roomName,
+      })) || [],
+    [pricesByPeriod]
+  );
 
-  const combinationsByRoomTypeId = useMemo(() => {
-    if (!allCombinationsData) return {};
-    const map: Record<string, string[]> = {}; // roomTypeId -> [combinationId1, combinationId2]
-
-    allCombinationsData.forEach((combo) => {
-      combo.roomTypes?.forEach((rtLink) => {
-        const actualRoomTypeId = rtLink.roomTypeId;
-        if (actualRoomTypeId) {
-          if (!map[actualRoomTypeId]) {
-            map[actualRoomTypeId] = [];
-          }
-          if (!map[actualRoomTypeId].includes(combo.id)) {
-            map[actualRoomTypeId].push(combo.id);
-          }
+  // reconstitue CombinationWithPricedAgeTypes[]
+  const allCombinationsData = useMemo<FrontendCombination[]>(() => {
+    if (!pricesByPeriod) return [];
+    const map = new Map<string, FrontendCombination>();
+    pricesByPeriod.forEach((room) => {
+      room.combinations.forEach((combo) => {
+        const mappedAgeTypes = combo.ageTypes.map((at) => ({
+          ageTypeId: at.ageTypeId,
+          count: at.count,
+          determinedPurchasePrice: at.purchasePrice,
+          determinedSellingPrice: at.sellingPrice,
+          ageType: { id: at.ageTypeId, label: at.label },
+        }));
+        if (!map.has(combo.combinationId)) {
+          map.set(combo.combinationId, {
+            id: combo.combinationId,
+            name: combo.combinationName,
+            ageTypes: mappedAgeTypes,
+            roomTypes: [{ roomTypeId: room.roomId }],
+          });
+        } else {
+          map
+            .get(combo.combinationId)!
+            .roomTypes.push({ roomTypeId: room.roomId });
         }
       });
     });
-    return map;
+    return Array.from(map.values());
+  }, [pricesByPeriod]);
+
+  // map roomTypeId -> liste de combinationId
+  const combinationsByRoomTypeId = useMemo<Record<string, string[]>>(() => {
+    const out: Record<string, string[]> = {};
+    allCombinationsData.forEach((combo) => {
+      combo.roomTypes.forEach((rt) => {
+        out[rt.roomTypeId] = out[rt.roomTypeId] || [];
+        if (!out[rt.roomTypeId].includes(combo.id)) {
+          out[rt.roomTypeId].push(combo.id);
+        }
+      });
+    });
+    return out;
   }, [allCombinationsData]);
 
-  const commonAgeTypeCombinations =
-    useMemo((): CombinationWithPricedAgeTypes[] => {
-      if (selectedRoomTypeIds.length === 0 || !allCombinationsData) {
-        return [];
-      }
-      let commonIds: string[] | null = null;
-      for (const roomTypeId of selectedRoomTypeIds) {
-        const roomCombinations = combinationsByRoomTypeId[roomTypeId] || [];
-        if (commonIds === null) {
-          commonIds = [...roomCombinations];
-        } else {
-          commonIds = commonIds.filter((id) => roomCombinations.includes(id));
-        }
-        if (commonIds.length === 0) break;
-      }
-      if (!commonIds || commonIds.length === 0) return [];
-      return allCombinationsData.filter((combo) =>
-        commonIds!.includes(combo.id)
-      );
-    }, [selectedRoomTypeIds, allCombinationsData, combinationsByRoomTypeId]);
-
-  const combinationsForList = useMemo((): CombinationWithPricedAgeTypes[] => {
-    return commonAgeTypeCombinations.map((combo) => {
-      return {
-        ...combo,
-      };
+  // filtrer les combinaisons communes aux rooms sélectionnées
+  const commonCombinations = useMemo(() => {
+    if (selectedRoomTypeIds.length === 0)
+      return [] as CombinationWithPricedAgeTypes[];
+    let commonIds: string[] | null = null;
+    selectedRoomTypeIds.forEach((rtId) => {
+      const list = combinationsByRoomTypeId[rtId] || [];
+      commonIds =
+        commonIds === null
+          ? [...list]
+          : commonIds.filter((id) => list.includes(id));
     });
-  }, [commonAgeTypeCombinations]);
+    return commonIds
+      ? allCombinationsData.filter((c) => commonIds!.includes(c.id))
+      : [];
+  }, [selectedRoomTypeIds, combinationsByRoomTypeId, allCombinationsData]);
 
-  const availableRoomTypesForSelection = useMemo((): RoomTypeFields[] => {
-    if (!allRoomTypesData) return [];
-    if (selectedRoomTypeIds.length === 0) return allRoomTypesData;
-
-    if (isLoadingCombinations || !allCombinationsData) {
-      return allRoomTypesData;
-    }
-
-    const currentCommonCombinationIds = allCombinationsData
-      .filter((c) =>
-        selectedRoomTypeIds.every((rtId) =>
-          c.roomTypes?.some((rtLink) => rtLink.roomTypeId === rtId)
+  // étape 1 : quels roomTypes afficher
+  const availableRoomTypesForSelection = useMemo(() => {
+    if (selectedRoomTypeIds.length === 0) return allRoomTypes;
+    const commonIds = commonCombinations.map((c) => c.id);
+    return allRoomTypes.filter(
+      (rt) =>
+        selectedRoomTypeIds.includes(rt.id) ||
+        (combinationsByRoomTypeId[rt.id] || []).some((cid) =>
+          commonIds.includes(cid)
         )
-      )
-      .map((c) => c.id);
-
-    if (currentCommonCombinationIds.length === 0) {
-      return allRoomTypesData.filter((rt) =>
-        selectedRoomTypeIds.includes(rt.id)
-      );
-    }
-
-    return allRoomTypesData.filter((rt) => {
-      if (selectedRoomTypeIds.includes(rt.id)) return true;
-      const roomCombinations = combinationsByRoomTypeId[rt.id] || [];
-      return roomCombinations.some((comboId) =>
-        currentCommonCombinationIds.includes(comboId)
-      );
-    });
+    );
   }, [
-    allRoomTypesData,
+    allRoomTypes,
     selectedRoomTypeIds,
-    allCombinationsData,
     combinationsByRoomTypeId,
-    isLoadingCombinations,
+    commonCombinations,
   ]);
 
-  const handleToggleRoomTypeSelection = useCallback((roomTypeId: string) => {
-    setSelectedRoomTypeIds((prevSelected) => {
-      const newSelected = prevSelected.includes(roomTypeId)
-        ? prevSelected.filter((id) => id !== roomTypeId)
-        : [...prevSelected, roomTypeId];
-
-      setSelectedCombinationId(null);
-      return newSelected;
-    });
-  }, []);
+  // Handlers multi-step
+  const handleToggleRoomTypeSelection = useCallback(
+    (rtId: string) => {
+      setSelectedRoomTypeIds((prev) => {
+        const next = prev.includes(rtId)
+          ? prev.filter((x) => x !== rtId)
+          : [...prev, rtId];
+        setSelectedCombinationId(null);
+        return next;
+      });
+    },
+    [selectedRoomTypeIds]
+  );
 
   useEffect(() => {
     if (
@@ -179,79 +185,106 @@ export function usePeriodMultiRoomPricing({
     }
   }, [selectedRoomTypeIds, currentStep]);
 
-  const proceedToSelectCombination = () => {
-    if (selectedRoomTypeIds.length > 0) {
-      setCurrentStep(PricingStep.SelectCombination);
-    } else {
-      console.warn("Veuillez sélectionner au moins un type de chambre");
-    }
-  };
+  const proceedToSelectCombination = () =>
+    selectedRoomTypeIds.length > 0 &&
+    setCurrentStep(PricingStep.SelectCombination);
 
   const goBackToSelectRooms = () => {
     setCurrentStep(PricingStep.SelectRooms);
     setSelectedCombinationId(null);
   };
 
-  const handleSelectCombination = useCallback(
-    (combinationId: string) => {
-      setSelectedCombinationId(combinationId);
-      const combination = allCombinationsData?.find(
-        (c) => c.id === combinationId
-      );
-      if (!combination) {
-        console.error("Selected combination not found");
-        return;
-      }
-
-      const initialPrices: PriceItem[] = combination.ageTypes.map(
-        (atLink, index) => ({
-          ageTypeCombinationId: combinationId,
-          ageTypeId: atLink.ageTypeId,
-          position: index,
-          count: atLink.count,
-          purchasePrice: atLink.determinedPurchasePrice,
-          sellingPrice: atLink.determinedSellingPrice,
-          ageType: atLink.ageType
-            ? {
-                id: atLink.ageType.id,
-                label: atLink.ageType.label,
-                iconClass: atLink.ageType.iconClass,
-                outsideParentRoom: atLink.ageType.outsideParentRoom,
-              }
-            : { label: "Age type non trouvé" },
-        })
-      );
-      setCurrentPriceItems(initialPrices);
-      setIsPricingModalOpen(true);
-    },
-    [allCombinationsData]
-  );
-
-  const closePricingModal = useCallback(() => {
-    setIsPricingModalOpen(false);
-    // setCurrentPriceItems([]);
-  }, []);
-
-  const handleUpdatePriceInModal = useCallback(
-    (
-      combinationId: string,
-      index: number,
-      field: "purchasePrice" | "sellingPrice",
-      value: number
-    ) => {
-      setCurrentPriceItems((prev) =>
-        prev.map((item, i) =>
-          i === index && item.ageTypeCombinationId === combinationId
-            ? { ...item, [field]: value }
-            : item
+  const handleSelectCombination = (combinationId: string) => {
+    setSelectedCombinationId(combinationId);
+    const filtered = pricesByPeriod
+      .filter((room) => selectedRoomTypeIds.includes(room.roomId))
+      .flatMap((room) =>
+        room.combinations.filter(
+          (combo) => combo.combinationId === combinationId
         )
       );
-    },
+
+    // Vérifier que tous les éléments ont les mêmes prix pour chaque ageType
+    if (filtered.length > 1) {
+      const firstItem = filtered[0];
+      const hasDifferentPrices = filtered.slice(1).some((item) => {
+        return item.ageTypes.some((ageType, index) => {
+          const referenceAgeType = firstItem.ageTypes[index];
+          return (
+            ageType.purchasePrice !== referenceAgeType.purchasePrice ||
+            ageType.sellingPrice !== referenceAgeType.sellingPrice
+          );
+        });
+      });
+
+      if (hasDifferentPrices) {
+        setCurrentPriceItems(
+          filtered[0].ageTypes.map((at, idx) => ({
+            id: at.id,
+            ageTypeCombinationId: combinationId,
+            ageTypeId: at.ageTypeId,
+            position: idx,
+            count: 1,
+            purchasePrice: 0,
+            sellingPrice: 0,
+            ageType: { id: at.ageTypeId, label: at.label },
+          }))
+        );
+        setIsPricingModalOpen(true);
+      } else {
+        setCurrentPriceItems(
+          filtered[0].ageTypes.map((at, idx) => ({
+            id: at.id,
+            ageTypeCombinationId: combinationId,
+            ageTypeId: at.ageTypeId,
+            position: idx,
+            count: 1,
+            purchasePrice: at.purchasePrice,
+            sellingPrice: at.sellingPrice,
+            ageType: { id: at.ageTypeId, label: at.label },
+          }))
+        );
+        setIsPricingModalOpen(true);
+      }
+      return;
+    }
+    setCurrentPriceItems(
+      filtered[0].ageTypes.map((at, idx) => ({
+        id: at.id,
+        ageTypeCombinationId: combinationId,
+        ageTypeId: at.ageTypeId,
+        position: idx,
+        count: 1,
+        purchasePrice: at.purchasePrice,
+        sellingPrice: at.sellingPrice,
+        ageType: { id: at.ageTypeId, label: at.label },
+      }))
+    );
+    setIsPricingModalOpen(true);
+  };
+
+  const closePricingModal = useCallback(() => setIsPricingModalOpen(false), []);
+  const handleUpdatePriceInModal = useCallback(
+    (
+      combId: string,
+      idx: number,
+      field: "purchasePrice" | "sellingPrice",
+      val: number
+    ) =>
+      setCurrentPriceItems((prev) =>
+        prev.map((it, i) =>
+          i === idx && it.ageTypeCombinationId === combId
+            ? { ...it, [field]: val }
+            : it
+        )
+      ),
     []
   );
+
   const handleSubmitPricesFromModal = useCallback(async () => {
+    if (!selectedCombinationId) return;
     setIsSubmitting(true);
-    const savePricesInput: SavePeriodBulkRoomPricesDto = {
+    const dto: SavePeriodBulkRoomPricesDto = {
       periodId,
       roomTypeIds: selectedRoomTypeIds,
       ageTypeCombinationId: selectedCombinationId,
@@ -259,62 +292,36 @@ export function usePeriodMultiRoomPricing({
     };
 
     try {
-      const response = await fetch(
-        "/api/hostings/roomPricing/multiple-pricing",
-        {
-          method: "POST",
-          body: JSON.stringify(savePricesInput),
-        }
-      );
-
-      if (response.ok) {
-        toast({
-          title: "Prix enregistrés avec succès",
-          description: "Les prix ont été enregistrés avec succès",
-        });
-      } else {
-        toast({
-          title: "Erreur lors de l'enregistrement des prix",
-          description:
-            "Une erreur est survenue lors de l'enregistrement des prix",
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Une erreur est survenue",
-        description:
-          "Une erreur est survenue lors de l'enregistrement des prix",
+      const res = await fetch("/api/hostings/roomPricing/multiple-pricing", {
+        method: "POST",
+        body: JSON.stringify(dto),
       });
+      toast({ title: res.ok ? "Prix enregistrés" : "Erreur enregistrement" });
+    } catch {
+      toast({ title: "Erreur réseau" });
     } finally {
       setIsSubmitting(false);
     }
-  }, [currentPriceItems, selectedRoomTypeIds, selectedCombinationId, periodId]);
+  }, [periodId, selectedRoomTypeIds, selectedCombinationId, currentPriceItems]);
 
   return {
     currentStep,
-    allRoomTypes: allRoomTypesData || [],
+    allRoomTypes,
     availableRoomTypesForSelection,
-    combinationsForList,
+    combinationsForList: commonCombinations,
     selectedRoomTypeIds,
     selectedCombinationId,
-    isLoadingRoomTypes,
-    isLoadingCombinations,
-    currentPriceItems,
-    isPricingModalOpen,
     isLoadingData,
     isSubmitting,
-    errors: {
-      roomTypesError,
-      combinationsError,
-    },
+    isPricingModalOpen, // <- attention, on l'exporte bien ici
+    errors: { combinationsError },
     handleToggleRoomTypeSelection,
     proceedToSelectCombination,
     goBackToSelectRooms,
-    handleSelectCombination, // Passé à CombinationList
-    // openPricingModal, // Remplacé par handleSelectCombination qui ouvre aussi la modale
+    currentPriceItems,
+    handleSelectCombination,
     closePricingModal,
     handleUpdatePriceInModal,
     handleSubmitPricesFromModal,
-    // setSelectedCombinationId, // Géré par handleSelectCombination
   };
 }

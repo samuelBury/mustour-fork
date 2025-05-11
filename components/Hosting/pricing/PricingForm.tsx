@@ -53,42 +53,47 @@ export default function PricingForm({
     reset();
   }, [combinationId, prices, reset]);
 
-  // Pour grouper les ageTypes identiques et y associer leurs prix
-  const groupedPrices = prices.reduce<
-    Record<
-      string,
-      {
-        label: string;
-        iconClass?: string;
-        outsideParentRoom?: boolean;
-        items: PriceItem[];
-      }
-    >
-  >((acc, price, index) => {
-    const ageTypeId = price.ageTypeId;
-    const outsideParentRoom = price.ageType?.outsideParentRoom ?? false;
+  type GroupedPriceItem = PriceItem & { index: number };
 
-    if (!acc[ageTypeId]) {
-      // Trouver le premier item avec cet ageTypeId pour récupérer les informations
-      const ageTypeLabel = price.ageType?.label || "Type inconnu";
-      const ageTypeIconClass = price.ageType?.iconClass;
-
-      acc[ageTypeId] = {
-        label: ageTypeLabel,
-        iconClass: ageTypeIconClass,
-        outsideParentRoom,
-        items: [],
-      };
+  type GroupedPrices = Record<
+    string,
+    {
+      label: string;
+      iconClass?: string;
+      outsideParentRoom?: boolean;
+      items: GroupedPriceItem[];
     }
+  >;
 
-    // Ajouter l'item avec son index pour pouvoir le mettre à jour
-    acc[ageTypeId].items.push({
-      ...price,
-      index,
-    } as any);
+  // Pour grouper les ageTypes identiques et y associer leurs prix
+  const groupedPrices: GroupedPrices = prices.reduce<GroupedPrices>(
+    (acc, price, index) => {
+      const ageTypeId = price.ageTypeId;
+      const outsideParentRoom = price.ageType?.outsideParentRoom ?? false;
 
-    return acc;
-  }, {});
+      if (!acc[ageTypeId]) {
+        // Trouver le premier item avec cet ageTypeId pour récupérer les informations
+        const ageTypeLabel = price.ageType?.label || "Type inconnu";
+        const ageTypeIconClass = price.ageType?.iconClass;
+
+        acc[ageTypeId] = {
+          label: ageTypeLabel,
+          iconClass: ageTypeIconClass,
+          outsideParentRoom,
+          items: [],
+        };
+      }
+
+      // Ajouter l'item avec son index pour pouvoir le mettre à jour
+      acc[ageTypeId].items.push({
+        ...price,
+        index,
+      } as any);
+
+      return acc;
+    },
+    {}
+  );
 
   return (
     <div className="mt-4">
@@ -118,7 +123,7 @@ export default function PricingForm({
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
             {Object.entries(groupedPrices).map(([ageTypeId, group]) =>
-              group.items.map((price: any, idx) => (
+              group.items.map((price, idx) => (
                 <tr key={`${ageTypeId}-${idx}`}>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex flex-col">

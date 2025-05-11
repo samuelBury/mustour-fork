@@ -54,9 +54,9 @@ export class RoomPricingService {
         roomTypeId,
         periodId,
         ageTypeCombinationId,
-        prices: prices.map((p) => ({
+        prices: prices.map((p, index) => ({
           ageTypeId: p.ageTypeId,
-          position: p.position,
+          position: index,
           purchasePrice: p.purchasePrice,
           sellingPrice: p.sellingPrice,
         })),

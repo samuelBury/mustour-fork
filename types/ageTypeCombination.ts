@@ -96,6 +96,7 @@ export type PricedAgeTypeLink = BaseAgeTypeLink & {
 export type BaseCombinationWithDetails = AgeTypeCombination & {
   ageTypes: BaseAgeTypeLink[];
   roomTypes: (AgeTypeCombinationRoomType & { roomType: RoomType })[];
+  RoomPrice?: RoomPrice[];
 };
 
 export type CombinationWithPricedAgeTypes = Omit<

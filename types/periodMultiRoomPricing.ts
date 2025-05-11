@@ -57,6 +57,23 @@ export type PriceItem = {
   };
 };
 
+// dans src/types/periodMultiRoomPricing.ts par exemple
+export interface FrontendPricedAgeType {
+  ageTypeId: string;
+  count: number;
+  determinedPurchasePrice: number | null;
+  determinedSellingPrice: number | null;
+  ageType: { id: string; label: string; iconClass?: string };
+}
+
+export interface FrontendCombination {
+  id: string;
+  name: string;
+  ageTypes: FrontendPricedAgeType[];
+  roomTypes: { roomTypeId: string }[];
+  iconClass?: string;
+}
+
 // types/dtos/pricing.dto.ts
 
 export const PriceItemSchema = z.object({
