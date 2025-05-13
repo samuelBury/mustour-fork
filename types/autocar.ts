@@ -119,12 +119,12 @@ export const autocarRaw = z.object({
       required_error: "La ville de départ est requise",
     })
     .min(1, "La ville de départ est requise"),
-  departureAirport: z
+  departureStation: z
     .string({
-      required_error: "L'aéroport de départ est requis",
+      required_error: "L'endroit de départ est requis",
     })
-    .min(1, "L'aéroport de départ est requis"),
-  departureAirportIATA: z.string().optional(),
+    .min(1, "L'endroit de départ est requis"),
+  flightNumber: z.string().optional(),
   departureTerminal: z.string().optional(),
   departureDate: z
     .string({
@@ -136,9 +136,11 @@ export const autocarRaw = z.object({
       required_error: "L'heure de départ est requise",
     })
     .min(1, "L'heure de départ est requise"),
-  departureGateTime: z.string().optional(),
-  departureGatePlace: z.string().optional(),
-  departureInformation: z.string().optional(),
+  driverName: z.string().nullable().optional(),
+  driverPhone: z.string().nullable().optional(),
+  departureGateTime: z.string().nullable().optional(),
+  departureGatePlace: z.string().nullable().optional(),
+  departureInformation: z.string().nullable().optional(),
 
   // Informations d'arrivée
   arrivalCountry: z
@@ -151,13 +153,11 @@ export const autocarRaw = z.object({
       required_error: "La ville d'arrivée est requise",
     })
     .min(1, "La ville d'arrivée est requise"),
-  arrivalAirport: z
+  arrivalStation: z
     .string({
-      required_error: "L'aéroport d'arrivée est requis",
+      required_error: "L'endroit d'arrivée est requis",
     })
-    .min(1, "L'aéroport d'arrivée est requis"),
-  arrivalAirportIATA: z.string().optional(),
-  arrivalTerminal: z.string().optional(),
+    .min(1, "L'endroit d'arrivée est requis"),
   arrivalDate: z
     .string({
       required_error: "La date d'arrivée est requise",
@@ -168,9 +168,7 @@ export const autocarRaw = z.object({
       required_error: "L'heure d'arrivée est requise",
     })
     .min(1, "L'heure d'arrivée est requise"),
-  arrivalGMT: z.string().optional(),
-  arrivalLandingTime: z.string().optional(),
-  arrivalInformation: z.string().optional(),
+  arrivalInformation: z.string().nullable().optional(),
 
   // Informations générales
   autocarNumber: z
@@ -179,8 +177,9 @@ export const autocarRaw = z.object({
         "Le numéro de l'autocar doit être une chaîne de caractères",
     })
     .optional(),
-  airline: z.string().optional(),
-  aircraftType: z.string().optional(),
+  company: z.string().nullable().optional(),
+  autocarType: z.string().nullable().optional(),
+  prestationType: z.string().nullable().optional(),
   totalSeats: z.coerce
     .number()
     .min(1, "Le nombre total de sièges doit être au moins 1"),

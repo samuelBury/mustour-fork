@@ -4,7 +4,7 @@ const Select = ({
   options,
   className,
   onChange,
-  value,
+  value = "",
   style,
   ...props
 }: {
@@ -14,7 +14,7 @@ const Select = ({
   }[];
   className?: string;
   onChange?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
-  value?: string | number;
+  value?: string | number | null;
   style?: React.CSSProperties;
 }) => {
   return (
@@ -26,7 +26,7 @@ const Select = ({
         className
       )}
       onChange={onChange}
-      value={value}
+      value={value ?? ""}
     >
       {Array.isArray(options) &&
         options.map((option) => (

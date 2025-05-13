@@ -7,7 +7,6 @@ import { autocarSchema, AutocarFormData } from "@/types/autocar";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/ui/use-toast";
 import { DocumentsModal } from "@/components/Form/DocumentsModal";
-import AutocarInfo from "@/components/Autocar/AutocarInfo";
 import { AutocarFormProps } from "@/components/Autocar/types";
 import DepartureSection from "./DepartureSection";
 import ArrivalSection from "./ArrivalSection";
@@ -20,6 +19,7 @@ import SeatsInfo from "../SeatInfos";
 import { useSetAtom } from "jotai";
 import { store } from "@/providers/JotaiProvider";
 import { editModesAtom } from "@/atoms/transport";
+import Image from "next/image";
 
 const AutocarForm = ({
   initialData,
@@ -38,6 +38,7 @@ const AutocarForm = ({
     control,
     formState: { errors },
     setValue,
+    reset,
     watch,
     getValues,
   } = useForm<AutocarFormData>({
@@ -171,7 +172,7 @@ const AutocarForm = ({
         return;
       }
 
-      // reset(result.autocar);
+      reset(result.autocar);
       setEditModesAtom({});
       toast({
         title: `Autocar ${initialData ? "mis à jour" : "créé"} avec succès`,
@@ -185,34 +186,6 @@ const AutocarForm = ({
     }
   };
 
-  const seatPurchases = watch("seatPurchases");
-
-  const handLuggageCount = seatPurchases
-    .filter((b) =>
-      b.seatBaggages?.some((sb) => sb.baggageType === "handLuggage")
-    )
-    .reduce((acc, b) => {
-      const maxHandLuggageWeight = Math.max(
-        ...(b.seatBaggages
-          ?.filter((sb) => sb.baggageType === "handLuggage")
-          .map((sb) => sb.weight || 0) || [0])
-      );
-      return Math.max(acc, maxHandLuggageWeight);
-    }, 0);
-
-  const holdLuggageCount = seatPurchases
-    .filter((b) =>
-      b.seatBaggages?.some((sb) => sb.baggageType === "holdLuggage")
-    )
-    .reduce((acc, b) => {
-      const maxHoldLuggageWeight = Math.max(
-        ...(b.seatBaggages
-          ?.filter((sb) => sb.baggageType === "holdLuggage")
-          .map((sb) => sb.weight || 0) || [0])
-      );
-      return Math.max(acc, maxHoldLuggageWeight);
-    }, 0);
-
   const availableSeats = initialData?.seatPurchases.reduce(
     (acc, seat) => acc + seat.quantity,
     0
@@ -220,24 +193,15 @@ const AutocarForm = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <AutocarInfo
-        departureCountry={watch("departureCountry")}
-        departureCity={watch("departureCity")}
-        departureAirport={watch("departureAirport")}
-        departureTerminal={watch("departureTerminal")}
-        departureDate={watch("departureDate")}
-        departureTime={watch("departureTime")}
-        arrivalCountry={watch("arrivalCountry")}
-        arrivalCity={watch("arrivalCity")}
-        arrivalAirport={watch("arrivalAirport")}
-        arrivalTerminal={watch("arrivalTerminal")}
-        arrivalDate={watch("arrivalDate")}
-        arrivalTime={watch("arrivalTime")}
-        autocarNumber={watch("autocarNumber")}
-        airline={watch("airline")}
-        handLuggageCount={handLuggageCount}
-        holdLuggageCount={holdLuggageCount}
-      />
+      <div className="relative w-full h-80">
+        <Image
+          src="/images/autobus.jpg"
+          alt="autobus"
+          fill
+          className="object-cover"
+          priority
+        />
+      </div>
 
       <SeatsInfo
         totalSeats={initialData?.totalSeats}

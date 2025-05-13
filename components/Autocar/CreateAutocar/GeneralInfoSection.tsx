@@ -39,14 +39,19 @@ const GeneralInfoSection: React.FC<SectionProps> = ({
               name={field.name}
               control={control}
               rules={{ required: field.required }}
-              render={({ field: formField }) => (
-                <Select
-                  options={field.options || []}
-                  value={formField.value || ""}
-                  onChange={formField.onChange}
-                  className="w-full"
-                />
-              )}
+              render={({ field: formField }) => {
+                const safeValue =
+                  formField.value === null ? "" : formField.value;
+
+                return (
+                  <Select
+                    options={field.options || []}
+                    value={safeValue}
+                    onChange={formField.onChange}
+                    className="w-full"
+                  />
+                );
+              }}
             />
           ) : (
             <Input

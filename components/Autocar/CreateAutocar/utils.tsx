@@ -57,15 +57,15 @@ export const departureFields: FieldConfig[] = [
     type: "text",
   },
   {
-    name: "departureAirport",
-    label: "Aéroport Départ",
-    placeholder: "Charles de Gaulle",
+    name: "departureStation",
+    label: "Endroit de départ",
+    placeholder: "Gare de Lyon",
     type: "text",
   },
   {
-    name: "departureAirportIATA",
-    label: "Code IATA Départ",
-    placeholder: "CDG",
+    name: "flightNumber",
+    label: "Numéro du vol",
+    placeholder: "V00000",
     type: "text",
   },
   {
@@ -82,7 +82,7 @@ export const departureFields: FieldConfig[] = [
   },
   {
     name: "departureTime",
-    label: "Heure de décollage",
+    label: "Heure de départ",
     placeholder: "",
     type: "select",
     options: timeOptions,
@@ -100,6 +100,18 @@ export const departureFields: FieldConfig[] = [
     label: "Lieu Convocation",
     placeholder: "Porte B12",
     type: "text",
+  },
+  {
+    name: "driverName",
+    label: "Nom du chauffeur",
+    placeholder: "John Doe",
+    type: "text",
+  },
+  {
+    name: "driverPhone",
+    label: "Téléphone du chauffeur",
+    placeholder: "06 00 00 00 00",
+    type: "tel",
   },
 ];
 
@@ -119,23 +131,11 @@ export const arrivalFields: FieldConfig[] = [
     required: true,
   },
   {
-    name: "arrivalAirport",
-    label: "Aéroport Arrivée",
-    placeholder: "Fiumicino",
+    name: "arrivalStation",
+    label: "Endroit d'arrivée",
+    placeholder: "Gare de Rome",
     type: "text",
     required: true,
-  },
-  {
-    name: "arrivalAirportIATA",
-    label: "Code IATA Arrivée",
-    placeholder: "FCO",
-    type: "text",
-  },
-  {
-    name: "arrivalTerminal",
-    label: "Terminal",
-    placeholder: "3",
-    type: "text",
   },
   {
     name: "arrivalDate",
@@ -146,45 +146,32 @@ export const arrivalFields: FieldConfig[] = [
   },
   {
     name: "arrivalTime",
-    label: "Heure d'Atterrissage",
+    label: "Heure d'arrivée",
     placeholder: "",
     type: "select",
     options: timeOptions,
     required: true,
     defaultValue: "10:10",
   },
-  {
-    name: "arrivalGMT",
-    label: "Heure GMT",
-    placeholder: "+01:00",
-    type: "text",
-  },
-  {
-    name: "arrivalLandingTime",
-    label: "Heure d'arrivée locale",
-    placeholder: "",
-    type: "select",
-    options: timeOptions,
-  },
 ];
 
 export const generalFields: FieldConfig[] = [
   {
     name: "autocarNumber",
-    label: "Numéro de l'autocar",
-    placeholder: "AF1234",
+    label: "Numéro d'autocar",
+    placeholder: "23232",
     type: "text",
   },
   {
-    name: "airline",
-    label: "Compagnie de transport",
-    placeholder: "Air France",
+    name: "company",
+    label: "Compagnie d'autocar",
+    placeholder: "SETRA",
     type: "text",
   },
   {
-    name: "aircraftType",
+    name: "autocarType",
     label: "Type d'autocar",
-    placeholder: "Bus 30 places",
+    placeholder: "SETRA 417",
     type: "text",
   },
   {
@@ -192,6 +179,18 @@ export const generalFields: FieldConfig[] = [
     label: "Capacité de sieges total de l'autocar",
     placeholder: "180",
     type: "number",
+  },
+  {
+    name: "prestationType",
+    label: "Type de prestation",
+    placeholder: "Transport",
+    type: "select",
+    defaultValue: "occasional",
+    options: [
+      { value: "", label: "Sélectionner un type de prestation" },
+      { value: "occasional", label: "Occasionnel" },
+      { value: "regular", label: "Régulier" },
+    ],
   },
 ];
 
@@ -210,7 +209,7 @@ export const renderFields = (
           render={({ field: formField }) => (
             <Select
               options={field.options || []}
-              value={formField.value || ""}
+              value={formField.value ?? ""}
               onChange={formField.onChange}
               className="w-full"
             />
