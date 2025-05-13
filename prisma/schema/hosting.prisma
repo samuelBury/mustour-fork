@@ -34,6 +34,7 @@ model Hosting {
   ageTypes           HostingAgeType[]
   pricingPeriods     PricingPeriod[]
   AgeTypeCombination AgeTypeCombination[]
+  TripAccommodation  TripAccommodation[]
 
   @@unique([title, address, city, country, organizationId])
 }
@@ -266,6 +267,7 @@ model PricingPeriod {
   MealDefault           MealDefault[]
   MealSubPeriodOverride MealSubPeriodOverride[]
   RoomPrice             RoomPrice[]
+  TripAccommodation     TripAccommodation[]
 }
 
 model PricingSubPeriod {

@@ -35,6 +35,7 @@ model Flight {
   flightAgencies       FlightAgency[]
   stopovers            FlightStopover[]
   seatPurchases        SeatPurchase[]
+  TripFlight           TripFlight[]
 }
 
 model FlightClass {

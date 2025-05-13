@@ -59,6 +59,7 @@ model Organization {
   AgeTypeCombination AgeTypeCombination[]
   Autocar            Autocar[]
   AutocarAgency      AutocarAgency[]
+  Trip               Trip[]
 }
 
 model Settings {
