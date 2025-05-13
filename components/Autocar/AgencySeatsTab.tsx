@@ -1,10 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import {
-  AutocarWithMaxBaggageWeight,
-  AutocarAgencyFormData,
-} from "@/types/autocar";
+import { AutocarAgencyFormData } from "@/types/autocar";
 import { SeatPurchaseItem, SeatBaggage } from "@/types/seatPurchase";
 import {
   clientTypeOptions,

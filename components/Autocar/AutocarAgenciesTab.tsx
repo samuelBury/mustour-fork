@@ -359,17 +359,15 @@ export default function AutocarAgenciesTab({
       <AutocarInfo
         departureCountry={autocar.departureCountry}
         departureCity={autocar.departureCity}
-        departureAirport={autocar.departureAirport}
-        departureTerminal={autocar.departureTerminal}
+        departureStation={autocar.departureStation}
         departureDate={autocar.departureDate}
         departureTime={autocar.departureTime}
         arrivalCountry={autocar.arrivalCountry}
         arrivalCity={autocar.arrivalCity}
-        arrivalAirport={autocar.arrivalAirport}
-        arrivalTerminal={autocar.arrivalTerminal}
+        arrivalStation={autocar.arrivalStation}
         arrivalDate={autocar.arrivalDate}
         arrivalTime={autocar.arrivalTime}
-        airline={autocar.airline}
+        company={autocar.company}
         autocarNumber={autocar.autocarNumber}
         handLuggageCount={autocar.maxHandLuggageWeight}
         holdLuggageCount={autocar.maxHoldLuggageWeight}

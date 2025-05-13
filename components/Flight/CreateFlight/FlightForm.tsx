@@ -20,6 +20,7 @@ import SeatsInfo from "../SeatInfos";
 import { editModesAtom } from "@/atoms/transport";
 import { useSetAtom } from "jotai";
 import { store } from "@/providers/JotaiProvider";
+
 const FlightForm = ({
   initialData,
   onSubmit,
@@ -244,7 +245,9 @@ const FlightForm = ({
         totalSeats={initialData?.totalSeats}
         availableSeats={availableSeats}
         allocatedSeats={initialData?.totalAllocatedSeats}
-        remainingSeats={availableSeats - initialData?.totalAllocatedSeats}
+        remainingSeats={
+          (availableSeats ?? 0) - (initialData?.totalAllocatedSeats ?? 0)
+        }
       />
       <form
         onSubmit={handleSubmit(handleFormSubmit, (errors) => {

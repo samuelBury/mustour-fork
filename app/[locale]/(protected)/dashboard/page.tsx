@@ -66,22 +66,34 @@ export default async function Dashboard() {
       color: "bg-green-100 dark:bg-green-900",
     },
     {
-      title: "Autocars",
-      count: autocarsCount,
-      icon: "🚗",
-      link: "/dashboard/autocar",
-      createLink: hasCreateAutocarFeature ? "/dashboard/autocar/add" : null,
-      createText: "Nouvel autocar",
-      color: "bg-yellow-100 dark:bg-yellow-900",
-    },
-    {
-      title: "Vols",
-      count: flightsCount,
-      icon: "✈️",
-      link: "/dashboard/flight",
-      createLink: hasCreateFlightFeature ? "/dashboard/flight/add" : null,
-      createText: "Nouveau vol",
-      color: "bg-purple-100 dark:bg-purple-900",
+      title: "Transports",
+      count: autocarsCount + flightsCount,
+      icon: "🚢",
+      createText: "Nouveau transport",
+      color: "bg-amber-100 dark:bg-amber-900",
+      description: "Gérez vos vols et autocars",
+      subModules: [
+        {
+          title: "Vols",
+          count: flightsCount,
+          icon: "✈️",
+          link: "/dashboard/flight",
+          createLink: hasCreateFlightFeature
+            ? "/dashboard/flight/create"
+            : null,
+          createText: "Nouveau vol",
+        },
+        {
+          title: "Autocars",
+          count: autocarsCount,
+          icon: "🚌",
+          link: "/dashboard/autocar",
+          createLink: hasCreateAutocarFeature
+            ? "/dashboard/autocar/create"
+            : null,
+          createText: "Nouvel autocar",
+        },
+      ],
     },
   ];
 
@@ -104,20 +116,19 @@ export default async function Dashboard() {
       <h1 className="mb-8 text-3xl font-bold">Tableau de bord</h1>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {dashboardSections.map((section) =>
-          section.createLink ? (
-            <DashboardCard
-              key={section.title}
-              title={section.title}
-              count={section.count}
-              icon={section.icon}
-              link={section.link}
-              createLink={section.createLink}
-              createText={section.createText}
-              color={section.color}
-            />
-          ) : null
-        )}
+        {dashboardSections.map((section) => (
+          <DashboardCard
+            key={section.title}
+            title={section.title}
+            count={section.count}
+            icon={section.icon}
+            link={section.link}
+            createLink={section.createLink}
+            createText={section.createText}
+            color={section.color}
+            subModules={section.subModules}
+          />
+        ))}
 
         {agencySection && (
           <DashboardCard

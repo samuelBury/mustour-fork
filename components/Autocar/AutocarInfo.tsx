@@ -3,7 +3,7 @@ import Image from "next/image";
 import { Plane, Briefcase, Luggage } from "lucide-react";
 
 // Sous-composant pour la section des dates et lieux
-const DateSection = ({ date, country, city, airport, terminal, align }) => (
+const DateSection = ({ date, country, city, station, align }) => (
   <div className={`text-${align}`}>
     <p className="font-bold text-white text-lg">
       {align === "left" ? "DÉPART :" : "ARRIVÉE :"} {date}
@@ -11,17 +11,15 @@ const DateSection = ({ date, country, city, airport, terminal, align }) => (
     <p className="text-white text-base">
       {city}, {country}
     </p>
-    <p className="font-bold text-white text-base">
-      {airport} {terminal ? `${terminal}` : ""}
-    </p>
+    <p className="font-bold text-white text-base">{station}</p>
   </div>
 );
 
 const AutocarDetails = ({
-  airline,
+  company,
   autocarNumber,
   time,
-  terminal,
+  station,
   isDeparture,
 }) => (
   <div className={`flex items-start "flex-row" space-x-6`}>
@@ -29,7 +27,7 @@ const AutocarDetails = ({
     {/* Bloc COMPAGNIE */}
     <div className="text-white text-base text-center">
       <p className="font-bold">COMPAGNIE</p>
-      <p>{airline}</p>
+      <p>{company}</p>
     </div>
     {/* Bloc Autocar */}
     <div className="text-white text-base text-center">
@@ -44,7 +42,7 @@ const AutocarDetails = ({
     {/* Bloc TERMINAL */}
     <div className="text-white text-base text-center">
       <p className="font-bold">TERMINAL</p>
-      <p>{terminal}</p>
+      <p>{station}</p>
     </div>
   </div>
 );
@@ -68,16 +66,14 @@ const AutocarItinerary = ({
   // Informations de départ
   departureCountry,
   departureCity,
-  departureAirport,
-  departureTerminal,
+  departureStation,
   departureDate,
   departureTime,
 
   // Informations d'arrivée
   arrivalCountry,
   arrivalCity,
-  arrivalAirport,
-  arrivalTerminal,
+  arrivalStation,
   arrivalDate,
   arrivalTime,
 
@@ -86,22 +82,20 @@ const AutocarItinerary = ({
 
   // Informations générales
   autocarNumber,
-  airline,
+  company,
 }: {
   departureCountry: string;
   departureCity: string;
-  departureAirport: string;
-  departureTerminal: string;
+  departureStation: string;
   departureDate: string;
   departureTime: string;
   arrivalCountry: string;
   arrivalCity: string;
-  arrivalAirport: string;
-  arrivalTerminal: string;
+  arrivalStation: string;
   arrivalDate: string;
   arrivalTime: string;
   autocarNumber: string;
-  airline: string;
+  company: string;
   handLuggageCount: number;
   holdLuggageCount: number;
 }) => (
@@ -112,8 +106,7 @@ const AutocarItinerary = ({
         date={departureDate}
         country={departureCountry}
         city={departureCity}
-        airport={departureAirport}
-        terminal={departureTerminal}
+        station={departureStation}
         align="left"
       />
       <Image
@@ -127,8 +120,7 @@ const AutocarItinerary = ({
         date={arrivalDate}
         country={arrivalCountry}
         city={arrivalCity}
-        airport={arrivalAirport}
-        terminal={arrivalTerminal}
+        station={arrivalStation}
         align="right"
       />
     </div>
@@ -137,10 +129,10 @@ const AutocarItinerary = ({
 
     <div className="flex items-center justify-between mt-4">
       <AutocarDetails
-        airline={airline}
+        company={company}
         autocarNumber={autocarNumber}
         time={departureTime}
-        terminal={departureTerminal}
+        station={departureStation}
         isDeparture={true}
       />
       <BaggageSection
@@ -148,10 +140,10 @@ const AutocarItinerary = ({
         holdLuggageCount={holdLuggageCount}
       />
       <AutocarDetails
-        airline={airline}
+        company={company}
         autocarNumber={autocarNumber}
         time={arrivalTime}
-        terminal={arrivalTerminal}
+        station={arrivalStation}
         isDeparture={false}
       />
     </div>

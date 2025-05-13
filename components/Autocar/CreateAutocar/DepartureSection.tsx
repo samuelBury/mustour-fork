@@ -9,11 +9,17 @@ import { departureFields, colorBlockTitle, colorLabelBlock } from "./utils";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { Controller } from "react-hook-form";
-
+import BlockSelect from "@/components/BlockSelect";
 interface DepartureSectionProps extends SectionProps {
   documentsCount: number;
   onOpenDocumentsModal: () => void;
 }
+
+const onSelectChange = (value: string) => {
+  value === "flight"
+    ? (window.location.href = "/dashboard/flight/add")
+    : (window.location.href = "/dashboard/autocar/add");
+};
 
 const DepartureSection: React.FC<DepartureSectionProps> = ({
   register,
@@ -23,11 +29,21 @@ const DepartureSection: React.FC<DepartureSectionProps> = ({
   onOpenDocumentsModal,
 }) => {
   return (
-    <BlockTitle
+    <BlockSelect
       title="DÉPART DE L'AUTO-CAR"
       icon={<PlaneTakeoff className="w-5 h-5" />}
       color={colorBlockTitle}
-      outside
+      onSelectChange={onSelectChange}
+      selectOptions={[
+        {
+          label: "Autocar",
+          value: "autocar",
+        },
+        {
+          label: "Vol",
+          value: "flight",
+        },
+      ]}
       rightElement={
         <Button
           type="button"
@@ -44,7 +60,6 @@ const DepartureSection: React.FC<DepartureSectionProps> = ({
         container:
           "bg-white shadow-md rounded-tl-[30px] rounded-tr-md rounded-bl-md rounded-br-md pb-0 pt-0",
         content: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4",
-        titleContainer: "justify-between",
       }}
     >
       {/* Rendu des champs de départ */}
@@ -89,7 +104,7 @@ const DepartureSection: React.FC<DepartureSectionProps> = ({
           label: colorLabelBlock,
         }}
       />
-    </BlockTitle>
+    </BlockSelect>
   );
 };
 
