@@ -17,7 +17,7 @@ import FlightClassesSection from "./FlightClassesSection";
 import OptionsSection from "./OptionsSection";
 import SeatPurchaseForm from "./SeatPurchaseForm";
 import SeatsInfo from "../SeatInfos";
-import { editModesAtom } from "@/atoms/flight";
+import { editModesAtom } from "@/atoms/transport";
 import { useSetAtom } from "jotai";
 
 const FlightForm = ({

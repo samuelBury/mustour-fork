@@ -28,6 +28,10 @@ export default async function Dashboard() {
     where: { organizationId: user.organizationId },
   });
 
+  const autocarsCount = await db.autocar.count({
+    where: { organizationId: user.organizationId },
+  });
+
   // Récupération des données pour les features spécifiques
   const hasCreateClientFeature = features.includes(FEATURES.CREATE_CLIENT);
   const hasCreateHostingFeature = features.includes(FEATURES.CREATE_HOSTING);
@@ -35,6 +39,7 @@ export default async function Dashboard() {
   const hasAgencyFlightAccess = features.includes(
     FEATURES.AGENCY_FLIGHT_ACCESS
   );
+  const hasCreateAutocarFeature = features.includes(FEATURES.CREATE_AUTO_CAR);
 
   // Construction des sections du dashboard
   const dashboardSections = [
@@ -59,6 +64,15 @@ export default async function Dashboard() {
         : null,
       createText: "Nouvel hébergement",
       color: "bg-green-100 dark:bg-green-900",
+    },
+    {
+      title: "Autocars",
+      count: autocarsCount,
+      icon: "🚗",
+      link: "/dashboard/autocar",
+      createLink: hasCreateAutocarFeature ? "/dashboard/autocar/add" : null,
+      createText: "Nouvel autocar",
+      color: "bg-yellow-100 dark:bg-yellow-900",
     },
     {
       title: "Vols",

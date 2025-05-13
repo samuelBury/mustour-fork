@@ -1,10 +1,9 @@
-import { toast } from "@/components/ui/use-toast";
-
 export const FEATURES = {
   CREATE_HOSTING: "CREATE_HOSTING",
   CREATE_CLIENT: "CREATE_CLIENT",
   CREATE_FLIGHT: "CREATE_FLIGHT",
   AGENCY_FLIGHT_ACCESS: "AGENCY_FLIGHT_ACCESS",
+  CREATE_AUTO_CAR: "CREATE_AUTO_CAR",
 };
 
 export const FEATURES_LABELS = {
@@ -12,6 +11,7 @@ export const FEATURES_LABELS = {
   [FEATURES.CREATE_CLIENT]: "Création d'une fiche client",
   [FEATURES.CREATE_FLIGHT]: "Création d'un vol",
   [FEATURES.AGENCY_FLIGHT_ACCESS]: "Accès aux vols de l'agence",
+  [FEATURES.CREATE_AUTO_CAR]: "Création d'un autocar",
 };
 
 export const menuItems = [

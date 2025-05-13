@@ -21,6 +21,7 @@ model User {
   commercialActions    CommercialAction[]
   userFeatures         UserFeature[]
   flightAgencies       FlightAgency[]
+  AutocarAgency        AutocarAgency[]
 }
 
 // Modèle pour les fonctionnalités d'application (à ne pas confondre avec les features de subscription)
@@ -56,6 +57,8 @@ model Organization {
   flightAgencies     FlightAgency[]
   ageTypes           AgeType[]
   AgeTypeCombination AgeTypeCombination[]
+  Autocar            Autocar[]
+  AutocarAgency      AutocarAgency[]
 }
 
 model Settings {

@@ -201,12 +201,10 @@ export const flightSchema = flightRaw
   .refine(
     (data) => {
       const arrivalDate = new Date(
-        `${data.arrivalDate}${data.arrivalTime ? `T${data.arrivalTime}` : ""}`
+        `${data.arrivalDate}T${data.arrivalTime || "00:00"}`
       );
       const departureDate = new Date(
-        `${data.departureDate}${
-          data.departureTime ? `T${data.departureTime}` : ""
-        }`
+        `${data.departureDate}T${data.departureTime || "00:00"}`
       );
       return arrivalDate > departureDate;
     },

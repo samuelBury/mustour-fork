@@ -1,0 +1,144 @@
+model Autocar {
+  id                   String            @id @default(uuid())
+  reference            String            @unique
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  departureCountry     String?
+  departureCity        String?
+  departureAirport     String?
+  departureTerminal    String?
+  departureDate        DateTime?
+  departureTime        String?
+  departureGateTime    String?
+  departureGatePlace   String?
+  departureInformation String?
+  departureAirportIATA String?
+  arrivalCountry       String?
+  arrivalCity          String?
+  arrivalAirport       String?
+  arrivalTerminal      String?
+  arrivalDate          DateTime?
+  arrivalTime          String?
+  arrivalGMT           String?
+  arrivalLandingTime   String?
+  arrivalInformation   String?
+  arrivalAirportIATA   String?
+  autocarNumber        String?
+  airline              String?
+  aircraftType         String?
+  totalSeats           Int?
+  organizationId       String
+  organization         Organization      @relation(fields: [organizationId], references: [id])
+  autocarClasses       AutocarClass[]
+  autocarOptions       AutocarOption[]
+  documents            Document[]
+  autocarAgencies      AutocarAgency[]
+  stopovers            AutocarStopover[]
+  seatPurchases        SeatPurchase[]
+}
+
+model AutocarClass {
+  id             String   @id @default(uuid())
+  name           String?
+  availableSeats Int?
+  price          Float?
+  baggageWeight  Float?
+  autocarId      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  autocar        Autocar  @relation(fields: [autocarId], references: [id], onDelete: Cascade)
+}
+
+model AutocarOption {
+  id        String   @id @default(uuid())
+  type      String?
+  details   String?
+  autocarId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  autocar   Autocar  @relation(fields: [autocarId], references: [id], onDelete: Cascade)
+}
+
+// Modèle pour les agences attribuées à un vol
+model AutocarAgency {
+  id                 String              @id @default(uuid())
+  autocarId          String
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  agencyName         String
+  responsibleName    String?
+  responsibleRole    String?
+  organizationId     String?
+  userId             String?
+  totalSeats         Int
+  hasAccess          Boolean             @default(false)
+  autocar            Autocar             @relation(fields: [autocarId], references: [id], onDelete: Cascade)
+  organization       Organization?       @relation(fields: [organizationId], references: [id])
+  user               User?               @relation(fields: [userId], references: [id])
+  autocarAgencySeats AutocarAgencySeat[]
+  autocarClients     AutocarClient[]
+
+  @@unique([autocarId, agencyName])
+}
+
+// Modèle pour les sièges attribués aux agences
+model AutocarAgencySeat {
+  id           String   @id @default(cuid())
+  clientType   String? // adult, child, infant
+  seatClass    String? // economy, business, firstClass, premium
+  category     String? // standard, flexible, premium
+  basePrice    Float?
+  airportTax   Float?
+  sellingPrice Float?
+  quantity     Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  autocarAgency   AutocarAgency @relation(fields: [autocarAgencyId], references: [id], onDelete: Cascade)
+  autocarAgencyId String
+  seatPurchase    SeatPurchase? @relation(fields: [seatPurchaseId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  seatPurchaseId  String?
+
+  @@index([autocarAgencyId])
+  @@index([seatPurchaseId])
+}
+
+// Modèle pour les clients enregistrés par agence
+model AutocarClient {
+  id              String        @id @default(uuid())
+  autocarAgencyId String
+  firstName       String
+  lastName        String
+  email           String?
+  phone           String?
+  seatClass       String
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  autocarAgency   AutocarAgency @relation(fields: [autocarAgencyId], references: [id], onDelete: Cascade)
+}
+
+// Modèle pour les escales de vol
+model AutocarStopover {
+  id                   String   @id @default(uuid())
+  autocarId            String
+  departureCountry     String
+  departureCity        String
+  departureAirport     String
+  departureAirportIATA String?
+  departureTerminal    String?
+  departureDate        DateTime
+  departureTime        String
+  departureInformation String?
+  arrivalCountry       String
+  arrivalCity          String
+  arrivalAirport       String
+  arrivalAirportIATA   String?
+  arrivalTerminal      String?
+  arrivalDate          DateTime
+  arrivalTime          String
+  arrivalInformation   String?
+  hasBaggageTransfer   Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  autocar              Autocar  @relation(fields: [autocarId], references: [id], onDelete: Cascade)
+}

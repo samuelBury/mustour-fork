@@ -14,7 +14,7 @@ import Button from "@/components/Button";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import Select from "@/components/Form/Select";
 import Input from "@/components/Form/Input";
-import { editModesAtom } from "@/atoms/flight";
+import { editModesAtom } from "@/atoms/transport";
 import { useAtom } from "jotai";
 
 interface SeatPurchaseRowProps {
