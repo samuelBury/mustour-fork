@@ -19,7 +19,7 @@ import SeatPurchaseForm from "./SeatPurchaseForm";
 import SeatsInfo from "../SeatInfos";
 import { editModesAtom } from "@/atoms/transport";
 import { useSetAtom } from "jotai";
-
+import { store } from "@/providers/JotaiProvider";
 const FlightForm = ({
   initialData,
   onSubmit,
@@ -30,7 +30,7 @@ const FlightForm = ({
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
   const [documentsToDelete, setDocumentsToDelete] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
-  const setEditModesAtom = useSetAtom(editModesAtom);
+  const setEditModesAtom = useSetAtom(editModesAtom, { store });
   const {
     register,
     handleSubmit,

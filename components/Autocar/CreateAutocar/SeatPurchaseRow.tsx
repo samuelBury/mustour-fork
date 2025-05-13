@@ -15,6 +15,7 @@ import { Pencil, Trash2, Plus } from "lucide-react";
 import Select from "@/components/Form/Select";
 import Input from "@/components/Form/Input";
 import { editModesAtom } from "@/atoms/transport";
+import { store } from "@/providers/JotaiProvider";
 import { useAtom } from "jotai";
 
 interface SeatPurchaseRowProps {
@@ -43,7 +44,7 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
   const [totalPrice, setTotalPrice] = useState<number>(0);
   const [pricePerPax, setPricePerPax] = useState<number>(0);
   const [isBaggageModalOpen, setIsBaggageModalOpen] = useState(false);
-  const [editModes, setEditModes] = useAtom(editModesAtom);
+  const [editModes, setEditModes] = useAtom(editModesAtom, { store });
   const editMode = editModes[id] || false;
 
   const basePrice = useWatch({

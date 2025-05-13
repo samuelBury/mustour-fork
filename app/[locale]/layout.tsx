@@ -18,6 +18,7 @@ import { TRPCProvider } from "@/app/_trpc/Provider";
 import ReduxProvider from "@/providers/redux";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { JotaiProvider } from "@/providers/JotaiProvider";
 
 // Au lieu d'utiliser next/font/google, définir une classe CSS locale
 // const inter = Inter({ subsets: ["latin"] });
@@ -62,11 +63,13 @@ export default async function LocaleLayout(
           <ThemeProvider>
             <TRPCProvider>
               <ReduxProvider>
-                <SessionProvider value={user || {}}>
-                  <SessionUpdater />
-                  <QuotaProvider>{children}</QuotaProvider>
-                  <Toaster />
-                </SessionProvider>
+                <JotaiProvider>
+                  <SessionProvider value={user || {}}>
+                    <SessionUpdater />
+                    <QuotaProvider>{children}</QuotaProvider>
+                    <Toaster />
+                  </SessionProvider>
+                </JotaiProvider>
               </ReduxProvider>
             </TRPCProvider>
           </ThemeProvider>
