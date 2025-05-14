@@ -7,17 +7,22 @@ import TripOrganigramme from "./TripOrganigramme";
 import { useTrip } from "@/hooks/useTrip";
 import Button from "@/components/Button";
 import { TripSchemaData } from "@/types/trip";
+import SelectedItemsList from "./SelectedItemsList";
+import {
+  OrganigrammeProvider,
+  useOrganigramme,
+} from "@/contexts/OrganigrammeContext";
 
 interface TripProps {
   initialTripData?: TripSchemaData;
 }
 
-export default function Trip({ initialTripData }: TripProps) {
-  const { onSubmit, ...methods } = useTrip(initialTripData);
-  const isEditing = !!initialTripData;
+function TripContent({ isEditing }: { isEditing: boolean }) {
+  const { selectedItems, removeItem } = useOrganigramme();
+  const { onSubmit, ...methods } = useTrip();
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <div className="relative w-full h-96">
         <Image
           src="/images/trip.jpg"
@@ -31,7 +36,10 @@ export default function Trip({ initialTripData }: TripProps) {
       <FormProvider {...methods}>
         <form onSubmit={methods.handleSubmit(onSubmit)} className="space-y-6">
           <TripInfoSection />
+
           <TripOrganigramme />
+
+          <SelectedItemsList items={selectedItems} onRemoveItem={removeItem} />
 
           <div className="flex justify-end">
             <Button
@@ -44,6 +52,18 @@ export default function Trip({ initialTripData }: TripProps) {
           </div>
         </form>
       </FormProvider>
+    </>
+  );
+}
+
+export default function Trip({ initialTripData }: TripProps) {
+  const isEditing = !!initialTripData;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <OrganigrammeProvider>
+        <TripContent isEditing={isEditing} />
+      </OrganigrammeProvider>
     </div>
   );
 }

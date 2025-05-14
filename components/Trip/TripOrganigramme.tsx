@@ -1,6 +1,6 @@
 "use client";
 
-import { useOrganigramme } from "@/hooks/useOrganigramme";
+import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 import { Modal } from "@/components/ui/Modal";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -8,6 +8,7 @@ import Select from "@/components/Form/Select";
 import { Plane, Bus, Hotel, Pencil } from "lucide-react";
 import InfoBlock from "@/components/Form/InfoBlock";
 import Input from "@/components/Form/Input";
+import ItemSearchPanel from "./ItemSearchPanel";
 
 export default function TripOrganigramme() {
   const {
@@ -23,15 +24,28 @@ export default function TripOrganigramme() {
     currentSection,
     handleSectionClick,
     closeModal,
-    methods,
+    selectedItems,
+    addItem,
+    removeItem,
   } = useOrganigramme();
 
   const transportOptions = [
-    { value: "avion", label: "Avion" },
-    { value: "autocar", label: "Autocar" },
+    { value: "Avion", label: "Avion" },
+    { value: "Train", label: "Train" },
+    { value: "Bateau", label: "Bateau" },
   ];
 
-  const transfertOptions = [{ value: "autocar", label: "Autocar" }];
+  const transfertOptions = [
+    { value: "bus", label: "Bus" },
+    { value: "taxi", label: "Taxi" },
+    { value: "navette", label: "Navette" },
+  ];
+
+  const hebergementOptions = [
+    { value: "Dubrovnik", label: "Dubrovnik" },
+    { value: "Paris", label: "Paris" },
+    { value: "Londres", label: "Londres" },
+  ];
 
   return (
     <div className="bg-white rounded-lg shadow">
@@ -131,6 +145,12 @@ export default function TripOrganigramme() {
           }}
         >
           <div className="flex items-center w-full">
+            <Select
+              options={hebergementOptions}
+              value={hebergement}
+              onChange={(e) => setHebergement(e.target.value)}
+              className="w-full"
+            />
             <button
               className="ml-2 bg-blue-100 p-1 rounded"
               onClick={() => handleSectionClick("hebergement")}
@@ -139,10 +159,10 @@ export default function TripOrganigramme() {
             </button>
           </div>
         </LabelBlock>
-        <InfoBlock
+        {/* <InfoBlock
           {...methods.register("trip.information")}
           className={{ label: "bg-[#F97316] after:bg-[#F97316]  " }}
-        />
+        /> */}
       </BlockTitle>
 
       <Modal
@@ -150,31 +170,13 @@ export default function TripOrganigramme() {
         onClose={closeModal}
         title={currentSection ? `Configuration ${currentSection}` : ""}
       >
-        {currentSection === "transport" && (
-          <div className="p-4">
-            <h4 className="text-lg font-bold mb-2">
-              Transport sélectionné: {transport}
-            </h4>
-            <p>Options de configuration pour {transport}</p>
-          </div>
-        )}
-
-        {currentSection === "transfert" && (
-          <div className="p-4">
-            <h4 className="text-lg font-bold mb-2">
-              Transfert sélectionné: {transfert}
-            </h4>
-            <p>Options de configuration pour {transfert}</p>
-          </div>
-        )}
-
-        {currentSection === "hebergement" && (
-          <div className="p-4">
-            <h4 className="text-lg font-bold mb-2">
-              Hébergement sélectionné: {hebergement}
-            </h4>
-            <p>Options de configuration pour {hebergement}</p>
-          </div>
+        {currentSection && (
+          <ItemSearchPanel
+            type={currentSection}
+            selectedItems={selectedItems[currentSection]}
+            onAddItem={(item) => addItem(currentSection, item)}
+            onRemoveItem={(id) => removeItem(currentSection, id)}
+          />
         )}
       </Modal>
     </div>

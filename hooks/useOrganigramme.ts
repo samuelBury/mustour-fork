@@ -1,14 +1,18 @@
-import { TripFormData } from "@/types/trip";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { TripFormSchema } from "@/types/trip";
 import { useState } from "react";
 
 type OrganigrammeSection = "transport" | "transfert" | "hebergement";
 type Direction = "aller" | "retour";
 
+// Interface générique pour tous les types d'éléments
+interface OrganigrammeItem {
+  id: string;
+  name: string;
+  description: string;
+  [key: string]: any; // Pour les propriétés spécifiques à chaque type
+}
+
 export function useOrganigramme() {
-  const [transport, setTransport] = useState<string>("avion");
+  const [transport, setTransport] = useState<string>("flight");
   const [transfert, setTransfert] = useState<string>("autocar");
   const [hebergement, setHebergement] = useState<string>("Dubrovnik");
   const [direction, setDirection] = useState<Record<Direction, boolean>>({
@@ -16,13 +20,13 @@ export function useOrganigramme() {
     retour: false,
   });
 
-  const methods = useForm<TripFormData>({
-    resolver: zodResolver(TripFormSchema),
-    defaultValues: {
-      trip: {
-        information: "",
-      },
-    },
+  // Listes des éléments sélectionnés pour chaque section
+  const [selectedItems, setSelectedItems] = useState<
+    Record<OrganigrammeSection, OrganigrammeItem[]>
+  >({
+    transport: [],
+    transfert: [],
+    hebergement: [],
   });
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -47,6 +51,25 @@ export function useOrganigramme() {
     }));
   };
 
+  // Fonction générique pour ajouter un élément
+  const addItem = (section: OrganigrammeSection, item: OrganigrammeItem) => {
+    // Vérifier si l'élément existe déjà pour éviter les doublons
+    if (!selectedItems[section].some((i) => i.id === item.id)) {
+      setSelectedItems((prev) => ({
+        ...prev,
+        [section]: [...prev[section], item],
+      }));
+    }
+  };
+
+  // Fonction générique pour supprimer un élément
+  const removeItem = (section: OrganigrammeSection, itemId: string) => {
+    setSelectedItems((prev) => ({
+      ...prev,
+      [section]: prev[section].filter((i) => i.id !== itemId),
+    }));
+  };
+
   return {
     transport,
     setTransport,
@@ -60,6 +83,8 @@ export function useOrganigramme() {
     currentSection,
     handleSectionClick,
     closeModal,
-    methods,
+    selectedItems,
+    addItem,
+    removeItem,
   };
 }
