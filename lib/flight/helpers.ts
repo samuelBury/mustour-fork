@@ -20,7 +20,7 @@ import {
   SeatCategory,
   SeatBaggage,
 } from "@/types/seatPurchase";
-
+import { formatDateToISO } from "@/utils/date";
 export const formatFlightData = (
   flightData: Flight & {
     documents: Document[];
@@ -36,15 +36,13 @@ export const formatFlightData = (
     })[];
   }
 ): FlightWithMaxBaggageWeight => {
-  const formatDate = (date: Date) => date.toISOString().split("T")[0];
-
   return {
     id: flightData.id,
     departureCountry: flightData.departureCountry,
     departureCity: flightData.departureCity,
     departureAirport: flightData.departureAirport,
     departureTerminal: flightData.departureTerminal || "",
-    departureDate: formatDate(new Date(flightData.departureDate)),
+    departureDate: formatDateToISO(new Date(flightData.departureDate)),
     departureTime: flightData.departureTime,
     departureGateTime: flightData.departureGateTime || "",
     departureGatePlace: flightData.departureGatePlace || "",
@@ -53,7 +51,7 @@ export const formatFlightData = (
     arrivalCity: flightData.arrivalCity,
     arrivalAirport: flightData.arrivalAirport,
     arrivalTerminal: flightData.arrivalTerminal || "",
-    arrivalDate: formatDate(new Date(flightData.arrivalDate)),
+    arrivalDate: formatDateToISO(new Date(flightData.arrivalDate)),
     arrivalTime: flightData.arrivalTime,
     arrivalGMT: flightData.arrivalGMT || "",
     arrivalLandingTime: flightData.arrivalLandingTime || "",
@@ -127,14 +125,14 @@ export const formatFlightData = (
         arrivalCity: stopover.arrivalCity,
         arrivalAirport: stopover.arrivalAirport,
         arrivalTerminal: stopover.arrivalTerminal || "",
-        arrivalDate: formatDate(new Date(stopover.arrivalDate)),
+        arrivalDate: formatDateToISO(new Date(stopover.arrivalDate)),
         arrivalTime: stopover.arrivalTime,
         arrivalInformation: stopover.arrivalInformation || "",
         departureCountry: stopover.departureCountry,
         departureCity: stopover.departureCity,
         departureAirport: stopover.departureAirport,
         departureTerminal: stopover.departureTerminal || "",
-        departureDate: formatDate(new Date(stopover.departureDate)),
+        departureDate: formatDateToISO(new Date(stopover.departureDate)),
         departureTime: stopover.departureTime,
         departureInformation: stopover.departureInformation || "",
       })) || [],
@@ -147,7 +145,7 @@ export const formatFlightData = (
         basePrice: sp.basePrice,
         airportTax: sp.airportTax,
         quantity: sp.quantity,
-        date: sp.date ? sp.date.toISOString().split("T")[0] : undefined,
+        date: sp.date ? formatDateToISO(sp.date) : undefined,
         baggage: sp.baggage ? (sp.baggage as any) : [],
         seatBaggages:
           sp.seatBaggages?.map((sb) => ({

@@ -3,44 +3,74 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { TripFormData, TripFormSchema } from "@/types/trip";
-import { createTrip } from "@/actions/tripActions";
+import { TripFormData, TripFormSchema, TripSchemaData } from "@/types/trip";
+import { createTrip, updateTrip } from "@/actions/tripActions";
 import { toast } from "@/components/ui/use-toast";
+import { useRouter } from "next/navigation";
 
-export function useTrip() {
+export function useTrip(initialTripData?: TripSchemaData) {
+  const router = useRouter();
+
+  const isEditing = !!initialTripData;
+
+  // Préparer les valeurs par défaut
+  const defaultValues: TripFormData = {
+    trip: initialTripData || {
+      currency: "EUR",
+    },
+    flights: [],
+    transfers: [],
+    accommodations: [],
+  };
+
   const methods = useForm<TripFormData>({
     resolver: zodResolver(TripFormSchema),
-    defaultValues: {
-      trip: {
-        currency: "EUR",
-      },
-      flights: [],
-      transfers: [],
-      accommodations: [],
-    },
+    defaultValues,
   });
 
   const onSubmit = async (data: TripFormData) => {
     try {
-      const result = await createTrip(data);
+      let result: { success: boolean; data: TripSchemaData; error?: string };
 
-      if (result.success) {
-        toast({
-          title: "Opération réussie!",
-          description: "Le voyage a été créé avec succès",
-        });
-        methods.reset();
+      if (isEditing && initialTripData?.id) {
+        // Mise à jour d'un voyage existant
+        result = await updateTrip(initialTripData.id, data);
+
+        if (result.success) {
+          toast({
+            title: "Succès",
+            description: "Le voyage a été mis à jour avec succès",
+          });
+        } else {
+          toast({
+            title: "Erreur",
+            description: result.error,
+            variant: "destructive",
+          });
+        }
       } else {
-        toast({
-          title: "Erreur",
-          description: result.error,
-          variant: "destructive",
-        });
+        // Création d'un nouveau voyage
+        result = await createTrip(data);
+
+        if (result.success) {
+          toast({
+            title: "Succès",
+            description: "Le voyage a été créé avec succès",
+          });
+          // Rediriger vers la liste des voyages après création
+          router.push(`/dashboard/trip/${result.data.id}`);
+        } else {
+          toast({
+            title: "Erreur",
+            description: result.error,
+            variant: "destructive",
+          });
+        }
       }
     } catch (error) {
       toast({
         title: "Erreur",
-        description: "Une erreur est survenue lors de la création du voyage",
+        description: "Une erreur est survenue lors du traitement du voyage",
         variant: "destructive",
       });
     }

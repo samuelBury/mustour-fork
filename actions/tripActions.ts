@@ -51,6 +51,7 @@ export async function getTripById(id: string) {
   try {
     const tripService = new TripService();
     const trip = await tripService.getTripById(id);
+
     return { success: true, data: trip };
   } catch (error) {
     logger({
@@ -90,6 +91,32 @@ export async function getTripsByPage(page: number = 1, size: number = 10) {
         trips: [],
         total: 0,
       },
+    };
+  }
+}
+
+export async function updateTrip(id: string, data: TripFormData) {
+  try {
+    // Valider les données
+    const validatedData = TripFormSchema.parse(data);
+
+    // Mettre à jour le voyage
+    const tripService = new TripService();
+    const result = await tripService.updateTrip(id, validatedData.trip);
+
+    // Revalider le chemin pour mettre à jour les données
+    revalidatePath(`/dashboard/trip/${id}`);
+    revalidatePath("/dashboard/trip");
+
+    return { success: true, data: result };
+  } catch (error) {
+    logger({
+      message: `Erreur lors de la mise à jour du voyage ${id}`,
+      context: error,
+    }).error();
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Une erreur est survenue",
     };
   }
 }

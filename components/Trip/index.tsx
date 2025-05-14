@@ -5,9 +5,15 @@ import { FormProvider } from "react-hook-form";
 import TripInfoSection from "./TripInfoSection";
 import { useTrip } from "@/hooks/useTrip";
 import Button from "@/components/Button";
+import { TripSchemaData } from "@/types/trip";
 
-export default function Trip() {
-  const { onSubmit, ...methods } = useTrip();
+interface TripProps {
+  initialTripData?: TripSchemaData;
+}
+
+export default function Trip({ initialTripData }: TripProps) {
+  const { onSubmit, ...methods } = useTrip(initialTripData);
+  const isEditing = !!initialTripData;
 
   return (
     <div className="flex flex-col gap-4">
@@ -31,7 +37,7 @@ export default function Trip() {
               variant="primary"
               disabled={methods.formState.isSubmitting}
             >
-              Enregistrer
+              {isEditing ? "Mettre à jour" : "Enregistrer"}
             </Button>
           </div>
         </form>

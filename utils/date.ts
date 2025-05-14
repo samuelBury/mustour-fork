@@ -57,3 +57,10 @@ export function formatDateIntl(date: Date): string {
 
   return new Date(date).toLocaleDateString("fr-FR", options);
 }
+
+export const formatDateToISO = (date: Date) => {
+  if (date instanceof Date) {
+    return date.toISOString().split("T")[0];
+  }
+  return date;
+};

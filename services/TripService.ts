@@ -1,5 +1,5 @@
 import { TripRepository } from "@/repository/trip";
-import { TripFormData } from "@/types/trip";
+import { TripFormData, TripSchemaData } from "@/types/trip";
 
 export class TripService {
   async createTrip(data: TripFormData) {
@@ -44,8 +44,18 @@ export class TripService {
     return tripRepository.countTrips();
   }
 
-  async searchTrips(query: string) {
+  async updateTrip(id: string, data: TripSchemaData) {
     const tripRepository = new TripRepository();
-    return tripRepository.searchTrips(query);
+
+    // Mettre à jour le voyage principal avec les champs du formulaire
+    const trip = await tripRepository.updateTrip(id, data);
+
+    return {
+      trip,
+      // Nous ne traitons pas encore les flights, transfers et accommodations
+      flights: [],
+      transfers: [],
+      accommodations: [],
+    };
   }
 }

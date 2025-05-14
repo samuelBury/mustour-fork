@@ -47,16 +47,18 @@ const DepartureSection: React.FC<DepartureSectionProps> = ({
       onSelectChange={onSelectChange}
       // outside
       rightElement={
-        <Button
-          type="button"
-          variant="primary"
-          className="bg-[#cbb130] w-full"
-          size="md"
-          icon={Files}
-          onClick={onOpenDocumentsModal}
-        >
-          Documents {documentsCount > 0 && `(${documentsCount})`}
-        </Button>
+        <div className="flex justify-end w-full items-center gap-2">
+          <Button
+            type="button"
+            variant="primary"
+            className="bg-[#cbb130]"
+            size="md"
+            icon={Files}
+            onClick={onOpenDocumentsModal}
+          >
+            Documents {documentsCount > 0 && `(${documentsCount})`}
+          </Button>
+        </div>
       }
       classNames={{
         container:
