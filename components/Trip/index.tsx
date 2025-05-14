@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { FormProvider } from "react-hook-form";
 import TripInfoSection from "./TripInfoSection";
+import TripOrganigramme from "./TripOrganigramme";
 import { useTrip } from "@/hooks/useTrip";
 import Button from "@/components/Button";
 import { TripSchemaData } from "@/types/trip";
@@ -30,6 +31,7 @@ export default function Trip({ initialTripData }: TripProps) {
       <FormProvider {...methods}>
         <form onSubmit={methods.handleSubmit(onSubmit)} className="space-y-6">
           <TripInfoSection />
+          <TripOrganigramme />
 
           <div className="flex justify-end">
             <Button

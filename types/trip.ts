@@ -22,6 +22,7 @@ export const TripSchema = z
     type: z.string().optional(),
     hostingType: z.string().optional(),
     hostingName: z.string().optional(),
+    information: z.string().optional(),
     startDate: z.date({
       required_error: "La date de départ est requise",
     }),
