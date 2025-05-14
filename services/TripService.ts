@@ -33,4 +33,19 @@ export class TripService {
       accommodations: [],
     };
   }
+
+  async getTripsByPage(skip: number, take: number) {
+    const tripRepository = new TripRepository();
+    return tripRepository.findTripsByPage(skip, take);
+  }
+
+  async getTotalTripsCount() {
+    const tripRepository = new TripRepository();
+    return tripRepository.countTrips();
+  }
+
+  async searchTrips(query: string) {
+    const tripRepository = new TripRepository();
+    return tripRepository.searchTrips(query);
+  }
 }

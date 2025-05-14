@@ -63,3 +63,33 @@ export async function getTripById(id: string) {
     };
   }
 }
+
+export async function getTripsByPage(page: number = 1, size: number = 10) {
+  try {
+    const tripService = new TripService();
+    const skip = (page - 1) * size;
+    const trips = await tripService.getTripsByPage(skip, size);
+    const total = await tripService.getTotalTripsCount();
+
+    return {
+      success: true,
+      data: {
+        trips,
+        total,
+      },
+    };
+  } catch (error) {
+    logger({
+      message: "Erreur lors de la récupération des voyages",
+      context: error,
+    }).error();
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Une erreur est survenue",
+      data: {
+        trips: [],
+        total: 0,
+      },
+    };
+  }
+}

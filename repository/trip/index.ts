@@ -1,6 +1,12 @@
 import { TripSchemaData } from "@/types/trip";
 import { createTrip, updateTrip, deleteTrip } from "./mutations";
-import { findAllTrips, findTripById } from "./queries";
+import {
+  findAllTrips,
+  findTripById,
+  findTripsByPage,
+  countTrips,
+  searchTrips,
+} from "./queries";
 
 export class TripRepository {
   createTrip(data: TripSchemaData) {
@@ -21,5 +27,16 @@ export class TripRepository {
 
   deleteTrip(id: string) {
     return deleteTrip(id);
+  }
+  findTripsByPage(skip: number, take: number) {
+    return findTripsByPage(skip, take);
+  }
+
+  countTrips() {
+    return countTrips();
+  }
+
+  searchTrips(query: string) {
+    return searchTrips(query);
   }
 }
