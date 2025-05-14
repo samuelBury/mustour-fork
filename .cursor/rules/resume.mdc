@@ -8,7 +8,9 @@ Do not use any type always try to find the best type to use
 
 for the back end always use a controller, service, repository pattern, the controller can be a route or a server action.
 DO NOT CALL DB OUTSIDE OF A REPOSITORY, always use a service that call a repository to call the db
-- For any routes interacting with Prisma via service and reporitories, wrap them using the `@/lib/handlers/withErrorHandling.ts` middleware.  
+- For any routes interacting with Prisma via service and reporitories, wrap them using the `@/lib/handlers/withErrorHandling.ts` middleware. 
+ 
+the repository have to be inside a folder with 2 files one queries and one mutations
 
 TO call the db use this import { db } from "@/lib/database/db";
 

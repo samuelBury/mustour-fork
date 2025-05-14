@@ -4,6 +4,7 @@ import Image from "next/image";
 import { FormProvider } from "react-hook-form";
 import TripInfoSection from "./TripInfoSection";
 import { useTrip } from "@/hooks/useTrip";
+import Button from "@/components/Button";
 
 export default function Trip() {
   const { onSubmit, ...methods } = useTrip();
@@ -25,12 +26,13 @@ export default function Trip() {
           <TripInfoSection />
 
           <div className="flex justify-end">
-            <button
+            <Button
               type="submit"
-              className="bg-primary text-white font-bold py-2 px-4 rounded"
+              variant="primary"
+              disabled={methods.formState.isSubmitting}
             >
               Enregistrer
-            </button>
+            </Button>
           </div>
         </form>
       </FormProvider>

@@ -16,6 +16,7 @@ model Trip {
   hostingType     String?
   hostingName     String?
   type            String?
+  information     String?
   startDate       DateTime
   endDate         DateTime
   createdAt       DateTime     @default(now())
