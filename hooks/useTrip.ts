@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/use-toast";
 import { useRouter } from "next/navigation";
 
 export function useTrip(initialTripData?: TripSchemaData) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
 
   const isEditing = !!initialTripData;
@@ -30,7 +31,9 @@ export function useTrip(initialTripData?: TripSchemaData) {
 
   const onSubmit = async (data: TripFormData) => {
     try {
-      let result: { success: boolean; data: TripSchemaData; error?: string };
+      setIsSubmitting(true);
+
+      let result;
 
       if (isEditing && initialTripData?.id) {
         // Mise à jour d'un voyage existant
@@ -58,7 +61,7 @@ export function useTrip(initialTripData?: TripSchemaData) {
             description: "Le voyage a été créé avec succès",
           });
           // Rediriger vers la liste des voyages après création
-          router.push(`/dashboard/trip/${result.data.id}`);
+          router.push("/dashboard/trip");
         } else {
           toast({
             title: "Erreur",
@@ -73,11 +76,14 @@ export function useTrip(initialTripData?: TripSchemaData) {
         description: "Une erreur est survenue lors du traitement du voyage",
         variant: "destructive",
       });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return {
     ...methods,
     onSubmit,
+    isSubmitting,
   };
 }

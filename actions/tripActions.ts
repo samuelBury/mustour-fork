@@ -50,14 +50,14 @@ export async function getTrips() {
 export async function getTripById(id: string) {
   try {
     const tripService = new TripService();
-    const trip = await tripService.getTripById(id);
+    const result = await tripService.getTripById(id);
 
-    return { success: true, data: trip };
+    return {
+      success: true,
+      data: result,
+    };
   } catch (error) {
-    logger({
-      message: `Erreur lors de la récupération du voyage ${id}`,
-      context: error,
-    }).error();
+    console.error(`Erreur lors de la récupération du voyage ${id}:`, error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Une erreur est survenue",
@@ -110,10 +110,7 @@ export async function updateTrip(id: string, data: TripFormData) {
 
     return { success: true, data: result };
   } catch (error) {
-    logger({
-      message: `Erreur lors de la mise à jour du voyage ${id}`,
-      context: error,
-    }).error();
+    console.error(`Erreur lors de la mise à jour du voyage ${id}:`, error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Une erreur est survenue",

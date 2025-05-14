@@ -4,10 +4,10 @@ import ListTrip from "@/components/Trip/listTrip";
 import { getTripsByPage } from "@/actions/tripActions";
 
 interface PageProps {
-  searchParams: {
+  searchParams: Promise<{
     page?: string;
     size?: string;
-  };
+  }>;
 }
 
 const TripPage = async ({ searchParams }: PageProps) => {

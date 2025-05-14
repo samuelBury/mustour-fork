@@ -26,6 +26,10 @@ export class TripService {
     const tripRepository = new TripRepository();
     const trip = await tripRepository.findTripById(id);
 
+    if (!trip) {
+      throw new Error(`Voyage avec l'ID ${id} non trouvé`);
+    }
+
     return {
       trip,
       flights: [],
@@ -42,6 +46,11 @@ export class TripService {
   async getTotalTripsCount() {
     const tripRepository = new TripRepository();
     return tripRepository.countTrips();
+  }
+
+  async searchTrips(query: string) {
+    const tripRepository = new TripRepository();
+    return tripRepository.searchTrips(query);
   }
 
   async updateTrip(id: string, data: TripSchemaData) {
