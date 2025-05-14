@@ -40,7 +40,7 @@ export default async function Dashboard() {
     FEATURES.AGENCY_FLIGHT_ACCESS
   );
   const hasCreateAutocarFeature = features.includes(FEATURES.CREATE_AUTO_CAR);
-
+  const hasCreateTripFeature = features.includes(FEATURES.CREATE_TRIP);
   // Construction des sections du dashboard
   const dashboardSections = [
     {
@@ -94,6 +94,14 @@ export default async function Dashboard() {
           createText: "Nouvel autocar",
         },
       ],
+    },
+    {
+      title: "Voyages",
+      // count: tripsCount,
+      icon: "🚗",
+      link: "/dashboard/trip",
+      createLink: hasCreateTripFeature ? "/dashboard/trip/add" : null,
+      createText: "Nouveau voyage",
     },
   ];
 

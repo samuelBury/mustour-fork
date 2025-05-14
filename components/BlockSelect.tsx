@@ -41,9 +41,7 @@ const BlockSelect = ({
       )}
     >
       <div className="flex w-full flex-col">
-        <div
-          className={twMerge("flex justify-between ", classNames?.subContainer)}
-        >
+        <div className={twMerge("flex w-full", classNames?.subContainer)}>
           <div
             style={{ backgroundColor: color }}
             className={twMerge(
@@ -62,11 +60,11 @@ const BlockSelect = ({
                 options={selectOptions}
               />
             ) : (
-              <span className="text-lg font-bold">{title}</span>
+              <span className="text-lg pr-5 font-bold">{title}</span>
             )}
           </div>
           {rightElement && (
-            <div className="flex items-center pr-5">{rightElement}</div>
+            <div className="flex w-full items-center pr-5">{rightElement}</div>
           )}
         </div>
         <hr

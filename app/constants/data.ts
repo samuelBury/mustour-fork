@@ -4,6 +4,7 @@ export const FEATURES = {
   CREATE_FLIGHT: "CREATE_FLIGHT",
   AGENCY_FLIGHT_ACCESS: "AGENCY_FLIGHT_ACCESS",
   CREATE_AUTO_CAR: "CREATE_AUTO_CAR",
+  CREATE_TRIP: "CREATE_TRIP",
 };
 
 export const FEATURES_LABELS = {
@@ -12,6 +13,7 @@ export const FEATURES_LABELS = {
   [FEATURES.CREATE_FLIGHT]: "Création d'un vol",
   [FEATURES.AGENCY_FLIGHT_ACCESS]: "Accès aux vols de l'agence",
   [FEATURES.CREATE_AUTO_CAR]: "Création d'un autocar",
+  [FEATURES.CREATE_TRIP]: "Création d'un voyage",
 };
 
 export const menuItems = [
