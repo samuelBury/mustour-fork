@@ -6,11 +6,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { TripFormData, TripFormSchema, TripSchemaData } from "@/types/trip";
 import { createTrip, updateTrip } from "@/actions/tripActions";
 import { toast } from "@/components/ui/use-toast";
-import { useRouter } from "next/navigation";
 
 export function useTrip(initialTripData?: TripSchemaData) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const router = useRouter();
 
   const isEditing = !!initialTripData;
 
@@ -33,7 +31,7 @@ export function useTrip(initialTripData?: TripSchemaData) {
     try {
       setIsSubmitting(true);
 
-      let result;
+      let result: { success: boolean; error?: string };
 
       if (isEditing && initialTripData?.id) {
         // Mise à jour d'un voyage existant
@@ -60,8 +58,8 @@ export function useTrip(initialTripData?: TripSchemaData) {
             title: "Succès",
             description: "Le voyage a été créé avec succès",
           });
-          // Rediriger vers la liste des voyages après création
-          router.push("/dashboard/trip");
+
+          methods.reset();
         } else {
           toast({
             title: "Erreur",

@@ -79,3 +79,19 @@ export type TripTransferSchemaData = z.infer<typeof TripTransferSchema>;
 export type TripAccommodationSchemaData = z.infer<
   typeof TripAccommodationSchema
 >;
+
+export type OrganigrammeSection =
+  | "transport"
+  | "transfert"
+  | "hebergement"
+  | "restaurations"
+  | "activites"
+  | "other";
+export type Direction = "aller" | "retour";
+
+export interface OrganigrammeItem {
+  id: string;
+  name: string;
+  description: string;
+  [key: string]: any;
+}

@@ -36,10 +36,7 @@ export function Modal({
       )}
     >
       <div
-        className={twMerge(
-          "fixed inset-0 bg-black/60 backdrop-blur-sm",
-          classNames?.overlay
-        )}
+        className={twMerge("fixed inset-0 bg-black/60", classNames?.overlay)}
         onClick={onClose}
         aria-hidden="true"
       />

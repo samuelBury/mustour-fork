@@ -5,10 +5,22 @@ import { Modal } from "@/components/ui/Modal";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import Select from "@/components/Form/Select";
-import { Plane, Bus, Hotel, Pencil } from "lucide-react";
+import {
+  Plane,
+  Bus,
+  Hotel,
+  Pencil,
+  ForkKnife,
+  Activity,
+  Plus,
+} from "lucide-react";
 import InfoBlock from "@/components/Form/InfoBlock";
 import Input from "@/components/Form/Input";
 import ItemSearchPanel from "./ItemSearchPanel";
+import { useFormContext } from "react-hook-form";
+import { TripFormData, OrganigrammeSection } from "@/types/trip";
+import { ChangeEvent } from "react";
+import Button from "@/components/Button";
 
 export default function TripOrganigramme() {
   const {
@@ -18,6 +30,12 @@ export default function TripOrganigramme() {
     setTransfert,
     hebergement,
     setHebergement,
+    restauration,
+    setRestauration,
+    activites,
+    setActivites,
+    other,
+    setOther,
     direction,
     toggleDirection,
     modalOpen,
@@ -28,6 +46,10 @@ export default function TripOrganigramme() {
     addItem,
     removeItem,
   } = useOrganigramme();
+  const {
+    register,
+    formState: { errors },
+  } = useFormContext<TripFormData>();
 
   const transportOptions = [
     { value: "Avion", label: "Avion" },
@@ -45,6 +67,77 @@ export default function TripOrganigramme() {
     { value: "Dubrovnik", label: "Dubrovnik" },
     { value: "Paris", label: "Paris" },
     { value: "Londres", label: "Londres" },
+  ];
+
+  const restaurationOptions = [
+    { value: "standard", label: "Standard" },
+    { value: "premium", label: "Premium" },
+  ];
+
+  const activitesOptions = [
+    { value: "visite", label: "Visite" },
+    { value: "shopping", label: "Shopping" },
+    { value: "sport", label: "Sport" },
+  ];
+
+  const autresOptions = [{ value: "excursion", label: "Excursion" }];
+
+  const fileds: {
+    label: string;
+    icon: React.ReactElement;
+    options: { value: string; label: string }[];
+    value: string;
+    onChange: (e: ChangeEvent<HTMLSelectElement>) => void;
+    clickLabel: OrganigrammeSection;
+  }[] = [
+    {
+      label: "Transports",
+      icon: <Plane className="w-4 h-4" />,
+      options: transportOptions,
+      value: transport,
+      onChange: (e) => setTransport(e.target.value),
+      clickLabel: "transport",
+    },
+    {
+      label: "Transfert",
+      icon: <Bus className="w-4 h-4" />,
+      options: transfertOptions,
+      value: transfert,
+      onChange: (e) => setTransfert(e.target.value),
+      clickLabel: "transfert",
+    },
+    {
+      label: "Hébergement",
+      icon: <Hotel className="w-4 h-4" />,
+      options: hebergementOptions,
+      value: hebergement,
+      onChange: (e) => setHebergement(e.target.value),
+      clickLabel: "hebergement",
+    },
+    {
+      label: "Restauration",
+      icon: <ForkKnife className="w-4 h-4" />,
+      options: restaurationOptions,
+      value: restauration,
+      onChange: (e) => setRestauration(e.target.value),
+      clickLabel: "restaurations",
+    },
+    {
+      label: "Activités",
+      icon: <Activity className="w-4 h-4" />,
+      options: activitesOptions,
+      value: "",
+      onChange: (e) => setActivites(e.target.value),
+      clickLabel: "activites",
+    },
+    {
+      label: "Autres",
+      icon: <Plus className="w-4 h-4" />,
+      options: autresOptions,
+      value: "",
+      onChange: (e) => setOther(e.target.value),
+      clickLabel: "other",
+    },
   ];
 
   return (
@@ -86,83 +179,77 @@ export default function TripOrganigramme() {
         }
         classNames={{
           title: "text-white",
-          content: "grid grid-cols-3 gap-4",
           rightElementOutside: "flex-1 flex items-center gap-4 justify-center",
         }}
         defaultFolded={false}
       >
-        <LabelBlock
-          label="Transports"
-          icon={<Plane className="w-4 h-4" />}
-          className={{
-            label: "bg-primary after:bg-primary",
-          }}
-        >
-          <div className="flex items-center w-full">
-            <Select
-              options={transportOptions}
-              value={transport}
-              onChange={(e) => setTransport(e.target.value)}
-              className="w-full"
-            />
-            <button
-              className="ml-2 bg-blue-100 p-1 rounded"
-              onClick={() => handleSectionClick("transport")}
-            >
-              <Pencil className="w-4 h-4" />
-            </button>
+        <div className="grid grid-cols-12 gap-4">
+          <div className="col-span-9">
+            <div className="grid grid-cols-3 gap-4 mb-4">
+              {fileds.slice(0, 3).map((field) => (
+                <LabelBlock
+                  label={field.label}
+                  icon={field.icon}
+                  key={field.label}
+                  className={{
+                    label: "bg-primary after:bg-primary",
+                  }}
+                >
+                  <div className="flex items-center w-full">
+                    <Select
+                      options={field.options}
+                      value={field.value}
+                      onChange={field.onChange}
+                      className="w-full"
+                    />
+                    <Button
+                      variant="primary"
+                      className="ml-2 p-1 rounded"
+                      onClick={() => handleSectionClick(field.clickLabel)}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </LabelBlock>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 gap-4">
+              {fileds.slice(3).map((field) => (
+                <LabelBlock
+                  label={field.label}
+                  icon={field.icon}
+                  key={field.label}
+                  className={{
+                    label: "bg-primary after:bg-primary",
+                  }}
+                >
+                  <div className="flex items-center w-full">
+                    <Select
+                      options={field.options}
+                      value={field.value}
+                      onChange={field.onChange}
+                      className="w-full"
+                    />
+                    <Button
+                      variant="primary"
+                      className="ml-2 p-1 rounded"
+                      onClick={() => handleSectionClick(field.clickLabel)}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </LabelBlock>
+              ))}
+            </div>
           </div>
-        </LabelBlock>
-
-        <LabelBlock
-          label="Transfert"
-          icon={<Bus className="w-4 h-4" />}
-          className={{
-            label: "bg-primary after:bg-primary",
-          }}
-        >
-          <div className="flex items-center w-full">
-            <Select
-              options={transfertOptions}
-              value={transfert}
-              onChange={(e) => setTransfert(e.target.value)}
-              className="w-full"
+          <div className="col-span-3">
+            <InfoBlock
+              {...register("trip.information")}
+              className={{ label: "bg-[#F97316] after:bg-[#F97316]" }}
             />
-            <button
-              className="ml-2 bg-blue-100 p-1 rounded"
-              onClick={() => handleSectionClick("transfert")}
-            >
-              <Pencil className="w-4 h-4" />
-            </button>
           </div>
-        </LabelBlock>
-
-        <LabelBlock
-          label="Hébergement"
-          icon={<Hotel className="w-4 h-4" />}
-          className={{
-            label: "bg-primary after:bg-primary",
-          }}
-        >
-          <div className="flex items-center w-full">
-            <Select
-              options={hebergementOptions}
-              value={hebergement}
-              onChange={(e) => setHebergement(e.target.value)}
-              className="w-full"
-            />
-            <button
-              className="ml-2 bg-blue-100 p-1 rounded"
-              onClick={() => handleSectionClick("hebergement")}
-            >
-              <Pencil className="w-4 h-4" />
-            </button>
-          </div>
-        </LabelBlock>
-        {/* <InfoBlock
-          {...methods.register("trip.information")}
-          className={{ label: "bg-[#F97316] after:bg-[#F97316]  " }}
-        /> */}
+        </div>
+        <span>{errors.trip?.information?.message}</span>
       </BlockTitle>
 
       <Modal

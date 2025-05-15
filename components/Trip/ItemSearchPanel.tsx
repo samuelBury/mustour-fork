@@ -7,11 +7,16 @@ import {
   PlaneTakeoff,
   Bus,
   Hotel,
+  ForkKnife,
+  Activity,
 } from "lucide-react";
 import useSWR from "swr";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { fetcher } from "@/utils/request";
+import Input from "@/components/Form/Input";
+import Button from "@/components/Button";
+import { OrganigrammeSection } from "@/types/trip";
 
 interface OrganigrammeItem {
   id: string;
@@ -21,7 +26,7 @@ interface OrganigrammeItem {
 }
 
 interface ItemSearchPanelProps {
-  type: "transport" | "transfert" | "hebergement";
+  type: OrganigrammeSection;
   selectedItems: OrganigrammeItem[];
   onAddItem: (item: OrganigrammeItem) => void;
   onRemoveItem: (id: string) => void;
@@ -74,6 +79,45 @@ const typeConfig = {
       </>
     ),
   },
+  restaurations: {
+    disabled: true,
+    searchPlaceholder: "Rechercher une restauration (ville, restaurant...)",
+    icon: ForkKnife,
+    apiEndpoint: "",
+    createUrl: "",
+    itemRenderer: (item: OrganigrammeItem) => (
+      <>
+        <p className="font-medium">{item.name}</p>
+        <p className="text-sm text-gray-600">{item.description}</p>
+      </>
+    ),
+  },
+  activites: {
+    disabled: true,
+    searchPlaceholder: "Rechercher une activité (ville, activité...)",
+    icon: Activity,
+    apiEndpoint: "",
+    createUrl: "",
+    itemRenderer: (item: OrganigrammeItem) => (
+      <>
+        <p className="font-medium">{item.name}</p>
+        <p className="text-sm text-gray-600">{item.description}</p>
+      </>
+    ),
+  },
+  other: {
+    disabled: true,
+    searchPlaceholder: "Rechercher un autre élément (ville, activité...)",
+    icon: Plus,
+    apiEndpoint: "",
+    createUrl: "",
+    itemRenderer: (item: OrganigrammeItem) => (
+      <>
+        <p className="font-medium">{item.name}</p>
+        <p className="text-sm text-gray-600">{item.description}</p>
+      </>
+    ),
+  },
 };
 
 export default function ItemSearchPanel({
@@ -86,10 +130,10 @@ export default function ItemSearchPanel({
   const [isSearching, setIsSearching] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const config = typeConfig[type];
-  const IconComponent = config.icon;
+  const IconComponent = config?.icon;
 
   const { data, error, isLoading } = useSWR(
-    isSearching && searchQuery
+    isSearching && searchQuery && config.apiEndpoint
       ? `${config.apiEndpoint}?q=${encodeURIComponent(searchQuery)}`
       : null,
     fetcher
@@ -115,33 +159,33 @@ export default function ItemSearchPanel({
   };
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 ${!config.apiEndpoint ? "opacity-50" : ""}`}>
       <div className="flex justify-between">
-        <form onSubmit={handleSearch} className="flex-1 mr-4">
-          <div className="flex items-center border rounded-md">
-            <input
-              type="text"
-              className="flex-1 p-2 outline-none"
-              placeholder={config.searchPlaceholder}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-            <button
-              type="submit"
-              className="bg-blue-600 text-white p-2 rounded-r-md"
-              disabled={isLoading}
-            >
-              {isLoading ? <Loader2 className="animate-spin" /> : <Search />}
-            </button>
-          </div>
-        </form>
-        <button
+        <div className="flex items-center border rounded-md">
+          <Input
+            type="text"
+            className="flex-1 p-2 outline-none"
+            placeholder={config.searchPlaceholder}
+            value={searchTerm}
+            disabled={!config.apiEndpoint}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          <Button
+            onClick={handleSearch}
+            className="bg-blue-600 text-white p-2 rounded-r-md"
+            disabled={isLoading || !config.apiEndpoint}
+          >
+            {isLoading ? <Loader2 className="animate-spin" /> : <Search />}
+          </Button>
+        </div>
+        <Button
           onClick={openNewItemTab}
           className="bg-green-600 text-white p-2 rounded-md flex items-center"
+          disabled={!config.apiEndpoint}
         >
           <Plus className="w-5 h-5 mr-1" />
           Créer
-        </button>
+        </Button>
       </div>
 
       {isSearching && (
@@ -191,13 +235,14 @@ export default function ItemSearchPanel({
                   <IconComponent className="text-blue-600" />
                   <div>{config.itemRenderer(item)}</div>
                 </div>
-                <button
+                <Button
+                  variant="outline"
                   onClick={() => onRemoveItem(item.id)}
                   className="p-1 rounded hover:bg-gray-100"
                   aria-label="Supprimer"
                 >
                   <X className="w-5 h-5 text-red-500" />
-                </button>
+                </Button>
               </div>
             ))}
           </div>

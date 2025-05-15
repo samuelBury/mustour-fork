@@ -30,6 +30,7 @@ const tripInfoFields = [
     type: "select",
     icon: User,
     options: [
+      { value: "", label: "Veuillez sélectionner un contact" },
       { value: "Directeur", label: "Directeur" },
       { value: "Manager", label: "Manager" },
       { value: "Assistant", label: "Assistant" },
