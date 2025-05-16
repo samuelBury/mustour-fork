@@ -8,6 +8,9 @@ export function useOrganigramme() {
   const [hebergement, setHebergement] = useState<string>("Dubrovnik");
   const [activites, setActivites] = useState<string>("");
   const [other, setOther] = useState<string>("");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [currentSection, setCurrentSection] =
+    useState<OrganigrammeSection | null>(null);
   const [direction, setDirection] = useState<Record<Direction, boolean>>({
     aller: true,
     retour: false,
@@ -54,7 +57,7 @@ export function useOrganigramme() {
 
   // Obtenir tous les éléments dans l'ordre global sans modifier l'état
   const getAllItemsOrdered = () => {
-    const allItemsMap: Record<string, any> = {};
+    const allItemsMap: Record<string, OrganigrammeItem> = {};
 
     // Construire un dictionnaire pour accéder facilement aux éléments
     Object.entries(selectedItems).forEach(([section, items]) => {
@@ -75,7 +78,10 @@ export function useOrganigramme() {
   };
 
   // Déterminer le type d'un élément
-  const getItemType = (section: OrganigrammeSection, item: any) => {
+  const getItemType = (
+    section: OrganigrammeSection,
+    item: OrganigrammeItem
+  ) => {
     if (section === "transport") {
       return item.direction?.aller ? "ALLER" : "RETOUR";
     } else if (section === "transfert") {
@@ -85,10 +91,6 @@ export function useOrganigramme() {
     }
     return "";
   };
-
-  const [modalOpen, setModalOpen] = useState(false);
-  const [currentSection, setCurrentSection] =
-    useState<OrganigrammeSection | null>(null);
 
   const handleSectionClick = (section: OrganigrammeSection) => {
     setCurrentSection(section);

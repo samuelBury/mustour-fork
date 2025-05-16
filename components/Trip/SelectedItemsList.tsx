@@ -6,6 +6,7 @@ import {
   ChevronUp,
   ChevronDown,
   ArrowRightLeft,
+  ExternalLink,
 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -15,6 +16,16 @@ import Button from "@/components/Button";
 import { useState } from "react";
 import OrganigrammeModal from "./OrganigrammeModal";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
+
+// Configuration des URLs de création pour chaque type
+const createUrlConfig = {
+  transport: "/dashboard/flight/add",
+  transfert: "/dashboard/autocar/add",
+  hebergement: "/dashboard/hebergement/create",
+  restaurations: "/dashboard/restauration/create",
+  activites: "/dashboard/activite/create",
+  other: "/dashboard/other/create",
+};
 
 interface SelectedItemsListProps {
   items: OrganigrammeItem[];
@@ -50,6 +61,14 @@ export default function SelectedItemsList({
   const closeModal = () => {
     setModalOpen(false);
     setLinkedItem(null);
+  };
+
+  // Fonction pour ouvrir la page de création dans un nouvel onglet
+  const openCreatePage = (section: string) => {
+    const url = createUrlConfig[section as keyof typeof createUrlConfig];
+    if (url) {
+      window.open(url, "_blank");
+    }
   };
 
   if (!hasItems) {
@@ -252,6 +271,15 @@ export default function SelectedItemsList({
                           <ArrowRightLeft className="w-5 h-5 text-blue-500" />
                         </Button>
                       )}
+
+                      <Button
+                        variant="transparent"
+                        onClick={() => openCreatePage(item.section)}
+                        className="p-1 rounded hover:bg-gray-100"
+                        aria-label="Créer un élément similaire"
+                      >
+                        <ExternalLink className="w-5 h-5 text-green-500" />
+                      </Button>
                     </div>
                   </td>
                 </tr>

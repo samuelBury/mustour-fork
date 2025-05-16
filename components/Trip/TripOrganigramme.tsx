@@ -52,16 +52,11 @@ export default function TripOrganigramme() {
   } = useFormContext<TripFormData>();
 
   const transportOptions = [
-    { value: "Avion", label: "Avion" },
-    { value: "Train", label: "Train" },
-    { value: "Bateau", label: "Bateau" },
+    { value: "flight", label: "Vol" },
+    { value: "autocar", label: "Autocar" },
   ];
 
-  const transfertOptions = [
-    { value: "bus", label: "Bus" },
-    { value: "taxi", label: "Taxi" },
-    { value: "navette", label: "Navette" },
-  ];
+  const transfertOptions = [{ value: "autocar", label: "Autocar" }];
 
   const hebergementOptions = [
     { value: "Dubrovnik", label: "Dubrovnik" },
