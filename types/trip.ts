@@ -23,12 +23,22 @@ export const TripSchema = z
     hostingType: z.string().optional(),
     hostingName: z.string().optional(),
     information: z.string().optional(),
-    startDate: z.date({
-      required_error: "La date de départ est requise",
-    }),
-    endDate: z.date({
-      required_error: "La date d'arrivée est requise",
-    }),
+    startDate: z.union([
+      z.string({
+        required_error: "La date de départ est requise",
+      }),
+      z.date({
+        required_error: "La date de départ est requise",
+      }),
+    ]),
+    endDate: z.union([
+      z.string({
+        required_error: "La date d'arrivée est requise",
+      }),
+      z.date({
+        required_error: "La date d'arrivée est requise",
+      }),
+    ]),
   })
   .refine((data) => data.startDate < data.endDate, {
     path: ["endDate"],

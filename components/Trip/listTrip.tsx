@@ -36,8 +36,15 @@ export default function ListTrip({
         setLoading(true);
         const result = await getTrips();
         if (result.success) {
-          setTrips(result.data);
-          setTotal(result.data.length);
+          // Transformer les données pour correspondre au type attendu par setTrips
+          const formattedTrips = result.data.map(
+            (item: { trip: Partial<TripSchemaData> }) => ({
+              ...item.trip,
+              id: item.trip.id || "",
+            })
+          );
+          setTrips(formattedTrips);
+          setTotal(formattedTrips.length);
         } else {
           toast({
             title: "Erreur",
@@ -191,12 +198,12 @@ export default function ListTrip({
                         <div>
                           <div>
                             {trip.startDate
-                              ? formatDateIntl(trip.startDate)
+                              ? formatDateIntl(trip.startDate as Date)
                               : "N/A"}
                           </div>
                           <div className="text-xs text-gray-400">
                             {trip.endDate
-                              ? formatDateIntl(trip.endDate)
+                              ? formatDateIntl(trip.endDate as Date)
                               : "N/A"}
                           </div>
                         </div>

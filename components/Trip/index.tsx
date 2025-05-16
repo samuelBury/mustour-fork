@@ -15,7 +15,7 @@ import {
 
 interface TripProps {
   initialTripData?: TripSchemaData;
-  isEditing: boolean;
+  isEditing?: boolean;
 }
 
 function TripContent({

@@ -1,6 +1,6 @@
 import { TripRepository } from "@/repository/trip";
 import { TripFormData, TripSchemaData } from "@/types/trip";
-
+import formatTripData from "@/lib/trip/helpers";
 export class TripService {
   async createTrip(data: TripFormData) {
     const tripRepository = new TripRepository();
@@ -19,7 +19,11 @@ export class TripService {
 
   async getAllTrips() {
     const tripRepository = new TripRepository();
-    return tripRepository.findAllTrips();
+    const trips = await tripRepository.findAllTrips();
+
+    return trips.map((trip) =>
+      formatTripData({ trip, flights: [], transfers: [], accommodations: [] })
+    );
   }
 
   async getTripById(id: string) {
@@ -30,12 +34,12 @@ export class TripService {
       throw new Error(`Voyage avec l'ID ${id} non trouvé`);
     }
 
-    return {
+    return formatTripData({
       trip,
       flights: [],
       transfers: [],
       accommodations: [],
-    };
+    });
   }
 
   async getTripsByPage(skip: number, take: number) {
@@ -50,7 +54,11 @@ export class TripService {
 
   async searchTrips(query: string) {
     const tripRepository = new TripRepository();
-    return tripRepository.searchTrips(query);
+    const trips = await tripRepository.searchTrips(query);
+
+    return trips.map((trip) =>
+      formatTripData({ trip, flights: [], transfers: [], accommodations: [] })
+    );
   }
 
   async updateTrip(id: string, data: TripSchemaData) {
