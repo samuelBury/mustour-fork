@@ -5,12 +5,16 @@ import {
   X,
   ChevronUp,
   ChevronDown,
+  ArrowRightLeft,
 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import BlockTitle from "@/components/BlockTitle";
 import { OrganigrammeItem } from "@/types/trip";
 import Button from "@/components/Button";
+import { useState } from "react";
+import OrganigrammeModal from "./OrganigrammeModal";
+import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 
 interface SelectedItemsListProps {
   items: OrganigrammeItem[];
@@ -24,6 +28,29 @@ export default function SelectedItemsList({
   onMoveItem,
 }: SelectedItemsListProps) {
   const hasItems = items.length > 0;
+  const { selectedItems, addItem, removeItem } = useOrganigramme();
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [linkedItem, setLinkedItem] = useState<{
+    id: string;
+    section: string;
+    type: string;
+  } | null>(null);
+
+  const handleOpenTransfertModal = (item: OrganigrammeItem) => {
+    // Configurer la direction appropriée
+    setLinkedItem({
+      id: item.id,
+      section: item.section,
+      type: item.section === "hebergement" ? "TRANSFERT" : item.type,
+    });
+    setModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setModalOpen(false);
+    setLinkedItem(null);
+  };
 
   if (!hasItems) {
     return null;
@@ -58,19 +85,61 @@ export default function SelectedItemsList({
     }
   };
 
-  const getItemType = (item: any) => {
+  const getItemType = (item: OrganigrammeItem) => {
     if (item.section === "transport") {
       return item.direction?.aller ? "ALLER" : "RETOUR";
     } else if (item.section === "transfert") {
-      return item.direction?.aller ? "TRANSFERT ALLER" : "TRANSFERT RETOUR";
+      return item.direction?.aller
+        ? "TRANSFERT ALLER"
+        : item.direction?.retour
+        ? "TRANSFERT RETOUR"
+        : "TRANSFERT";
     } else if (item.section === "hebergement") {
       return "HEBERGEMENT";
     }
     return "";
   };
 
+  // Déterminer si un élément peut avoir un transfert lié
+  const canHaveTransfert = (item: OrganigrammeItem) => {
+    const type = getItemType(item);
+    return type === "ALLER" || type === "RETOUR" || type === "HEBERGEMENT";
+  };
+
+  const sortedItems = [...items].sort((a, b) => {
+    // Vérifier si nous avons un transfert retour et un vol retour
+    const typeA = getItemType(a);
+    const typeB = getItemType(b);
+
+    // Si on a un transfert retour et un vol retour
+    if (
+      (typeA === "TRANSFERT RETOUR" && typeB === "RETOUR") ||
+      (typeB === "TRANSFERT RETOUR" && typeA === "RETOUR")
+    ) {
+      // Le transfert retour doit apparaître avant le vol retour
+      return typeA === "TRANSFERT RETOUR" ? -1 : 1;
+    }
+
+    // Pour tous les autres cas, conserver l'ordre initial
+    return 0;
+  });
+
   return (
     <div className="bg-white rounded-lg shadow mt-6">
+      {linkedItem && (
+        <OrganigrammeModal
+          isOpen={modalOpen}
+          onClose={closeModal}
+          currentSection="transfert"
+          selectedItems={selectedItems}
+          addItem={addItem}
+          removeItem={removeItem}
+          linkedItemId={linkedItem.id}
+          linkedItemType={linkedItem.type}
+          linkedItemSection={linkedItem.section}
+        />
+      )}
+
       <BlockTitle
         title="Éléments sélectionnés"
         color="#1B4965"
@@ -94,11 +163,11 @@ export default function SelectedItemsList({
               <th className="p-2 border">Aéroport</th>
               <th className="p-2 border">Bagages</th>
               <th className="p-2 border">Nombre de places Total</th>
-              <th className="p-2 border">Actions</th>
+              <th className="p-2 border"></th>
             </tr>
           </thead>
           <tbody className="text-center">
-            {items.map((item, index) => {
+            {sortedItems.map((item, index) => {
               const type = getItemType(item);
               const globalId = `${item.section}-${item.id}`;
 
@@ -163,14 +232,27 @@ export default function SelectedItemsList({
                   </td>
                   <td className="p-2 border">{item.places || ""}</td>
                   <td className="p-2 border">
-                    <Button
-                      variant="transparent"
-                      onClick={() => onRemoveItem(item.section, item.id)}
-                      className="p-1 rounded hover:bg-gray-100"
-                      aria-label="Supprimer"
-                    >
-                      <X className="w-5 h-5 text-red-500" />
-                    </Button>
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <Button
+                        variant="transparent"
+                        onClick={() => onRemoveItem(item.section, item.id)}
+                        className="p-1 rounded hover:bg-gray-100"
+                        aria-label="Supprimer"
+                      >
+                        <X className="w-5 h-5 text-red-500" />
+                      </Button>
+
+                      {canHaveTransfert(item) && (
+                        <Button
+                          variant="transparent"
+                          onClick={() => handleOpenTransfertModal(item)}
+                          className="p-1 rounded hover:bg-gray-100"
+                          aria-label="Ajouter un transfert"
+                        >
+                          <ArrowRightLeft className="w-5 h-5 text-blue-500" />
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );

@@ -1,13 +1,5 @@
 import { useState, useEffect } from "react";
-import { OrganigrammeSection, Direction } from "@/types/trip";
-
-// Interface générique pour tous les types d'éléments
-interface OrganigrammeItem {
-  id: string;
-  name: string;
-  description: string;
-  [key: string]: any; // Pour les propriétés spécifiques à chaque type
-}
+import { OrganigrammeSection, Direction, OrganigrammeItem } from "@/types/trip";
 
 export function useOrganigramme() {
   const [transport, setTransport] = useState<string>("flight");

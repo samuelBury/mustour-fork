@@ -16,11 +16,11 @@ import {
 } from "lucide-react";
 import InfoBlock from "@/components/Form/InfoBlock";
 import Input from "@/components/Form/Input";
-import ItemSearchPanel from "./ItemSearchPanel";
 import { useFormContext } from "react-hook-form";
 import { TripFormData, OrganigrammeSection } from "@/types/trip";
 import { ChangeEvent } from "react";
 import Button from "@/components/Button";
+import OrganigrammeModal from "./OrganigrammeModal";
 
 export default function TripOrganigramme() {
   const {
@@ -126,7 +126,7 @@ export default function TripOrganigramme() {
       label: "Activités",
       icon: <Activity className="w-4 h-4" />,
       options: activitesOptions,
-      value: "",
+      value: activites,
       onChange: (e) => setActivites(e.target.value),
       clickLabel: "activites",
     },
@@ -134,7 +134,7 @@ export default function TripOrganigramme() {
       label: "Autres",
       icon: <Plus className="w-4 h-4" />,
       options: autresOptions,
-      value: "",
+      value: other,
       onChange: (e) => setOther(e.target.value),
       clickLabel: "other",
     },
@@ -252,20 +252,14 @@ export default function TripOrganigramme() {
         <span>{errors.trip?.information?.message}</span>
       </BlockTitle>
 
-      <Modal
+      <OrganigrammeModal
         isOpen={modalOpen}
         onClose={closeModal}
-        title={currentSection ? `Configuration ${currentSection}` : ""}
-      >
-        {currentSection && (
-          <ItemSearchPanel
-            type={currentSection}
-            selectedItems={selectedItems[currentSection]}
-            onAddItem={(item) => addItem(currentSection, item)}
-            onRemoveItem={(id) => removeItem(currentSection, id)}
-          />
-        )}
-      </Modal>
+        currentSection={currentSection}
+        selectedItems={selectedItems}
+        addItem={addItem}
+        removeItem={removeItem}
+      />
     </div>
   );
 }

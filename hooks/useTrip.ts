@@ -6,9 +6,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { TripFormData, TripFormSchema, TripSchemaData } from "@/types/trip";
 import { createTrip, updateTrip } from "@/actions/tripActions";
 import { toast } from "@/components/ui/use-toast";
-
+import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 export function useTrip(initialTripData?: TripSchemaData) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const { selectedItems } = useOrganigramme();
 
   const isEditing = !!initialTripData;
 
@@ -31,6 +33,7 @@ export function useTrip(initialTripData?: TripSchemaData) {
     try {
       setIsSubmitting(true);
 
+      console.log("selectedItems", selectedItems);
       let result: { success: boolean; error?: string };
 
       if (isEditing && initialTripData?.id) {
