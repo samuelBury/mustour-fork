@@ -30,6 +30,7 @@ interface ItemSearchPanelProps {
   selectedItems: OrganigrammeItem[];
   onAddItem: (item: OrganigrammeItem) => void;
   onRemoveItem: (id: string) => void;
+  selectedTransportType?: string;
 }
 
 // Configuration spécifique à chaque type
@@ -125,19 +126,38 @@ export default function ItemSearchPanel({
   selectedItems,
   onAddItem,
   onRemoveItem,
+  selectedTransportType,
 }: ItemSearchPanelProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const config = typeConfig[type];
+
+  // Choisir la configuration à utiliser en fonction du type et du transport sélectionné
+  const getConfig = () => {
+    // Si on est dans le type transport mais qu'on a sélectionné autocar, utiliser la config de transfert
+    if (type === "transport" && selectedTransportType === "autocar") {
+      return typeConfig["transfert"];
+    }
+    // Sinon utiliser la config normale pour ce type
+    return typeConfig[type];
+  };
+
+  const config = getConfig();
   const IconComponent = config?.icon;
 
   const { data, error, isLoading } = useSWR(
-    isSearching && searchQuery && config.apiEndpoint
+    isSearching && searchQuery
       ? `${config.apiEndpoint}?q=${encodeURIComponent(searchQuery)}`
       : null,
     fetcher
   );
+
+  const getCreateUrl = () => {
+    if (type === "transport" && selectedTransportType === "autocar") {
+      return "/dashboard/autocar/add";
+    }
+    return config.createUrl;
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,13 +169,12 @@ export default function ItemSearchPanel({
 
   const handleAddItem = (item: OrganigrammeItem) => {
     onAddItem(item);
-    // Optionnellement, réinitialiser la recherche
     setIsSearching(false);
     setSearchTerm("");
   };
 
   const openNewItemTab = () => {
-    window.open(config.createUrl, "_blank");
+    window.open(getCreateUrl(), "_blank");
   };
 
   return (

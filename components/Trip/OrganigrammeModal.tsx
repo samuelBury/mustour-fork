@@ -12,6 +12,7 @@ interface OrganigrammeModalProps {
   linkedItemId?: string; // ID de l'élément auquel on veut lier un transfert
   linkedItemType?: string; // Type de l'élément lié (ALLER, RETOUR, etc.)
   linkedItemSection?: string; // Section de l'élément lié
+  selectedTransportType?: string;
 }
 
 export default function OrganigrammeModal({
@@ -24,6 +25,7 @@ export default function OrganigrammeModal({
   linkedItemId,
   linkedItemType,
   linkedItemSection,
+  selectedTransportType,
 }: OrganigrammeModalProps) {
   const getModalTitle = () => {
     if (!currentSection) return "";
@@ -58,6 +60,7 @@ export default function OrganigrammeModal({
               : item;
             addItem(currentSection, enrichedItem);
           }}
+          selectedTransportType={selectedTransportType}
           onRemoveItem={(id) => removeItem(currentSection, id)}
         />
       )}

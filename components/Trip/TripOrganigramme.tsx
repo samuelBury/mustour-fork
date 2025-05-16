@@ -58,11 +58,7 @@ export default function TripOrganigramme() {
 
   const transfertOptions = [{ value: "autocar", label: "Autocar" }];
 
-  const hebergementOptions = [
-    { value: "Dubrovnik", label: "Dubrovnik" },
-    { value: "Paris", label: "Paris" },
-    { value: "Londres", label: "Londres" },
-  ];
+  const hebergementOptions = [{ value: "hotel", label: "Hotel" }];
 
   const restaurationOptions = [
     { value: "standard", label: "Standard" },
@@ -254,6 +250,7 @@ export default function TripOrganigramme() {
         selectedItems={selectedItems}
         addItem={addItem}
         removeItem={removeItem}
+        selectedTransportType={transport}
       />
     </div>
   );
