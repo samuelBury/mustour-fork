@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
+import autocarService from "@/services/autocar/autocar.service";
+import { logger } from "@/utils/logger";
+import { checkFields } from "@/utils/checker";
 
 export async function GET(req: NextRequest) {
   try {
@@ -14,39 +16,44 @@ export async function GET(req: NextRequest) {
 
     const searchParams = req.nextUrl.searchParams;
     const query = searchParams.get("q");
+    const departureCity = searchParams.get("departureCity");
+    const arrivalCity = searchParams.get("arrivalCity");
+    const departureDate = searchParams.get("departureDate");
+    const arrivalDate = searchParams.get("arrivalDate");
+    const company = searchParams.get("company");
+    const autocarNumber = searchParams.get("autocarNumber");
 
-    if (!query || query.length < 2) {
+    const isFieldsFilled = checkFields({
+      query,
+      departureCity,
+      arrivalCity,
+      departureDate,
+      arrivalDate,
+      company,
+      autocarNumber,
+    });
+
+    if (!isFieldsFilled) {
       return NextResponse.json([]);
     }
 
-    const autocars = await db.autocar.findMany({
-      where: {
-        organizationId: user.organizationId,
-        OR: [
-          { departureCity: { contains: query, mode: "insensitive" } },
-          { arrivalCity: { contains: query, mode: "insensitive" } },
-          { company: { contains: query, mode: "insensitive" } },
-          { autocarNumber: { contains: query, mode: "insensitive" } },
-        ],
-      },
-      select: {
-        id: true,
-        departureCity: true,
-        arrivalCity: true,
-        company: true,
-        autocarNumber: true,
-        departureStation: true,
-        arrivalStation: true,
-        departureDate: true,
-        arrivalDate: true,
-        reference: true,
-      },
-      take: 10,
+    const autocars = await autocarService.search({
+      query,
+      organizationId: user.organizationId,
+      departureCity,
+      arrivalCity,
+      departureDate,
+      arrivalDate,
+      company,
+      autocarNumber,
     });
 
     return NextResponse.json(autocars);
   } catch (error) {
-    console.error("Erreur lors de la recherche d'autocars:", error);
+    logger({
+      message: "Erreur lors de la recherche d'autocars",
+      context: error,
+    }).error();
     return new NextResponse(
       JSON.stringify({ error: "Erreur lors de la recherche d'autocars" }),
       { status: 500 }

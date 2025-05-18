@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
+import hostingService from "@/services/hosting/hosting.service";
+import { logger } from "@/utils/logger";
+import { checkFields } from "@/utils/checker";
 
 export async function GET(req: NextRequest) {
   try {
@@ -14,55 +16,38 @@ export async function GET(req: NextRequest) {
 
     const searchParams = req.nextUrl.searchParams;
     const query = searchParams.get("q");
+    const title = searchParams.get("title");
+    const address = searchParams.get("address");
+    const city = searchParams.get("city");
+    const country = searchParams.get("country");
 
-    if (!query || query.length < 2) {
+    const isFieldsFilled = checkFields({
+      query,
+      title,
+      address,
+      city,
+      country,
+    });
+
+    if (!isFieldsFilled) {
       return NextResponse.json([]);
     }
 
-    const hostings = await db.hosting.findMany({
-      where: {
-        organizationId: user.organizationId,
-        OR: [
-          { title: { contains: query, mode: "insensitive" } },
-          { city: { contains: query, mode: "insensitive" } },
-          { country: { contains: query, mode: "insensitive" } },
-          { region: { contains: query, mode: "insensitive" } },
-          { address: { contains: query, mode: "insensitive" } },
-          { hostingType: { contains: query, mode: "insensitive" } },
-        ],
-      },
-      select: {
-        id: true,
-        title: true,
-        city: true,
-        country: true,
-        address: true,
-        hostingType: true,
-        stars: true,
-        _count: {
-          select: {
-            roomTypes: true,
-          },
-        },
-      },
-      take: 10,
+    const hostings = await hostingService.search({
+      query,
+      organizationId: user.organizationId,
+      title,
+      address,
+      city,
+      country,
     });
 
-    // Formate les résultats pour inclure les informations de comptage
-    const formattedResults = hostings.map((hosting) => ({
-      id: hosting.id,
-      title: hosting.title,
-      city: hosting.city,
-      country: hosting.country,
-      address: hosting.address,
-      hostingType: hosting.hostingType,
-      stars: hosting.stars,
-      roomCount: hosting._count.roomTypes,
-    }));
-
-    return NextResponse.json(formattedResults);
+    return NextResponse.json(hostings);
   } catch (error) {
-    console.error("Erreur lors de la recherche d'hébergements:", error);
+    logger({
+      message: "Erreur lors de la recherche d'hébergements",
+      context: error,
+    }).error();
     return new NextResponse(
       JSON.stringify({ error: "Erreur lors de la recherche d'hébergements" }),
       { status: 500 }

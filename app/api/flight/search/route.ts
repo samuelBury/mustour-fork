@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { validateSession } from "@/lib/lucia";
 import flightService from "@/services/flight/flight.service";
 import { logger } from "@/utils/logger";
+import { checkFields } from "@/utils/checker";
 
 export async function GET(req: NextRequest) {
   try {
@@ -36,8 +37,6 @@ export async function GET(req: NextRequest) {
       return NextResponse.json([]);
     }
 
-    console.log(departureDate, arrivalDate);
-
     const flights = await flightService.search({
       query,
       organizationId: user.organizationId,
@@ -61,27 +60,3 @@ export async function GET(req: NextRequest) {
     );
   }
 }
-
-const checkFields = (urlParams: {
-  query: string;
-  departureCountry: string;
-  departureCity: string;
-  arrivalCity: string;
-  departureDate: string;
-  arrivalDate: string;
-  departureTime: string;
-}) => {
-  // Vérifie si au moins un des champs est rempli
-  if (
-    urlParams.query ||
-    urlParams.departureCountry ||
-    urlParams.departureCity ||
-    urlParams.arrivalCity ||
-    urlParams.departureDate ||
-    urlParams.arrivalDate ||
-    urlParams.departureTime
-  ) {
-    return true; // Retourne true si au moins un champ est rempli
-  }
-  return false; // Retourne false si tous les champs sont vides
-};

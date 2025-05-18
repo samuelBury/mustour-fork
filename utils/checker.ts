@@ -19,3 +19,14 @@ export const isEmpty = (obj: unknown): boolean => {
 
   return false;
 };
+
+/**
+ * Vérifie si au moins un champ de l'objet a une valeur valide (non null, non undefined)
+ * @param params Objet contenant les paramètres à vérifier
+ * @returns `true` si au moins un paramètre est rempli, `false` sinon
+ */
+export const checkFields = (
+  params: Record<string, string | null | undefined>
+): boolean => {
+  return Object.values(params).some((value) => !!value);
+};

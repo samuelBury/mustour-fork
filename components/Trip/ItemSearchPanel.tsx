@@ -105,8 +105,13 @@ const typeConfig = {
     searchPlaceholder: "Rechercher un transfert (ville, compagnie...)",
     itemRenderer: (item: OrganigrammeItem) => (
       <>
-        <p className="font-medium">{item.name}</p>
-        <p className="text-sm text-gray-600">{item.description}</p>
+        <p className="font-medium">
+          {item.departureCity} ({item.departureCountry}) → {item.arrivalCity} (
+          {item.arrivalCountry})
+        </p>
+        <p className="text-sm text-gray-600">
+          {format(new Date(item.departureDate), "dd MMM yyyy", { locale: fr })}
+        </p>
       </>
     ),
     // Champs de recherche spécifiques pour les transferts
@@ -124,14 +129,13 @@ const typeConfig = {
         placeholder: "Ville d'arrivée",
       },
       {
-        id: "company",
-        label: "Compagnie",
-        type: "text",
-        placeholder: "Nom de la compagnie",
-      },
-      {
         id: "departureDate",
         label: "Date",
+        type: "date",
+      },
+      {
+        id: "arrivalDate",
+        label: "Date d'arrivée",
         type: "date",
       },
     ],
@@ -143,14 +147,25 @@ const typeConfig = {
     searchPlaceholder: "Rechercher un hébergement (ville, hôtel...)",
     itemRenderer: (item: OrganigrammeItem) => (
       <>
-        <p className="font-medium">{item.name}</p>
+        <p className="font-medium">{item.title}</p>
         <p className="text-sm text-gray-600">
-          {item.address}, {item.city}
+          {item.address}, {item.city} ({item.country})
         </p>
       </>
     ),
-    // Champs de recherche spécifiques pour les hébergements
     searchFields: [
+      {
+        id: "title",
+        label: "Nom de l'hôtel",
+        type: "text",
+        placeholder: "Nom de l'hôtel",
+      },
+      {
+        id: "address",
+        label: "Adresse",
+        type: "text",
+        placeholder: "Adresse",
+      },
       {
         id: "city",
         label: "Ville",
@@ -158,33 +173,10 @@ const typeConfig = {
         placeholder: "Ville",
       },
       {
-        id: "name",
-        label: "Nom de l'hôtel",
+        id: "country",
+        label: "Pays",
         type: "text",
-        placeholder: "Nom de l'hôtel",
-      },
-      {
-        id: "stars",
-        label: "Catégorie",
-        type: "select",
-        options: [
-          { value: "", label: "Toutes catégories" },
-          { value: "1", label: "1 étoile" },
-          { value: "2", label: "2 étoiles" },
-          { value: "3", label: "3 étoiles" },
-          { value: "4", label: "4 étoiles" },
-          { value: "5", label: "5 étoiles" },
-        ],
-      },
-      {
-        id: "checkInDate",
-        label: "Date d'arrivée",
-        type: "date",
-      },
-      {
-        id: "checkOutDate",
-        label: "Date de départ",
-        type: "date",
+        placeholder: "Pays",
       },
     ],
   },
