@@ -6,6 +6,7 @@ const Select = ({
   onChange,
   value = "",
   style,
+  disabled = false,
   ...props
 }: {
   options: {
@@ -16,6 +17,7 @@ const Select = ({
   onChange?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   value?: string | number | null;
   style?: React.CSSProperties;
+  disabled?: boolean;
 }) => {
   return (
     <select
@@ -23,10 +25,12 @@ const Select = ({
       style={style}
       className={twMerge(
         "w-fit font-bold text-black h-full outline-none bg-lightGray2",
-        className
+        className,
+        disabled && "opacity-50 cursor-not-allowed"
       )}
       onChange={onChange}
       value={value ?? ""}
+      disabled={disabled}
     >
       {Array.isArray(options) &&
         options.map((option) => (

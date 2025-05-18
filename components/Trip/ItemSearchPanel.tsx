@@ -17,6 +17,8 @@ import { fetcher } from "@/utils/request";
 import Input from "@/components/Form/Input";
 import Button from "@/components/Button";
 import { OrganigrammeSection } from "@/types/trip";
+import Select from "@/components/Form/Select";
+import LabelBlock from "@/components/Form/LabelBlock";
 
 interface OrganigrammeItem {
   id: string;
@@ -53,6 +55,48 @@ const typeConfig = {
         </p>
       </>
     ),
+    // Champs de recherche spécifiques pour les vols
+    searchFields: [
+      {
+        id: "departureCountry",
+        label: "Pays de départ",
+        type: "text",
+        placeholder: "Pays de départ",
+      },
+      {
+        id: "departureCity",
+        label: "Ville de départ",
+        type: "text",
+        placeholder: "Ville de départ",
+      },
+      {
+        id: "arrivalCountry",
+        label: "Pays d'arrivée",
+        type: "text",
+        placeholder: "Pays d'arrivée",
+      },
+      {
+        id: "arrivalCity",
+        label: "Ville d'arrivée",
+        type: "text",
+        placeholder: "Ville d'arrivée",
+      },
+      {
+        id: "departureDate",
+        label: "Date de départ",
+        type: "date",
+      },
+      {
+        id: "arrivalDate",
+        label: "Date d'arrivée",
+        type: "date",
+      },
+      {
+        id: "departureTime",
+        label: "Heure de départ",
+        type: "time",
+      },
+    ],
   },
   transfert: {
     apiEndpoint: "/api/autocar/search",
@@ -65,6 +109,32 @@ const typeConfig = {
         <p className="text-sm text-gray-600">{item.description}</p>
       </>
     ),
+    // Champs de recherche spécifiques pour les transferts
+    searchFields: [
+      {
+        id: "departureCity",
+        label: "Ville de départ",
+        type: "text",
+        placeholder: "Ville de départ",
+      },
+      {
+        id: "arrivalCity",
+        label: "Ville d'arrivée",
+        type: "text",
+        placeholder: "Ville d'arrivée",
+      },
+      {
+        id: "company",
+        label: "Compagnie",
+        type: "text",
+        placeholder: "Nom de la compagnie",
+      },
+      {
+        id: "departureDate",
+        label: "Date",
+        type: "date",
+      },
+    ],
   },
   hebergement: {
     apiEndpoint: "/api/hosting/search",
@@ -79,6 +149,44 @@ const typeConfig = {
         </p>
       </>
     ),
+    // Champs de recherche spécifiques pour les hébergements
+    searchFields: [
+      {
+        id: "city",
+        label: "Ville",
+        type: "text",
+        placeholder: "Ville",
+      },
+      {
+        id: "name",
+        label: "Nom de l'hôtel",
+        type: "text",
+        placeholder: "Nom de l'hôtel",
+      },
+      {
+        id: "stars",
+        label: "Catégorie",
+        type: "select",
+        options: [
+          { value: "", label: "Toutes catégories" },
+          { value: "1", label: "1 étoile" },
+          { value: "2", label: "2 étoiles" },
+          { value: "3", label: "3 étoiles" },
+          { value: "4", label: "4 étoiles" },
+          { value: "5", label: "5 étoiles" },
+        ],
+      },
+      {
+        id: "checkInDate",
+        label: "Date d'arrivée",
+        type: "date",
+      },
+      {
+        id: "checkOutDate",
+        label: "Date de départ",
+        type: "date",
+      },
+    ],
   },
   restaurations: {
     disabled: true,
@@ -92,6 +200,7 @@ const typeConfig = {
         <p className="text-sm text-gray-600">{item.description}</p>
       </>
     ),
+    searchFields: [],
   },
   activites: {
     disabled: true,
@@ -105,6 +214,7 @@ const typeConfig = {
         <p className="text-sm text-gray-600">{item.description}</p>
       </>
     ),
+    searchFields: [],
   },
   other: {
     disabled: true,
@@ -118,6 +228,7 @@ const typeConfig = {
         <p className="text-sm text-gray-600">{item.description}</p>
       </>
     ),
+    searchFields: [],
   },
 };
 
@@ -130,7 +241,7 @@ export default function ItemSearchPanel({
 }: ItemSearchPanelProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [isSearching, setIsSearching] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchParams, setSearchParams] = useState<Record<string, string>>({});
 
   // Choisir la configuration à utiliser en fonction du type et du transport sélectionné
   const getConfig = () => {
@@ -144,68 +255,106 @@ export default function ItemSearchPanel({
 
   const config = getConfig();
   const IconComponent = config?.icon;
+  const searchFields = config.searchFields || [];
+
+  // Construire les query params à partir des champs de recherche
+  const buildQueryParams = () => {
+    const params = new URLSearchParams();
+
+    // Ajouter le terme de recherche global s'il existe
+    if (searchTerm.trim()) {
+      params.append("q", searchTerm.trim());
+    }
+
+    // Ajouter tous les paramètres de recherche spécifiques
+    Object.entries(searchParams).forEach(([key, value]) => {
+      if (value.trim()) {
+        params.append(key, value.trim());
+      }
+    });
+
+    return params.toString();
+  };
 
   const { data, error, isLoading } = useSWR(
-    isSearching && searchQuery
-      ? `${config.apiEndpoint}?q=${encodeURIComponent(searchQuery)}`
+    isSearching &&
+      (searchTerm.trim() ||
+        Object.values(searchParams).some((v) => v.trim() !== ""))
+      ? `${config.apiEndpoint}?${buildQueryParams()}`
       : null,
     fetcher
   );
 
-  const getCreateUrl = () => {
-    if (type === "transport" && selectedTransportType === "autocar") {
-      return "/dashboard/autocar/add";
-    }
-    return config.createUrl;
-  };
-
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchTerm.trim()) {
-      setSearchQuery(searchTerm.trim());
-      setIsSearching(true);
-    }
+    setIsSearching(true);
+  };
+
+  const handleInputChange = (fieldId: string, value: string) => {
+    setSearchParams((prev) => ({
+      ...prev,
+      [fieldId]: value,
+    }));
   };
 
   const handleAddItem = (item: OrganigrammeItem) => {
     onAddItem(item);
     setIsSearching(false);
     setSearchTerm("");
+    setSearchParams({});
   };
 
   const openNewItemTab = () => {
-    window.open(getCreateUrl(), "_blank");
+    window.open(config.createUrl, "_blank");
   };
 
   return (
     <div className={`space-y-6 ${!config.apiEndpoint ? "opacity-50" : ""}`}>
-      <div className="flex justify-between">
-        <div className="flex items-center border rounded-md">
-          <Input
-            type="text"
-            className="flex-1 p-2 outline-none"
-            placeholder={config.searchPlaceholder}
-            value={searchTerm}
-            disabled={!config.apiEndpoint}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-          <Button
-            onClick={handleSearch}
-            className="bg-blue-600 text-white p-2 rounded-r-md"
-            disabled={isLoading || !config.apiEndpoint}
-          >
-            {isLoading ? <Loader2 className="animate-spin" /> : <Search />}
-          </Button>
-        </div>
+      <div className="flex justify-between mb-4">
         <Button
+          type="button"
           onClick={openNewItemTab}
-          className="bg-green-600 text-white p-2 rounded-md flex items-center"
+          className="bg-green-600 text-white p-2 rounded-md flex items-center ml-2"
           disabled={!config.apiEndpoint}
         >
           <Plus className="w-5 h-5 mr-1" />
           Créer
         </Button>
       </div>
+
+      {searchFields.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 mb-4">
+          {searchFields.map((field) => (
+            <LabelBlock key={field.id} label={field.label}>
+              {field.type === "select" ? (
+                <Select
+                  options={field.options || []}
+                  value={searchParams[field.id] || ""}
+                  onChange={(e) => handleInputChange(field.id, e.target.value)}
+                  className="w-full"
+                  disabled={!config.apiEndpoint}
+                />
+              ) : (
+                <Input
+                  type={field.type}
+                  placeholder={field.placeholder}
+                  value={searchParams[field.id] || ""}
+                  onChange={(e) => handleInputChange(field.id, e.target.value)}
+                  className="w-full"
+                  disabled={!config.apiEndpoint}
+                />
+              )}
+            </LabelBlock>
+          ))}
+          <Button
+            onClick={handleSearch}
+            className="bg-blue-600 text-white p-2 rounded-md"
+            disabled={isLoading || !config.apiEndpoint}
+          >
+            {isLoading ? <Loader2 className="animate-spin" /> : <Search />}
+          </Button>
+        </div>
+      )}
 
       {isSearching && (
         <div className="mt-4">
@@ -217,22 +366,24 @@ export default function ItemSearchPanel({
             <p className="text-red-500">
               Erreur lors de la recherche. Veuillez réessayer.
             </p>
-          ) : data?.items?.length === 0 ? (
+          ) : data?.length === 0 ? (
             <p className="text-gray-500">
               Aucun élément trouvé pour cette recherche.
             </p>
           ) : (
             <div className="divide-y border rounded-md max-h-[300px] overflow-y-auto">
-              {data?.map((item: OrganigrammeItem) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between p-3 hover:bg-gray-50 cursor-pointer"
-                  onClick={() => handleAddItem(item)}
-                >
-                  <div>{config.itemRenderer(item)}</div>
-                  <Plus className="text-green-500" />
-                </div>
-              ))}
+              {data &&
+                !data.error &&
+                data?.map((item: OrganigrammeItem) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between p-3 hover:bg-gray-50 cursor-pointer"
+                    onClick={() => handleAddItem(item)}
+                  >
+                    <div>{config.itemRenderer(item)}</div>
+                    <Plus className="text-green-500" />
+                  </div>
+                ))}
             </div>
           )}
         </div>

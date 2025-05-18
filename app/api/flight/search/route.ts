@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
+import flightService from "@/services/flight/flight.service";
+import { logger } from "@/utils/logger";
 
 export async function GET(req: NextRequest) {
   try {
@@ -14,44 +15,73 @@ export async function GET(req: NextRequest) {
 
     const searchParams = req.nextUrl.searchParams;
     const query = searchParams.get("q");
+    const departureCountry = searchParams.get("departureCountry");
+    const departureCity = searchParams.get("departureCity");
+    const arrivalCity = searchParams.get("arrivalCity");
+    const departureDate = searchParams.get("departureDate");
+    const arrivalDate = searchParams.get("arrivalDate");
+    const departureTime = searchParams.get("departureTime");
 
-    if (!query || query.length < 2) {
+    const isFieldsFilled = checkFields({
+      query,
+      departureCountry,
+      departureCity,
+      arrivalCity,
+      departureDate,
+      arrivalDate,
+      departureTime,
+    });
+
+    if (!isFieldsFilled) {
       return NextResponse.json([]);
     }
 
-    const flights = await db.flight.findMany({
-      where: {
-        organizationId: user.organizationId,
-        OR: [
-          { departureCity: { contains: query, mode: "insensitive" } },
-          { arrivalCity: { contains: query, mode: "insensitive" } },
-          { airline: { contains: query, mode: "insensitive" } },
-          { flightNumber: { contains: query, mode: "insensitive" } },
-          { departureAirport: { contains: query, mode: "insensitive" } },
-          { arrivalAirport: { contains: query, mode: "insensitive" } },
-        ],
-      },
-      select: {
-        id: true,
-        departureCity: true,
-        arrivalCity: true,
-        airline: true,
-        flightNumber: true,
-        departureAirport: true,
-        arrivalAirport: true,
-        departureDate: true,
-        arrivalDate: true,
-        reference: true,
-      },
-      take: 10,
+    console.log(departureDate, arrivalDate);
+
+    const flights = await flightService.search({
+      query,
+      organizationId: user.organizationId,
+      departureCity,
+      arrivalCity,
+      departureDate,
+      arrivalDate,
+      departureTime,
+      departureCountry,
     });
 
     return NextResponse.json(flights);
   } catch (error) {
-    console.error("Erreur lors de la recherche de vols:", error);
+    logger({
+      message: "Erreur lors de la recherche de vols",
+      context: error,
+    }).error();
     return new NextResponse(
       JSON.stringify({ error: "Erreur lors de la recherche de vols" }),
       { status: 500 }
     );
   }
 }
+
+const checkFields = (urlParams: {
+  query: string;
+  departureCountry: string;
+  departureCity: string;
+  arrivalCity: string;
+  departureDate: string;
+  arrivalDate: string;
+  departureTime: string;
+}) => {
+  // Vérifie si au moins un des champs est rempli
+  if (
+    urlParams.query ||
+    urlParams.departureCountry ||
+    urlParams.departureCity ||
+    urlParams.arrivalCity ||
+    urlParams.departureDate ||
+    urlParams.arrivalDate ||
+    urlParams.departureTime
+  ) {
+    return true; // Retourne true si au moins un champ est rempli
+  }
+  return false; // Retourne false si tous les champs sont vides
+};

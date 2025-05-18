@@ -249,7 +249,7 @@ export default function SelectedItemsList({
                   <td className="p-2 border">
                     {item.baggage ? `${item.baggage} kg` : ""}
                   </td>
-                  <td className="p-2 border">{item.places || ""}</td>
+                  <td className="p-2 border">{item.pax || ""}</td>
                   <td className="p-2 border">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <Button

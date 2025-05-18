@@ -1,5 +1,6 @@
 import { db } from "@/lib/database/db";
 import { getCurrentUser } from "@/lib/lucia";
+import { logger } from "@/utils/logger";
 
 export async function getUserFeatures() {
   try {
@@ -30,7 +31,10 @@ export async function getUserFeatures() {
 
     return { features, error: null };
   } catch (error) {
-    console.error("Erreur lors de la récupération des features", error);
+    logger({
+      message: "Erreur lors de la récupération des features",
+      context: error,
+    }).error();
     return { error: "Erreur serveur", features: [] };
   }
 }
