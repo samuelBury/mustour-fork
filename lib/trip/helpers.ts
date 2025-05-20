@@ -70,6 +70,10 @@ const formatTripData = (data: {
       ? data.transfers.map((transfer: TripTransfer & { autocar: Autocar }) => ({
           ...transfer,
           dbId: transfer.id,
+          departureDate: formatDateToISO(
+            new Date(transfer.autocar.departureDate)
+          ),
+          arrivalDate: formatDateToISO(new Date(transfer.autocar.arrivalDate)),
           direction: formatDirection(transfer.direction),
         }))
       : [],

@@ -35,9 +35,11 @@ const formColor = "bg-secondary after:bg-secondary";
 const Hebergement = ({
   hosting,
   keyOptions,
+  prefilledData,
 }: {
   hosting?: HostingFormData;
   keyOptions?: Array<{ value: string; label: string }>;
+  prefilledData?: Partial<HostingFormData>;
 }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -64,8 +66,12 @@ const Hebergement = ({
     resolver: zodResolver(hostingSchema),
     defaultValues: {
       ...hosting,
-      stars: hosting?.stars || "1",
-      hostingType: hosting?.hostingType || hostingTypeOptions[0],
+      ...prefilledData,
+      stars: hosting?.stars || prefilledData?.stars || "1",
+      hostingType:
+        hosting?.hostingType ||
+        prefilledData?.hostingType ||
+        hostingTypeOptions[0],
     },
   });
 

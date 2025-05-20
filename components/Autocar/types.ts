@@ -4,6 +4,7 @@ import { Control, UseFieldArrayRemove, UseFormSetValue } from "react-hook-form";
 
 export interface AutocarFormProps {
   initialData?: AutocarWithMaxBaggageWeight;
+  prefilledData?: Partial<AutocarFormData>;
   onSubmit: (
     data: AutocarFormData,
     documentsToDelete?: string[]

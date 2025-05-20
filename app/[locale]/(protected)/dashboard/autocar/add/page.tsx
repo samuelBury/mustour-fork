@@ -11,12 +11,30 @@ export const metadata: Metadata = {
   description: "Créer un nouvel autocar dans le système",
 };
 
-const AddAutocarPage = async () => {
+interface AddAutocarPageProps {
+  searchParams: Promise<{
+    departureCountry?: string;
+    departureCity?: string;
+    arrivalCountry?: string;
+    arrivalCity?: string;
+  }>;
+}
+const AddAutocarPage = async ({
+  searchParams: searchParamsPromise,
+}: AddAutocarPageProps) => {
   const hasCreateAutocarFeature = await hasFeature(FEATURES.CREATE_AUTO_CAR);
+  const searchParams = await searchParamsPromise;
 
   if (!hasCreateAutocarFeature) {
     return <div>Vous n'avez pas accès à cette fonctionnalité</div>;
   }
+
+  const initialData: Partial<AutocarFormData> = {
+    departureCountry: searchParams?.departureCountry || "",
+    departureCity: searchParams?.departureCity || "",
+    arrivalCountry: searchParams?.arrivalCountry || "",
+    arrivalCity: searchParams?.arrivalCity || "",
+  };
 
   const handleCreateAutocar = async (data: AutocarFormData) => {
     "use server";
@@ -54,7 +72,7 @@ const AddAutocarPage = async () => {
       }}
     >
       <h1 className="text-2xl font-bold mb-6">Ajouter un nouvel autocar</h1>
-      <AutocarForm onSubmit={handleCreateAutocar} />
+      <AutocarForm prefilledData={initialData} onSubmit={handleCreateAutocar} />
     </div>
   );
 };

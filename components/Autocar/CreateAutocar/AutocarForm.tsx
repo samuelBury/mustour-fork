@@ -23,6 +23,7 @@ import Image from "next/image";
 
 const AutocarForm = ({
   initialData,
+  prefilledData,
   onSubmit,
   isEdit = false,
 }: AutocarFormProps) => {
@@ -44,6 +45,7 @@ const AutocarForm = ({
   } = useForm<AutocarFormData>({
     resolver: zodResolver(autocarSchema),
     defaultValues: initialData || {
+      ...prefilledData,
       autocarClasses: [
         { name: "economy", availableSeats: 0, price: 0, baggageWeight: 0 },
       ],

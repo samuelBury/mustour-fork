@@ -11,12 +11,38 @@ export const metadata: Metadata = {
   description: "Créer un nouveau vol dans le système",
 };
 
-const AddFlightPage = async () => {
+interface AddFlightPageProps {
+  searchParams: Promise<{
+    departureCountry?: string;
+    departureCity?: string;
+    arrivalCountry?: string;
+    arrivalCity?: string;
+    departureDate?: string;
+    arrivalDate?: string;
+    departureTime?: string;
+  }>;
+}
+
+const AddFlightPage = async ({
+  searchParams: searchParamsPromise,
+}: AddFlightPageProps) => {
   const hasCreateFlightFeature = await hasFeature(FEATURES.CREATE_FLIGHT);
+  const searchParams = await searchParamsPromise;
 
   if (!hasCreateFlightFeature) {
     return <div>Vous n'avez pas accès à cette fonctionnalité</div>;
   }
+
+  // Création des valeurs initiales à partir des query params
+  const initialData: Partial<FlightFormData> = {
+    departureCountry: searchParams?.departureCountry || "",
+    departureCity: searchParams?.departureCity || "",
+    arrivalCountry: searchParams?.arrivalCountry || "",
+    arrivalCity: searchParams?.arrivalCity || "",
+    departureDate: searchParams?.departureDate || "",
+    arrivalDate: searchParams?.arrivalDate || "",
+    departureTime: searchParams?.departureTime || "",
+  };
 
   const handleCreateFlight = async (data: FlightFormData) => {
     "use server";
@@ -54,7 +80,7 @@ const AddFlightPage = async () => {
       }}
     >
       <h1 className="text-2xl font-bold mb-6">Ajouter un nouveau vol</h1>
-      <FlightForm onSubmit={handleCreateFlight} />
+      <FlightForm onSubmit={handleCreateFlight} prefilledData={initialData} />
     </div>
   );
 };

@@ -104,11 +104,7 @@ const typeConfig = {
           {item.departureCity as string} ({item.departureCountry as string}) →{" "}
           {item.arrivalCity as string} ({item.arrivalCountry as string})
         </p>
-        <p className="text-sm text-gray-600">
-          {format(new Date(item.departureDate as Date), "dd MMM yyyy", {
-            locale: fr,
-          })}
-        </p>
+        <p className="text-sm text-gray-600">{item.departureDate as string}</p>
       </>
     ),
     // Champs de recherche spécifiques pour les transferts
@@ -127,7 +123,7 @@ const typeConfig = {
       },
       {
         id: "departureDate",
-        label: "Date",
+        label: "Date de départ",
         type: "date",
       },
       {
