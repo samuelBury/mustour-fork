@@ -64,6 +64,7 @@ const formatTripData = (data: {
           departureDate: formatDateToISO(new Date(flight.flight.departureDate)),
           departureTime: flight.flight.departureTime,
           direction: formatDirection(flight.direction),
+          pax: flight.flight.totalSeats,
         }))
       : [],
     transfers: data.transfers

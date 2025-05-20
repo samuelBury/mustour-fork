@@ -291,7 +291,11 @@ export default function ItemSearchPanel({
   };
 
   const openNewItemTab = () => {
-    window.open(config.createUrl, "_blank");
+    const queryParams = buildQueryParams();
+    const url = queryParams
+      ? `${config.createUrl}?${queryParams}`
+      : config.createUrl;
+    window.open(url, "_blank");
   };
 
   return (

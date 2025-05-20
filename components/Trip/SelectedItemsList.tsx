@@ -5,8 +5,8 @@ import {
   X,
   ChevronUp,
   ChevronDown,
-  ArrowRightLeft,
   ExternalLink,
+  BusFront,
 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -182,7 +182,7 @@ export default function SelectedItemsList({
               <th className="p-2 border">Arrivée</th>
               <th className="p-2 border">Aéroport</th>
               <th className="p-2 border">Bagages</th>
-              <th className="p-2 border">Nombre de places Total</th>
+              <th className="p-2 border">Nbre de places Total</th>
               <th className="p-2 border"></th>
             </tr>
           </thead>
@@ -276,7 +276,7 @@ export default function SelectedItemsList({
                   </td>
                   <td className="p-2 border">{(item.pax as number) || ""}</td>
                   <td className="p-2 border">
-                    <div className="flex flex-col items-center justify-center gap-2">
+                    <div className="flex items-center justify-center gap-2">
                       <Button
                         variant="transparent"
                         onClick={() => onRemoveItem(item.section, item.id)}
@@ -293,7 +293,7 @@ export default function SelectedItemsList({
                           className="p-1 rounded hover:bg-gray-100"
                           aria-label="Ajouter un transfert"
                         >
-                          <ArrowRightLeft className="w-5 h-5 text-blue-500" />
+                          <BusFront className="w-5 h-5 text-blue-500" />
                         </Button>
                       )}
 

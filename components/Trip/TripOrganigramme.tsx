@@ -170,7 +170,8 @@ export default function TripOrganigramme() {
         }
         classNames={{
           title: "text-white",
-          rightElementOutside: "flex-1 flex items-center gap-4 justify-center",
+          rightElementOutside:
+            "flex-1 flex items-center ml-12 gap-48 justify-start",
         }}
         defaultFolded={false}
       >
