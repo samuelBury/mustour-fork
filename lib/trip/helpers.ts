@@ -37,24 +37,6 @@ const formatTripData = (data: {
     pricingPeriod: PricingPeriod | null;
   })[];
 }) => {
-  const handLuggageCount = data.flights
-    ?.map((flight) => {
-      return flight.flight.seatPurchases &&
-        Array.isArray(flight.flight.seatPurchases)
-        ? luggageCount(flight.flight.seatPurchases, "handLuggage")
-        : 0;
-    })
-    .reduce((max, current) => Math.max(max, current || 0), 0);
-
-  const holdLuggageCount = data.flights
-    ?.map((flight) => {
-      return flight.flight.seatPurchases &&
-        Array.isArray(flight.flight.seatPurchases)
-        ? luggageCount(flight.flight.seatPurchases, "holdLuggage")
-        : 0;
-    })
-    .reduce((max, current) => Math.max(max, current || 0), 0);
-
   return {
     ...data,
     trip: {
@@ -66,8 +48,16 @@ const formatTripData = (data: {
       ? data.flights.map((flight) => ({
           ...flight,
           dbId: flight.id,
-          handLuggageCount: handLuggageCount,
-          holdLuggageCount: holdLuggageCount,
+          handLuggageCount:
+            flight.flight.seatPurchases &&
+            Array.isArray(flight.flight.seatPurchases)
+              ? luggageCount(flight.flight.seatPurchases, "handLuggage")
+              : 0,
+          holdLuggageCount:
+            flight.flight.seatPurchases &&
+            Array.isArray(flight.flight.seatPurchases)
+              ? luggageCount(flight.flight.seatPurchases, "holdLuggage")
+              : 0,
           arrivalCity: flight.flight.arrivalCity,
           departureCity: flight.flight.departureCity,
           arrivalDate: formatDateToISO(new Date(flight.flight.arrivalDate)),

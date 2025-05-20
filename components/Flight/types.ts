@@ -4,6 +4,15 @@ import { Control, UseFieldArrayRemove, UseFormSetValue } from "react-hook-form";
 
 export interface FlightFormProps {
   initialData?: FlightWithMaxBaggageWeight;
+  prefilledData?: {
+    departureCountry?: string;
+    departureCity?: string;
+    arrivalCountry?: string;
+    arrivalCity?: string;
+    departureDate?: string;
+    arrivalDate?: string;
+    departureTime?: string;
+  };
   onSubmit: (
     data: FlightFormData,
     documentsToDelete?: string[]

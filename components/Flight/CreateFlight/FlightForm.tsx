@@ -24,6 +24,7 @@ import { luggageCount } from "@/lib/flight/helpers";
 
 const FlightForm = ({
   initialData,
+  prefilledData,
   onSubmit,
   isEdit = false,
 }: FlightFormProps) => {
@@ -44,15 +45,16 @@ const FlightForm = ({
     getValues,
   } = useForm<FlightFormData>({
     resolver: zodResolver(flightSchema),
-    defaultValues: initialData || {
-      flightClasses: [
-        { name: "economy", availableSeats: 0, price: 0, baggageWeight: 0 },
-      ],
-      flightOptions: [{ type: "regular" }],
-      stopovers: [],
-      documents: initialData?.documents || [],
-      seatPurchases: initialData?.seatPurchases || [],
-    },
+    defaultValues: initialData ||
+      prefilledData || {
+        flightClasses: [
+          { name: "economy", availableSeats: 0, price: 0, baggageWeight: 0 },
+        ],
+        flightOptions: [{ type: "regular" }],
+        stopovers: [],
+        documents: initialData?.documents || [],
+        seatPurchases: initialData?.seatPurchases || [],
+      },
   });
 
   const {
@@ -193,7 +195,7 @@ const FlightForm = ({
   const handLuggageCount = luggageCount(seatPurchases, "handLuggage");
   const holdLuggageCount = luggageCount(seatPurchases, "holdLuggage");
 
-  const availableSeats = initialData?.seatPurchases.reduce(
+  const availableSeats = initialData?.seatPurchases?.reduce(
     (acc, seat) => acc + seat.quantity,
     0
   );
