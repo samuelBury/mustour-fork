@@ -1,43 +1,367 @@
 import { db } from "@/lib/database/db";
-import { getCurrentUser } from "@/lib/lucia";
-import { TripSchemaData } from "@/types/trip";
+import {
+  DirectionSchema,
+  TripAccommodationSchemaData,
+  TripFlightSchemaData,
+  TripSchemaData,
+  TripTransferSchemaData,
+} from "@/types/trip";
+import {
+  Prisma,
+  Trip,
+  TripFlight,
+  TripTransfer,
+  TripAccommodation,
+} from "@prisma/client";
 
-export async function createTrip(data: TripSchemaData) {
-  const user = await getCurrentUser();
-  return db.trip.create({
-    data: {
-      code: data.code,
-      name: data.name,
-      organization: {
-        connect: {
-          id: user.organizationId,
-        },
+const direction = (direction: DirectionSchema) => {
+  return direction.aller ? "ALLER" : direction.retour ? "RETOUR" : null;
+};
+
+export async function createTrip({
+  data,
+  tx,
+  flights,
+  transfers,
+  accommodations,
+  organizationId,
+}: {
+  data: TripSchemaData;
+  tx?: Prisma.TransactionClient;
+  flights?: TripFlightSchemaData[];
+  transfers?: TripTransferSchemaData[];
+  accommodations?: TripAccommodationSchemaData[];
+  organizationId: string;
+}) {
+  const client = tx || db;
+  const dataToCreate = {
+    code: data.code,
+    name: data.name,
+    organization: {
+      connect: {
+        id: organizationId,
       },
-      responsibleName: data.responsibleName,
-      responsibleType: data.responsibleType,
-      companyName: data.companyName,
-      currency: data.currency,
-      country: data.country,
-      city: data.city,
-      category: data.category,
-      type: data.type,
-      hostingType: data.hostingType,
-      hostingName: data.hostingName,
-      startDate: data.startDate,
-      endDate: data.endDate,
+    },
+    responsibleName: data.responsibleName,
+    responsibleType: data.responsibleType,
+    companyName: data.companyName,
+    currency: data.currency,
+    country: data.country,
+    city: data.city,
+    category: data.category,
+    type: data.type,
+    hostingType: data.hostingType,
+    hostingName: data.hostingName,
+    startDate: data.startDate,
+    endDate: data.endDate,
+    flights: {
+      create: flights?.map((flight) => ({
+        flight: { connect: { id: flight.flightId } },
+        direction: direction(flight.direction),
+        order: flight.order,
+      })),
+    },
+    transfers: {
+      create: transfers?.map((transfer) => ({
+        autocar: { connect: { id: transfer.autocarId } },
+        direction: direction(transfer.direction),
+        order: transfer.order,
+      })),
+    },
+    accommodations: {
+      create: accommodations?.map((accommodation) => ({
+        hosting: { connect: { id: accommodation.hostingId } },
+        pricingPeriod: { connect: { id: accommodation.pricingPeriodId } },
+        order: accommodation.order,
+      })),
+    },
+  };
+  const trip = await client.trip.create({
+    data: {
+      ...dataToCreate,
+      flights: {
+        create: flights?.map((flight) => ({
+          flightId: flight.id,
+          direction: direction(flight.direction),
+          order: flight.order,
+        })),
+      },
+      transfers: {
+        create: transfers?.map((transfer) => ({
+          autocarId: transfer.id,
+          direction: direction(transfer.direction),
+          order: transfer.order,
+        })),
+      },
+      accommodations: {
+        create: accommodations?.map((accommodation) => ({
+          hostingId: accommodation.id,
+          pricingPeriodId: accommodation.pricingPeriodId,
+          order: accommodation.order,
+        })),
+      },
     },
   });
+
+  return trip;
 }
 
-export async function updateTrip(id: string, data: Partial<TripSchemaData>) {
-  return db.trip.update({
+export async function updateTrip(
+  id: string,
+  data: Partial<TripSchemaData>,
+  tx?: Prisma.TransactionClient,
+  flights?: TripFlightSchemaData[],
+  transfers?: TripTransferSchemaData[],
+  accommodations?: TripAccommodationSchemaData[]
+) {
+  const client = tx || db;
+
+  // Mise à jour du voyage principal
+  const updatedTrip = await client.trip.update({
     where: { id },
-    data,
+    data: {
+      ...data,
+      ...(data.startDate ? { startDate: new Date(data.startDate) } : {}),
+      ...(data.endDate ? { endDate: new Date(data.endDate) } : {}),
+    },
+    include: {
+      flights: true,
+      transfers: true,
+      accommodations: true,
+    },
+  });
+
+  // Gestion des vols
+  if (flights) {
+    await createOrUpdateTripFlights({
+      trip: updatedTrip,
+      flights: flights,
+      id: updatedTrip.id,
+      tx: client,
+    });
+  }
+
+  // Gestion des transferts
+  if (transfers) {
+    await createOrUpdateTripTransfers({
+      trip: updatedTrip,
+      transfers: transfers,
+      id: updatedTrip.id,
+      tx: client,
+    });
+  }
+
+  // Gestion des hébergements
+  if (accommodations) {
+    await createOrUpdateTripAccommodations({
+      trip: updatedTrip,
+      accommodations: accommodations,
+      id: updatedTrip.id,
+      tx: client,
+    });
+  }
+
+  return updatedTrip;
+}
+
+// Vols
+export async function createOrUpdateTripFlights({
+  trip,
+  flights,
+  tx,
+  id,
+}: {
+  trip: Trip & { flights: TripFlight[] };
+  flights: TripFlightSchemaData[];
+  tx?: Prisma.TransactionClient;
+  id: string;
+}) {
+  const client = tx || db;
+
+  const existingFlightIds =
+    trip.flights.length > 0 ? trip.flights.map((flight) => flight.id) : [];
+  const newFlightIds = flights.filter((f) => f.id).map((f) => f.id as string);
+  // Supprimer les vols qui n'existent plus
+  const flightsToDelete = existingFlightIds.filter(
+    (id) => !newFlightIds.includes(id)
+  );
+  if (flightsToDelete.length > 0) {
+    await client.tripFlight.deleteMany({
+      where: { id: { in: flightsToDelete } },
+    });
+  }
+  // Mettre à jour ou créer les vols
+  for (const flight of flights) {
+    if (flight.dbId && existingFlightIds.includes(flight.dbId)) {
+      await client.tripFlight.update({
+        where: { id: flight.dbId },
+        data: {
+          flightId: flight.flightId,
+          direction: direction(flight.direction),
+          order: flight.order,
+        },
+      });
+    } else {
+      await client.tripFlight.create({
+        data: {
+          flightId: flight.id,
+          tripId: id,
+          direction: direction(flight.direction),
+          order: flight.order || 0,
+        },
+      });
+    }
+  }
+}
+
+export async function deleteTripFlights(
+  tripId: string,
+  tx?: Prisma.TransactionClient
+) {
+  const client = tx || db;
+  return client.tripFlight.deleteMany({
+    where: { tripId },
   });
 }
 
-export async function deleteTrip(id: string) {
-  return db.trip.delete({
+export async function createOrUpdateTripTransfers({
+  trip,
+  transfers,
+  tx,
+  id,
+}: {
+  trip: Trip & { transfers: TripTransfer[] };
+  transfers: TripTransferSchemaData[];
+  tx?: Prisma.TransactionClient;
+  id: string;
+}) {
+  const client = tx || db;
+
+  const existingTransferIds =
+    trip.transfers.length > 0
+      ? trip.transfers.map((transfer) => transfer.id)
+      : [];
+  const newTransferIds = transfers
+    .filter((t) => t.id)
+    .map((t) => t.id as string);
+  // Supprimer les transferts qui n'existent plus
+  const transfersToDelete = existingTransferIds.filter(
+    (id) => !newTransferIds.includes(id)
+  );
+
+  if (transfersToDelete.length > 0) {
+    await client.tripTransfer.deleteMany({
+      where: { id: { in: transfersToDelete } },
+    });
+  }
+
+  for (const transfer of transfers) {
+    if (transfer.dbId && existingTransferIds.includes(transfer.dbId)) {
+      await client.tripTransfer.update({
+        where: { id: transfer.dbId },
+        data: {
+          autocarId: transfer.autocarId,
+          direction: direction(transfer.direction),
+          order: transfer.order || 0,
+        },
+      });
+    } else {
+      await client.tripTransfer.create({
+        data: {
+          autocarId: transfer.autocarId,
+          tripId: id,
+          direction: direction(transfer.direction),
+          order: transfer.order || 0,
+        },
+      });
+    }
+  }
+}
+
+export async function deleteTripTransfers(
+  tripId: string,
+  tx?: Prisma.TransactionClient
+) {
+  const client = tx || db;
+  return client.tripTransfer.deleteMany({
+    where: { tripId },
+  });
+}
+
+export async function createOrUpdateTripAccommodations({
+  trip,
+  accommodations,
+  tx,
+  id,
+}: {
+  trip: Trip & { accommodations: TripAccommodation[] };
+  accommodations: TripAccommodationSchemaData[];
+  tx?: Prisma.TransactionClient;
+  id: string;
+}) {
+  const client = tx || db;
+
+  const existingAccommodationIds =
+    trip.accommodations.length > 0
+      ? trip.accommodations.map((accommodation) => accommodation.id)
+      : [];
+  const newAccommodationIds = accommodations
+    .filter((a) => a.id)
+    .map((a) => a.id as string);
+
+  const accommodationsToDelete = existingAccommodationIds.filter(
+    (id) => !newAccommodationIds.includes(id)
+  );
+
+  if (accommodationsToDelete.length > 0) {
+    await client.tripAccommodation.deleteMany({
+      where: { id: { in: accommodationsToDelete } },
+    });
+  }
+
+  for (const accommodation of accommodations) {
+    if (
+      accommodation.dbId &&
+      existingAccommodationIds.includes(accommodation.dbId)
+    ) {
+      await client.tripAccommodation.update({
+        where: { id: accommodation.dbId },
+        data: {
+          hostingId: accommodation.hostingId,
+          pricingPeriodId: accommodation.pricingPeriodId
+            ? accommodation.pricingPeriodId
+            : undefined,
+          order: accommodation.order || 0,
+        },
+      });
+    } else {
+      await client.tripAccommodation.create({
+        data: {
+          hostingId: accommodation.hostingId,
+          pricingPeriodId: accommodation.pricingPeriodId
+            ? accommodation.pricingPeriodId
+            : undefined,
+          tripId: id,
+          order: accommodation.order || 0,
+        },
+      });
+    }
+  }
+}
+
+export async function deleteTripAccommodations(
+  tripId: string,
+  tx?: Prisma.TransactionClient
+) {
+  const client = tx || db;
+  return client.tripAccommodation.deleteMany({
+    where: { tripId },
+  });
+}
+
+export async function deleteTrip(id: string, tx?: Prisma.TransactionClient) {
+  const client = tx || db;
+  return client.trip.delete({
     where: { id },
   });
 }

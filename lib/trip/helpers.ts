@@ -1,7 +1,33 @@
 import { TripFormData } from "@/types/trip";
 import { formatDateToISO } from "@/utils/date";
+import {
+  Trip,
+  TripFlight,
+  TripTransfer,
+  TripAccommodation,
+  Flight,
+  Autocar,
+  Hosting,
+  PricingPeriod,
+} from "@prisma/client";
 
-const formatTripData = (data: TripFormData) => {
+const formatDirection = (direction: "ALLER" | "RETOUR" | null) => {
+  return direction === "ALLER"
+    ? { aller: true, retour: false }
+    : direction === "RETOUR"
+    ? { aller: false, retour: true }
+    : {};
+};
+
+const formatTripData = (data: {
+  trip: Trip;
+  flights?: (TripFlight & { flight: Flight })[];
+  transfers?: (TripTransfer & { autocar: Autocar })[];
+  accommodations?: (TripAccommodation & {
+    hosting: Hosting;
+    pricingPeriod: PricingPeriod | null;
+  })[];
+}) => {
   return {
     ...data,
     trip: {
@@ -9,6 +35,38 @@ const formatTripData = (data: TripFormData) => {
       startDate: formatDateToISO(new Date(data.trip.startDate)),
       endDate: formatDateToISO(new Date(data.trip.endDate)),
     },
+    flights: data.flights
+      ? data.flights.map((flight: TripFlight & { flight: Flight }) => ({
+          ...flight,
+          dbId: flight.id,
+          arrivalCity: flight.flight.arrivalCity,
+          departureCity: flight.flight.departureCity,
+          arrivalDate: formatDateToISO(new Date(flight.flight.arrivalDate)),
+          departureDate: formatDateToISO(new Date(flight.flight.departureDate)),
+          departureTime: flight.flight.departureTime,
+          direction: formatDirection(flight.direction),
+        }))
+      : [],
+    transfers: data.transfers
+      ? data.transfers.map((transfer: TripTransfer & { autocar: Autocar }) => ({
+          ...transfer,
+          dbId: transfer.id,
+          direction: formatDirection(transfer.direction),
+        }))
+      : [],
+    accommodations: data.accommodations
+      ? data.accommodations.map(
+          (
+            accommodation: TripAccommodation & {
+              hosting: Hosting;
+              pricingPeriod: PricingPeriod;
+            }
+          ) => ({
+            ...accommodation,
+            dbId: accommodation.id,
+          })
+        )
+      : [],
   };
 };
 

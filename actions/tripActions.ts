@@ -9,7 +9,6 @@ export async function createTrip(data: TripFormData) {
   try {
     // Valider les données
     const validatedData = TripFormSchema.parse(data);
-
     // Créer le voyage
     const tripService = new TripService();
     const result = await tripService.createTrip(validatedData);
@@ -100,17 +99,20 @@ export async function updateTrip(id: string, data: TripFormData) {
     // Valider les données
     const validatedData = TripFormSchema.parse(data);
 
-    // Mettre à jour le voyage
+    // Mise à jour du voyage
     const tripService = new TripService();
-    const result = await tripService.updateTrip(id, validatedData.trip);
+    const result = await tripService.updateTrip(id, validatedData);
 
     // Revalider le chemin pour mettre à jour les données
     revalidatePath(`/dashboard/trip/${id}`);
-    revalidatePath("/dashboard/trip");
+    revalidatePath("/dashboard/trips");
 
     return { success: true, data: result };
   } catch (error) {
-    console.error(`Erreur lors de la mise à jour du voyage ${id}:`, error);
+    logger({
+      message: `Erreur lors de la mise à jour du voyage ${id}`,
+      context: error,
+    }).error();
     return {
       success: false,
       error: error instanceof Error ? error.message : "Une erreur est survenue",

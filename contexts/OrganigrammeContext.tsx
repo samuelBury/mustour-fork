@@ -2,13 +2,19 @@
 
 import React, { createContext, useContext, ReactNode } from "react";
 import { useOrganigramme as useOrganigrammeHook } from "@/hooks/useOrganigramme";
-
+import { TripFormData } from "@/types/trip";
 type OrganigrammeContextType = ReturnType<typeof useOrganigrammeHook>;
 
 const OrganigrammeContext = createContext<OrganigrammeContextType | null>(null);
 
-export function OrganigrammeProvider({ children }: { children: ReactNode }) {
-  const organigrammeState = useOrganigrammeHook();
+export function OrganigrammeProvider({
+  children,
+  initialTripData,
+}: {
+  children: ReactNode;
+  initialTripData?: TripFormData;
+}) {
+  const organigrammeState = useOrganigrammeHook(initialTripData);
 
   return (
     <OrganigrammeContext.Provider value={organigrammeState}>

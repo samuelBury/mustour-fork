@@ -22,7 +22,7 @@ const TripDetailPage = async ({ params }: TripPageProps) => {
     return notFound();
   }
 
-  return <TripForm initialTripData={data.trip} />;
+  return <TripForm initialTripData={data} />;
 };
 
 export default TripDetailPage;

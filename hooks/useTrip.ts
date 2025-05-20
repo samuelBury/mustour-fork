@@ -7,7 +7,8 @@ import { TripFormData, TripFormSchema, TripSchemaData } from "@/types/trip";
 import { createTrip, updateTrip } from "@/actions/tripActions";
 import { toast } from "@/components/ui/use-toast";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
-export function useTrip(initialTripData?: TripSchemaData) {
+
+export function useTrip(initialTripData?: TripFormData) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { selectedItems } = useOrganigramme();
@@ -16,12 +17,12 @@ export function useTrip(initialTripData?: TripSchemaData) {
 
   // Préparer les valeurs par défaut
   const defaultValues: TripFormData = {
-    trip: initialTripData || {
+    trip: initialTripData?.trip || {
       currency: "EUR",
     },
-    flights: [],
-    transfers: [],
-    accommodations: [],
+    flights: initialTripData?.flights || [],
+    transfers: initialTripData?.transfers || [],
+    accommodations: initialTripData?.accommodations || [],
   };
 
   const methods = useForm<TripFormData>({
@@ -32,13 +33,17 @@ export function useTrip(initialTripData?: TripSchemaData) {
   const onSubmit = async (data: TripFormData) => {
     try {
       setIsSubmitting(true);
-
-      console.log("selectedItems", selectedItems);
+      console.log("data", data);
       let result: { success: boolean; error?: string };
 
-      if (isEditing && initialTripData?.id) {
+      if (isEditing && initialTripData?.trip?.id) {
         // Mise à jour d'un voyage existant
-        result = await updateTrip(initialTripData.id, data);
+        result = await updateTrip(initialTripData.trip.id, {
+          trip: data.trip,
+          flights: selectedItems.transport,
+          transfers: selectedItems.transfert,
+          accommodations: selectedItems.hebergement,
+        });
 
         if (result.success) {
           toast({
@@ -54,7 +59,12 @@ export function useTrip(initialTripData?: TripSchemaData) {
         }
       } else {
         // Création d'un nouveau voyage
-        result = await createTrip(data);
+        result = await createTrip({
+          trip: data.trip,
+          flights: selectedItems.transport,
+          transfers: selectedItems.transfert,
+          accommodations: selectedItems.hebergement,
+        });
 
         if (result.success) {
           toast({

@@ -16,16 +16,9 @@ import { fr } from "date-fns/locale";
 import { fetcher } from "@/utils/request";
 import Input from "@/components/Form/Input";
 import Button from "@/components/Button";
-import { OrganigrammeSection } from "@/types/trip";
+import { OrganigrammeItem, OrganigrammeSection } from "@/types/trip";
 import Select from "@/components/Form/Select";
 import LabelBlock from "@/components/Form/LabelBlock";
-
-interface OrganigrammeItem {
-  id: string;
-  name: string;
-  description: string;
-  [key: string]: any;
-}
 
 interface ItemSearchPanelProps {
   type: OrganigrammeSection;
@@ -45,13 +38,15 @@ const typeConfig = {
     itemRenderer: (item: OrganigrammeItem) => (
       <>
         <p className="font-medium">
-          {item.departureCity} ({item.departureAirport}) → {item.arrivalCity} (
-          {item.arrivalAirport})
+          {item.departureCity as string} ({item.departureAirport as string}) →{" "}
+          {item.arrivalCity as string} ({item.arrivalAirport as string})
         </p>
         <p className="text-sm text-gray-600">
-          {item.airline} {item.flightNumber} |{" "}
-          {format(new Date(item.departureDate), "dd MMM yyyy", { locale: fr })}{" "}
-          à {item.departureTime}
+          {item.airline as string} {item.flightNumber as string} |{" "}
+          {format(new Date(item.departureDate as Date), "dd MMM yyyy", {
+            locale: fr,
+          })}{" "}
+          à {item.departureTime as string}
         </p>
       </>
     ),
@@ -106,11 +101,13 @@ const typeConfig = {
     itemRenderer: (item: OrganigrammeItem) => (
       <>
         <p className="font-medium">
-          {item.departureCity} ({item.departureCountry}) → {item.arrivalCity} (
-          {item.arrivalCountry})
+          {item.departureCity as string} ({item.departureCountry as string}) →{" "}
+          {item.arrivalCity as string} ({item.arrivalCountry as string})
         </p>
         <p className="text-sm text-gray-600">
-          {format(new Date(item.departureDate), "dd MMM yyyy", { locale: fr })}
+          {format(new Date(item.departureDate as Date), "dd MMM yyyy", {
+            locale: fr,
+          })}
         </p>
       </>
     ),
@@ -147,9 +144,10 @@ const typeConfig = {
     searchPlaceholder: "Rechercher un hébergement (ville, hôtel...)",
     itemRenderer: (item: OrganigrammeItem) => (
       <>
-        <p className="font-medium">{item.title}</p>
+        <p className="font-medium">{item.title as string}</p>
         <p className="text-sm text-gray-600">
-          {item.address}, {item.city} ({item.country})
+          {item.address as string}, {item.city as string} (
+          {item.country as string})
         </p>
       </>
     ),
@@ -188,8 +186,8 @@ const typeConfig = {
     createUrl: "",
     itemRenderer: (item: OrganigrammeItem) => (
       <>
-        <p className="font-medium">{item.name}</p>
-        <p className="text-sm text-gray-600">{item.description}</p>
+        <p className="font-medium">{item.name as string}</p>
+        <p className="text-sm text-gray-600">{item.description as string}</p>
       </>
     ),
     searchFields: [],
@@ -202,8 +200,8 @@ const typeConfig = {
     createUrl: "",
     itemRenderer: (item: OrganigrammeItem) => (
       <>
-        <p className="font-medium">{item.name}</p>
-        <p className="text-sm text-gray-600">{item.description}</p>
+        <p className="font-medium">{item.name as string}</p>
+        <p className="text-sm text-gray-600">{item.description as string}</p>
       </>
     ),
     searchFields: [],
@@ -216,8 +214,8 @@ const typeConfig = {
     createUrl: "",
     itemRenderer: (item: OrganigrammeItem) => (
       <>
-        <p className="font-medium">{item.name}</p>
-        <p className="text-sm text-gray-600">{item.description}</p>
+        <p className="font-medium">{item.name as string}</p>
+        <p className="text-sm text-gray-600">{item.description as string}</p>
       </>
     ),
     searchFields: [],

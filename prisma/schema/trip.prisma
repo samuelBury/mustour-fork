@@ -2,7 +2,7 @@
 /// 1. Le voyage
 model Trip {
   id              String       @id @default(uuid())
-  code            String       @unique
+  code            String       
   name            String
   organization    Organization @relation(fields: [organizationId], references: [id])
   organizationId  String
@@ -35,7 +35,8 @@ model TripFlight {
   tripId    String
   flight    Flight           @relation(fields: [flightId], references: [id], onDelete: Cascade)
   flightId  String
-  direction FlightDirection? @default(ALLER) // ALLER / RETOUR
+  direction FlightDirection? @default(ALLER)
+  order     Int              @default(0) // Position dans l'organigramme
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
 }
@@ -48,14 +49,13 @@ enum FlightDirection {
 /// ------------------------------------------------
 /// 3. Les transferts — on utilise Autocar
 model TripTransfer {
-  id     String @id @default(uuid())
-  trip   Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  tripId String
-
-  autocar   Autocar @relation(fields: [autocarId], references: [id], onDelete: Cascade)
+  id        String            @id @default(uuid())
+  trip      Trip              @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId    String
+  autocar   Autocar           @relation(fields: [autocarId], references: [id], onDelete: Cascade)
   autocarId String
-
-  direction TransferDirection @default(ALLER) // ALLER / RETOUR
+  direction TransferDirection @default(ALLER)
+  order     Int               @default(0) // Position dans l'organigramme
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
 }
@@ -68,16 +68,14 @@ enum TransferDirection {
 /// ------------------------------------------------
 /// 4. Les hébergements — on référence une période tarifaire
 model TripAccommodation {
-  id     String @id @default(uuid())
-  trip   Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  tripId String
-
-  hosting   Hosting @relation(fields: [hostingId], references: [id], onDelete: Cascade)
-  hostingId String
-
-  pricingPeriod   PricingPeriod @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
-  pricingPeriodId String // sélection de la période déjà configurée
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             String        @id @default(uuid())
+  trip           Trip          @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId         String
+  hosting        Hosting       @relation(fields: [hostingId], references: [id], onDelete: Cascade)
+  hostingId      String
+  pricingPeriod  PricingPeriod? @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
+  pricingPeriodId String?
+  order          Int           @default(0) // Position dans l'organigramme
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 }

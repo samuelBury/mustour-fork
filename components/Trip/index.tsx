@@ -6,7 +6,7 @@ import TripInfoSection from "./TripInfoSection";
 import TripOrganigramme from "./TripOrganigramme";
 import { useTrip } from "@/hooks/useTrip";
 import Button from "@/components/Button";
-import { TripSchemaData } from "@/types/trip";
+import { TripFormData } from "@/types/trip";
 import SelectedItemsList from "./SelectedItemsList";
 import {
   OrganigrammeProvider,
@@ -14,7 +14,7 @@ import {
 } from "@/contexts/OrganigrammeContext";
 
 interface TripProps {
-  initialTripData?: TripSchemaData;
+  initialTripData?: TripFormData;
   isEditing?: boolean;
 }
 
@@ -23,14 +23,13 @@ function TripContent({
   initialTripData,
 }: {
   isEditing: boolean;
-  initialTripData?: TripSchemaData;
+  initialTripData?: TripFormData;
 }) {
   const { removeItem, moveItemGlobally, getAllItemsOrdered } =
     useOrganigramme();
   const { onSubmit, ...methods } = useTrip(initialTripData);
 
   const orderedItems = getAllItemsOrdered();
-
   return (
     <>
       <div className="relative w-full h-96">
@@ -80,7 +79,7 @@ export default function Trip({ initialTripData }: TripProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <OrganigrammeProvider>
+      <OrganigrammeProvider initialTripData={initialTripData}>
         <TripContent isEditing={isEditing} initialTripData={initialTripData} />
       </OrganigrammeProvider>
     </div>

@@ -225,11 +225,11 @@ export default function SelectedItemsList({
                   </td>
                   <td className="p-2 border">
                     {item.departureDate
-                      ? format(new Date(item.departureDate), "dd/MM", {
+                      ? format(new Date(item.departureDate as Date), "dd/MM", {
                           locale: fr,
                         })
                       : item.checkInDate
-                      ? format(new Date(item.checkInDate), "dd/MM", {
+                      ? format(new Date(item.checkInDate as Date), "dd/MM", {
                           locale: fr,
                         })
                       : ""}
@@ -238,18 +238,27 @@ export default function SelectedItemsList({
                     {getCategoryIcon(item.section)}
                   </td>
                   <td className="p-2 border">
-                    {item.departureCity || item.city || item.name || ""}
+                    {(item.departureCity as string) ||
+                      (item.city as string) ||
+                      (item.name as string) ||
+                      ""}
                   </td>
-                  <td className="p-2 border">{item.departureAirport || ""}</td>
+                  <td className="p-2 border">
+                    {(item.departureAirport as string) || ""}
+                  </td>
                   <td className="p-2 border text-center">➡️</td>
                   <td className="p-2 border">
-                    {item.arrivalCity || item.city || ""}
+                    {(item.arrivalCity as string) ||
+                      (item.city as string) ||
+                      ""}
                   </td>
-                  <td className="p-2 border">{item.arrivalAirport || ""}</td>
+                  <td className="p-2 border">
+                    {(item.arrivalAirport as string) || ""}
+                  </td>
                   <td className="p-2 border">
                     {item.baggage ? `${item.baggage} kg` : ""}
                   </td>
-                  <td className="p-2 border">{item.pax || ""}</td>
+                  <td className="p-2 border">{(item.pax as number) || ""}</td>
                   <td className="p-2 border">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <Button

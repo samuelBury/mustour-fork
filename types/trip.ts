@@ -1,10 +1,21 @@
+import {
+  Hosting,
+  Autocar,
+  PricingPeriod,
+  Trip,
+  TripAccommodation,
+  Flight,
+  TripTransfer,
+  TripFlight,
+} from "@prisma/client";
 import { z } from "zod";
 
-// Enum for flight directions
-export const FlightDirectionEnum = z.enum(["ALLER", "RETOUR"]);
+const directionSchema = z.object({
+  aller: z.boolean().optional(),
+  retour: z.boolean().optional(),
+});
 
-// Enum for transfer directions
-export const TransferDirectionEnum = z.enum(["ALLER", "RETOUR"]);
+export type DirectionSchema = z.infer<typeof directionSchema>;
 
 // Trip Schema
 export const TripSchema = z
@@ -12,17 +23,17 @@ export const TripSchema = z
     id: z.string().uuid().optional(),
     code: z.string(),
     name: z.string(),
-    responsibleName: z.string().optional(),
-    responsibleType: z.string().optional(),
-    companyName: z.string().optional(),
+    responsibleName: z.string().optional().nullish(),
+    responsibleType: z.string().optional().nullish(),
+    companyName: z.string().optional().nullish(),
     currency: z.string().default("EUR"),
-    country: z.string().optional(),
-    city: z.string().optional(),
-    category: z.string().optional(),
-    type: z.string().optional(),
-    hostingType: z.string().optional(),
-    hostingName: z.string().optional(),
-    information: z.string().optional(),
+    country: z.string().optional().nullish(),
+    city: z.string().optional().nullish(),
+    category: z.string().optional().nullish(),
+    type: z.string().optional().nullish(),
+    hostingType: z.string().optional().nullish(),
+    hostingName: z.string().optional().nullish(),
+    information: z.string().optional().nullish(),
     startDate: z.union([
       z.string({
         required_error: "La date de départ est requise",
@@ -48,31 +59,31 @@ export const TripSchema = z
 // TripFlight Schema
 export const TripFlightSchema = z.object({
   id: z.string().uuid().optional(),
-  tripId: z.string().uuid(),
-  flightId: z.string().uuid(),
-  direction: FlightDirectionEnum.optional().default("ALLER"),
-  createdAt: z.date().default(new Date()),
-  updatedAt: z.date().default(new Date()),
+  dbId: z.string().uuid().optional(),
+  tripId: z.string().uuid().optional(),
+  flightId: z.string().uuid().optional(),
+  direction: directionSchema.optional(),
+  order: z.number().default(0),
 });
 
 // TripTransfer Schema
 export const TripTransferSchema = z.object({
   id: z.string().uuid().optional(),
-  tripId: z.string().uuid(),
-  autocarId: z.string().uuid(),
-  direction: TransferDirectionEnum.default("ALLER"),
-  createdAt: z.date().default(new Date()),
-  updatedAt: z.date().default(new Date()),
+  dbId: z.string().uuid().optional(),
+  tripId: z.string().uuid().optional(),
+  autocarId: z.string().uuid().optional(),
+  direction: directionSchema.default({ aller: true, retour: false }),
+  order: z.number().default(0),
 });
 
 // TripAccommodation Schema
 export const TripAccommodationSchema = z.object({
   id: z.string().uuid().optional(),
-  tripId: z.string().uuid(),
-  hostingId: z.string().uuid(),
-  pricingPeriodId: z.string().uuid(),
-  createdAt: z.date().default(new Date()),
-  updatedAt: z.date().default(new Date()),
+  dbId: z.string().uuid().optional(),
+  tripId: z.string().uuid().optional(),
+  hostingId: z.string().uuid().optional(),
+  pricingPeriodId: z.string().uuid().optional().nullish(),
+  order: z.number().default(0),
 });
 
 export const TripFormSchema = z.object({
@@ -100,8 +111,42 @@ export type OrganigrammeSection =
 export type Direction = "aller" | "retour";
 
 export interface OrganigrammeItem {
-  id: string;
-  name: string;
-  description: string;
-  [key: string]: any;
+  direction?: DirectionSchema;
+  id?: string;
+  dbId?: string;
+  tripId?: string;
+  order?: number;
+  hostingId?: string;
+  pricingPeriodId?: string;
+  flightId?: string;
+  autocarId?: string;
+  accommodationId?: string;
+  restaurantId?: string;
+  activityId?: string;
+  otherId?: string;
+  section?: OrganigrammeSection;
+  type?:
+    | "ALLER"
+    | "RETOUR"
+    | "TRANSFERT ALLER"
+    | "TRANSFERT RETOUR"
+    | "HEBERGEMENT"
+    | "RESTAURATION"
+    | "ACTIVITE"
+    | "OTHER";
+
+  [key: string]: string | number | undefined | Date | DirectionSchema;
 }
+
+export type TripWithAllRelations = Trip & {
+  flights: (TripFlight & {
+    flight: Flight;
+  })[];
+  transfers: (TripTransfer & {
+    autocar: Autocar;
+  })[];
+  accommodations: (TripAccommodation & {
+    hosting: Hosting;
+    pricingPeriod: PricingPeriod | null;
+  })[];
+};

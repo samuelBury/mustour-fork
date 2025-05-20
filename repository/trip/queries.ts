@@ -1,5 +1,5 @@
 import { db } from "@/lib/database/db";
-
+import { TripWithAllRelations } from "@/types/trip";
 export async function findAllTrips() {
   return db.trip.findMany({
     orderBy: {
@@ -8,9 +8,27 @@ export async function findAllTrips() {
   });
 }
 
-export async function findTripById(id: string) {
+export async function findTripById(id: string): Promise<TripWithAllRelations> {
   return db.trip.findUnique({
     where: { id },
+    include: {
+      flights: {
+        include: {
+          flight: true,
+        },
+      },
+      transfers: {
+        include: {
+          autocar: true,
+        },
+      },
+      accommodations: {
+        include: {
+          hosting: true,
+          pricingPeriod: true,
+        },
+      },
+    },
   });
 }
 
@@ -24,7 +42,9 @@ export async function findTripsByPage(skip: number, take: number) {
   });
 }
 
-// ... existing code ...
+export async function countTrips() {
+  return db.trip.count();
+}
 
 export async function searchTrips(query: string) {
   const searchTerm = query.toLowerCase();
@@ -45,6 +65,33 @@ export async function searchTrips(query: string) {
   });
 }
 
-export async function countTrips() {
-  return db.trip.count();
+export async function getTripFlights(tripId: string) {
+  return db.tripFlight.findMany({
+    where: { tripId },
+    orderBy: { order: "asc" },
+    include: {
+      flight: true, // Inclure les détails du vol
+    },
+  });
+}
+
+export async function getTripTransfers(tripId: string) {
+  return db.tripTransfer.findMany({
+    where: { tripId },
+    orderBy: { order: "asc" },
+    include: {
+      autocar: true, // Inclure les détails du transfert
+    },
+  });
+}
+
+export async function getTripAccommodations(tripId: string) {
+  return db.tripAccommodation.findMany({
+    where: { tripId },
+    orderBy: { order: "asc" },
+    include: {
+      hosting: true, // Inclure les détails de l'hébergement
+      pricingPeriod: true, // Inclure les détails de la période tarifaire
+    },
+  });
 }

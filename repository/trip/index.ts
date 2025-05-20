@@ -1,42 +1,29 @@
-import { TripSchemaData } from "@/types/trip";
-import { createTrip, updateTrip, deleteTrip } from "./mutations";
-import {
-  findAllTrips,
-  findTripById,
-  findTripsByPage,
-  countTrips,
-  searchTrips,
-} from "./queries";
+import * as mutations from "./mutations";
+import * as queries from "./queries";
 
 export class TripRepository {
-  createTrip(data: TripSchemaData) {
-    return createTrip(data);
-  }
+  // Redirection vers les mutations
+  createTrip = mutations.createTrip;
+  updateTrip = mutations.updateTrip;
+  deleteTrip = mutations.deleteTrip;
 
-  findAllTrips() {
-    return findAllTrips();
-  }
+  deleteTripFlights = mutations.deleteTripFlights;
 
-  findTripById(id: string) {
-    return findTripById(id);
-  }
+  // Transferts
 
-  updateTrip(id: string, data: Partial<TripSchemaData>) {
-    return updateTrip(id, data);
-  }
+  deleteTripTransfers = mutations.deleteTripTransfers;
 
-  deleteTrip(id: string) {
-    return deleteTrip(id);
-  }
-  findTripsByPage(skip: number, take: number) {
-    return findTripsByPage(skip, take);
-  }
+  // Hébergements
 
-  countTrips() {
-    return countTrips();
-  }
+  deleteTripAccommodations = mutations.deleteTripAccommodations;
 
-  searchTrips(query: string) {
-    return searchTrips(query);
-  }
+  // Redirection vers les queries
+  findAllTrips = queries.findAllTrips;
+  findTripById = queries.findTripById;
+  findTripsByPage = queries.findTripsByPage;
+  countTrips = queries.countTrips;
+  searchTrips = queries.searchTrips;
+  getTripFlights = queries.getTripFlights;
+  getTripTransfers = queries.getTripTransfers;
+  getTripAccommodations = queries.getTripAccommodations;
 }

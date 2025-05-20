@@ -1,7 +1,12 @@
 import { useState, useEffect } from "react";
-import { OrganigrammeSection, Direction, OrganigrammeItem } from "@/types/trip";
+import {
+  OrganigrammeSection,
+  Direction,
+  OrganigrammeItem,
+  TripFormData,
+} from "@/types/trip";
 
-export function useOrganigramme() {
+export function useOrganigramme(initialTripData?: TripFormData) {
   const [transport, setTransport] = useState<string>("flight");
   const [restauration, setRestauration] = useState<string>("standard");
   const [transfert, setTransfert] = useState<string>("autocar");
@@ -20,9 +25,9 @@ export function useOrganigramme() {
   const [selectedItems, setSelectedItems] = useState<
     Record<OrganigrammeSection, OrganigrammeItem[]>
   >({
-    transport: [],
-    transfert: [],
-    hebergement: [],
+    transport: initialTripData?.flights || [],
+    transfert: initialTripData?.transfers || [],
+    hebergement: initialTripData?.accommodations || [],
     restaurations: [],
     activites: [],
     other: [],
@@ -58,14 +63,13 @@ export function useOrganigramme() {
   // Obtenir tous les éléments dans l'ordre global sans modifier l'état
   const getAllItemsOrdered = () => {
     const allItemsMap: Record<string, OrganigrammeItem> = {};
-
     // Construire un dictionnaire pour accéder facilement aux éléments
     Object.entries(selectedItems).forEach(([section, items]) => {
       items.forEach((item) => {
         const globalId = `${section}-${item.id}`;
         allItemsMap[globalId] = {
           ...item,
-          section,
+          section: section as OrganigrammeSection,
           type: getItemType(section as OrganigrammeSection, item),
         };
       });
@@ -81,7 +85,7 @@ export function useOrganigramme() {
   const getItemType = (
     section: OrganigrammeSection,
     item: OrganigrammeItem
-  ) => {
+  ): Partial<OrganigrammeItem["type"]> => {
     if (section === "transport") {
       return item.direction?.aller ? "ALLER" : "RETOUR";
     } else if (section === "transfert") {
@@ -89,7 +93,6 @@ export function useOrganigramme() {
     } else if (section === "hebergement") {
       return "HEBERGEMENT";
     }
-    return "";
   };
 
   const handleSectionClick = (section: OrganigrammeSection) => {
@@ -111,13 +114,39 @@ export function useOrganigramme() {
   };
 
   // Fonction générique pour ajouter un élément
+  // Fonction générique pour ajouter un élément avec un ordre automatique
   const addItem = (section: OrganigrammeSection, item: OrganigrammeItem) => {
     // Vérifier si l'élément existe déjà pour éviter les doublons
     if (!selectedItems[section].some((i) => i.id === item.id)) {
-      setSelectedItems((prev) => ({
-        ...prev,
-        [section]: [...prev[section], { ...item, direction }],
-      }));
+      setSelectedItems((prev) => {
+        // Calculer l'ordre de l'élément à partir de tous les éléments existants
+        // On récupère tous les éléments de toutes les sections
+        const allItems = Object.values(prev).flat();
+
+        // On trouve l'ordre maximal actuel
+        const maxOrder =
+          allItems.length > 0
+            ? Math.max(
+                ...allItems.map((existingItem) => existingItem.order || 0)
+              )
+            : 0;
+
+        // Le nouvel ordre commence à 1 si aucun élément, sinon maxOrder + 1
+        const newOrder = maxOrder > 0 ? maxOrder + 1 : 1;
+
+        // Retourner la nouvelle liste avec l'élément ajouté
+        return {
+          ...prev,
+          [section]: [
+            ...prev[section],
+            {
+              ...item,
+              direction,
+              order: newOrder, // Assigner le nouvel ordre calculé
+            },
+          ],
+        };
+      });
       // globalOrder sera mis à jour par l'effet useEffect
     }
   };
@@ -157,6 +186,51 @@ export function useOrganigramme() {
       ];
 
       return newOrder;
+    });
+
+    // Mettre à jour l'ordre dans selectedItems
+    const parts = globalId.split("-");
+    const section = parts[0];
+    const itemId = parts.slice(1).join("-");
+    const targetSection = section as OrganigrammeSection;
+
+    setSelectedItems((prev) => {
+      // Trouver l'élément à déplacer
+      const itemToMove = prev[targetSection].find((item) => item.id === itemId);
+      if (!itemToMove) return prev;
+
+      // Créer une copie de tous les éléments
+      const updatedItems = { ...prev };
+
+      // Mettre à jour les ordres en fonction de globalOrder
+      const newGlobalOrder = [...globalOrder];
+      const currentIndex = newGlobalOrder.indexOf(globalId);
+      const newIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
+      if (newIndex >= 0 && newIndex < newGlobalOrder.length) {
+        const itemsParts = newGlobalOrder[newIndex].split("-");
+        const swapTargetSection = itemsParts[0] as OrganigrammeSection;
+
+        // Trouver l'élément avec lequel échanger
+        const swapItem = prev[swapTargetSection].find(
+          (item) => item.id === itemsParts[1]
+        );
+
+        if (swapItem) {
+          // Échanger les ordres
+          const tempOrder = itemToMove.order;
+
+          updatedItems[targetSection] = prev[targetSection].map((item) =>
+            item.id === itemId ? { ...item, order: swapItem.order } : item
+          );
+
+          updatedItems[swapTargetSection] = prev[swapTargetSection].map(
+            (item) =>
+              item.id === itemsParts[1] ? { ...item, order: tempOrder } : item
+          );
+        }
+      }
+
+      return updatedItems;
     });
   };
 
