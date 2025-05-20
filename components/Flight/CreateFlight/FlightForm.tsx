@@ -20,6 +20,7 @@ import SeatsInfo from "../SeatInfos";
 import { editModesAtom } from "@/atoms/transport";
 import { useSetAtom } from "jotai";
 import { store } from "@/providers/JotaiProvider";
+import { luggageCount } from "@/lib/flight/helpers";
 
 const FlightForm = ({
   initialData,
@@ -189,31 +190,8 @@ const FlightForm = ({
 
   const seatPurchases = watch("seatPurchases");
 
-  const handLuggageCount = seatPurchases
-    .filter((b) =>
-      b.seatBaggages?.some((sb) => sb.baggageType === "handLuggage")
-    )
-    .reduce((acc, b) => {
-      const maxHandLuggageWeight = Math.max(
-        ...(b.seatBaggages
-          ?.filter((sb) => sb.baggageType === "handLuggage")
-          .map((sb) => sb.weight || 0) || [0])
-      );
-      return Math.max(acc, maxHandLuggageWeight);
-    }, 0);
-
-  const holdLuggageCount = seatPurchases
-    .filter((b) =>
-      b.seatBaggages?.some((sb) => sb.baggageType === "holdLuggage")
-    )
-    .reduce((acc, b) => {
-      const maxHoldLuggageWeight = Math.max(
-        ...(b.seatBaggages
-          ?.filter((sb) => sb.baggageType === "holdLuggage")
-          .map((sb) => sb.weight || 0) || [0])
-      );
-      return Math.max(acc, maxHoldLuggageWeight);
-    }, 0);
+  const handLuggageCount = luggageCount(seatPurchases, "handLuggage");
+  const holdLuggageCount = luggageCount(seatPurchases, "holdLuggage");
 
   const availableSeats = initialData?.seatPurchases.reduce(
     (acc, seat) => acc + seat.quantity,

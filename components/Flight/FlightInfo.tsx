@@ -1,6 +1,7 @@
 import React from "react";
 import Image from "next/image";
-import { Plane, Briefcase, Luggage } from "lucide-react";
+import { Plane } from "lucide-react";
+import { BaggageSection } from "@/components/Flight/BaggageSection";
 
 // Sous-composant pour la section des dates et lieux
 const DateSection = ({ date, country, city, airport, terminal, align }) => (
@@ -46,20 +47,6 @@ const FlightDetails = ({
     <div className="text-white text-base text-center">
       <p className="font-bold">TERMINAL</p>
       <p>{terminal}</p>
-    </div>
-  </div>
-);
-
-// Sous-composant pour la section des bagages
-const BaggageSection = ({ handLuggageCount, holdLuggageCount }) => (
-  <div className="flex gap-4 items-center">
-    <div className="flex flex-col items-center">
-      <Briefcase className="w-6 h-6 text-white" />
-      <p className="text-white text-base">{handLuggageCount} kg</p>
-    </div>
-    <div className="flex flex-col items-center">
-      <Luggage className="w-6 h-6 text-white" />
-      <p className="text-white text-base">{holdLuggageCount} kg</p>
     </div>
   </div>
 );

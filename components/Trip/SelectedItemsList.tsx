@@ -16,6 +16,7 @@ import Button from "@/components/Button";
 import { useState } from "react";
 import OrganigrammeModal from "./OrganigrammeModal";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
+import { BaggageSection } from "@/components/Flight/BaggageSection";
 
 // Configuration des URLs de création pour chaque type
 const createUrlConfig = {
@@ -256,7 +257,22 @@ export default function SelectedItemsList({
                     {(item.arrivalAirport as string) || ""}
                   </td>
                   <td className="p-2 border">
-                    {item.baggage ? `${item.baggage} kg` : ""}
+                    {item.section === "transport" && (
+                      <div className="flex justify-center">
+                        <BaggageSection
+                          handLuggageCount={item.handLuggageCount as number}
+                          holdLuggageCount={item.holdLuggageCount as number}
+                          classNames={{
+                            handLuggageIcon: "text-black-500",
+                            holdLuggageIcon: "text-black-500",
+                            handLuggageText: "text-black-500",
+                            holdLuggageText: "text-black-500",
+                          }}
+                        />
+                      </div>
+                    )}
+                    {item.section !== "transport" &&
+                      (item.baggage ? `${item.baggage} kg` : "")}
                   </td>
                   <td className="p-2 border">{(item.pax as number) || ""}</td>
                   <td className="p-2 border">

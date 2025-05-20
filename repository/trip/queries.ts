@@ -14,7 +14,15 @@ export async function findTripById(id: string): Promise<TripWithAllRelations> {
     include: {
       flights: {
         include: {
-          flight: true,
+          flight: {
+            include: {
+              seatPurchases: {
+                include: {
+                  seatBaggages: true,
+                },
+              },
+            },
+          },
         },
       },
       transfers: {

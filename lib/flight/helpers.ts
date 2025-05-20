@@ -12,6 +12,7 @@ import {
 import {
   FlightOptionFormData,
   FlightWithMaxBaggageWeight,
+  FlightRawData,
 } from "@/types/flight";
 import {
   BaggageType,
@@ -21,6 +22,7 @@ import {
   SeatBaggage,
 } from "@/types/seatPurchase";
 import { formatDateToISO } from "@/utils/date";
+
 export const formatFlightData = (
   flightData: Flight & {
     documents: Document[];
@@ -159,4 +161,22 @@ export const formatFlightData = (
         commissions: sp.commissions ? (sp.commissions as any) : [],
       })) || [],
   };
+};
+
+export const luggageCount = (
+  seatPurchases: FlightRawData["seatPurchases"],
+  type: "handLuggage" | "holdLuggage"
+) => {
+  const maxHandLuggageWeight = seatPurchases
+    .filter((b) => b.seatBaggages?.some((sb) => sb.baggageType === type))
+    .reduce((acc, b) => {
+      const maxHandLuggageWeight = Math.max(
+        ...(b.seatBaggages
+          ?.filter((sb) => sb.baggageType === type)
+          .map((sb) => sb.weight || 0) || [0])
+      );
+      return Math.max(acc, maxHandLuggageWeight);
+    }, 0);
+
+  return maxHandLuggageWeight;
 };

@@ -50,13 +50,15 @@ export async function getTripById(id: string) {
   try {
     const tripService = new TripService();
     const result = await tripService.getTripById(id);
-
     return {
       success: true,
       data: result,
     };
   } catch (error) {
-    console.error(`Erreur lors de la récupération du voyage ${id}:`, error);
+    logger({
+      message: `Erreur lors de la récupération du voyage ${id}`,
+      context: error,
+    }).error();
     return {
       success: false,
       error: error instanceof Error ? error.message : "Une erreur est survenue",
