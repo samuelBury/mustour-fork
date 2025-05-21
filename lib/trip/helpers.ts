@@ -75,6 +75,10 @@ const formatTripData = (data: {
             new Date(transfer.autocar.departureDate)
           ),
           arrivalDate: formatDateToISO(new Date(transfer.autocar.arrivalDate)),
+          departureCity: transfer.autocar.departureCity,
+          arrivalCity: transfer.autocar.arrivalCity,
+          departureCountry: transfer.autocar.departureCountry,
+          arrivalCountry: transfer.autocar.arrivalCountry,
           direction: formatDirection(transfer.direction),
         }))
       : [],
@@ -88,6 +92,10 @@ const formatTripData = (data: {
           ) => ({
             ...accommodation,
             dbId: accommodation.id,
+            title: accommodation.hosting.title,
+            address: accommodation.hosting.address,
+            city: accommodation.hosting.city,
+            country: accommodation.hosting.country,
           })
         )
       : [],
