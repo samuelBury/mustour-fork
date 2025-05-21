@@ -18,6 +18,7 @@ import OrganigrammeModal from "./OrganigrammeModal";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 import { BaggageSection } from "@/components/Flight/BaggageSection";
 import React from "react";
+import Image from "next/image";
 
 // Configuration des URLs de création pour chaque type
 const createUrlConfig = {
@@ -107,14 +108,47 @@ export default function SelectedItemsList({
     }
   };
 
-  const getCategoryIcon = (section: string) => {
+  const getCategoryImage = (section: string, item: OrganigrammeItem) => {
+    const isRetour =
+      section === "transport" ? !item.direction?.aller : item.direction?.retour;
+
     switch (section) {
       case "transport":
-        return <PlaneTakeoff className="w-6 h-6" />;
+        return (
+          <div className="flex justify-center items-center">
+            <Image
+              src="/svgs/plane.svg"
+              alt="Transport"
+              width={80}
+              height={80}
+              className={`mx-auto ${isRetour ? "transform scale-x-[-1]" : ""}`}
+            />
+          </div>
+        );
       case "transfert":
-        return <Bus className="w-6 h-6" />;
+        return (
+          <div className="flex justify-center items-center">
+            <Image
+              src="/svgs/bus-outbound.svg"
+              alt="Transfert"
+              width={80}
+              height={80}
+              className={`mx-auto ${isRetour ? "transform scale-x-[-1]" : ""}`}
+            />
+          </div>
+        );
       case "hebergement":
-        return <Hotel className="w-6 h-6" />;
+        return (
+          <div className="flex justify-center items-center">
+            <Image
+              src="/svgs/hotel.svg"
+              alt="Hébergement"
+              width={50}
+              height={50}
+              className="mx-auto bg-[#166678] rounded-md p-1"
+            />
+          </div>
+        );
       default:
         return null;
     }
@@ -186,8 +220,6 @@ export default function SelectedItemsList({
     if (direction === "up" && currentGroupIndex > 0) {
       // Prendre le premier élément du groupe actuel et le premier du groupe précédent
       const currentGroupFirstItem = groupedItems[groupType][0];
-      const prevGroupFirstItem =
-        groupedItems[groupTypes[currentGroupIndex - 1]][0];
 
       // Utiliser les IDs pour déplacer le groupe
       onMoveItem(
@@ -201,8 +233,6 @@ export default function SelectedItemsList({
       // Prendre le dernier élément du groupe actuel et le premier du groupe suivant
       const currentGroupLastItem =
         groupedItems[groupType][groupedItems[groupType].length - 1];
-      const nextGroupFirstItem =
-        groupedItems[groupTypes[currentGroupIndex + 1]][0];
 
       // Utiliser les IDs pour déplacer le groupe
       onMoveItem(
@@ -352,7 +382,7 @@ export default function SelectedItemsList({
                               : ""}
                           </td>
                           <td className="p-2 border text-center">
-                            {getCategoryIcon(item.section)}
+                            {getCategoryImage(item.section, item)}
                           </td>
                           <td className="p-2 border">
                             {(item.departureCity as string) ||
