@@ -35,7 +35,7 @@ const typeConfig = {
     apiEndpoint: "/api/flight/search",
     createUrl: "/dashboard/flight/add",
     detailsUrl: (item: OrganigrammeItem) =>
-      `/dashboard/flight/${item.flightId}`,
+      `/dashboard/flight/${item.flightId || item.id}`,
     icon: PlaneTakeoff,
     searchPlaceholder: "Rechercher un vol (ville, aéroport, compagnie...)",
     itemRenderer: (item: OrganigrammeItem) => (
@@ -100,7 +100,7 @@ const typeConfig = {
     apiEndpoint: "/api/autocar/search",
     createUrl: "/dashboard/autocar/add",
     detailsUrl: (item: OrganigrammeItem) =>
-      `/dashboard/autocar/${item.autocarId}`,
+      `/dashboard/autocar/${item.autocarId || item.id}`,
     icon: Bus,
     searchPlaceholder: "Rechercher un transfert (ville, compagnie...)",
     itemRenderer: (item: OrganigrammeItem) => (
@@ -142,7 +142,7 @@ const typeConfig = {
     apiEndpoint: "/api/hosting/search",
     createUrl: "/dashboard/hebergement/create",
     detailsUrl: (item: OrganigrammeItem) =>
-      `/dashboard/hebergement/${item.hostingId}`,
+      `/dashboard/hebergement/${item.hostingId || item.id}`,
     icon: Hotel,
     searchPlaceholder: "Rechercher un hébergement (ville, hôtel...)",
     itemRenderer: (item: OrganigrammeItem) => {
@@ -270,6 +270,34 @@ export default function ItemSearchPanel({
         params.append(key, value.trim());
       }
     });
+
+    // Ajouter les IDs des éléments déjà sélectionnés pour les exclure
+    if (selectedItems.length > 0) {
+      // Obtenir l'ID de DB approprié selon le type d'élément
+      const getDbId = (item: OrganigrammeItem) => {
+        if (type === "transport" && selectedTransportType !== "autocar") {
+          return item.flightId;
+        } else if (
+          (type === "transport" && selectedTransportType === "autocar") ||
+          type === "transfert"
+        ) {
+          return item.autocarId;
+        } else if (type === "hebergement") {
+          return item.hostingId;
+        }
+        return null;
+      };
+
+      // Filtrer pour ne garder que les éléments avec ID valide
+      const excludeIds = selectedItems
+        .map((item) => getDbId(item))
+        .filter((id) => id !== null && id !== undefined)
+        .join(",");
+
+      if (excludeIds) {
+        params.append("excludeIds", excludeIds);
+      }
+    }
 
     return params.toString();
   };

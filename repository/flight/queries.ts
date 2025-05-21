@@ -9,11 +9,18 @@ export const searchFlight = async (
   arrivalDate: Date | null,
   departureTime: string | null,
   departureCountry: string | null,
-  organizationId: string
+  organizationId: string,
+  excludeIds?: string[]
 ) => {
   const whereConditions: Prisma.FlightWhereInput = {
     organizationId,
   };
+
+  if (excludeIds && excludeIds.length > 0) {
+    whereConditions.id = {
+      notIn: excludeIds,
+    };
+  }
 
   if (query) {
     whereConditions.OR = [

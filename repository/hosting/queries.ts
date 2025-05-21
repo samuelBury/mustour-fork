@@ -7,6 +7,7 @@ interface SearchParams {
   address?: string | null;
   city?: string | null;
   country?: string | null;
+  excludeIds?: string[] | undefined;
 }
 
 export default {
@@ -17,10 +18,17 @@ export default {
     address,
     city,
     country,
+    excludeIds,
   }: SearchParams) {
     const whereConditions: Prisma.HostingWhereInput = {
       organizationId,
     };
+
+    if (excludeIds && excludeIds.length > 0) {
+      whereConditions.id = {
+        notIn: excludeIds,
+      };
+    }
 
     if (query) {
       whereConditions.OR = [

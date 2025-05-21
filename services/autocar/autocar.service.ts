@@ -9,10 +9,31 @@ interface SearchParams {
   arrivalDate?: string | null;
   company?: string | null;
   autocarNumber?: string | null;
+  excludeIds?: string[] | undefined;
 }
 
 export default {
-  async search(params: SearchParams) {
-    return autocarRepository.search(params);
+  async search({
+    query,
+    organizationId,
+    departureCity,
+    arrivalCity,
+    departureDate,
+    arrivalDate,
+    company,
+    autocarNumber,
+    excludeIds,
+  }: SearchParams) {
+    return autocarRepository.search({
+      query,
+      organizationId,
+      departureCity,
+      arrivalCity,
+      departureDate,
+      arrivalDate,
+      company,
+      autocarNumber,
+      excludeIds,
+    });
   },
 };

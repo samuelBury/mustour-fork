@@ -7,10 +7,27 @@ interface SearchParams {
   address?: string | null;
   city?: string | null;
   country?: string | null;
+  excludeIds?: string[] | undefined;
 }
 
 export default {
-  async search(params: SearchParams) {
-    return hostingRepository.search(params);
+  async search({
+    query,
+    organizationId,
+    title,
+    address,
+    city,
+    country,
+    excludeIds,
+  }: SearchParams) {
+    return hostingRepository.search({
+      query,
+      organizationId,
+      title,
+      address,
+      city,
+      country,
+      excludeIds,
+    });
   },
 };

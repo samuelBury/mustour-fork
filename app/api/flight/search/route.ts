@@ -22,6 +22,7 @@ export async function GET(req: NextRequest) {
     const departureDate = searchParams.get("departureDate");
     const arrivalDate = searchParams.get("arrivalDate");
     const departureTime = searchParams.get("departureTime");
+    const excludeIds = searchParams.get("excludeIds");
 
     const isFieldsFilled = checkFields({
       query,
@@ -46,6 +47,7 @@ export async function GET(req: NextRequest) {
       arrivalDate,
       departureTime,
       departureCountry,
+      excludeIds: excludeIds ? excludeIds.split(",") : undefined,
     });
 
     return NextResponse.json(flights);

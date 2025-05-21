@@ -11,15 +11,17 @@ const flightService = {
     arrivalDate,
     departureTime,
     departureCountry,
+    excludeIds,
   }: {
-    query: string;
+    query?: string | null;
     organizationId: string;
-    departureCity: string;
-    arrivalCity: string;
-    departureDate: string;
-    arrivalDate: string;
-    departureTime: string;
-    departureCountry: string;
+    departureCity?: string | null;
+    arrivalCity?: string | null;
+    departureDate?: string | null;
+    arrivalDate?: string | null;
+    departureTime?: string | null;
+    departureCountry?: string | null;
+    excludeIds?: string[] | undefined;
   }) => {
     const flights = await searchFlight(
       query,
@@ -29,7 +31,8 @@ const flightService = {
       arrivalDate ? new Date(arrivalDate) : null,
       departureTime,
       departureCountry,
-      organizationId
+      organizationId,
+      excludeIds
     );
 
     const r = flights.map(

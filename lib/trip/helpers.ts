@@ -11,6 +11,7 @@ import {
   PricingPeriod,
   SeatPurchase,
   SeatBaggage,
+  GeneralInfos,
 } from "@prisma/client";
 import { luggageCount } from "@/lib/flight/helpers";
 
@@ -82,13 +83,16 @@ const formatTripData = (data: {
           departureCountry: transfer.autocar.departureCountry,
           arrivalCountry: transfer.autocar.arrivalCountry,
           direction: formatDirection(transfer.direction),
+          pax: transfer.autocar.totalSeats,
         }))
       : [],
     accommodations: data.accommodations
       ? data.accommodations.map(
           (
             accommodation: TripAccommodation & {
-              hosting: Hosting;
+              hosting: Hosting & {
+                generalInfos: GeneralInfos;
+              };
               pricingPeriod: PricingPeriod;
             }
           ) => ({
@@ -98,6 +102,7 @@ const formatTripData = (data: {
             address: accommodation.hosting.address,
             city: accommodation.hosting.city,
             country: accommodation.hosting.country,
+            pax: accommodation.hosting?.generalInfos?.numberOfMaxPeople,
           })
         )
       : [],

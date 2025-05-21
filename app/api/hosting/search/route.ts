@@ -20,6 +20,7 @@ export async function GET(req: NextRequest) {
     const address = searchParams.get("address");
     const city = searchParams.get("city");
     const country = searchParams.get("country");
+    const excludeIds = searchParams.get("excludeIds");
 
     const isFieldsFilled = checkFields({
       query,
@@ -40,6 +41,7 @@ export async function GET(req: NextRequest) {
       address,
       city,
       country,
+      excludeIds: excludeIds ? excludeIds.split(",") : undefined,
     });
 
     return NextResponse.json(hostings);

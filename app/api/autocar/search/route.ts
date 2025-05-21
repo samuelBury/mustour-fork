@@ -22,6 +22,7 @@ export async function GET(req: NextRequest) {
     const arrivalDate = searchParams.get("arrivalDate");
     const company = searchParams.get("company");
     const autocarNumber = searchParams.get("autocarNumber");
+    const excludeIds = searchParams.get("excludeIds");
 
     const isFieldsFilled = checkFields({
       query,
@@ -46,6 +47,7 @@ export async function GET(req: NextRequest) {
       arrivalDate,
       company,
       autocarNumber,
+      excludeIds: excludeIds ? excludeIds.split(",") : undefined,
     });
 
     return NextResponse.json(autocars);

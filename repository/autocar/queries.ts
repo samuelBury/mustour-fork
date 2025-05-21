@@ -9,6 +9,7 @@ interface SearchParams {
   arrivalDate?: string | null;
   company?: string | null;
   autocarNumber?: string | null;
+  excludeIds?: string[] | undefined;
 }
 
 export default {
@@ -21,10 +22,17 @@ export default {
     arrivalDate,
     company,
     autocarNumber,
+    excludeIds,
   }: SearchParams) {
     const whereConditions: any = {
       organizationId,
     };
+
+    if (excludeIds && excludeIds.length > 0) {
+      whereConditions.id = {
+        notIn: excludeIds,
+      };
+    }
 
     if (query) {
       whereConditions.OR = [

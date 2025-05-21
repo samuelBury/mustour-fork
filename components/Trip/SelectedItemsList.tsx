@@ -390,10 +390,13 @@ export default function SelectedItemsList({
                             {getCategoryImage(item.section, item)}
                           </td>
                           <td className="p-2 border">
-                            {(item.departureCity as string) ||
-                              (item.city as string) ||
-                              (item.name as string) ||
-                              ""}
+                            {item.departureCity
+                              ? (item.departureCity as string)
+                              : item.title
+                              ? (item.title as string)
+                              : item.city
+                              ? (item.city as string)
+                              : ""}
                           </td>
                           <td className="p-2 border">
                             {(item.departureAirport as string) || ""}
