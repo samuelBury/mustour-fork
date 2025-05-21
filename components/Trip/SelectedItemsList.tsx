@@ -176,21 +176,24 @@ export default function SelectedItemsList({
   };
 
   const sortedItems = [...items].sort((a, b) => {
-    // Vérifier si nous avons un transfert retour et un vol retour
     const typeA = getItemType(a);
     const typeB = getItemType(b);
 
-    // Si on a un transfert retour et un vol retour
-    if (
-      (typeA === "TRANSFERT RETOUR" && typeB === "RETOUR") ||
-      (typeB === "TRANSFERT RETOUR" && typeA === "RETOUR")
-    ) {
-      // Le transfert retour doit apparaître avant le vol retour
-      return typeA === "TRANSFERT RETOUR" ? -1 : 1;
-    }
+    // Définir l'ordre de priorité pour chaque type
+    const orderPriority: Record<string, number> = {
+      ALLER: 1,
+      "TRANSFERT ALLER": 2,
+      HEBERGEMENT: 3,
+      "TRANSFERT RETOUR": 4,
+      RETOUR: 5,
+    };
 
-    // Pour tous les autres cas, conserver l'ordre initial
-    return 0;
+    // Obtenir la priorité pour chaque élément
+    const priorityA = orderPriority[typeA] || 999;
+    const priorityB = orderPriority[typeB] || 999;
+
+    // Trier par priorité
+    return priorityA - priorityB;
   });
 
   // Regrouper les éléments par type
@@ -293,6 +296,8 @@ export default function SelectedItemsList({
                 const isFirstGroup = groupTypeIndex === 0;
                 const isLastGroup =
                   groupTypeIndex === Object.keys(groupedItems).length - 1;
+                const rowBgColor =
+                  groupTypeIndex % 2 === 0 ? "bg-white" : "bg-[#EBE7DB]";
 
                 return (
                   <React.Fragment key={`group-${groupType}`}>
@@ -300,9 +305,9 @@ export default function SelectedItemsList({
                       const type = getItemType(item);
                       const globalId = `${item.section}-${item.id}`;
                       const isFirstItemInGroup = groupIndex === 0;
-
+                      console.log("item", item);
                       return (
-                        <tr key={globalId} className="hover:bg-gray-50">
+                        <tr key={globalId} className={`${rowBgColor}`}>
                           <td className="p-2 border">
                             <div className="flex flex-col">
                               {isFirstItemInGroup && (
