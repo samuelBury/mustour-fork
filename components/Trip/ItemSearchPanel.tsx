@@ -376,16 +376,23 @@ export default function ItemSearchPanel({
             <div className="divide-y border rounded-md max-h-[300px] overflow-y-auto">
               {data &&
                 !data.error &&
-                data?.map((item: OrganigrammeItem) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between p-3 hover:bg-gray-50 cursor-pointer"
-                    onClick={() => handleAddItem(item)}
-                  >
-                    <div>{config.itemRenderer(item)}</div>
-                    <Plus className="text-green-500" />
-                  </div>
-                ))}
+                data
+                  ?.filter(
+                    (item: OrganigrammeItem) =>
+                      !selectedItems.some(
+                        (selectedItem) => selectedItem.id === item.id
+                      )
+                  )
+                  .map((item: OrganigrammeItem) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between p-3 hover:bg-gray-50 cursor-pointer"
+                      onClick={() => handleAddItem(item)}
+                    >
+                      <div>{config.itemRenderer(item)}</div>
+                      <Plus className="text-green-500" />
+                    </div>
+                  ))}
             </div>
           )}
         </div>
@@ -398,33 +405,38 @@ export default function ItemSearchPanel({
           <p className="text-gray-500 italic">Aucun élément sélectionné</p>
         ) : (
           <div className="divide-y border rounded-md">
-            {selectedItems.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between p-3"
-              >
-                <div className="flex items-center space-x-3">
-                  <IconComponent className="text-blue-600" />
-                  <div>{config.itemRenderer(item)}</div>
+            {/* Display only items that come from the search  */}
+            {selectedItems
+              .filter((item) => !item.dbId)
+              .map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between p-3"
+                >
+                  <div className="flex items-center space-x-3">
+                    <IconComponent className="text-blue-600" />
+                    <div>{config.itemRenderer(item)}</div>
+                  </div>
+                  <Button
+                    variant="transparent"
+                    onClick={() =>
+                      window.open(config.detailsUrl(item), "_blank")
+                    }
+                    className="p-1 hover:bg-gray-100"
+                    aria-label="Voir les détails"
+                  >
+                    <Eye className="w-5 h-5 text-blue-500" />
+                  </Button>
+                  <Button
+                    variant="transparent"
+                    onClick={() => onRemoveItem(item.id)}
+                    className="p-1 hover:bg-gray-100"
+                    aria-label="Supprimer"
+                  >
+                    <X className="w-5 h-5 text-red-500" />
+                  </Button>
                 </div>
-                <Button
-                  variant="transparent"
-                  onClick={() => window.open(config.detailsUrl(item), "_blank")}
-                  className="p-1 hover:bg-gray-100"
-                  aria-label="Voir les détails"
-                >
-                  <Eye className="w-5 h-5 text-blue-500" />
-                </Button>
-                <Button
-                  variant="transparent"
-                  onClick={() => onRemoveItem(item.id)}
-                  className="p-1 hover:bg-gray-100"
-                  aria-label="Supprimer"
-                >
-                  <X className="w-5 h-5 text-red-500" />
-                </Button>
-              </div>
-            ))}
+              ))}
           </div>
         )}
       </div>
