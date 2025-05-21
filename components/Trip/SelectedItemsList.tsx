@@ -48,17 +48,28 @@ export default function SelectedItemsList({
     id: string;
     section: string;
     type: string;
+    direction?: { aller: boolean; retour: boolean };
   } | null>(null);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
     {}
   );
 
   const handleOpenTransfertModal = (item: OrganigrammeItem) => {
-    // Configurer la direction appropriée
+    // Déterminer la direction en fonction du type d'élément source
+    const itemType = getItemType(item);
+    let transfertDirection = { aller: false, retour: false };
+
+    if (itemType === "ALLER") {
+      transfertDirection = { aller: true, retour: false };
+    } else if (itemType === "RETOUR") {
+      transfertDirection = { aller: false, retour: true };
+    }
+
     setLinkedItem({
       id: item.id,
       section: item.section,
-      type: item.section === "hebergement" ? "TRANSFERT" : item.type,
+      type: item.section === "hebergement" ? "TRANSFERT" : itemType,
+      direction: transfertDirection,
     });
     setModalOpen(true);
   };

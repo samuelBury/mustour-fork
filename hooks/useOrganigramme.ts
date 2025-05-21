@@ -120,19 +120,17 @@ export function useOrganigramme(initialTripData?: TripFormData) {
     if (!selectedItems[section].some((i) => i.id === item.id)) {
       setSelectedItems((prev) => {
         // Calculer l'ordre de l'élément à partir de tous les éléments existants
-        // On récupère tous les éléments de toutes les sections
         const allItems = Object.values(prev).flat();
-
-        // On trouve l'ordre maximal actuel
         const maxOrder =
           allItems.length > 0
             ? Math.max(
                 ...allItems.map((existingItem) => existingItem.order || 0)
               )
             : 0;
-
-        // Le nouvel ordre commence à 1 si aucun élément, sinon maxOrder + 1
         const newOrder = maxOrder > 0 ? maxOrder + 1 : 1;
+
+        // Utiliser la direction fournie dans l'item, ou utiliser la direction globale
+        const itemDirection = item.direction || direction;
 
         // Retourner la nouvelle liste avec l'élément ajouté
         return {
@@ -141,13 +139,12 @@ export function useOrganigramme(initialTripData?: TripFormData) {
             ...prev[section],
             {
               ...item,
-              direction,
-              order: newOrder, // Assigner le nouvel ordre calculé
+              direction: itemDirection,
+              order: newOrder,
             },
           ],
         };
       });
-      // globalOrder sera mis à jour par l'effet useEffect
     }
   };
 

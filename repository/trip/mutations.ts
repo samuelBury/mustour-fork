@@ -268,7 +268,7 @@ export async function createOrUpdateTripTransfers({
     } else {
       await client.tripTransfer.create({
         data: {
-          autocarId: transfer.autocarId,
+          autocarId: transfer.id,
           tripId: id,
           direction: direction(transfer.direction),
           order: transfer.order || 0,
@@ -335,9 +335,10 @@ export async function createOrUpdateTripAccommodations({
         },
       });
     } else {
+      console.log("create accommodation", accommodation, id);
       await client.tripAccommodation.create({
         data: {
-          hostingId: accommodation.hostingId,
+          hostingId: accommodation.id,
           pricingPeriodId: accommodation.pricingPeriodId
             ? accommodation.pricingPeriodId
             : undefined,
