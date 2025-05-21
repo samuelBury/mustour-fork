@@ -51,10 +51,7 @@ export default function TripOrganigramme() {
     formState: { errors },
   } = useFormContext<TripFormData>();
 
-  const transportOptions = [
-    { value: "flight", label: "Vol" },
-    { value: "autocar", label: "Autocar" },
-  ];
+  const transportOptions = [{ value: "flight", label: "Vol" }];
 
   const transfertOptions = [{ value: "autocar", label: "Autocar" }];
 
