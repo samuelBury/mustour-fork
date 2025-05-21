@@ -17,6 +17,7 @@ import { useState } from "react";
 import OrganigrammeModal from "./OrganigrammeModal";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 import { BaggageSection } from "@/components/Flight/BaggageSection";
+import React from "react";
 
 // Configuration des URLs de création pour chaque type
 const createUrlConfig = {
@@ -48,6 +49,9 @@ export default function SelectedItemsList({
     section: string;
     type: string;
   } | null>(null);
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
+    {}
+  );
 
   const handleOpenTransfertModal = (item: OrganigrammeItem) => {
     // Configurer la direction appropriée
@@ -144,6 +148,59 @@ export default function SelectedItemsList({
     return 0;
   });
 
+  // Regrouper les éléments par type
+  const groupedItems: Record<string, OrganigrammeItem[]> = {};
+  sortedItems.forEach((item) => {
+    const type = getItemType(item);
+    if (!groupedItems[type]) {
+      groupedItems[type] = [];
+    }
+    groupedItems[type].push(item);
+  });
+
+  // Fonction pour gérer l'expansion/réduction d'un groupe
+  const toggleGroupExpansion = (groupType: string) => {
+    setExpandedGroups((prev) => ({
+      ...prev,
+      [groupType]: !prev[groupType],
+    }));
+  };
+
+  // Fonction pour déplacer un groupe entier
+  const moveGroup = (groupType: string, direction: "up" | "down") => {
+    // Identifier tous les groupes et leur position
+    const groupTypes = Object.keys(groupedItems);
+    const currentGroupIndex = groupTypes.indexOf(groupType);
+
+    if (direction === "up" && currentGroupIndex > 0) {
+      // Prendre le premier élément du groupe actuel et le premier du groupe précédent
+      const currentGroupFirstItem = groupedItems[groupType][0];
+      const prevGroupFirstItem =
+        groupedItems[groupTypes[currentGroupIndex - 1]][0];
+
+      // Utiliser les IDs pour déplacer le groupe
+      onMoveItem(
+        `${currentGroupFirstItem.section}-${currentGroupFirstItem.id}`,
+        "up"
+      );
+    } else if (
+      direction === "down" &&
+      currentGroupIndex < groupTypes.length - 1
+    ) {
+      // Prendre le dernier élément du groupe actuel et le premier du groupe suivant
+      const currentGroupLastItem =
+        groupedItems[groupType][groupedItems[groupType].length - 1];
+      const nextGroupFirstItem =
+        groupedItems[groupTypes[currentGroupIndex + 1]][0];
+
+      // Utiliser les IDs pour déplacer le groupe
+      onMoveItem(
+        `${currentGroupLastItem.section}-${currentGroupLastItem.id}`,
+        "down"
+      );
+    }
+  };
+
   return (
     <div className="bg-white rounded-lg shadow mt-6">
       {linkedItem && (
@@ -187,129 +244,189 @@ export default function SelectedItemsList({
             </tr>
           </thead>
           <tbody className="text-center">
-            {sortedItems.map((item, index) => {
-              const type = getItemType(item);
-              const globalId = `${item.section}-${item.id}`;
+            {Object.entries(groupedItems).map(
+              ([groupType, groupItems], groupTypeIndex) => {
+                const isExpanded = expandedGroups[groupType] || false;
+                const displayItems = isExpanded ? groupItems : [groupItems[0]];
+                const hasMultipleItems = groupItems.length > 1;
+                const isFirstGroup = groupTypeIndex === 0;
+                const isLastGroup =
+                  groupTypeIndex === Object.keys(groupedItems).length - 1;
 
-              return (
-                <tr key={globalId} className="hover:bg-gray-50">
-                  <td className="p-2 border">
-                    <div className="flex flex-col">
-                      <Button
-                        variant="transparent"
-                        onClick={() => onMoveItem(globalId, "up")}
-                        disabled={index === 0}
-                        className={`p-1 ${
-                          index === 0
-                            ? "opacity-30 cursor-not-allowed"
-                            : "hover:bg-gray-200"
-                        }`}
-                      >
-                        <ChevronUp size={16} />
-                      </Button>
-                      <Button
-                        variant="transparent"
-                        onClick={() => onMoveItem(globalId, "down")}
-                        disabled={index === items.length - 1}
-                        className={`p-1 ${
-                          index === items.length - 1
-                            ? "opacity-30 cursor-not-allowed"
-                            : "hover:bg-gray-200"
-                        }`}
-                      >
-                        <ChevronDown size={16} />
-                      </Button>
-                    </div>
-                  </td>
-                  <td className={`p-2 border font-bold ${getRowColor(type)}`}>
-                    {type}
-                  </td>
-                  <td className="p-2 border">
-                    {item.departureDate
-                      ? format(new Date(item.departureDate as Date), "dd/MM", {
-                          locale: fr,
-                        })
-                      : item.checkInDate
-                      ? format(new Date(item.checkInDate as Date), "dd/MM", {
-                          locale: fr,
-                        })
-                      : ""}
-                  </td>
-                  <td className="p-2 border text-center">
-                    {getCategoryIcon(item.section)}
-                  </td>
-                  <td className="p-2 border">
-                    {(item.departureCity as string) ||
-                      (item.city as string) ||
-                      (item.name as string) ||
-                      ""}
-                  </td>
-                  <td className="p-2 border">
-                    {(item.departureAirport as string) || ""}
-                  </td>
-                  <td className="p-2 border text-center">➡️</td>
-                  <td className="p-2 border">
-                    {(item.arrivalCity as string) ||
-                      (item.city as string) ||
-                      ""}
-                  </td>
-                  <td className="p-2 border">
-                    {(item.arrivalAirport as string) || ""}
-                  </td>
-                  <td className="p-2 border">
-                    {item.section === "transport" && (
-                      <div className="flex justify-center">
-                        <BaggageSection
-                          handLuggageCount={item.handLuggageCount as number}
-                          holdLuggageCount={item.holdLuggageCount as number}
-                          classNames={{
-                            handLuggageIcon: "text-black-500",
-                            holdLuggageIcon: "text-black-500",
-                            handLuggageText: "text-black-500",
-                            holdLuggageText: "text-black-500",
-                          }}
-                        />
-                      </div>
-                    )}
-                    {item.section !== "transport" &&
-                      (item.baggage ? `${item.baggage} kg` : "")}
-                  </td>
-                  <td className="p-2 border">{(item.pax as number) || ""}</td>
-                  <td className="p-2 border">
-                    <div className="flex items-center justify-center gap-2">
-                      <Button
-                        variant="transparent"
-                        onClick={() => onRemoveItem(item.section, item.id)}
-                        className="p-1 rounded hover:bg-gray-100"
-                        aria-label="Supprimer"
-                      >
-                        <X className="w-5 h-5 text-red-500" />
-                      </Button>
+                return (
+                  <React.Fragment key={`group-${groupType}`}>
+                    {displayItems.map((item, groupIndex) => {
+                      const type = getItemType(item);
+                      const globalId = `${item.section}-${item.id}`;
+                      const isFirstItemInGroup = groupIndex === 0;
 
-                      {canHaveTransfert(item) && (
-                        <Button
-                          variant="transparent"
-                          onClick={() => handleOpenTransfertModal(item)}
-                          className="p-1 rounded hover:bg-gray-100"
-                          aria-label="Ajouter un transfert"
-                        >
-                          <BusFront className="w-5 h-5 text-blue-500" />
-                        </Button>
-                      )}
+                      return (
+                        <tr key={globalId} className="hover:bg-gray-50">
+                          <td className="p-2 border">
+                            <div className="flex flex-col">
+                              {isFirstItemInGroup && (
+                                <>
+                                  <Button
+                                    variant="transparent"
+                                    onClick={() => moveGroup(groupType, "up")}
+                                    disabled={isFirstGroup}
+                                    className={`p-1 ${
+                                      isFirstGroup
+                                        ? "opacity-30 cursor-not-allowed"
+                                        : "hover:bg-gray-200"
+                                    }`}
+                                  >
+                                    <ChevronUp size={16} />
+                                  </Button>
+                                  <Button
+                                    variant="transparent"
+                                    onClick={() => moveGroup(groupType, "down")}
+                                    disabled={isLastGroup}
+                                    className={`p-1 ${
+                                      isLastGroup
+                                        ? "opacity-30 cursor-not-allowed"
+                                        : "hover:bg-gray-200"
+                                    }`}
+                                  >
+                                    <ChevronDown size={16} />
+                                  </Button>
+                                </>
+                              )}
+                            </div>
+                          </td>
+                          <td
+                            className={`p-2 border font-bold ${getRowColor(
+                              type
+                            )}`}
+                          >
+                            {hasMultipleItems && (
+                              <Button
+                                variant="transparent"
+                                onClick={() => toggleGroupExpansion(groupType)}
+                                className="p-1 hover:bg-gray-200 mb-1"
+                              >
+                                {isExpanded ? (
+                                  <ChevronUp size={16} />
+                                ) : (
+                                  <ChevronDown size={16} />
+                                )}
+                              </Button>
+                            )}
+                            {type}{" "}
+                            {hasMultipleItems &&
+                              groupIndex === 0 &&
+                              !isExpanded && (
+                                <span className="ml-1">
+                                  ({groupItems.length})
+                                </span>
+                              )}
+                          </td>
+                          <td className="p-2 border">
+                            {item.departureDate
+                              ? format(
+                                  new Date(item.departureDate as Date),
+                                  "dd/MM",
+                                  {
+                                    locale: fr,
+                                  }
+                                )
+                              : item.checkInDate
+                              ? format(
+                                  new Date(item.checkInDate as Date),
+                                  "dd/MM",
+                                  {
+                                    locale: fr,
+                                  }
+                                )
+                              : ""}
+                          </td>
+                          <td className="p-2 border text-center">
+                            {getCategoryIcon(item.section)}
+                          </td>
+                          <td className="p-2 border">
+                            {(item.departureCity as string) ||
+                              (item.city as string) ||
+                              (item.name as string) ||
+                              ""}
+                          </td>
+                          <td className="p-2 border">
+                            {(item.departureAirport as string) || ""}
+                          </td>
+                          <td className="p-2 border text-center">➡️</td>
+                          <td className="p-2 border">
+                            {(item.arrivalCity as string) ||
+                              (item.city as string) ||
+                              ""}
+                          </td>
+                          <td className="p-2 border">
+                            {(item.arrivalAirport as string) || ""}
+                          </td>
+                          <td className="p-2 border">
+                            {item.section === "transport" && (
+                              <div className="flex justify-center">
+                                <BaggageSection
+                                  handLuggageCount={
+                                    item.handLuggageCount as number
+                                  }
+                                  holdLuggageCount={
+                                    item.holdLuggageCount as number
+                                  }
+                                  classNames={{
+                                    handLuggageIcon: "text-black-500",
+                                    holdLuggageIcon: "text-black-500",
+                                    handLuggageText: "text-black-500",
+                                    holdLuggageText: "text-black-500",
+                                  }}
+                                />
+                              </div>
+                            )}
+                            {item.section !== "transport" &&
+                              (item.baggage ? `${item.baggage} kg` : "")}
+                          </td>
+                          <td className="p-2 border">
+                            {(item.pax as number) || ""}
+                          </td>
+                          <td className="p-2 border">
+                            <div className="flex items-center justify-center gap-2">
+                              <Button
+                                variant="transparent"
+                                onClick={() =>
+                                  onRemoveItem(item.section, item.id)
+                                }
+                                className="p-1 rounded hover:bg-gray-100"
+                                aria-label="Supprimer"
+                              >
+                                <X className="w-5 h-5 text-red-500" />
+                              </Button>
 
-                      <Button
-                        variant="transparent"
-                        onClick={() => openCreatePage(item.section)}
-                        className="p-1 rounded hover:bg-gray-100"
-                        aria-label="Créer un élément similaire"
-                      >
-                        <ExternalLink className="w-5 h-5 text-green-500" />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
+                              {canHaveTransfert(item) && (
+                                <Button
+                                  variant="transparent"
+                                  onClick={() => handleOpenTransfertModal(item)}
+                                  className="p-1 rounded hover:bg-gray-100"
+                                  aria-label="Ajouter un transfert"
+                                >
+                                  <BusFront className="w-5 h-5 text-blue-500" />
+                                </Button>
+                              )}
+
+                              <Button
+                                variant="transparent"
+                                onClick={() => openCreatePage(item.section)}
+                                className="p-1 rounded hover:bg-gray-100"
+                                aria-label="Créer un élément similaire"
+                              >
+                                <ExternalLink className="w-5 h-5 text-green-500" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </React.Fragment>
+                );
+              }
+            )}
           </tbody>
         </table>
       </BlockTitle>
