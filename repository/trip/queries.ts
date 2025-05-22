@@ -32,7 +32,11 @@ export async function findTripById(id: string): Promise<TripWithAllRelations> {
       },
       accommodations: {
         include: {
-          hosting: true,
+          hosting: {
+            include: {
+              generalInfos: true,
+            },
+          },
           pricingPeriod: true,
         },
       },
