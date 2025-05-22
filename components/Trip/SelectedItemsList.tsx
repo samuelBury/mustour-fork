@@ -32,6 +32,28 @@ interface SelectedItemsListProps {
   onReorderItems: (newItems: OrganigrammeItem[]) => void;
 }
 
+const paramMapping: Record<string, string[]> = {
+  transport: [
+    "departureCity",
+    "arrivalCity",
+    "departureCountry",
+    "arrivalCountry",
+    "departureDate",
+    "arrivalDate",
+    "departureTime",
+  ],
+  transfert: [
+    "departureCity",
+    "arrivalCity",
+    "departureCountry",
+    "arrivalCountry",
+  ],
+  hebergement: ["title", "address", "city", "country"],
+  restaurations: ["title", "city", "country"],
+  activites: ["title", "city", "country"],
+  other: ["title"],
+};
+
 export default function SelectedItemsList({
   items,
   onRemoveItem,
@@ -81,9 +103,19 @@ export default function SelectedItemsList({
     onReorderItems(reOrdered);
   };
 
-  const openCreatePage = (section: string) => {
-    const url = createUrlConfig[section as keyof typeof createUrlConfig];
-    if (url) window.open(url, "_blank");
+  const openCreatePage = (section: string, item: OrganigrammeItem) => {
+    const baseUrl = createUrlConfig[section as keyof typeof createUrlConfig];
+    if (!baseUrl) return;
+
+    const params = new URLSearchParams();
+    const fields = paramMapping[section] || [];
+
+    fields.forEach((field) => {
+      if (item[field]) params.append(field, item[field] as string);
+    });
+
+    const url = params.toString() ? `${baseUrl}?${params.toString()}` : baseUrl;
+    window.open(url, "_blank");
   };
 
   const groupKeys = React.useMemo(() => Object.keys(grouped), [grouped]);
@@ -310,7 +342,7 @@ export default function SelectedItemsList({
                               </div>
                             )}
                             <div
-                              onClick={() => openCreatePage(item.section)}
+                              onClick={() => openCreatePage(item.section, item)}
                               className="p-1 rounded hover:bg-gray-100 cursor-pointer"
                               aria-label="Créer un élément similaire"
                             >
