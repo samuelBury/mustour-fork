@@ -137,6 +137,11 @@ const tripInfoFields = [
   },
 ];
 
+const tripTypeOptions = [
+  { value: "groupe", label: "Groupe" },
+  { value: "individu", label: "Individuel" },
+];
+
 // Définir le type pour les noms de champs
 type TripFieldName =
   | "trip.code"
@@ -188,7 +193,19 @@ export default function TripInfoSection() {
               label: " bg-[#EF6D00] after:bg-[#EF6D00]",
             }}
           >
-            <Input type="text" {...register("trip.type")} className="w-full" />
+            <Controller
+              name="trip.type"
+              control={control}
+              rules={{ required: true }}
+              render={({ field }) => (
+                <Select
+                  options={tripTypeOptions}
+                  value={field.value}
+                  onChange={field.onChange}
+                  className="w-full"
+                />
+              )}
+            />
           </LabelBlock>
 
           <LabelBlock
