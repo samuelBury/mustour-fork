@@ -81,6 +81,35 @@ export function useOrganigramme(initialTripData?: TripFormData) {
       .map((id) => allItemsMap[id]);
   };
 
+  const onReorderAllItems = (newOrderedItems: OrganigrammeItem[]) => {
+    // Générer un nouveau `globalOrder` à partir des items
+    const newGlobalOrder = newOrderedItems.map(
+      (item) => `${item.section}-${item.id}`
+    );
+
+    setGlobalOrder(newGlobalOrder);
+
+    // Réorganiser `selectedItems` et mettre à jour les .order
+    const newSelectedItems: typeof selectedItems = {
+      transport: [],
+      transfert: [],
+      hebergement: [],
+      restaurations: [],
+      activites: [],
+      other: [],
+    };
+
+    newOrderedItems.forEach((item, index) => {
+      const section = item.section;
+      newSelectedItems[section].push({
+        ...item,
+        order: index, // ← on assigne bien ici l’ordre global
+      });
+    });
+
+    setSelectedItems(newSelectedItems);
+  };
+
   // Déterminer le type d'un élément
   const getItemType = (
     section: OrganigrammeSection,
@@ -157,80 +186,6 @@ export function useOrganigramme(initialTripData?: TripFormData) {
     // globalOrder sera mis à jour par l'effet useEffect
   };
 
-  // Fonction pour déplacer un élément dans la liste globale
-  const moveItemGlobally = (globalId: string, direction: "up" | "down") => {
-    setGlobalOrder((prev) => {
-      const newOrder = [...prev];
-      const currentIndex = newOrder.indexOf(globalId);
-
-      if (currentIndex === -1) return prev;
-
-      // Vérifier si on peut déplacer
-      if (
-        (direction === "up" && currentIndex === 0) ||
-        (direction === "down" && currentIndex === newOrder.length - 1)
-      ) {
-        return prev;
-      }
-
-      // Calculer le nouvel index
-      const newIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
-
-      // Échanger les positions
-      [newOrder[currentIndex], newOrder[newIndex]] = [
-        newOrder[newIndex],
-        newOrder[currentIndex],
-      ];
-
-      return newOrder;
-    });
-
-    // Mettre à jour l'ordre dans selectedItems
-    const parts = globalId.split("-");
-    const section = parts[0];
-    const itemId = parts.slice(1).join("-");
-    const targetSection = section as OrganigrammeSection;
-
-    setSelectedItems((prev) => {
-      // Trouver l'élément à déplacer
-      const itemToMove = prev[targetSection].find((item) => item.id === itemId);
-      if (!itemToMove) return prev;
-
-      // Créer une copie de tous les éléments
-      const updatedItems = { ...prev };
-
-      // Mettre à jour les ordres en fonction de globalOrder
-      const newGlobalOrder = [...globalOrder];
-      const currentIndex = newGlobalOrder.indexOf(globalId);
-      const newIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
-      if (newIndex >= 0 && newIndex < newGlobalOrder.length) {
-        const itemsParts = newGlobalOrder[newIndex].split("-");
-        const swapTargetSection = itemsParts[0] as OrganigrammeSection;
-
-        // Trouver l'élément avec lequel échanger
-        const swapItem = prev[swapTargetSection].find(
-          (item) => item.id === itemsParts[1]
-        );
-
-        if (swapItem) {
-          // Échanger les ordres
-          const tempOrder = itemToMove.order;
-
-          updatedItems[targetSection] = prev[targetSection].map((item) =>
-            item.id === itemId ? { ...item, order: swapItem.order } : item
-          );
-
-          updatedItems[swapTargetSection] = prev[swapTargetSection].map(
-            (item) =>
-              item.id === itemsParts[1] ? { ...item, order: tempOrder } : item
-          );
-        }
-      }
-
-      return updatedItems;
-    });
-  };
-
   return {
     transport,
     setTransport,
@@ -254,7 +209,7 @@ export function useOrganigramme(initialTripData?: TripFormData) {
     getAllItemsOrdered,
     addItem,
     removeItem,
-    moveItemGlobally,
     globalOrder,
+    onReorderAllItems,
   };
 }

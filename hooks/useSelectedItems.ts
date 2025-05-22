@@ -12,7 +12,7 @@ export interface LinkedItem {
 export function useSelectedItems(
   items: OrganigrammeItem[],
   onRemoveItem: (section: string, id: string) => void,
-  onMoveItem: (globalId: string, direction: "up" | "down") => void
+  onReorderItems: (newItems: OrganigrammeItem[]) => void
 ) {
   const { selectedItems, addItem, removeItem } = useOrganigramme();
   const [modalOpen, setModalOpen] = useState(false);
@@ -23,30 +23,12 @@ export function useSelectedItems(
 
   // Grouper et trier les éléments
   const groupedItems = useMemo(() => {
-    const sortedItems = [...items].sort((a, b) => {
-      const typeA = getItemType(a);
-      const typeB = getItemType(b);
-
-      const orderPriority = {
-        ALLER: 1,
-        "TRANSFERT ALLER": 2,
-        HEBERGEMENT: 3,
-        "TRANSFERT RETOUR": 4,
-        RETOUR: 5,
-      };
-
-      return (orderPriority[typeA] || 999) - (orderPriority[typeB] || 999);
-    });
-
     const grouped: Record<string, OrganigrammeItem[]> = {};
-    sortedItems.forEach((item) => {
+    items.forEach((item) => {
       const type = getItemType(item);
-      if (!grouped[type]) {
-        grouped[type] = [];
-      }
+      if (!grouped[type]) grouped[type] = [];
       grouped[type].push(item);
     });
-
     return grouped;
   }, [items]);
 
@@ -79,26 +61,30 @@ export function useSelectedItems(
   };
 
   const moveGroup = (groupType: string, direction: "up" | "down") => {
+    // 1) Les types de groupes dans l’ordre actuel
     const groupTypes = Object.keys(groupedItems);
-    const currentGroupIndex = groupTypes.indexOf(groupType);
-
-    if (direction === "up" && currentGroupIndex > 0) {
-      const currentGroupFirstItem = groupedItems[groupType][0];
-      onMoveItem(
-        `${currentGroupFirstItem.section}-${currentGroupFirstItem.id}`,
-        "up"
-      );
-    } else if (
-      direction === "down" &&
-      currentGroupIndex < groupTypes.length - 1
+    const idx = groupTypes.indexOf(groupType);
+    if (
+      (direction === "up" && idx === 0) ||
+      (direction === "down" && idx === groupTypes.length - 1)
     ) {
-      const currentGroupLastItem =
-        groupedItems[groupType][groupedItems[groupType].length - 1];
-      onMoveItem(
-        `${currentGroupLastItem.section}-${currentGroupLastItem.id}`,
-        "down"
-      );
+      return;
     }
+
+    // 2) Swap
+    const swapped = [...groupTypes];
+    const target = direction === "up" ? idx - 1 : idx + 1;
+    [swapped[idx], swapped[target]] = [swapped[target], swapped[idx]];
+
+    // 3) Aplatissement et 4) réassignation d’ordre
+    const newItems = swapped.flatMap((type) => groupedItems[type]);
+    const orderedItems = newItems.map((item, i) => ({
+      ...item,
+      order: i, // <-- nouvelle propriété
+    }));
+
+    // 5) On “remonte” le tableau complet
+    onReorderItems(orderedItems);
   };
 
   return {

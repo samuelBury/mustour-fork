@@ -1,3 +1,4 @@
+import React from "react";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -7,8 +8,6 @@ import Button from "@/components/Button";
 import OrganigrammeModal from "./OrganigrammeModal";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 import { BaggageSection } from "@/components/Flight/BaggageSection";
-import React from "react";
-
 import {
   canHaveTransfert,
   getItemType,
@@ -18,7 +17,6 @@ import {
 import CategoryImage from "./CategoryImage";
 import ImageIcon from "@/components/ImageIcon";
 
-// Configuration des URLs de création pour chaque type
 const createUrlConfig = {
   transport: "/dashboard/flight/add",
   transfert: "/dashboard/autocar/add",
@@ -31,35 +29,66 @@ const createUrlConfig = {
 interface SelectedItemsListProps {
   items: OrganigrammeItem[];
   onRemoveItem: (section: string, id: string) => void;
-  onMoveItem: (globalId: string, direction: "up" | "down") => void;
+  onReorderItems: (newItems: OrganigrammeItem[]) => void;
 }
 
 export default function SelectedItemsList({
   items,
   onRemoveItem,
-  onMoveItem,
+  onReorderItems,
 }: SelectedItemsListProps) {
   const hasItems = items.length > 0;
   const { selectedItems, addItem, removeItem } = useOrganigramme();
 
+  // Hooks from useSelectedItems
   const {
     modalState: { isOpen: modalOpen, linkedItem, close: closeModal },
     expandedGroups,
-    groupedItems,
-    actions: { toggleGroupExpansion, moveGroup, openTransfertModal },
-  } = useSelectedItems(items, onRemoveItem, onMoveItem);
+    actions: { openTransfertModal, toggleGroupExpansion },
+  } = useSelectedItems(items, onRemoveItem, onReorderItems);
 
-  // // Fonction pour ouvrir la page de création dans un nouvel onglet
-  const openCreatePage = (section: string) => {
-    const url = createUrlConfig[section as keyof typeof createUrlConfig];
-    if (url) {
-      window.open(url, "_blank");
-    }
+  // Compute global ordering by `.order`
+  const orderedItems = React.useMemo(
+    () => [...items].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+    [items]
+  );
+
+  // Group by getItemType, preserving global order
+  const grouped = React.useMemo(() => {
+    return orderedItems.reduce<Record<string, OrganigrammeItem[]>>(
+      (acc, item) => {
+        const type = getItemType(item);
+        if (!acc[type]) acc[type] = [];
+        acc[type].push(item);
+        return acc;
+      },
+      {}
+    );
+  }, [orderedItems]);
+
+  // Move one item up/down in the global list
+  const handleMove = (index: number, direction: "up" | "down") => {
+    const swapIndex = direction === "up" ? index - 1 : index + 1;
+    if (swapIndex < 0 || swapIndex >= orderedItems.length) return;
+
+    const newList = [...orderedItems];
+    [newList[index], newList[swapIndex]] = [newList[swapIndex], newList[index]];
+
+    const reOrdered = newList.map((item, i) => ({
+      ...item,
+      order: i,
+    }));
+    onReorderItems(reOrdered);
   };
 
-  if (!hasItems) {
-    return null;
-  }
+  const openCreatePage = (section: string) => {
+    const url = createUrlConfig[section as keyof typeof createUrlConfig];
+    if (url) window.open(url, "_blank");
+  };
+
+  const groupKeys = React.useMemo(() => Object.keys(grouped), [grouped]);
+
+  if (!hasItems) return null;
 
   return (
     <div className="bg-white rounded-lg shadow mt-6">
@@ -80,10 +109,7 @@ export default function SelectedItemsList({
       <BlockTitle
         title="Éléments sélectionnés"
         color="#1B4965"
-        classNames={{
-          title: "text-white",
-          content: "overflow-x-auto",
-        }}
+        classNames={{ title: "text-white", content: "overflow-x-auto" }}
         defaultFolded={false}
       >
         <table className="min-w-full border-collapse">
@@ -99,69 +125,69 @@ export default function SelectedItemsList({
               <th className="p-2 border">Arrivée</th>
               <th className="p-2 border">Aéroport</th>
               <th className="p-2 border">Bagages</th>
-              <th className="p-2 border">Nbre de places Total</th>
+              <th className="p-2 border">Nbre de places</th>
               <th className="p-2 border"></th>
             </tr>
           </thead>
           <tbody className="text-center">
-            {Object.entries(groupedItems).map(
-              ([groupType, groupItems], groupTypeIndex) => {
-                const isExpanded = expandedGroups[groupType] || false;
-                const displayItems = isExpanded ? groupItems : [groupItems[0]];
-                const hasMultipleItems = groupItems.length > 1;
-                const isFirstGroup = groupTypeIndex === 0;
-                const isLastGroup =
-                  groupTypeIndex === Object.keys(groupedItems).length - 1;
-                const rowBgColor =
-                  groupTypeIndex % 2 === 0 ? "bg-white" : "bg-[#EBE7DB]";
+            {groupKeys.map((groupType, groupIdx) => {
+              const isExpanded = expandedGroups[groupType] || false;
+              const groupItems = grouped[groupType];
+              const displayItems = isExpanded ? groupItems : [groupItems[0]];
 
-                return (
-                  <React.Fragment key={`group-${groupType}`}>
-                    {displayItems.map((item, groupIndex) => {
-                      const type = getItemType(item);
-                      const globalId = `${item.section}-${item.id}`;
-                      const isFirstItemInGroup = groupIndex === 0;
+              const groupBg = groupIdx % 2 === 0 ? "bg-white" : "bg-[#EBE7DB]";
 
-                      return (
-                        <tr key={globalId} className={`${rowBgColor}`}>
-                          <td className="p-2 border">
-                            <div className="flex flex-col">
-                              {isFirstItemInGroup && (
-                                <>
-                                  <Button
-                                    variant="transparent"
-                                    onClick={() => moveGroup(groupType, "up")}
-                                    disabled={isFirstGroup}
-                                    className={`p-1 ${
-                                      isFirstGroup
-                                        ? "opacity-30 cursor-not-allowed"
-                                        : "hover:bg-gray-200"
-                                    }`}
-                                  >
-                                    <ChevronUp size={16} />
-                                  </Button>
-                                  <Button
-                                    variant="transparent"
-                                    onClick={() => moveGroup(groupType, "down")}
-                                    disabled={isLastGroup}
-                                    className={`p-1 ${
-                                      isLastGroup
-                                        ? "opacity-30 cursor-not-allowed"
-                                        : "hover:bg-gray-200"
-                                    }`}
-                                  >
-                                    <ChevronDown size={16} />
-                                  </Button>
-                                </>
-                              )}
-                            </div>
-                          </td>
-                          <td
-                            className={`p-2 border font-bold ${getRowColor(
-                              type
-                            )}`}
-                          >
-                            {hasMultipleItems && (
+              return (
+                <React.Fragment key={groupType}>
+                  {displayItems.map((item) => {
+                    const idx = orderedItems.findIndex(
+                      (i) =>
+                        `${i.section}-${i.id}` === `${item.section}-${item.id}`
+                    );
+                    const isFirst = idx === 0;
+                    const isLast = idx === orderedItems.length - 1;
+
+                    const type = getItemType(item);
+                    const globalId = `${item.section}-${item.id}`;
+
+                    return (
+                      <tr key={globalId} className={groupBg}>
+                        <td className="p-2 border">
+                          <div className="flex flex-col">
+                            <Button
+                              variant="transparent"
+                              onClick={() => handleMove(idx, "up")}
+                              disabled={isFirst}
+                              className={`p-1 ${
+                                isFirst
+                                  ? "opacity-30 cursor-not-allowed"
+                                  : "hover:bg-gray-200"
+                              }`}
+                            >
+                              <ChevronUp size={16} />
+                            </Button>
+                            <Button
+                              variant="transparent"
+                              onClick={() => handleMove(idx, "down")}
+                              disabled={isLast}
+                              className={`p-1 ${
+                                isLast
+                                  ? "opacity-30 cursor-not-allowed"
+                                  : "hover:bg-gray-200"
+                              }`}
+                            >
+                              <ChevronDown size={16} />
+                            </Button>
+                          </div>
+                        </td>
+                        <td
+                          className={`p-2 border font-bold ${getRowColor(
+                            type
+                          )}`}
+                        >
+                          {/* Toggle expand on first of group */}
+                          {groupItems.length > 1 &&
+                            displayItems[0] === item && (
                               <Button
                                 variant="transparent"
                                 onClick={() => toggleGroupExpansion(groupType)}
@@ -174,133 +200,134 @@ export default function SelectedItemsList({
                                 )}
                               </Button>
                             )}
-                            {type}{" "}
-                            {hasMultipleItems &&
-                              groupIndex === 0 &&
-                              !isExpanded && (
-                                <span className="ml-1">
-                                  ({groupItems.length})
-                                </span>
-                              )}
-                          </td>
-                          <td className="p-2 border">
-                            {item.departureDate
-                              ? format(
-                                  new Date(item.departureDate as Date),
-                                  "dd/MM",
-                                  {
-                                    locale: fr,
-                                  }
-                                )
-                              : item.checkInDate
-                              ? format(
-                                  new Date(item.checkInDate as Date),
-                                  "dd/MM",
-                                  {
-                                    locale: fr,
-                                  }
-                                )
-                              : ""}
-                          </td>
-                          <td className="p-2 border text-center">
-                            <CategoryImage section={item.section} item={item} />
-                          </td>
-                          <td className="p-2 border">
-                            {item.departureCity
-                              ? (item.departureCity as string)
-                              : item.title
-                              ? (item.title as string)
-                              : item.city
-                              ? (item.city as string)
-                              : ""}
-                          </td>
-                          <td className="p-2 border">
-                            {(item.departureAirport as string) || ""}
-                          </td>
-                          <td className="p-2 border text-center">➡️</td>
-                          <td className="p-2 border">
-                            {(item.arrivalCity as string) ||
-                              (item.city as string) ||
-                              ""}
-                          </td>
-                          <td className="p-2 border">
-                            {(item.arrivalAirport as string) || ""}
-                          </td>
-                          <td className="p-2 border">
-                            {item.section === "transport" && (
-                              <div className="flex justify-center">
-                                <BaggageSection
-                                  handLuggageCount={
-                                    item.handLuggageCount as number
-                                  }
-                                  holdLuggageCount={
-                                    item.holdLuggageCount as number
-                                  }
-                                  classNames={{
-                                    handLuggageIcon: "text-black-500",
-                                    holdLuggageIcon: "text-black-500",
-                                    handLuggageText: "text-black-500",
-                                    holdLuggageText: "text-black-500",
-                                  }}
+                          {type}
+                          {!isExpanded &&
+                            groupItems.length > 1 &&
+                            displayItems[0] === item && (
+                              <span className="ml-1">
+                                ({groupItems.length})
+                              </span>
+                            )}
+                        </td>
+                        <td className="p-2 border">
+                          {item.departureDate
+                            ? format(
+                                new Date(item.departureDate as string),
+                                "dd/MM",
+                                { locale: fr }
+                              )
+                            : item.checkInDate
+                            ? format(
+                                new Date(item.checkInDate as string),
+                                "dd/MM",
+                                { locale: fr }
+                              )
+                            : ""}
+                        </td>
+                        <td className="p-2 border text-center">
+                          <CategoryImage section={item.section} item={item} />
+                        </td>
+                        <td className="p-2 border">
+                          {item.departureCity
+                            ? (item.departureCity as string)
+                            : item.title
+                            ? (item.title as string)
+                            : item.city
+                            ? (item.city as string)
+                            : ""}
+                        </td>
+                        <td className="p-2 border">
+                          {item.departureAirport
+                            ? (item.departureAirport as string)
+                            : ""}
+                        </td>
+                        <td className="p-2 border text-center">➡️</td>
+                        <td className="p-2 border">
+                          {item.arrivalCity
+                            ? (item.arrivalCity as string)
+                            : item.city
+                            ? (item.city as string)
+                            : ""}
+                        </td>
+                        <td className="p-2 border">
+                          {item.arrivalAirport
+                            ? (item.arrivalAirport as string)
+                            : ""}
+                        </td>
+                        <td className="p-2 border">
+                          {item.section === "transport" ? (
+                            <div className="flex justify-center">
+                              <BaggageSection
+                                handLuggageCount={
+                                  (item.handLuggageCount as number) || 0
+                                }
+                                holdLuggageCount={
+                                  (item.holdLuggageCount as number) || 0
+                                }
+                                classNames={{
+                                  handLuggageIcon: "text-black-500",
+                                  holdLuggageIcon: "text-black-500",
+                                  handLuggageText: "text-black-500",
+                                  holdLuggageText: "text-black-500",
+                                }}
+                              />
+                            </div>
+                          ) : item.baggage ? (
+                            `${item.baggage} kg`
+                          ) : (
+                            ""
+                          )}
+                        </td>
+                        <td className="p-2 border">
+                          {(item.pax as number) || 0}
+                        </td>
+                        <td className="p-2 border">
+                          <div className="flex items-center justify-center gap-2">
+                            <div
+                              onClick={() =>
+                                onRemoveItem(item.section, item.id)
+                              }
+                              className="p-1 rounded hover:bg-gray-100 cursor-pointer"
+                              aria-label="Supprimer"
+                            >
+                              <ImageIcon
+                                src="/svgs/icons/delete.svg"
+                                alt="Supprimer"
+                                className="w-5 h-5 text-red-500"
+                              />
+                            </div>
+                            {canHaveTransfert(item) && (
+                              <div
+                                onClick={() => openTransfertModal(item)}
+                                className="p-1 rounded hover:bg-gray-100 cursor-pointer"
+                                aria-label="Ajouter un transfert"
+                              >
+                                <ImageIcon
+                                  src="/svgs/icons/edit.svg"
+                                  alt="Ajouter un transfert"
+                                  className="w-5 h-5 text-blue-500"
                                 />
                               </div>
                             )}
-                            {item.section !== "transport" &&
-                              (item.baggage ? `${item.baggage} kg` : "")}
-                          </td>
-                          <td className="p-2 border">
-                            {(item.pax as number) || ""}
-                          </td>
-                          <td className="p-2 border">
-                            <div className="flex items-center justify-center gap-2">
-                              <div
-                                onClick={() =>
-                                  onRemoveItem(item.section, item.id)
-                                }
-                                className="p-1 rounded hover:bg-gray-100 cursor-pointer"
-                                aria-label="Supprimer"
-                              >
-                                <ImageIcon
-                                  src="/svgs/icons/delete.svg"
-                                  alt="Supprimer"
-                                  className="w-5 h-5 text-red-500"
-                                />
-                              </div>
-
-                              {canHaveTransfert(item) && (
-                                <div
-                                  onClick={() => openTransfertModal(item)}
-                                  className="p-1 rounded hover:bg-gray-100 cursor-pointer"
-                                  aria-label="Ajouter un transfert"
-                                >
-                                  <ImageIcon
-                                    src="/svgs/icons/edit.svg"
-                                    alt="Ajouter un transfert"
-                                    className="w-5 h-5 text-blue-500"
-                                  />
-                                </div>
-                              )}
-
-                              <div
-                                onClick={() => openCreatePage(item.section)}
-                                className="p-1 rounded hover:bg-gray-100 cursor-pointer"
-                                aria-label="Créer un élément similaire"
-                              >
-                                <ImageIcon
-                                  src="/svgs/icons/plus.svg"
-                                  alt="Créer un élément similaire"
-                                  className="w-5 h-5 text-green-500"
-                                />
-                              </div>
+                            <div
+                              onClick={() => openCreatePage(item.section)}
+                              className="p-1 rounded hover:bg-gray-100 cursor-pointer"
+                              aria-label="Créer un élément similaire"
+                            >
+                              <ImageIcon
+                                src="/svgs/icons/plus.svg"
+                                alt="Créer un élément similaire"
+                                className="w-5 h-5 text-green-500"
+                              />
                             </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </React.Fragment>
-                );
-              }
-            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </React.Fragment>
+              );
+            })}
           </tbody>
         </table>
       </BlockTitle>

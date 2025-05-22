@@ -25,7 +25,7 @@ function TripContent({
   isEditing: boolean;
   initialTripData?: TripFormData;
 }) {
-  const { removeItem, moveItemGlobally, getAllItemsOrdered } =
+  const { removeItem, onReorderAllItems, getAllItemsOrdered } =
     useOrganigramme();
   const { onSubmit, ...methods } = useTrip(initialTripData);
 
@@ -56,7 +56,7 @@ function TripContent({
           <SelectedItemsList
             items={orderedItems}
             onRemoveItem={removeItem}
-            onMoveItem={moveItemGlobally}
+            onReorderItems={onReorderAllItems}
           />
 
           <div className="flex justify-end">
