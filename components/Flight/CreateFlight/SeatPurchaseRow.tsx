@@ -17,6 +17,7 @@ import Input from "@/components/Form/Input";
 import { editModesAtom } from "@/atoms/transport";
 import { useAtom } from "jotai";
 import { store } from "@/providers/JotaiProvider";
+import { BaggageSection } from "@/components/Flight/BaggageSection";
 
 interface SeatPurchaseRowProps {
   index: number;
@@ -195,14 +196,14 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
             variant="transparent"
             className="w-full flex items-center justify-center p-0  rounded"
           >
-            <div className="flex flex-col items-center">
-              <span className="text-sm">{handLuggageCount} kg</span>
-              <span className="mx-1">👜</span>
-            </div>
-            <div className="flex flex-col items-center">
-              <span className="text-sm">{holdLuggageCount} kg</span>
-              <span className="mx-1">🧳</span>
-            </div>
+            <BaggageSection
+              handLuggageCount={handLuggageCount}
+              holdLuggageCount={holdLuggageCount}
+              classNames={{
+                handLuggageText: "text-sm text-black",
+                holdLuggageText: "text-sm text-black",
+              }}
+            />
           </Button>
         </td>
         <td className="py-2 px-3 text-center">

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="328.676" height="331" viewBox="0 0 328.676 331">
+  <g id="Groupe_333" data-name="Groupe 333" transform="translate(-27109.324 -21160)">
+    <g id="Groupe_332" data-name="Groupe 332">
+      <g id="Groupe_326" data-name="Groupe 326" transform="translate(27109.324 21214.688)">
+        <path id="_-create-new-folder_90671" data-name="-create-new-folder_90671" d="M298.617,4H34.868c-18.242,0-32.7,12.9-32.7,28.981L2,206.866c0,16.084,14.626,28.981,32.868,28.981H297.809c18.242,0,32.868-12.9,32.868-28.981V27.219C330.677,11.134,316.858,4,298.617,4ZM264.4,119.924l-21.312-4.344-55.74,4.344,44.729,72.452H199.206v14.49L310.3,176.324,174.229,110.446,149.9,119.924H310.3L250.462,92.479,232.074,76.452v43.471H264.4Z" transform="translate(-2 -4)" fill="#3da76a"/>
+      </g>
+      <text id="_" data-name="+" transform="translate(27197 21422)" fill="#fff" stroke="#fff" stroke-width="10" font-size="278" font-family="ArialMT, Arial"><tspan x="0" y="0">+</tspan></text>
+    </g>
+  </g>
+</svg>

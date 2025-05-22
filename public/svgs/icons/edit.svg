@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="256" viewBox="0 0 340 256">
+  <g id="Groupe_331" data-name="Groupe 331" transform="translate(-27107 -20597)">
+    <g id="Rectangle_2724" data-name="Rectangle 2724" transform="translate(27107 20597)" fill="#226089" stroke="#707070" stroke-width="1">
+      <rect width="340" height="256" rx="27" stroke="none"/>
+      <rect x="0.5" y="0.5" width="339" height="255" rx="26.5" fill="none"/>
+    </g>
+    <g id="creation" transform="translate(27205.02 20633.303)">
+      <path id="Tracé_1486" data-name="Tracé 1486" d="M343.463,1.088a20.6,20.6,0,0,0-29.136,0L246.278,69.135a20.622,20.622,0,0,0-5.345,9.284L232,112.081a4.242,4.242,0,0,0,5.118,5.205l34.047-8.423a20.62,20.62,0,0,0,9.62-5.431l42.344-42.347a4.221,4.221,0,0,0,2.974-2.971l11.68-11.68a4.225,4.225,0,0,0,2.973-2.974l7.973-7.974a20.624,20.624,0,0,0,0-29.136ZM321.616,50.6,299.211,28.2l8.654-8.656,22.406,22.405ZM274.784,97.435a12.113,12.113,0,0,1-5.658,3.194l-27.092,6.7,7.1-26.736a12.153,12.153,0,0,1,3.145-5.461L293.214,34.2,315.62,56.6Zm67.943-67.942-6.46,6.459-22.405-22.4,6.459-6.46a12.12,12.12,0,0,1,17.14,0l5.265,5.265a12.133,12.133,0,0,1,0,17.139Zm0,0" transform="translate(-153.122 4.947)" fill="#fff" stroke="#fff" stroke-width="5"/>
+      <path id="Tracé_1487" data-name="Tracé 1487" d="M4.241,101.044H105.967a4.241,4.241,0,1,0,0-8.482H4.241a4.241,4.241,0,0,0,0,8.482Zm0,0" transform="translate(0 -59.449)" fill="#fff" stroke="#fff" stroke-width="5"/>
+      <path id="Tracé_1488" data-name="Tracé 1488" d="M4.241,207.2H65.306a4.242,4.242,0,0,0,0-8.483H4.241a4.242,4.242,0,0,0,0,8.483Zm0,0" transform="translate(0 -129.553)" fill="#fff" stroke="#fff" stroke-width="5"/>
+      <path id="Tracé_1489" data-name="Tracé 1489" d="M4.241,313.353H65.306a4.241,4.241,0,0,0,0-8.482H4.241a4.241,4.241,0,0,0,0,8.482Zm0,0" transform="translate(0 -199.66)" fill="#fff" stroke="#fff" stroke-width="5"/>
+      <path id="Tracé_1490" data-name="Tracé 1490" d="M122.088,411.027H4.242a4.241,4.241,0,1,0,0,8.482H122.088a4.241,4.241,0,1,0,0-8.482Zm0,0" transform="translate(0 -269.766)" fill="#fff" stroke="#fff" stroke-width="5"/>
+    </g>
+  </g>
+</svg>

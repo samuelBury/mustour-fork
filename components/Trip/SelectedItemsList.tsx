@@ -1,10 +1,4 @@
-import {
-  X,
-  ChevronUp,
-  ChevronDown,
-  ExternalLink,
-  BusFront,
-} from "lucide-react";
+import { ChevronUp, ChevronDown } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import BlockTitle from "@/components/BlockTitle";
@@ -14,7 +8,7 @@ import OrganigrammeModal from "./OrganigrammeModal";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 import { BaggageSection } from "@/components/Flight/BaggageSection";
 import React from "react";
-import Image from "next/image";
+
 import {
   canHaveTransfert,
   getItemType,
@@ -22,6 +16,7 @@ import {
   useSelectedItems,
 } from "@/hooks/useSelectedItems";
 import CategoryImage from "./CategoryImage";
+import ImageIcon from "@/components/ImageIcon";
 
 // Configuration des URLs de création pour chaque type
 const createUrlConfig = {
@@ -258,36 +253,45 @@ export default function SelectedItemsList({
                           </td>
                           <td className="p-2 border">
                             <div className="flex items-center justify-center gap-2">
-                              <Button
-                                variant="transparent"
+                              <div
                                 onClick={() =>
                                   onRemoveItem(item.section, item.id)
                                 }
-                                className="p-1 rounded hover:bg-gray-100"
+                                className="p-1 rounded hover:bg-gray-100 cursor-pointer"
                                 aria-label="Supprimer"
                               >
-                                <X className="w-5 h-5 text-red-500" />
-                              </Button>
+                                <ImageIcon
+                                  src="/svgs/icons/delete.svg"
+                                  alt="Supprimer"
+                                  className="w-5 h-5 text-red-500"
+                                />
+                              </div>
 
                               {canHaveTransfert(item) && (
-                                <Button
-                                  variant="transparent"
+                                <div
                                   onClick={() => openTransfertModal(item)}
-                                  className="p-1 rounded hover:bg-gray-100"
+                                  className="p-1 rounded hover:bg-gray-100 cursor-pointer"
                                   aria-label="Ajouter un transfert"
                                 >
-                                  <BusFront className="w-5 h-5 text-blue-500" />
-                                </Button>
+                                  <ImageIcon
+                                    src="/svgs/icons/edit.svg"
+                                    alt="Ajouter un transfert"
+                                    className="w-5 h-5 text-blue-500"
+                                  />
+                                </div>
                               )}
 
-                              <Button
-                                variant="transparent"
+                              <div
                                 onClick={() => openCreatePage(item.section)}
-                                className="p-1 rounded hover:bg-gray-100"
+                                className="p-1 rounded hover:bg-gray-100 cursor-pointer"
                                 aria-label="Créer un élément similaire"
                               >
-                                <ExternalLink className="w-5 h-5 text-green-500" />
-                              </Button>
+                                <ImageIcon
+                                  src="/svgs/icons/plus.svg"
+                                  alt="Créer un élément similaire"
+                                  className="w-5 h-5 text-green-500"
+                                />
+                              </div>
                             </div>
                           </td>
                         </tr>

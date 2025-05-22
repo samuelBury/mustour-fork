@@ -1,6 +1,7 @@
 import { Modal } from "@/components/ui/Modal";
 import ItemSearchPanel from "./ItemSearchPanel";
 import { OrganigrammeSection, OrganigrammeItem } from "@/types/trip";
+import BlockTitle from "../BlockTitle";
 
 interface OrganigrammeModalProps {
   isOpen: boolean;
@@ -38,7 +39,21 @@ export default function OrganigrammeModal({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={getModalTitle()}>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={
+        <BlockTitle
+          color="#EF6D00"
+          classNames={{
+            title: "text-white",
+            container: "pb-0",
+            content: "p-0",
+          }}
+          title={getModalTitle()}
+        />
+      }
+    >
       {currentSection && (
         <ItemSearchPanel
           type={currentSection}

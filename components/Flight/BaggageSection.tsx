@@ -1,6 +1,6 @@
-import { Briefcase, Luggage } from "lucide-react";
 import { twMerge } from "tailwind-merge";
-// Sous-composant pour la section des bagages
+import ImageIcon from "@/components/ImageIcon";
+
 export const BaggageSection = ({
   handLuggageCount,
   holdLuggageCount,
@@ -9,16 +9,18 @@ export const BaggageSection = ({
   handLuggageCount: number;
   holdLuggageCount: number;
   classNames?: {
-    handLuggageIcon: string;
-    holdLuggageIcon: string;
-    handLuggageText: string;
-    holdLuggageText: string;
+    handLuggageIcon?: string;
+    holdLuggageIcon?: string;
+    handLuggageText?: string;
+    holdLuggageText?: string;
   };
 }) => (
   <div className="flex gap-4 items-center">
     <div className="flex flex-col items-center">
-      <Briefcase
-        className={twMerge(`w-6 h-6 text-white `, classNames?.handLuggageIcon)}
+      <ImageIcon
+        src="/svgs/icons/handLuggae.svg"
+        alt="Bagage à main"
+        className={classNames?.handLuggageIcon}
       />
       <p
         className={twMerge(`text-white text-base`, classNames?.handLuggageText)}
@@ -27,8 +29,10 @@ export const BaggageSection = ({
       </p>
     </div>
     <div className="flex flex-col items-center">
-      <Luggage
-        className={twMerge(`w-6 h-6 text-white `, classNames?.holdLuggageIcon)}
+      <ImageIcon
+        src="/svgs/icons/holdLuggage.svg"
+        alt="Bagage en soute"
+        className={classNames?.holdLuggageIcon}
       />
       <p
         className={twMerge(

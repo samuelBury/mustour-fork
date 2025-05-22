@@ -192,8 +192,6 @@ const FlightForm = ({
 
   const seatPurchases = watch("seatPurchases");
 
-  console.log("prefilledData", prefilledData);
-
   const handLuggageCount = luggageCount(seatPurchases, "handLuggage");
   const holdLuggageCount = luggageCount(seatPurchases, "holdLuggage");
 

@@ -5,7 +5,7 @@ import { twMerge } from "tailwind-merge";
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
-  title: string;
+  title: string | React.ReactNode;
   children: React.ReactNode;
   classNames?: {
     modal?: string;
