@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronUp, ChevronDown } from "lucide-react";
+import { ChevronUp, ChevronDown, Search } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import BlockTitle from "@/components/BlockTitle";
@@ -16,6 +16,7 @@ import {
 } from "@/hooks/useSelectedItems";
 import CategoryImage from "./CategoryImage";
 import ImageIcon from "@/components/ImageIcon";
+import Link from "next/link";
 
 const createUrlConfig = {
   transport: "/dashboard/flight/add",
@@ -24,6 +25,15 @@ const createUrlConfig = {
   restaurations: "/dashboard/restauration/create",
   activites: "/dashboard/activite/create",
   other: "/dashboard/other/create",
+};
+
+const editUrlConfig = {
+  transport: { url: "/dashboard/flight/", id: "flightId" },
+  transfert: { url: "/dashboard/autocar/", id: "autocarId" },
+  hebergement: { url: "/dashboard/hebergement/", id: "hostingId" },
+  restaurations: { url: "/dashboard/restauration/", id: "restaurantId" },
+  activites: { url: "/dashboard/activite/", id: "activityId" },
+  other: { url: "/dashboard/other/", id: "otherId" },
 };
 
 interface SelectedItemsListProps {
@@ -116,6 +126,15 @@ export default function SelectedItemsList({
 
     const url = params.toString() ? `${baseUrl}?${params.toString()}` : baseUrl;
     window.open(url, "_blank");
+  };
+
+  const getEditUrl = (item: OrganigrammeItem) => {
+    const baseUrl = editUrlConfig[item.section as keyof typeof editUrlConfig];
+    const id = item[baseUrl.id as keyof OrganigrammeItem];
+    const url = `${baseUrl.url}${id}`;
+    if (!baseUrl) return;
+
+    return url;
   };
 
   const groupKeys = React.useMemo(() => Object.keys(grouped), [grouped]);
@@ -352,6 +371,9 @@ export default function SelectedItemsList({
                                 className="w-5 h-5 text-green-500"
                               />
                             </div>
+                            <Link target="_blank" href={getEditUrl(item)}>
+                              <Search size={16} />
+                            </Link>
                           </div>
                         </td>
                       </tr>
