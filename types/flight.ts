@@ -15,11 +15,18 @@ export const flightClassSchema = z.object({
     .number({
       invalid_type_error: "Les 'sièges disponibles' doit être un nombre",
     })
-    .min(1, "Le nombre de sièges doit être au moins 1"),
-  price: z.coerce.number().min(0, "Le prix ne peut pas être négatif"),
+    .optional()
+    .nullable(),
+  price: z.coerce
+    .number()
+    .min(0, "Le prix ne peut pas être négatif")
+    .optional()
+    .nullable(),
   baggageWeight: z.coerce
     .number()
-    .min(0, "Le poids des bagages ne peut pas être négatif"),
+    .min(0, "Le poids des bagages ne peut pas être négatif")
+    .optional()
+    .nullable(),
 });
 
 export const flightOptionSchema = z.object({
