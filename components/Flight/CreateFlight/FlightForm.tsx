@@ -290,7 +290,8 @@ const FlightForm = ({
           control={control}
           errors={errors}
         />
-
+        {/* TODO: Remove flight classes section */}
+        {/* 
         <FlightClassesSection
           register={register}
           control={control}
@@ -298,7 +299,7 @@ const FlightForm = ({
           fields={classFields}
           append={appendClass}
           remove={removeClass}
-        />
+        /> */}
 
         <OptionsSection
           register={register}
