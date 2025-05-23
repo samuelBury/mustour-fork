@@ -1,5 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { Control, useWatch, UseFormSetValue } from "react-hook-form";
+import {
+  Control,
+  useWatch,
+  UseFormSetValue,
+  Controller,
+} from "react-hook-form";
 import { SeatPurchaseItem } from "@/types/seatPurchase";
 import {
   clientTypeOptions,
@@ -109,27 +114,45 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
           </div>
         </td>
         <td className="py-2 px-3">
-          <Select
-            {...register(`seatPurchases.${index}.clientType`)}
-            className="w-fit p-2 border rounded"
-            options={clientTypeOptions}
-            disabled={!editMode}
+          <Controller
+            control={control}
+            name={`seatPurchases.${index}.clientType`}
+            render={({ field }) => (
+              <Select
+                {...field}
+                className="w-fit p-2 border rounded"
+                options={clientTypeOptions}
+                disabled={!editMode}
+              />
+            )}
           />
         </td>
         <td className="py-2 px-3">
-          <Select
-            {...register(`seatPurchases.${index}.category`)}
-            className="w-fit p-2 border rounded"
-            options={seatCategoryOptions}
-            disabled={!editMode}
+          <Controller
+            control={control}
+            name={`seatPurchases.${index}.category`}
+            render={({ field }) => (
+              <Select
+                {...field}
+                className="w-fit p-2 border rounded"
+                options={seatCategoryOptions}
+                disabled={!editMode}
+              />
+            )}
           />
         </td>
         <td className="py-2 px-3">
-          <Select
-            {...register(`seatPurchases.${index}.seatClass`)}
-            className="w-fit p-2 border rounded"
-            options={seatClassOptions}
-            disabled={!editMode}
+          <Controller
+            control={control}
+            name={`seatPurchases.${index}.seatClass`}
+            render={({ field }) => (
+              <Select
+                {...field}
+                className="w-fit p-2 border rounded"
+                options={seatClassOptions}
+                disabled={!editMode}
+              />
+            )}
           />
         </td>
         <td className="py-2 px-3 text-center font-bold">
