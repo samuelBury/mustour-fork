@@ -85,13 +85,17 @@ model FlightAgency {
 // Modèle pour les sièges attribués aux agences
 model FlightAgencySeat {
   id           String   @id @default(cuid())
-  clientType   String? // adult, child, infant
-  seatClass    String? // economy, business, firstClass, premium
-  category     String? // standard, flexible, premium
+  clientType   String?
+  seatClass    String?
+  category     String?
   basePrice    Float?
   airportTax   Float?
   sellingPrice Float?
   quantity     Int?
+  groupName    String? // nom du groupe (ex: “mustour marseille”)
+  allocationType String? // 'allotment' | 'sale'
+
+  quotaMode    String?  @default("base") // 'base' | 'max'
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -150,32 +154,29 @@ model SeatPurchase {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Relation avec le vol
-  flight   Flight? @relation(fields: [flightId], references: [id], onDelete: Cascade)
-  flightId String?
-
-  autocar   Autocar? @relation(fields: [autocarId], references: [id], onDelete: Cascade)
-  autocarId String?
+  flightId       String?
+  flight         Flight?       @relation(fields: [flightId], references: [id], onDelete: Cascade)
 
   // Données de l'achat
-  clientType String // 'adult', 'child', 'infant'
-  seatClass  String // 'economy', 'business', 'firstClass', 'premium'
-  category   String // 'standard', 'flexible', 'premium'
-  basePrice  Float
-  airportTax Float
-  quantity   Int
-  date       DateTime?
+  quotaMode        String? @default("base") // 'base', 'max'
+  clientType       String
+  seatClass        String
+  category         String
+  basePrice        Float
+  airportTax       Float
+  quantity         Int
+  date             DateTime?
 
-  // Informations supplémentaires
   seatPlan    String?
-  baggage     Json? // Stocke un tableau d'objets avec weight et description (pour compatibilité)
-  commissions Json? // Stocke un tableau d'objets avec type et value
-  order       Int? // Stocke l'ordre d'affichage des achats de sièges
+  baggage     Json?
+  commissions Json?
+  order       Int?
 
-  // Relations
   seatBaggages       SeatBaggage[]
   flightAgencySeats  FlightAgencySeat[]
   autocarAgencySeats AutocarAgencySeat[]
+  Autocar            Autocar?            @relation(fields: [autocarId], references: [id])
+  autocarId          String?
 
   @@index([flightId])
   @@index([autocarId])

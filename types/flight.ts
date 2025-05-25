@@ -341,3 +341,26 @@ export type FlightWithMaxBaggageWeight = FlightRawData & {
   maxHandLuggageWeight?: number;
   maxHoldLuggageWeight?: number;
 };
+
+export interface FlightAgencySeat {
+  id: string;
+  clientType: string;
+  seatClass: string;
+  category: string;
+  basePrice: number;
+  airportTax: number;
+  sellingPrice: number;
+  quantity: number;
+  quotaMode: "base" | "max";
+  allocationType: "allotment" | "sale";
+  groupName?: string;
+  flightAgencyId: string;
+  order?: number;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export const quotaModeOptions = [
+  { value: "base", label: "Base (Garantie)" },
+  { value: "max", label: "Max (Souple)" },
+];

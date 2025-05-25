@@ -113,3 +113,19 @@ export const documentSchema = z.object({
 });
 
 export type DocumentData = z.infer<typeof documentSchema>;
+
+export interface Column<T> {
+  key: string;
+  header: string;
+  cell: (item: T, index: number) => React.ReactNode;
+}
+
+export interface SearchTypeRowProps<T> {
+  item: T;
+  index: number;
+  columns: Column<T>[];
+  onRemove?: (index: number) => void;
+  actions?: (item: T, index: number) => React.ReactNode;
+  rowClassName?: string;
+  cellClassName?: string;
+}

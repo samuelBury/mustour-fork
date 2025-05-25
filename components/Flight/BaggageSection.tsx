@@ -22,11 +22,7 @@ export const BaggageSection = ({
         alt="Bagage à main"
         className={classNames?.handLuggageIcon}
       />
-      <p
-        className={twMerge(`text-white text-base`, classNames?.handLuggageText)}
-      >
-        {handLuggageCount} kg
-      </p>
+      <p className={classNames?.handLuggageText}>{handLuggageCount} kg</p>
     </div>
     <div className="flex flex-col items-center">
       <ImageIcon
@@ -34,14 +30,7 @@ export const BaggageSection = ({
         alt="Bagage en soute"
         className={classNames?.holdLuggageIcon}
       />
-      <p
-        className={twMerge(
-          `text-white text-base `,
-          classNames?.holdLuggageText
-        )}
-      >
-        {holdLuggageCount} kg
-      </p>
+      <p className={classNames?.holdLuggageText}>{holdLuggageCount} kg</p>
     </div>
   </div>
 );

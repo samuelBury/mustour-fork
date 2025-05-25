@@ -1,11 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Modal } from "@/components/ui/Modal";
-import {
-  useWatch,
-  Control,
-  UseFormRegister,
-  UseFormSetValue,
-} from "react-hook-form";
+import { UseFormSetValue, UseFormGetValues } from "react-hook-form";
 import {
   BaggageType,
   SeatBaggage,
@@ -21,31 +16,32 @@ interface BaggageModalProps {
   isOpen: boolean;
   onClose: () => void;
   index: number;
-  control: Control<FlightFormData>;
   setValue: UseFormSetValue<FlightFormData>;
+  getValues: UseFormGetValues<FlightFormData>;
 }
 
 const BaggageModal: React.FC<BaggageModalProps> = ({
   isOpen,
   onClose,
   index,
-  control,
   setValue,
+  getValues,
 }) => {
   const [newBaggageType, setNewBaggageType] =
     useState<BaggageType>("handLuggage");
   const [customType, setCustomType] = useState("");
   const [weight, setWeight] = useState<string>("10");
   const [price, setPrice] = useState<string>("0");
-
   const [isIncluded, setIsIncluded] = useState(true);
+  const [seatBaggages, setSeatBaggages] = useState<SeatBaggage[]>([]);
 
-  // Récupérer les bagages existants
-  const seatBaggages = useWatch({
-    control,
-    name: `seatPurchases.${index}.seatBaggages`,
-    defaultValue: [],
-  });
+  useEffect(() => {
+    if (isOpen) {
+      const currentBaggages =
+        getValues(`seatPurchases.${index}.seatBaggages`) || [];
+      setSeatBaggages(currentBaggages);
+    }
+  }, [isOpen, index, getValues]);
 
   const handleBaggageTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const selectedType = e.target.value as BaggageType;
@@ -80,6 +76,7 @@ const BaggageModal: React.FC<BaggageModalProps> = ({
     };
 
     const updatedBaggages = [...seatBaggages, newBaggage];
+    setSeatBaggages(updatedBaggages);
     setValue(`seatPurchases.${index}.seatBaggages`, updatedBaggages);
     resetForm();
   };
@@ -92,13 +89,12 @@ const BaggageModal: React.FC<BaggageModalProps> = ({
     setIsIncluded(true);
   };
 
-  // Supprimer un bagage
   const handleRemoveBaggage = (baggageIndex: number) => {
     const updatedBaggages = seatBaggages.filter((_, i) => i !== baggageIndex);
+    setSeatBaggages(updatedBaggages);
     setValue(`seatPurchases.${index}.seatBaggages`, updatedBaggages);
   };
 
-  // Obtenir le libellé du type de bagage
   const getBaggageTypeLabel = (baggage: SeatBaggage): string => {
     const typeLabel =
       baggageTypeOptions.find((opt) => opt.value === baggage.baggageType)

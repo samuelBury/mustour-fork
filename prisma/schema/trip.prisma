@@ -2,7 +2,7 @@
 /// 1. Le voyage
 model Trip {
   id              String       @id @default(uuid())
-  code            String       
+  code            String
   name            String
   organization    Organization @relation(fields: [organizationId], references: [id])
   organizationId  String
@@ -68,14 +68,14 @@ enum TransferDirection {
 /// ------------------------------------------------
 /// 4. Les hébergements — on référence une période tarifaire
 model TripAccommodation {
-  id             String        @id @default(uuid())
-  trip           Trip          @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  tripId         String
-  hosting        Hosting       @relation(fields: [hostingId], references: [id], onDelete: Cascade)
-  hostingId      String
-  pricingPeriod  PricingPeriod? @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
+  id              String         @id @default(uuid())
+  trip            Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId          String
+  hosting         Hosting        @relation(fields: [hostingId], references: [id], onDelete: Cascade)
+  hostingId       String
+  pricingPeriod   PricingPeriod? @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
   pricingPeriodId String?
-  order          Int           @default(0) // Position dans l'organigramme
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  order           Int            @default(0) // Position dans l'organigramme
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 }
