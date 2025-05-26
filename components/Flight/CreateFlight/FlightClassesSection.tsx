@@ -3,7 +3,11 @@ import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { Plus, Trash2 } from "lucide-react";
 import { FlightClassSectionProps } from "../types";
-import { colorBlockTitle, colorLabelBlock, flightClasses } from "./utils";
+import {
+  colorBlockTitle,
+  colorLabelBlock,
+  flightClasses,
+} from "@/components/Flight/utils";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { Controller } from "react-hook-form";

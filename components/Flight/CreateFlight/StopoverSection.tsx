@@ -3,8 +3,12 @@ import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { MapPin, Plus, Trash2 } from "lucide-react";
 import InfoBlock from "@/components/Form/InfoBlock";
-import { StopoverSectionProps } from "../types";
-import { colorBlockTitle, colorLabelBlock, timeOptions } from "./utils";
+import { StopoverSectionProps } from "@/components/Flight/types";
+import {
+  colorBlockTitle,
+  colorLabelBlock,
+  timeOptions,
+} from "@/components/Flight/utils";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { Controller } from "react-hook-form";

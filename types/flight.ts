@@ -5,7 +5,13 @@ import {
   clientTypeSchema,
   seatClassSchema,
   seatCategorySchema,
+  seatBaggageSchema,
 } from "./seatPurchase";
+
+export enum FlightAgencySeatAllocationType {
+  ALLOTMENT = "allotment",
+  SALE = "sale",
+}
 
 export const flightClassSchema = z.object({
   id: z.string().optional(),
@@ -85,6 +91,9 @@ export const flightAgencySeatSchema = z.object({
     })
     .min(1, "Au moins un siège doit être attribué"),
   seatPurchaseId: z.string().optional(),
+  allocationType: z.nativeEnum(FlightAgencySeatAllocationType).optional(),
+  baggages: z.array(seatBaggageSchema).default([]),
+  date: z.string().optional(),
 });
 
 // Schéma pour les clients d'un vol
@@ -111,6 +120,11 @@ export const flightAgencySchema = z.object({
   hasAccess: z.boolean().default(false),
   flightAgencySeats: z.array(flightAgencySeatSchema).optional(),
   flightClients: z.array(flightClientSchema).optional().default([]),
+});
+
+export const keyValueSchema = z.object({
+  key: z.string(),
+  value: z.string(),
 });
 
 export const flightRaw = z.object({
@@ -199,6 +213,8 @@ export const flightRaw = z.object({
 
   // Escales
   stopovers: z.array(flightStopoverSchema).optional().default([]),
+  flightAgencySeats: z.array(flightAgencySeatSchema).optional().default([]),
+  responsibleAndNames: z.array(keyValueSchema).optional().default([]),
 
   // Agences de voyage
   // flightAgencies: z.array(flightAgencySchema).optional(),

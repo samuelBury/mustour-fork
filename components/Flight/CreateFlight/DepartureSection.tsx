@@ -1,11 +1,14 @@
 import React from "react";
-import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { PlaneTakeoff, Files } from "lucide-react";
 import InfoBlock from "@/components/Form/InfoBlock";
 import Button from "@/components/Button";
 import { SectionProps } from "../types";
-import { departureFields, colorBlockTitle, colorLabelBlock } from "./utils";
+import {
+  departureFields,
+  colorBlockTitle,
+  colorLabelBlock,
+} from "@/components/Flight/utils";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { Controller } from "react-hook-form";

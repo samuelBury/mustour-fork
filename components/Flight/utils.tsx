@@ -1,9 +1,14 @@
 // Import des dépendances
-import { Controller, UseFormRegister, Control } from "react-hook-form";
+import {
+  Controller,
+  UseFormRegister,
+  Control,
+  useWatch,
+} from "react-hook-form";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
-import { FieldConfig } from "../types";
-import type { FlightFormData } from "@/types/flight";
+import { FieldConfig } from "./types";
+import type { FlightAgencySeatFormData, FlightFormData } from "@/types/flight";
 import { formatDate } from "@/utils/date";
 import { Column } from "@/types";
 import {
@@ -238,6 +243,30 @@ export const renderFields = (
   ));
 };
 
+const TotalPriceCell = ({
+  control,
+  index,
+  arrayName,
+}: {
+  control: Control<FlightFormData>;
+  index: number;
+  arrayName: "seatPurchases" | "flightAgencySeats";
+}) => {
+  const watchedValues = useWatch({
+    control,
+    name: [
+      `${arrayName}.${index}.basePrice`,
+      `${arrayName}.${index}.airportTax`,
+      `${arrayName}.${index}.quantity`,
+    ],
+  });
+
+  const [basePrice, airportTax, quantity] = watchedValues;
+  const total = (basePrice + airportTax) * quantity || 0;
+
+  return <span>{total.toFixed(2)} €</span>;
+};
+
 export const seatColumns = ({
   setBaggageRow,
   control,
@@ -314,10 +343,13 @@ export const seatColumns = ({
   {
     key: "totalPrice",
     header: "Prix Total",
-    cell: (item) =>
-      item.basePrice && item.airportTax && item.quantity
-        ? `${(item.basePrice + item.airportTax) * item.quantity} €`
-        : "-",
+    cell: (_, index) => (
+      <TotalPriceCell
+        control={control}
+        index={index}
+        arrayName={"seatPurchases"}
+      />
+    ),
   },
   {
     key: "basePrice",
@@ -449,5 +481,215 @@ export const seatColumns = ({
         <span>🗓️</span>
       </div>
     ),
+  },
+];
+
+export const saleColumns = ({
+  control,
+  flightAgencySeatsFields,
+  editModes,
+  setBaggageRow,
+}: {
+  control: Control<FlightFormData>;
+  flightAgencySeatsFields: FlightAgencySeatFormData[];
+  editModes: Record<string, boolean>;
+  setBaggageRow: (idx: number) => void;
+}): Column<FlightAgencySeatFormData>[] => [
+  {
+    key: "formattedDate",
+    header: "Date",
+    cell: (item) =>
+      (item as FlightAgencySeatFormData).date
+        ? formatDate(
+            new Date((item as FlightAgencySeatFormData).date),
+            "dd/MM/yyyy"
+          )
+        : formatDate(new Date(), "dd/MM/yyyy"),
+  },
+  {
+    key: "clientType",
+    header: "Type client",
+    cell: (_, index) => (
+      <Controller
+        name={`flightAgencySeats.${index}.clientType`}
+        control={control}
+        render={({ field }) => (
+          <Select
+            {...field}
+            options={clientTypeOptions}
+            disabled={!editModes[flightAgencySeatsFields[index].id]}
+            className="w-fit p-2 border rounded"
+          />
+        )}
+      />
+    ),
+  },
+  {
+    key: "category",
+    header: "Catégorie",
+    cell: (_, index) => (
+      <Controller
+        name={`flightAgencySeats.${index}.category`}
+        control={control}
+        render={({ field }) => (
+          <Select
+            {...field}
+            options={seatCategoryOptions}
+            disabled={!editModes[flightAgencySeatsFields[index].id]}
+            className="w-fit p-2 border rounded"
+          />
+        )}
+      />
+    ),
+  },
+  {
+    key: "seatClass",
+    header: "Classe",
+    cell: (_, index) => (
+      <Controller
+        name={`flightAgencySeats.${index}.seatClass`}
+        control={control}
+        render={({ field }) => (
+          <Select
+            {...field}
+            options={seatClassOptions}
+            disabled={!editModes[flightAgencySeatsFields[index].id]}
+            className="w-fit p-2 border rounded"
+          />
+        )}
+      />
+    ),
+  },
+  {
+    key: "totalPrice",
+    header: "Prix Total",
+    cell: (item, index) => (
+      <TotalPriceCell
+        control={control}
+        index={index}
+        arrayName={"flightAgencySeats"}
+      />
+    ),
+  },
+  {
+    key: "basePrice",
+    header: "Prix de Base",
+    cell: (item, index) =>
+      editModes[flightAgencySeatsFields[index].id] ? (
+        <Controller
+          name={`flightAgencySeats.${index}.basePrice`}
+          control={control}
+          render={({ field }) => (
+            <Input
+              {...field}
+              type="number"
+              step="0.01"
+              className="w-20 p-1 border rounded"
+              onChange={(e) =>
+                field.onChange(
+                  e.target.value === "" ? "" : parseFloat(e.target.value) || 0
+                )
+              }
+            />
+          )}
+        />
+      ) : (
+        <span>{item.basePrice != null ? `${item.basePrice} €` : "-"}</span>
+      ),
+  },
+  {
+    key: "airportTax",
+    header: "Taxe Aéroport",
+    cell: (item, index) =>
+      editModes[flightAgencySeatsFields[index].id] ? (
+        <Controller
+          name={`flightAgencySeats.${index}.airportTax`}
+          control={control}
+          render={({ field }) => (
+            <Input
+              {...field}
+              type="number"
+              step="0.01"
+              className="w-20 p-1 border rounded"
+              onChange={(e) =>
+                field.onChange(
+                  e.target.value === "" ? "" : parseFloat(e.target.value) || 0
+                )
+              }
+            />
+          )}
+        />
+      ) : (
+        <span>{item.airportTax != null ? `${item.airportTax} €` : "-"}</span>
+      ),
+  },
+  {
+    key: "pricePerPax",
+    header: "Prix Par Pax",
+    cell: (item) =>
+      item.basePrice && item.airportTax
+        ? `${(item.basePrice + item.airportTax).toFixed(2)} €`
+        : "-",
+  },
+  {
+    key: "quantity",
+    header: "Nombre places",
+    cell: (item, index) =>
+      editModes[flightAgencySeatsFields[index].id] ? (
+        <Controller
+          name={`flightAgencySeats.${index}.quantity`}
+          control={control}
+          render={({ field }) => (
+            <Input
+              {...field}
+              type="number"
+              min="1"
+              step="0.01"
+              className="w-16 p-1 border rounded"
+              onChange={(e) =>
+                field.onChange(
+                  e.target.value === "" ? "" : parseFloat(e.target.value) || 1
+                )
+              }
+            />
+          )}
+        />
+      ) : (
+        <span>{item.quantity?.toString() ?? "-"}</span>
+      ),
+  },
+  {
+    key: "seatPlan",
+    header: "Plan avion",
+    cell: () => "🛫",
+  },
+  {
+    key: "baggage",
+    header: "Bagages",
+    cell: (item, idx) => {
+      const handLuggageCount =
+        item.baggages
+          ?.filter((bag) => bag.baggageType === "handLuggage")
+          .reduce((acc, bag) => acc + bag.weight, 0) || 0;
+      const holdLuggageCount =
+        item.baggages
+          ?.filter((bag) => bag.baggageType === "holdLuggage")
+          .reduce((acc, bag) => acc + bag.weight, 0) || 0;
+
+      return (
+        <Button
+          variant="transparent"
+          onClick={() => {
+            setBaggageRow(idx);
+          }}
+          className="p-0"
+        >
+          <BaggageSection
+            handLuggageCount={handLuggageCount}
+            holdLuggageCount={holdLuggageCount}
+          />
+        </Button>
+      );
+    },
   },
 ];

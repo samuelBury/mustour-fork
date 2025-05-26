@@ -1,32 +1,31 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { UseFormSetValue, UseFormGetValues } from "react-hook-form";
+import { UseFormSetValue, UseFormGetValues, FieldPath } from "react-hook-form";
 import {
   BaggageType,
   SeatBaggage,
   baggageTypeOptions,
 } from "@/types/seatPurchase";
-import { FlightFormData } from "@/types/flight";
 import { Trash2 } from "lucide-react";
 import Image from "next/image";
 import Select from "@/components/Form/Select";
 import Input from "@/components/Form/Input";
 
-interface BaggageModalProps {
+interface BaggageModalProps<T extends Record<string, unknown>> {
   isOpen: boolean;
   onClose: () => void;
-  index: number;
-  setValue: UseFormSetValue<FlightFormData>;
-  getValues: UseFormGetValues<FlightFormData>;
+  setValue: UseFormSetValue<T>;
+  getValues: UseFormGetValues<T>;
+  baggageFieldPath: FieldPath<T>;
 }
 
-const BaggageModal: React.FC<BaggageModalProps> = ({
+const BaggageModal = <T extends Record<string, unknown>>({
   isOpen,
   onClose,
-  index,
   setValue,
   getValues,
-}) => {
+  baggageFieldPath,
+}: BaggageModalProps<T>) => {
   const [newBaggageType, setNewBaggageType] =
     useState<BaggageType>("handLuggage");
   const [customType, setCustomType] = useState("");
@@ -37,11 +36,10 @@ const BaggageModal: React.FC<BaggageModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      const currentBaggages =
-        getValues(`seatPurchases.${index}.seatBaggages`) || [];
-      setSeatBaggages(currentBaggages);
+      const currentBaggages = getValues(baggageFieldPath) || [];
+      setSeatBaggages(currentBaggages as SeatBaggage[]);
     }
-  }, [isOpen, index, getValues]);
+  }, [isOpen, baggageFieldPath, getValues]);
 
   const handleBaggageTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const selectedType = e.target.value as BaggageType;
@@ -77,7 +75,7 @@ const BaggageModal: React.FC<BaggageModalProps> = ({
 
     const updatedBaggages = [...seatBaggages, newBaggage];
     setSeatBaggages(updatedBaggages);
-    setValue(`seatPurchases.${index}.seatBaggages`, updatedBaggages);
+    setValue(baggageFieldPath, updatedBaggages as never);
     resetForm();
   };
 
@@ -92,7 +90,7 @@ const BaggageModal: React.FC<BaggageModalProps> = ({
   const handleRemoveBaggage = (baggageIndex: number) => {
     const updatedBaggages = seatBaggages.filter((_, i) => i !== baggageIndex);
     setSeatBaggages(updatedBaggages);
-    setValue(`seatPurchases.${index}.seatBaggages`, updatedBaggages);
+    setValue(baggageFieldPath, updatedBaggages as never);
   };
 
   const getBaggageTypeLabel = (baggage: SeatBaggage): string => {
@@ -117,7 +115,6 @@ const BaggageModal: React.FC<BaggageModalProps> = ({
       }}
     >
       <div className="space-y-6">
-        {/* Liste des bagages existants */}
         <div className="border-t-4 border-[#004b80] bg-white shadow">
           <div className="bg-[#004b80] text-white py-2 px-4">
             <h3 className="text-lg text-white font-semibold">Bagages</h3>
@@ -185,7 +182,6 @@ const BaggageModal: React.FC<BaggageModalProps> = ({
           </div>
         </div>
 
-        {/* Formulaire d'ajout de bagage */}
         <div className="border-t-4 border-[#004b80] bg-white shadow">
           <div className="bg-[#004b80] text-white py-2 px-4">
             <h3 className="text-lg text-white font-semibold">
@@ -195,7 +191,6 @@ const BaggageModal: React.FC<BaggageModalProps> = ({
 
           <div className="p-4">
             <div className="flex flex-wrap items-start gap-2">
-              {/* Type de bagage */}
               <div className="flex-1 min-w-[180px]">
                 <label
                   htmlFor="baggageType"
@@ -204,7 +199,6 @@ const BaggageModal: React.FC<BaggageModalProps> = ({
                   Type
                 </label>
                 <Select
-                  //   id="baggageType"
                   value={newBaggageType}
                   onChange={handleBaggageTypeChange}
                   className="w-full p-2 border rounded"
@@ -212,7 +206,6 @@ const BaggageModal: React.FC<BaggageModalProps> = ({
                 />
               </div>
 
-              {/* Nom personnalisé */}
               {newBaggageType === "custom" && (
                 <div className="flex-1 min-w-[180px]">
                   <label
@@ -232,7 +225,6 @@ const BaggageModal: React.FC<BaggageModalProps> = ({
                 </div>
               )}
 
-              {/* Poids */}
               <div className="w-24">
                 <label
                   htmlFor="weight"
@@ -250,7 +242,6 @@ const BaggageModal: React.FC<BaggageModalProps> = ({
                 />
               </div>
 
-              {/* Inclus */}
               <div className="flex-1 justify-between flex flex-col min-w-[150px]">
                 <label
                   htmlFor="isIncluded"
@@ -275,7 +266,6 @@ const BaggageModal: React.FC<BaggageModalProps> = ({
                 </div>
               </div>
 
-              {/* Prix */}
               {!isIncluded && (
                 <div className="w-24">
                   <label
@@ -295,7 +285,6 @@ const BaggageModal: React.FC<BaggageModalProps> = ({
                 </div>
               )}
 
-              {/* Bouton d'ajout */}
               <div>
                 <Image
                   src="/images/icone-plus.png"

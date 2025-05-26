@@ -1,35 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { flightSchema, FlightFormData } from "@/types/flight";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/ui/use-toast";
 import { DocumentsModal } from "@/components/Form/DocumentsModal";
-import FlightInfo from "../FlightInfo";
-import { FlightFormProps } from "../types";
-import DepartureSection from "./DepartureSection";
-import ArrivalSection from "./ArrivalSection";
-import StopoverSection from "./StopoverSection";
-import GeneralInfoSection from "./GeneralInfoSection";
-// import FlightClassesSection from "./FlightClassesSection";
-import OptionsSection from "./OptionsSection";
-// import SeatPurchaseForm from "./SeatPurchaseForm";
-import SeatsInfo from "../SeatInfos";
+import FlightInfo from "@/components/Flight/FlightInfo";
+import { FlightFormProps } from "@/components/Flight/types";
+import DepartureSection from "@/components/Flight/CreateFlight/DepartureSection";
+import ArrivalSection from "@/components/Flight/CreateFlight/ArrivalSection";
+import StopoverSection from "@/components/Flight/CreateFlight/StopoverSection";
+import GeneralInfoSection from "@/components/Flight/CreateFlight/GeneralInfoSection";
+import OptionsSection from "@/components/Flight/CreateFlight/OptionsSection";
+import SeatsInfo from "@/components/Flight/SeatInfos";
+import SeatManagement from "@/components/Flight/SeatManagement";
 import { editModesAtom } from "@/atoms/transport";
-import { useSetAtom, useAtomValue } from "jotai";
+import { useSetAtom } from "jotai";
 import { store } from "@/providers/JotaiProvider";
 import { luggageCount } from "@/lib/flight/helpers";
-import { SeatPurchaseItem } from "@/types/seatPurchase";
-
-import Button from "@/components/Button";
-import { TableForm } from "@/components/Form/TableForm";
-import BaggageModal from "@/components/Flight/CreateFlight/BaggageModal";
-import { Plus } from "lucide-react";
-import { Pencil } from "lucide-react";
-import { Trash2 } from "lucide-react";
-import { seatColumns } from "./utils";
 
 const FlightForm = ({
   initialData,
@@ -42,10 +32,8 @@ const FlightForm = ({
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
   const [documentsToDelete, setDocumentsToDelete] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
-  const [baggageRow, setBaggageRow] = useState<number | null>(null);
 
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
-  const editModes = useAtomValue(editModesAtom, { store });
 
   const {
     register,
@@ -60,24 +48,13 @@ const FlightForm = ({
     resolver: zodResolver(flightSchema),
     defaultValues: initialData || {
       ...prefilledData,
-      // flightClasses: [
-      //   { name: "economy", availableSeats: 0, price: 0, baggageWeight: 0 },
-      // ],
       flightOptions: [{ type: "regular" }],
       stopovers: [],
       documents: initialData?.documents || [],
       seatPurchases: initialData?.seatPurchases || [],
+      flightAgencySeats: initialData?.flightAgencySeats || [],
     },
   });
-
-  // const {
-  //   fields: classFields,
-  //   append: appendClass,
-  //   remove: removeClass,
-  // } = useFieldArray({
-  //   control,
-  //   name: "flightClasses",
-  // });
 
   const {
     fields: optionFields,
@@ -97,28 +74,8 @@ const FlightForm = ({
     name: "stopovers",
   });
 
-  const {
-    fields: seatPurchasesFields,
-    append: appendSeatPurchase,
-    remove: removeSeatPurchase,
-    insert: insertSeatPurchase,
-  } = useFieldArray({
-    control,
-    name: "seatPurchases",
-  });
-
-  useEffect(() => {
-    seatPurchasesFields.forEach((field, index) => {
-      // Met à jour l'ordre pour chaque ligne si nécessaire (l'ordre sera index + 1)
-      if (field.order !== index + 1) {
-        setValue(`seatPurchases.${index}.order`, index + 1);
-      }
-    });
-  }, [seatPurchasesFields, setValue]);
-
   const documents = watch("documents");
 
-  // Fonction pour vérifier si les dates d'escales sont valides
   const validateStopoverDates = (
     stopoverIndex: number
   ): { isValid: boolean; errorMessage?: string } => {
@@ -148,7 +105,6 @@ const FlightForm = ({
       `${stopover.departureDate}T${stopover.departureTime}`
     );
 
-    // Vérifie que l'escale est bien comprise entre le départ et l'arrivée du vol
     if (stopoverArrivalDate < flightDepartureDate) {
       return {
         isValid: false,
@@ -213,19 +169,7 @@ const FlightForm = ({
     0
   );
 
-  const makeNewItem = (order: number): SeatPurchaseItem => ({
-    id: "",
-    clientType: "adult",
-    seatClass: "economy",
-    category: "standard",
-    basePrice: 0,
-    airportTax: 0,
-    quantity: 1,
-    commissions: [],
-    seatBaggages: [],
-    date: new Date().toISOString().split("T")[0],
-    order,
-  });
+  console.log("values", watch());
 
   return (
     <div className="flex flex-col gap-4">
@@ -256,6 +200,7 @@ const FlightForm = ({
           (availableSeats ?? 0) - (initialData?.totalAllocatedSeats ?? 0)
         }
       />
+
       <form
         onSubmit={handleSubmit(handleFormSubmit, (errors) => {
           console.log("errors", errors);
@@ -301,84 +246,17 @@ const FlightForm = ({
           validateStopoverDates={validateStopoverDates}
         />
 
-        <TableForm<SeatPurchaseItem>
-          columns={seatColumns({
-            setBaggageRow,
-            control,
-            editModes,
-            seatPurchasesFields,
-          })}
-          data={seatPurchasesFields as unknown as SeatPurchaseItem[]}
-          onAdd={() =>
-            appendSeatPurchase(makeNewItem(seatPurchasesFields.length + 1))
-          }
-          onRemove={(i) => removeSeatPurchase(i)}
-          actions={(item, i) => (
-            <div className="flex gap-2">
-              <Button
-                variant="transparent"
-                onClick={() => removeSeatPurchase(i)}
-                className="p-1 text-red-600"
-              >
-                <Trash2 size={16} />
-              </Button>
-              <Button
-                variant="transparent"
-                onClick={() =>
-                  setEditModesAtom((m) => ({ ...m, [item.id!]: !m[item.id!] }))
-                }
-                className="p-1 text-blue-600"
-              >
-                <Pencil size={16} />
-              </Button>
-              <Button
-                variant="transparent"
-                onClick={() => insertSeatPurchase?.(i + 1, makeNewItem(i + 2))}
-                className="p-1 text-green-600"
-              >
-                <Plus size={16} />
-              </Button>
-            </div>
-          )}
-          classNames={{
-            tableClassName: "w-full",
-            headerClassName: "border text-center",
-            rowClassName: "border-b hover:bg-gray-50",
-            cellClassName: "p-2",
-            addButtonClassName:
-              "mt-4 px-4 py-2 bg-primary-700 text-white rounded",
-          }}
-          addButtonText="+ Ajouter un siège"
-        />
-
-        {/* <SeatPurchaseForm
-          register={register}
-          mode="allotment"
+        <SeatManagement
           control={control}
-          errors={errors}
-          fields={seatPurchasesFields}
-          fieldConfigs={seatPurchaseConfig}
-          append={appendSeatPurchase}
-          remove={removeSeatPurchase}
           setValue={setValue}
-          insert={insertSeatPurchase}
-        /> */}
+          getValues={getValues}
+        />
 
         <GeneralInfoSection
           register={register}
           control={control}
           errors={errors}
         />
-        {/* TODO: Remove flight classes section */}
-        {/* 
-        <FlightClassesSection
-          register={register}
-          control={control}
-          errors={errors}
-          fields={classFields}
-          append={appendClass}
-          remove={removeClass}
-        /> */}
 
         <OptionsSection
           register={register}
@@ -389,14 +267,6 @@ const FlightForm = ({
           remove={removeOption}
         />
 
-        <BaggageModal
-          isOpen={baggageRow !== null}
-          index={baggageRow!}
-          setValue={setValue}
-          getValues={getValues}
-          onClose={() => setBaggageRow(null)}
-        />
-
         {formError && (
           <div className="bg-red-50 p-4 rounded-md border border-red-200">
             <h3 className="text-red-700 font-bold mb-2">Erreur</h3>
@@ -404,7 +274,6 @@ const FlightForm = ({
           </div>
         )}
 
-        {/* Submit Button */}
         <div className="flex justify-end gap-4">
           <button
             type="button"

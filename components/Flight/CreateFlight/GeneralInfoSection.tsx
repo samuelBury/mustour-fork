@@ -2,8 +2,12 @@ import React from "react";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { PlaneTakeoff } from "lucide-react";
-import { SectionProps } from "../types";
-import { generalFields, colorBlockTitle, colorLabelBlock } from "./utils";
+import { SectionProps } from "@/components/Flight/types";
+import {
+  generalFields,
+  colorBlockTitle,
+  colorLabelBlock,
+} from "@/components/Flight/utils";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { Controller } from "react-hook-form";

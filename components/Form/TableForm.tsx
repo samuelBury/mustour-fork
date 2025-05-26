@@ -2,6 +2,7 @@ import React from "react";
 import { TableRow } from "./TableRow";
 import { Column } from "@/types";
 import { twMerge } from "tailwind-merge";
+import Button from "@/components/Button";
 
 export interface TableFormProps<T> {
   columns: Column<T>[];
@@ -67,9 +68,9 @@ export function TableForm<T>({
           ))}
         </tbody>
       </table>
-      <button onClick={onAdd} className={addButtonClassName}>
+      <Button onClick={onAdd} className={addButtonClassName}>
         {addButtonText}
-      </button>
+      </Button>
     </div>
   );
 }

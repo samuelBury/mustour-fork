@@ -2,8 +2,12 @@ import React from "react";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { UtensilsCrossed, Plus, Trash2 } from "lucide-react";
-import { OptionSectionProps } from "../types";
-import { colorBlockTitle, colorLabelBlock, mealTypes } from "./utils";
+import { OptionSectionProps } from "@/components/Flight/types";
+import {
+  colorBlockTitle,
+  colorLabelBlock,
+  mealTypes,
+} from "@/components/Flight/utils";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { Controller } from "react-hook-form";

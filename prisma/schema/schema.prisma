@@ -186,6 +186,20 @@ model CommercialAction {
   @@map("commercial_actions")
 }
 
+model KeyValue {
+  id String @id @default(uuid())
+  key String 
+  value String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  flightAgencySeat FlightAgencySeat? @relation(fields: [flightAgencySeatId], references: [id])
+  flightAgencySeatId String?
+
+  @@map("key_values")
+  @@unique([key, flightAgencySeatId])
+}
+
 enum SettingType {
   BED_TYPE
   ROOM_TYPE

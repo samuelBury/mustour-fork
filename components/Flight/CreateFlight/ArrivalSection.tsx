@@ -4,7 +4,11 @@ import LabelBlock from "@/components/Form/LabelBlock";
 import { PlaneLanding } from "lucide-react";
 import InfoBlock from "@/components/Form/InfoBlock";
 import { SectionProps } from "../types";
-import { arrivalFields, colorBlockTitle, colorLabelBlock } from "./utils";
+import {
+  arrivalFields,
+  colorBlockTitle,
+  colorLabelBlock,
+} from "@/components/Flight/utils";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { Controller } from "react-hook-form";
