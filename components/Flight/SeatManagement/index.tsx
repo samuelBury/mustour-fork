@@ -8,7 +8,7 @@ import {
   useFieldArray,
   FieldErrors,
 } from "react-hook-form";
-import { FlightFormData } from "@/types/flight";
+import { FlightFormData, flightSchema } from "@/types/flight";
 import { SeatPurchaseItem } from "@/types/seatPurchase";
 import { TableForm } from "@/components/Form/TableForm";
 import BaggageModal from "@/components/Flight/BaggageModal";
@@ -21,6 +21,9 @@ import { store } from "@/providers/JotaiProvider";
 import SaleManagement from "./SaleManagement";
 import FlightInfo from "@/components/Flight/FlightInfo";
 import SeatsInfos from "@/components/Flight/SeatInfos";
+import { updateFlightSeats } from "@/actions/flight.actions";
+import { toast } from "@/components/ui/use-toast";
+import { logger } from "@/utils/logger";
 
 interface SeatManagementProps {
   control: Control<FlightFormData>;
@@ -51,6 +54,7 @@ interface SeatManagementProps {
     allocatedSeats?: number;
     remainingSeats: number;
   };
+  flightId?: string;
 }
 
 const SeatManagement = ({
@@ -60,11 +64,14 @@ const SeatManagement = ({
   errors,
   flightInfo,
   seatsInfo,
+  flightId,
 }: SeatManagementProps) => {
   const [activeTab, setActiveTab] = useState<"purchase" | "sale" | "allotment">(
     "sale"
   );
   const [baggageRow, setBaggageRow] = useState<number | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
   const editModes = useAtomValue(editModesAtom, { store });
@@ -118,6 +125,77 @@ const SeatManagement = ({
     [setBaggageRow, control, editModes, seatPurchasesFields]
   );
 
+  const handleSave = async () => {
+    if (!flightId) {
+      toast({
+        title: "Erreur",
+        description: "ID du vol manquant",
+        status: "error",
+      });
+      return;
+    }
+
+    setValidationErrors([]);
+    const formData = getValues();
+
+    const validationResult = flightSchema.safeParse(formData);
+    if (!validationResult.success) {
+      const seatErrors = validationResult.error.issues
+        .filter(
+          (issue) =>
+            issue.path.includes("seatPurchases") ||
+            issue.path.includes("flightAgencySeats")
+        )
+        .map((issue) => issue.message);
+
+      if (seatErrors.length > 0) {
+        setValidationErrors(seatErrors);
+        toast({
+          title: "Erreur de validation",
+          description: "Veuillez corriger les erreurs ci-dessous",
+          status: "error",
+        });
+        return;
+      }
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await updateFlightSeats(flightId, {
+        seatPurchases: formData.seatPurchases || [],
+        flightAgencySeats: formData.flightAgencySeats || [],
+      });
+
+      if (!result.success) {
+        toast({
+          title: "Erreur",
+          description: result.error || "Une erreur est survenue",
+          status: "error",
+        });
+        return;
+      }
+
+      toast({
+        title: "Succès",
+        description: "Sièges mis à jour avec succès",
+        status: "success",
+      });
+      setValidationErrors([]);
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Une erreur inattendue est survenue",
+        status: "error",
+      });
+      logger({
+        message: "Erreur lors de la mise à jour des sièges",
+        context: error,
+      }).error();
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {flightInfo && (
@@ -168,6 +246,17 @@ const SeatManagement = ({
           ))}
         </nav>
       </div>
+
+      {validationErrors.length > 0 && (
+        <div className="bg-red-50 p-4 rounded-md border border-red-200">
+          <h3 className="text-red-700 font-bold mb-2">Erreurs de validation</h3>
+          <ul className="text-red-600 list-disc list-inside">
+            {validationErrors.map((error, index) => (
+              <li key={index}>{error}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="mt-4">
         {activeTab === "purchase" && (
@@ -236,6 +325,17 @@ const SeatManagement = ({
         {activeTab === "allotment" && (
           <div className="p-8 text-center text-gray-500">Allotement</div>
         )}
+      </div>
+
+      <div className="flex justify-end gap-4 pt-4 border-t border-gray-200">
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={isSubmitting || !flightId}
+          className="bg-teal-700 hover:bg-teal-800 text-white font-bold py-2 px-6 rounded-md disabled:opacity-50"
+        >
+          {isSubmitting ? "Enregistrement..." : "Enregistrer"}
+        </button>
       </div>
 
       <BaggageModal

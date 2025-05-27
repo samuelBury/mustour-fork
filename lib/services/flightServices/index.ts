@@ -897,4 +897,44 @@ export const flightService = {
       );
     }
   },
+
+  async updateFlightSeatsOnly(
+    flightId: string,
+    data: {
+      seatPurchases: FlightFormData["seatPurchases"];
+      flightAgencySeats: FlightFormData["flightAgencySeats"];
+    }
+  ) {
+    const user = await getCurrentUser();
+    if (!user || !user.organizationId) {
+      throw new Error("Vous devez être connecté et associé à une organisation");
+    }
+
+    const existingFlight = await this.getExistingFlightForUpdate(
+      flightId,
+      user.organizationId
+    );
+
+    await db.$transaction(async (prisma) => {
+      if (data.seatPurchases) {
+        await this.updateSeatPurchases(
+          prisma,
+          flightId,
+          existingFlight,
+          data.seatPurchases
+        );
+      }
+
+      if (data.flightAgencySeats) {
+        await this.updateFlightAgencySeats(
+          prisma,
+          flightId,
+          existingFlight,
+          data.flightAgencySeats
+        );
+      }
+    });
+
+    return await this.getFlightById(flightId);
+  },
 };

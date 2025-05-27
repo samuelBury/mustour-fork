@@ -116,3 +116,42 @@ export async function updateFlight(
     };
   }
 }
+
+export async function updateFlightSeats(
+  flightId: string,
+  data: {
+    seatPurchases: FlightFormData["seatPurchases"];
+    flightAgencySeats: FlightFormData["flightAgencySeats"];
+  }
+): Promise<FlightResponse> {
+  try {
+    const updatedFlight = await flightService.updateFlightSeatsOnly(
+      flightId,
+      data
+    );
+
+    if (!updatedFlight) {
+      return {
+        success: false,
+        error: "Impossible de récupérer le vol après mise à jour",
+      };
+    }
+
+    revalidatePath("/dashboard/flight");
+    revalidatePath(`/dashboard/flight/${flightId}`);
+
+    return {
+      success: true,
+      flight: updatedFlight,
+    };
+  } catch (error) {
+    logger({
+      message: "Erreur lors de la mise à jour des sièges",
+      context: error,
+    }).error();
+    return {
+      success: false,
+      error: "Une erreur est survenue lors de la mise à jour des sièges",
+    };
+  }
+}

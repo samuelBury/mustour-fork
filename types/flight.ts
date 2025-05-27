@@ -261,7 +261,6 @@ export const flightSchema = flightRaw
         }`
       );
 
-      // Pour une escale, la date/heure d'arrivée doit précéder la date/heure de départ
       if (stopoverDepartureDate <= stopoverArrivalDate) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -271,7 +270,6 @@ export const flightSchema = flightRaw
         });
       }
 
-      // Vérifie que l'escale est comprise entre le départ et l'arrivée du vol
       if (
         stopoverArrivalDate < flightDepartureDate ||
         stopoverDepartureDate > flightArrivalDate
@@ -286,42 +284,79 @@ export const flightSchema = flightRaw
     });
   })
   .superRefine((data, ctx) => {
-    if (data.seatPurchases && data.seatPurchases.length > 0) {
-      const totalPurchasedSeats = data.seatPurchases.reduce(
-        (sum, purchase, index) => {
-          const quantity = Number(purchase.quantity);
-          if (isNaN(quantity) || quantity < 0) {
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              message: "Le nombre de sièges doit être un nombre positif",
-              path: ["seatPurchases", index, "quantity"],
-            });
-            return sum;
-          }
-          return sum + quantity;
-        },
+    const totalPurchasedSeats =
+      data.seatPurchases?.reduce(
+        (sum, purchase) => sum + Number(purchase.quantity || 0),
         0
-      );
+      ) || 0;
 
-      if (totalPurchasedSeats > data.totalSeats) {
-        // Trouver l'index du premier achat de siège qui dépasse la limite
-        const problematicIndex = data.seatPurchases.findIndex((_, index) => {
-          const subtotal = data.seatPurchases
-            .slice(0, index + 1)
-            .reduce((sum, p) => sum + Number(p.quantity), 0);
-          return subtotal > data.totalSeats;
-        });
+    if (data.flightAgencySeats && data.flightAgencySeats.length > 0) {
+      const baseSeats = data.flightAgencySeats
+        .filter((seat) => seat.quotaMode === "base")
+        .reduce((sum, seat) => sum + Number(seat.quantity || 0), 0);
+
+      const maxSeats = data.flightAgencySeats
+        .filter((seat) => seat.quotaMode === "max")
+        .reduce((sum, seat) => sum + Number(seat.quantity || 0), 0);
+
+      // Vérifier d'abord la capacité totale (problème le plus critique)
+      const totalAllocatedSeats = baseSeats + maxSeats;
+      if (totalAllocatedSeats > data.totalSeats) {
+        const problematicIndex = data.flightAgencySeats.findIndex(
+          (seat, index) => {
+            const runningTotal = data.flightAgencySeats
+              .slice(0, index + 1)
+              .reduce((sum, s) => sum + Number(s.quantity || 0), 0);
+            return runningTotal > data.totalSeats;
+          }
+        );
 
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `Le total des sièges achetés (${totalPurchasedSeats}) dépasse le nombre total de sièges disponibles (${data.totalSeats})`,
+          message: `Le total des sièges alloués (${totalAllocatedSeats}) dépasse la capacité du vol (${data.totalSeats}). Places garanties: ${baseSeats}, Places maximum: ${maxSeats}`,
           path: [
-            "seatPurchases",
+            "flightAgencySeats",
             problematicIndex >= 0 ? problematicIndex : 0,
             "quantity",
           ],
         });
+        return; // Arrêter ici, pas besoin de vérifier les achats
       }
+
+      // Ensuite vérifier que les places base sont couvertes par les achats
+      if (baseSeats > totalPurchasedSeats) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Les places garanties (${baseSeats}) dépassent les places achetées (${totalPurchasedSeats}). Il faut acheter au minimum ${baseSeats} places pour couvrir les quotas garantis.`,
+          path: ["seatPurchases"],
+        });
+      }
+
+      // Vérifier individuellement chaque seat pour les erreurs de quantité
+      data.flightAgencySeats.forEach((seat, index) => {
+        const quantity = Number(seat.quantity);
+        if (isNaN(quantity) || quantity < 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Le nombre de sièges doit être un nombre positif",
+            path: ["flightAgencySeats", index, "quantity"],
+          });
+        }
+      });
+    }
+
+    // Vérifier individuellement chaque seatPurchase pour les erreurs de quantité
+    if (data.seatPurchases && data.seatPurchases.length > 0) {
+      data.seatPurchases.forEach((purchase, index) => {
+        const quantity = Number(purchase.quantity);
+        if (isNaN(quantity) || quantity < 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Le nombre de sièges doit être un nombre positif",
+            path: ["seatPurchases", index, "quantity"],
+          });
+        }
+      });
     }
   });
 

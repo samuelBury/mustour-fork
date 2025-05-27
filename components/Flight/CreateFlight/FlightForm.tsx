@@ -213,6 +213,7 @@ const FlightForm = ({
             remainingSeats:
               (availableSeats ?? 0) - (initialData?.totalAllocatedSeats ?? 0),
           }}
+          flightId={initialData?.id}
         />
       </div>
     );
@@ -293,15 +294,17 @@ const FlightForm = ({
           validateStopoverDates={validateStopoverDates}
         />
 
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={() => setActiveTab("seats")}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-md"
-          >
-            Gérer les sièges
-          </button>
-        </div>
+        {initialData?.id && (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setActiveTab("seats")}
+              className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-md"
+            >
+              Gérer les sièges
+            </button>
+          </div>
+        )}
 
         <GeneralInfoSection
           register={register}
