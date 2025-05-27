@@ -81,11 +81,11 @@ export const SaleManagement = ({
         content: "space-y-4",
       }}
       rightElementOutside={
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className=" pl-4 grid grid-cols-1 md:grid-cols-2 gap-4">
           <LabelBlock
             label="Type de métier"
             className={{
-              label: "text-primary-950 font-semibold",
+              label: "after:bg-primary-700 bg-primary-700  font-semibold",
             }}
           >
             <Controller

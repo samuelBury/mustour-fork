@@ -32,6 +32,7 @@ const FlightForm = ({
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
   const [documentsToDelete, setDocumentsToDelete] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState("form");
 
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
 
@@ -169,7 +170,53 @@ const FlightForm = ({
     0
   );
 
-  console.log("values", watch());
+  if (activeTab === "seats") {
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex gap-4 mb-4">
+          <button
+            type="button"
+            onClick={() => setActiveTab("form")}
+            className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-md"
+          >
+            ← Retour au formulaire
+          </button>
+        </div>
+
+        <SeatManagement
+          control={control}
+          setValue={setValue}
+          getValues={getValues}
+          errors={errors}
+          flightInfo={{
+            departureCountry: watch("departureCountry"),
+            departureCity: watch("departureCity"),
+            departureAirport: watch("departureAirport"),
+            departureTerminal: watch("departureTerminal"),
+            departureDate: watch("departureDate"),
+            departureTime: watch("departureTime"),
+            arrivalCountry: watch("arrivalCountry"),
+            arrivalCity: watch("arrivalCity"),
+            arrivalAirport: watch("arrivalAirport"),
+            arrivalTerminal: watch("arrivalTerminal"),
+            arrivalDate: watch("arrivalDate"),
+            arrivalTime: watch("arrivalTime"),
+            flightNumber: watch("flightNumber"),
+            airline: watch("airline"),
+            handLuggageCount,
+            holdLuggageCount,
+          }}
+          seatsInfo={{
+            totalSeats: initialData?.totalSeats,
+            availableSeats,
+            allocatedSeats: initialData?.totalAllocatedSeats,
+            remainingSeats:
+              (availableSeats ?? 0) - (initialData?.totalAllocatedSeats ?? 0),
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -246,12 +293,15 @@ const FlightForm = ({
           validateStopoverDates={validateStopoverDates}
         />
 
-        <SeatManagement
-          control={control}
-          setValue={setValue}
-          getValues={getValues}
-          errors={errors}
-        />
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setActiveTab("seats")}
+            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-md"
+          >
+            Gérer les sièges
+          </button>
+        </div>
 
         <GeneralInfoSection
           register={register}

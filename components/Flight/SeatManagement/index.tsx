@@ -19,12 +19,38 @@ import { useSetAtom, useAtomValue } from "jotai";
 import { editModesAtom } from "@/atoms/transport";
 import { store } from "@/providers/JotaiProvider";
 import SaleManagement from "./SaleManagement";
+import FlightInfo from "@/components/Flight/FlightInfo";
+import SeatsInfos from "@/components/Flight/SeatInfos";
 
 interface SeatManagementProps {
   control: Control<FlightFormData>;
   setValue: UseFormSetValue<FlightFormData>;
   getValues: UseFormGetValues<FlightFormData>;
   errors: FieldErrors<FlightFormData>;
+  flightInfo?: {
+    departureCountry: string;
+    departureCity: string;
+    departureAirport: string;
+    departureTerminal: string;
+    departureDate: string;
+    departureTime: string;
+    arrivalCountry: string;
+    arrivalCity: string;
+    arrivalAirport: string;
+    arrivalTerminal: string;
+    arrivalDate: string;
+    arrivalTime: string;
+    flightNumber: string;
+    airline: string;
+    handLuggageCount: number;
+    holdLuggageCount: number;
+  };
+  seatsInfo?: {
+    totalSeats?: number;
+    availableSeats?: number;
+    allocatedSeats?: number;
+    remainingSeats: number;
+  };
 }
 
 const SeatManagement = ({
@@ -32,6 +58,8 @@ const SeatManagement = ({
   setValue,
   getValues,
   errors,
+  flightInfo,
+  seatsInfo,
 }: SeatManagementProps) => {
   const [activeTab, setActiveTab] = useState<"purchase" | "sale" | "allotment">(
     "sale"
@@ -92,6 +120,36 @@ const SeatManagement = ({
 
   return (
     <div className="space-y-4">
+      {flightInfo && (
+        <FlightInfo
+          departureCountry={flightInfo.departureCountry}
+          departureCity={flightInfo.departureCity}
+          departureAirport={flightInfo.departureAirport}
+          departureTerminal={flightInfo.departureTerminal}
+          departureDate={flightInfo.departureDate}
+          departureTime={flightInfo.departureTime}
+          arrivalCountry={flightInfo.arrivalCountry}
+          arrivalCity={flightInfo.arrivalCity}
+          arrivalAirport={flightInfo.arrivalAirport}
+          arrivalTerminal={flightInfo.arrivalTerminal}
+          arrivalDate={flightInfo.arrivalDate}
+          arrivalTime={flightInfo.arrivalTime}
+          flightNumber={flightInfo.flightNumber}
+          airline={flightInfo.airline}
+          handLuggageCount={flightInfo.handLuggageCount}
+          holdLuggageCount={flightInfo.holdLuggageCount}
+        />
+      )}
+
+      {seatsInfo && (
+        <SeatsInfos
+          totalSeats={seatsInfo.totalSeats}
+          availableSeats={seatsInfo.availableSeats}
+          allocatedSeats={seatsInfo.allocatedSeats}
+          remainingSeats={seatsInfo.remainingSeats}
+        />
+      )}
+
       <div className="border-b border-gray-200">
         <nav className="-mb-px flex space-x-8">
           {tabs.map((tab) => (
