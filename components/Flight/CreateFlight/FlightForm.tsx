@@ -250,6 +250,7 @@ const FlightForm = ({
           control={control}
           setValue={setValue}
           getValues={getValues}
+          errors={errors}
         />
 
         <GeneralInfoSection

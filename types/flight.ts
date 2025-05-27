@@ -90,8 +90,8 @@ export const flightAgencySeatSchema = z.object({
       invalid_type_error: "La quantité doit être un nombre",
     })
     .min(1, "Au moins un siège doit être attribué"),
+  quotaMode: z.enum(["base", "max"]).default("base"),
   seatPurchaseId: z.string().optional(),
-  allocationType: z.nativeEnum(FlightAgencySeatAllocationType).optional(),
   baggages: z.array(seatBaggageSchema).default([]),
   date: z.string().optional(),
 });
@@ -237,20 +237,6 @@ export const flightSchema = flightRaw
       path: ["arrivalDate"],
     }
   )
-  .refine(
-    (data) => {
-      const totalAvailableSeats = data.flightClasses.reduce(
-        (sum, flightClass) => sum + (flightClass.availableSeats || 0),
-        0
-      );
-      return data.totalSeats >= totalAvailableSeats;
-    },
-    {
-      message:
-        "Le nombre total de sièges ne peut pas être inférieur à la somme des sièges disponibles dans toutes les classes",
-      path: ["totalSeats"],
-    }
-  )
   .superRefine((data, ctx) => {
     if (!data.stopovers || data.stopovers.length === 0) return;
 
@@ -356,6 +342,7 @@ export type FlightWithMaxBaggageWeight = FlightRawData & {
   flightAgencies: FlightAgencyFormData[];
   maxHandLuggageWeight?: number;
   maxHoldLuggageWeight?: number;
+  flightAgencySeats: FlightAgencySeat[];
 };
 
 export interface FlightAgencySeat {
@@ -368,7 +355,7 @@ export interface FlightAgencySeat {
   sellingPrice: number;
   quantity: number;
   quotaMode: "base" | "max";
-  allocationType: "allotment" | "sale";
+  allocationType?: FlightAgencySeatAllocationType;
   groupName?: string;
   flightAgencyId: string;
   order?: number;

@@ -1,6 +1,6 @@
 "use server";
 
-import { flightService } from "@/lib/services/flightService";
+import { flightService } from "@/lib/services/flightServices";
 import { documentService } from "@/lib/services/documentService";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/utils/logger";
@@ -105,6 +105,7 @@ export async function updateFlight(
       flight,
     };
   } catch (error) {
+    console.log("error", JSON.stringify(error, null, 2));
     logger({
       message: "Erreur lors de la mise à jour du vol",
       context: error,

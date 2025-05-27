@@ -7,12 +7,9 @@ import {
   UseFormGetValues,
   useFieldArray,
   Controller,
+  FieldErrors,
 } from "react-hook-form";
-import {
-  FlightAgencySeatFormData,
-  FlightFormData,
-  FlightAgencySeatAllocationType,
-} from "@/types/flight";
+import { FlightAgencySeatFormData, FlightFormData } from "@/types/flight";
 import { TableForm } from "@/components/Form/TableForm";
 import Button from "@/components/Button";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -30,12 +27,14 @@ interface SaleManagementProps {
   control: Control<FlightFormData>;
   setValue: UseFormSetValue<FlightFormData>;
   getValues: UseFormGetValues<FlightFormData>;
+  errors: FieldErrors<FlightFormData>;
 }
 
 export const SaleManagement = ({
   control,
   setValue,
   getValues,
+  errors,
 }: SaleManagementProps) => {
   const editModes = useAtomValue(editModesAtom, { store });
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
@@ -58,7 +57,6 @@ export const SaleManagement = ({
     basePrice: 0,
     airportTax: 0,
     quantity: 1,
-    allocationType: FlightAgencySeatAllocationType.SALE,
     baggages: [],
   });
 
@@ -139,6 +137,8 @@ export const SaleManagement = ({
           addButtonClassName:
             "mt-4 px-4 py-2 bg-primary-700 text-white rounded",
         }}
+        errors={errors}
+        arrayFieldName="flightAgencySeats"
         actions={(item, i) => (
           <div className="flex gap-2">
             <Button

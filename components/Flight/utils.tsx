@@ -574,89 +574,102 @@ export const saleColumns = ({
   {
     key: "basePrice",
     header: "Prix de Base",
-    cell: (item, index) =>
-      editModes[flightAgencySeatsFields[index].id] ? (
-        <Controller
-          name={`flightAgencySeats.${index}.basePrice`}
-          control={control}
-          render={({ field }) => (
-            <Input
-              {...field}
-              type="number"
-              step="0.01"
-              className="w-20 p-1 border rounded"
-              onChange={(e) =>
-                field.onChange(
-                  e.target.value === "" ? "" : parseFloat(e.target.value) || 0
-                )
-              }
-            />
-          )}
-        />
-      ) : (
-        <span>{item.basePrice != null ? `${item.basePrice} €` : "-"}</span>
-      ),
+    cell: (item, index) => (
+      <Controller
+        name={`flightAgencySeats.${index}.basePrice`}
+        control={control}
+        render={({ field }) => (
+          <Input
+            {...field}
+            type="number"
+            step="0.01"
+            disabled={!editModes[flightAgencySeatsFields[index].id]}
+            className="w-20 p-1 border rounded"
+            onChange={(e) =>
+              field.onChange(
+                e.target.value === "" ? "" : parseFloat(e.target.value) || 0
+              )
+            }
+          />
+        )}
+      />
+    ),
   },
   {
     key: "airportTax",
     header: "Taxe Aéroport",
-    cell: (item, index) =>
-      editModes[flightAgencySeatsFields[index].id] ? (
-        <Controller
-          name={`flightAgencySeats.${index}.airportTax`}
-          control={control}
-          render={({ field }) => (
-            <Input
-              {...field}
-              type="number"
-              step="0.01"
-              className="w-20 p-1 border rounded"
-              onChange={(e) =>
-                field.onChange(
-                  e.target.value === "" ? "" : parseFloat(e.target.value) || 0
-                )
-              }
-            />
-          )}
-        />
-      ) : (
-        <span>{item.airportTax != null ? `${item.airportTax} €` : "-"}</span>
-      ),
+    cell: (item, index) => (
+      <Controller
+        name={`flightAgencySeats.${index}.airportTax`}
+        control={control}
+        render={({ field }) => (
+          <Input
+            {...field}
+            type="number"
+            step="0.01"
+            className="w-20 p-1 border rounded"
+            disabled={!editModes[flightAgencySeatsFields[index].id]}
+            onChange={(e) =>
+              field.onChange(
+                e.target.value === "" ? "" : parseFloat(e.target.value) || 0
+              )
+            }
+          />
+        )}
+      />
+    ),
   },
   {
     key: "pricePerPax",
     header: "Prix Par Pax",
     cell: (item) =>
-      item.basePrice && item.airportTax
+      item.basePrice
         ? `${(item.basePrice + item.airportTax).toFixed(2)} €`
         : "-",
   },
   {
     key: "quantity",
     header: "Nombre places",
-    cell: (item, index) =>
-      editModes[flightAgencySeatsFields[index].id] ? (
-        <Controller
-          name={`flightAgencySeats.${index}.quantity`}
-          control={control}
-          render={({ field }) => (
-            <Input
-              {...field}
-              type="number"
-              min="1"
-              step="0.01"
-              className="w-16 p-1 border rounded"
-              onChange={(e) =>
-                field.onChange(
-                  e.target.value === "" ? "" : parseFloat(e.target.value) || 1
-                )
-              }
-            />
-          )}
-        />
-      ) : (
-        <span>{item.quantity?.toString() ?? "-"}</span>
-      ),
+    cell: (item, index) => (
+      <div className="space-y-2">
+        <div className="flex gap-2">
+          <Controller
+            name={`flightAgencySeats.${index}.quotaMode`}
+            control={control}
+            render={({ field }) => (
+              <Select
+                {...field}
+                disabled={!editModes[flightAgencySeatsFields[index].id]}
+                options={[
+                  { value: "base", label: "Base" },
+                  { value: "max", label: "Max" },
+                ]}
+                className="w-16 p-1 border rounded text-xs"
+              />
+            )}
+          />
+          <Controller
+            name={`flightAgencySeats.${index}.quantity`}
+            control={control}
+            render={({ field }) => (
+              <Input
+                {...field}
+                type="number"
+                min="1"
+                step="0.01"
+                disabled={!editModes[flightAgencySeatsFields[index].id]}
+                className="w-16 p-1 border rounded"
+                onChange={(e) =>
+                  field.onChange(
+                    e.target.value === "" ? "" : parseFloat(e.target.value) || 1
+                  )
+                }
+              />
+            )}
+          />
+        </div>
+      </div>
+    ),
   },
   {
     key: "seatPlan",

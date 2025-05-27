@@ -3,6 +3,8 @@ import { TableRow } from "./TableRow";
 import { Column } from "@/types";
 import { twMerge } from "tailwind-merge";
 import Button from "@/components/Button";
+import { FieldErrors } from "react-hook-form";
+import { get } from "lodash";
 
 export interface TableFormProps<T> {
   columns: Column<T>[];
@@ -10,6 +12,8 @@ export interface TableFormProps<T> {
   onAdd: () => void;
   onRemove?: (index: number) => void;
   actions?: (item: T, index: number) => React.ReactNode;
+  errors?: FieldErrors<T>;
+  arrayFieldName?: string;
   classNames?: {
     tableClassName?: string;
     headerClassName?: string;
@@ -26,6 +30,8 @@ export function TableForm<T>({
   onAdd,
   onRemove,
   actions,
+  errors,
+  arrayFieldName = "seatPurchases",
   classNames: {
     tableClassName,
     headerClassName,
@@ -54,18 +60,24 @@ export function TableForm<T>({
           </tr>
         </thead>
         <tbody>
-          {data.map((item, idx) => (
-            <TableRow
-              key={idx}
-              item={item}
-              index={idx}
-              columns={columns}
-              onRemove={onRemove}
-              actions={actions}
-              rowClassName={rowClassName}
-              cellClassName={cellClassName}
-            />
-          ))}
+          {data.map((item, idx) => {
+            const rowErrors = errors
+              ? get(errors, `${arrayFieldName}.${idx}`)
+              : null;
+            return (
+              <TableRow
+                key={idx}
+                item={item}
+                index={idx}
+                columns={columns}
+                onRemove={onRemove}
+                actions={actions}
+                errors={rowErrors}
+                rowClassName={rowClassName}
+                cellClassName={cellClassName}
+              />
+            );
+          })}
         </tbody>
       </table>
       <Button onClick={onAdd} className={addButtonClassName}>

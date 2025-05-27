@@ -6,6 +6,7 @@ import {
   UseFormSetValue,
   UseFormGetValues,
   useFieldArray,
+  FieldErrors,
 } from "react-hook-form";
 import { FlightFormData } from "@/types/flight";
 import { SeatPurchaseItem } from "@/types/seatPurchase";
@@ -23,12 +24,14 @@ interface SeatManagementProps {
   control: Control<FlightFormData>;
   setValue: UseFormSetValue<FlightFormData>;
   getValues: UseFormGetValues<FlightFormData>;
+  errors: FieldErrors<FlightFormData>;
 }
 
 const SeatManagement = ({
   control,
   setValue,
   getValues,
+  errors,
 }: SeatManagementProps) => {
   const [activeTab, setActiveTab] = useState<"purchase" | "sale" | "allotment">(
     "sale"
@@ -116,6 +119,8 @@ const SeatManagement = ({
             onAdd={() =>
               appendSeatPurchase(makeNewItem(seatPurchasesFields.length + 1))
             }
+            errors={errors}
+            arrayFieldName="seatPurchases"
             onRemove={(i) => removeSeatPurchase(i)}
             actions={(item, i) => (
               <div className="flex gap-2">
@@ -163,6 +168,7 @@ const SeatManagement = ({
 
         {activeTab === "sale" && (
           <SaleManagement
+            errors={errors}
             control={control}
             setValue={setValue}
             getValues={getValues}

@@ -1,5 +1,7 @@
 import { User } from "lucia";
 import { z } from "zod";
+import { FieldErrors } from "react-hook-form";
+
 export const SignUpSchema = z.object({
   email: z.string().email({ message: "Invalid email address" }),
 });
@@ -128,4 +130,5 @@ export interface SearchTypeRowProps<T> {
   actions?: (item: T, index: number) => React.ReactNode;
   rowClassName?: string;
   cellClassName?: string;
+  errors?: FieldErrors<T>;
 }

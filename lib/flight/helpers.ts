@@ -32,6 +32,9 @@ export const formatFlightData = (
       flightAgencySeats?: FlightAgencySeat[];
       flightClients?: FlightClient[];
     })[];
+    flightAgencySeats?: (FlightAgencySeat & {
+      seatBaggages?: SeatBaggage[];
+    })[];
     stopovers?: FlightStopover[];
     seatPurchases?: (SeatPurchase & {
       seatBaggages?: SeatBaggage[];
@@ -49,6 +52,7 @@ export const formatFlightData = (
     departureGateTime: flightData.departureGateTime || "",
     departureGatePlace: flightData.departureGatePlace || "",
     departureInformation: flightData.departureInformation || "",
+    departureAirportIATA: flightData.departureAirportIATA || "",
     arrivalCountry: flightData.arrivalCountry,
     arrivalCity: flightData.arrivalCity,
     arrivalAirport: flightData.arrivalAirport,
@@ -58,6 +62,7 @@ export const formatFlightData = (
     arrivalGMT: flightData.arrivalGMT || "",
     arrivalLandingTime: flightData.arrivalLandingTime || "",
     arrivalInformation: flightData.arrivalInformation || "",
+    arrivalAirportIATA: flightData.arrivalAirportIATA || "",
     flightNumber: flightData.flightNumber,
     airline: flightData.airline,
     aircraftType: flightData.aircraftType || "",
@@ -129,6 +134,7 @@ export const formatFlightData = (
         arrivalTerminal: stopover.arrivalTerminal || "",
         arrivalDate: formatDateToISO(new Date(stopover.arrivalDate)),
         arrivalTime: stopover.arrivalTime,
+        arrivalAirportIATA: stopover.arrivalAirportIATA || "",
         arrivalInformation: stopover.arrivalInformation || "",
         departureCountry: stopover.departureCountry,
         departureCity: stopover.departureCity,
@@ -137,6 +143,28 @@ export const formatFlightData = (
         departureDate: formatDateToISO(new Date(stopover.departureDate)),
         departureTime: stopover.departureTime,
         departureInformation: stopover.departureInformation || "",
+        departureAirportIATA: stopover.departureAirportIATA || "",
+      })) || [],
+    flightAgencySeats:
+      flightData.flightAgencySeats?.map((fs) => ({
+        id: fs.id,
+        flightAgencyId: fs.flightAgencyId,
+        clientType: fs.clientType as ClientType,
+        seatClass: fs.seatClass as SeatClass,
+        category: fs.category as SeatCategory,
+        groupName: fs.groupName,
+        quotaMode: fs.quotaMode as "base" | "max",
+        basePrice: fs.basePrice,
+        airportTax: fs.airportTax,
+        sellingPrice: fs.sellingPrice,
+        quantity: fs.quantity,
+        baggages: fs.seatBaggages?.map((sb) => ({
+          id: sb.id,
+          baggageType: sb.baggageType as BaggageType,
+          weight: sb.weight,
+          isIncluded: sb.isIncluded,
+          price: sb.price,
+        })),
       })) || [],
     seatPurchases:
       flightData.seatPurchases?.map((sp) => ({

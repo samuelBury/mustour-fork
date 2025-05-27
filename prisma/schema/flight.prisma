@@ -1,8 +1,8 @@
 model Flight {
-  id                   String           @id @default(uuid())
-  reference            String           @unique
-  createdAt            DateTime         @default(now())
-  updatedAt            DateTime         @updatedAt
+  id                   String             @id @default(uuid())
+  reference            String             @unique
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
   departureCountry     String?
   departureCity        String?
   departureAirport     String?
@@ -28,7 +28,7 @@ model Flight {
   aircraftType         String?
   totalSeats           Int?
   organizationId       String
-  organization         Organization     @relation(fields: [organizationId], references: [id])
+  organization         Organization       @relation(fields: [organizationId], references: [id])
   flightClasses        FlightClass[]
   flightOptions        FlightOption[]
   documents            Document[]
@@ -36,6 +36,7 @@ model Flight {
   stopovers            FlightStopover[]
   seatPurchases        SeatPurchase[]
   TripFlight           TripFlight[]
+  flightAgencySeats    FlightAgencySeat[]
 }
 
 model FlightClass {
@@ -89,25 +90,31 @@ enum FlightAgencySeatAllocationType {
 
 // Modèle pour les sièges attribués aux agences
 model FlightAgencySeat {
-  id           String   @id @default(cuid())
-  clientType   String?
-  seatClass    String?
-  category     String?
-  basePrice    Float?
-  airportTax   Float?
-  sellingPrice Float?
-  quantity     Int?
-  groupName    String? // nom du groupe (ex: “mustour marseille”)
+  id             String                         @id @default(cuid())
+  clientType     String?
+  seatClass      String?
+  category       String?
+  basePrice      Float?
+  airportTax     Float?
+  sellingPrice   Float?
+  quantity       Int?
+  groupName      String? // nom du groupe (ex: “mustour marseille”)
   allocationType FlightAgencySeatAllocationType @default(ALLOTMENT)
 
-  quotaMode    String?  @default("base") // 'base' | 'max'
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  quotaMode String?  @default("base") // 'base' | 'max'
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  flightAgency   FlightAgency?  @relation(fields: [flightAgencyId], references: [id], onDelete: Cascade)
+  flightId String?
+  flight   Flight? @relation(fields: [flightId], references: [id], onDelete: Cascade)
+
+  
+  flightAgency   FlightAgency? @relation(fields: [flightAgencyId], references: [id], onDelete: Cascade)
   flightAgencyId String?
   seatPurchase   SeatPurchase? @relation(fields: [seatPurchaseId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   seatPurchaseId String?
+  seatBaggages   SeatBaggage[]
+
 
   keyValues KeyValue[]
 
@@ -161,18 +168,18 @@ model SeatPurchase {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  flightId       String?
-  flight         Flight?       @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  flightId String?
+  flight   Flight? @relation(fields: [flightId], references: [id], onDelete: Cascade)
 
   // Données de l'achat
-  quotaMode        String? @default("base") // 'base', 'max'
-  clientType       String
-  seatClass        String
-  category         String
-  basePrice        Float
-  airportTax       Float
-  quantity         Int
-  date             DateTime?
+  quotaMode  String?   @default("base") // 'base', 'max'
+  clientType String
+  seatClass  String
+  category   String
+  basePrice  Float
+  airportTax Float
+  quantity   Int
+  date       DateTime?
 
   seatPlan    String?
   baggage     Json?
@@ -196,8 +203,11 @@ model SeatBaggage {
   updatedAt DateTime @updatedAt
 
   // Relation avec l'achat de siège
-  seatPurchase   SeatPurchase @relation(fields: [seatPurchaseId], references: [id], onDelete: Cascade)
-  seatPurchaseId String
+  seatPurchase   SeatPurchase? @relation(fields: [seatPurchaseId], references: [id], onDelete: Cascade)
+  seatPurchaseId String?
+
+  flightAgencySeat   FlightAgencySeat? @relation(fields: [flightAgencySeatId], references: [id], onDelete: Cascade)
+  flightAgencySeatId String?
 
   // Informations sur le bagage
   baggageType String // 'handLuggage', 'holdLuggage', 'musical', 'custom', etc.
@@ -207,4 +217,5 @@ model SeatBaggage {
   customType  String? // Type personnalisé (si baggageType est 'custom')
 
   @@index([seatPurchaseId])
+  @@index([flightAgencySeatId])
 }
