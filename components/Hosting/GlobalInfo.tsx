@@ -11,7 +11,13 @@ import {
   BriefcaseBusiness,
 } from "lucide-react";
 import Select from "@/components/Form/Select";
-import { FieldErrors, UseFormRegister, UseFormSetValue } from "react-hook-form";
+import {
+  Control,
+  Controller,
+  FieldErrors,
+  UseFormRegister,
+  UseFormSetValue,
+} from "react-hook-form";
 import { HostingFormData, AddressData } from "@/types/hosting";
 import { useHostingContext } from "@/contexts/hostingContext";
 import { nationalities } from "@/app/constants/country";
@@ -31,6 +37,7 @@ type GlobalInfoProps = {
   errors: FieldErrors<HostingFormData>;
   values: HostingFormData;
   setValue?: UseFormSetValue<HostingFormData>;
+  control: Control<HostingFormData>;
 };
 
 const GlobalInfo = ({
@@ -38,6 +45,7 @@ const GlobalInfo = ({
   errors,
   values,
   setValue,
+  control,
 }: GlobalInfoProps) => {
   const { setLatitude, setLongitude } = useHostingContext();
 
@@ -133,15 +141,29 @@ const GlobalInfo = ({
           label="Catégorie"
           icon={Building}
         >
-          <Select
-            {...register("stars")}
-            className="w-fit p-2 bg-white border border-black-500 rounded-md outline-none"
-            options={starsOptions}
+          <Controller
+            name="stars"
+            control={control}
+            render={({ field }) => (
+              <Select
+                className="w-fit p-2 bg-white border border-black-500 rounded-md outline-none"
+                options={starsOptions}
+                value={field.value}
+                onChange={field.onChange}
+              />
+            )}
           />
-          <Select
-            {...register("typeOfPlace")}
-            className="w-fit p-2 bg-white border-black border border-black-500 rounded-md outline-none"
-            options={typeOfPlaceOptions}
+          <Controller
+            name="typeOfPlace"
+            control={control}
+            render={({ field }) => (
+              <Select
+                className="w-fit p-2 bg-white border-black border border-black-500 rounded-md outline-none"
+                options={typeOfPlaceOptions}
+                value={field.value}
+                onChange={field.onChange}
+              />
+            )}
           />
         </LabelBlock>
 
@@ -220,13 +242,19 @@ const GlobalInfo = ({
           }}
           error={errors.country?.message}
         >
-          <Select
-            {...register("country")}
-            options={nationalities("Selectionner un pays", true).map(
-              (nationality) => ({
-                label: nationality.label,
-                value: nationality.value,
-              })
+          <Controller
+            name="country"
+            control={control}
+            render={({ field }) => (
+              <Select
+                {...field}
+                options={nationalities("Selectionner un pays", true).map(
+                  (nationality) => ({
+                    label: nationality.label,
+                    value: nationality.value,
+                  })
+                )}
+              />
             )}
           />
           {values.country && <Flag country={values.country} />}
@@ -275,10 +303,16 @@ const GlobalInfo = ({
           error={errors.exchangeRate?.message}
           icon={Euro}
         >
-          <Select
-            {...register("exchangeRate")}
-            className="w-full p-2 outline-none"
-            options={exchangeRateOptions}
+          <Controller
+            name="exchangeRate"
+            control={control}
+            render={({ field }) => (
+              <Select
+                {...field}
+                className="w-full p-2 outline-none"
+                options={exchangeRateOptions}
+              />
+            )}
           />
         </LabelBlock>
 

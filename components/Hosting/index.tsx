@@ -315,6 +315,7 @@ const Hebergement = ({
           <>
             <GlobalInfo
               values={values}
+              control={control}
               register={register}
               errors={errors}
               setValue={setValue}
