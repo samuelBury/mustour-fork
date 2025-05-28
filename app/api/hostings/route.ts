@@ -33,6 +33,7 @@ export const POST = withErrorHandling(async (request: Request) => {
       distances,
       postalCode,
       activities,
+      restaurants,
       ...rest
     } = data;
 

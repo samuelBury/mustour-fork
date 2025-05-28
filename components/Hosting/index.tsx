@@ -16,7 +16,7 @@ import GlobalInfo from "./GlobalInfo";
 import Button from "@/components/Button";
 import { toast } from "@/components/ui/use-toast";
 import GeneralInfos from "./GeneralInfos";
-import Activities from "./Activities";
+import ActivitiesAndRestaurants from "./ActivitiesAndRestaurants";
 import { useRouter, useSearchParams } from "next/navigation";
 import BlockSelect from "@/components/BlockSelect";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -330,7 +330,11 @@ const Hebergement = ({
               keyOptions={keyOptions}
             />
 
-            <Activities errors={errors} setValue={setValue} watch={watch} />
+            <ActivitiesAndRestaurants
+              errors={errors}
+              setValue={setValue}
+              watch={watch}
+            />
 
             <div className="flex justify-end mt-4">
               <Button

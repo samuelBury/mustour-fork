@@ -1,0 +1,468 @@
+"use client";
+
+import { FieldErrors, UseFormSetValue, UseFormWatch } from "react-hook-form";
+import {
+  Plus,
+  Trash2,
+  ChevronDown,
+  ChevronUp,
+  Edit,
+  Check,
+} from "lucide-react";
+import { HostingFormData } from "@/types/hosting";
+import Input from "@/components/Form/Input";
+import Button from "@/components/Button";
+import BlockTitle from "@/components/BlockTitle";
+import { useRestaurants } from "@/hooks/useRestaurants";
+import { useState } from "react";
+import { toast } from "@/components/ui/use-toast";
+
+interface RestaurantsProps {
+  errors: FieldErrors<HostingFormData>;
+  setValue: UseFormSetValue<HostingFormData>;
+  watch: UseFormWatch<HostingFormData>;
+}
+
+const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
+  const {
+    expandedRestaurants,
+    showAddForm,
+    newRestaurantName,
+    setNewRestaurantName,
+    numberOfRooms,
+    setNumberOfRooms,
+    roomNames,
+    setRoomNames,
+    currentRestaurants,
+    addRestaurant,
+    deleteRestaurant,
+    toggleExpanded,
+    toggleAddForm,
+    findRestaurantIndex,
+  } = useRestaurants(setValue, watch);
+
+  const [editingRestaurant, setEditingRestaurant] = useState<string | null>(
+    null
+  );
+  const [editingName, setEditingName] = useState("");
+  const [editingNumberOfRooms, setEditingNumberOfRooms] = useState("");
+  const [editingRoomNames, setEditingRoomNames] = useState<string[]>([]);
+
+  const getRestaurantError = (restaurantName: string) => {
+    const restaurants = watch("restaurants") || [];
+    const restaurantIndex = restaurants.findIndex(
+      (restaurant) => restaurant.name === restaurantName
+    );
+    return errors.restaurants?.[restaurantIndex]?.name?.message;
+  };
+
+  const handleAddRestaurant = () => {
+    const success = addRestaurant();
+    if (!success && newRestaurantName.trim()) {
+      const existingIndex = findRestaurantIndex(newRestaurantName.trim());
+      if (existingIndex !== -1) {
+        toast({
+          title: "Restaurant déjà existant",
+          description: "Veuillez choisir un autre nom",
+          status: "error",
+        });
+      }
+    }
+  };
+
+  const startEditing = (restaurant: any) => {
+    setEditingRestaurant(restaurant.name);
+    setEditingName(restaurant.name);
+    setEditingNumberOfRooms(restaurant.numberOfRooms || "");
+    setEditingRoomNames(restaurant.rooms?.map((room: any) => room.name) || []);
+  };
+
+  const saveEditing = () => {
+    if (!editingRestaurant) return;
+
+    const restaurants = watch("restaurants") || [];
+    const updatedRestaurants = restaurants.map((restaurant) =>
+      restaurant.name === editingRestaurant
+        ? {
+            ...restaurant,
+            name: editingName.trim(),
+            numberOfRooms: editingNumberOfRooms || undefined,
+            rooms: editingRoomNames
+              .filter((name) => name.trim())
+              .map((name) => ({ name: name.trim() })),
+          }
+        : restaurant
+    );
+    setValue("restaurants", updatedRestaurants);
+    setEditingRestaurant(null);
+  };
+
+  const cancelEditing = () => {
+    setEditingRestaurant(null);
+    setEditingName("");
+    setEditingNumberOfRooms("");
+    setEditingRoomNames([]);
+  };
+
+  const handleEditingNumberOfRoomsChange = (value: string) => {
+    setEditingNumberOfRooms(value);
+    const numRooms = parseInt(value) || 0;
+    if (numRooms > 0) {
+      const newRoomNames = Array(numRooms)
+        .fill("")
+        .map((_, index) => editingRoomNames[index] || "");
+      setEditingRoomNames(newRoomNames);
+    } else {
+      setEditingRoomNames([]);
+    }
+  };
+
+  return (
+    <div className="w-1/3">
+      <BlockTitle
+        title="Restaurants"
+        icon={<span className="text-lg">🍽️</span>}
+        color="#059669"
+        defaultFolded={false}
+      >
+        <div className="w-full">
+          {currentRestaurants.length > 0 ? (
+            <div className="space-y-2">
+              {/* First restaurant always visible */}
+              <div className="bg-gray-50 p-3 rounded-lg">
+                {editingRestaurant === currentRestaurants[0].name ? (
+                  <div className="space-y-3">
+                    <div className="flex gap-2">
+                      <Input
+                        type="text"
+                        value={editingName}
+                        onChange={(e) => setEditingName(e.target.value)}
+                        className="flex-1 p-2 border border-gray-300 rounded"
+                        placeholder="Nom du restaurant"
+                      />
+                      <Input
+                        type="number"
+                        value={editingNumberOfRooms}
+                        onChange={(e) =>
+                          handleEditingNumberOfRoomsChange(e.target.value)
+                        }
+                        className="w-32 p-2 border border-gray-300 rounded"
+                        placeholder="Nb salles"
+                      />
+                    </div>
+
+                    {editingRoomNames.length > 0 && (
+                      <div className="space-y-2">
+                        <h5 className="text-sm font-medium text-gray-700">
+                          Noms des salles :
+                        </h5>
+                        {editingRoomNames.map((roomName, index) => (
+                          <div key={index} className="flex gap-2 items-center">
+                            <span className="text-sm text-gray-500 w-16">
+                              Salle {index + 1}:
+                            </span>
+                            <Input
+                              type="text"
+                              value={roomName}
+                              onChange={(e) => {
+                                const newRoomNames = [...editingRoomNames];
+                                newRoomNames[index] = e.target.value;
+                                setEditingRoomNames(newRoomNames);
+                              }}
+                              className="flex-1 p-2 border border-gray-300 rounded"
+                              placeholder={`Nom de la salle ${index + 1}`}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={saveEditing}
+                      >
+                        <Check className="w-4 h-4 mr-1" />
+                        Sauvegarder
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={cancelEditing}
+                      >
+                        Annuler
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <span className="font-medium">
+                        {currentRestaurants[0].name}
+                      </span>
+                      {currentRestaurants[0].numberOfRooms && (
+                        <span className="text-sm text-gray-500 bg-gray-200 px-2 py-1 rounded">
+                          {currentRestaurants[0].numberOfRooms} salles
+                        </span>
+                      )}
+                      {currentRestaurants.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => toggleExpanded("restaurants")}
+                          className="text-gray-500 hover:text-gray-700"
+                        >
+                          {expandedRestaurants["restaurants"] ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="transparent"
+                        size="sm"
+                        onClick={toggleAddForm}
+                        className="bg-green-500 text-white hover:bg-green-600 p-2"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="transparent"
+                        size="sm"
+                        onClick={() => startEditing(currentRestaurants[0])}
+                        className="text-blue-800 hover:bg-blue-600 p-2"
+                      >
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="transparent"
+                        size="sm"
+                        onClick={() =>
+                          deleteRestaurant(currentRestaurants[0].name)
+                        }
+                        className="bg-red-500 text-white hover:bg-red-600 p-2"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Expanded restaurants */}
+              {expandedRestaurants["restaurants"] &&
+                currentRestaurants.slice(1).map((restaurant) => (
+                  <div
+                    key={restaurant.name}
+                    className="bg-gray-50 p-3 rounded-lg ml-4"
+                  >
+                    {editingRestaurant === restaurant.name ? (
+                      <div className="space-y-3">
+                        <div className="flex gap-2">
+                          <Input
+                            type="text"
+                            value={editingName}
+                            onChange={(e) => setEditingName(e.target.value)}
+                            className="flex-1 p-2 border border-gray-300 rounded"
+                            placeholder="Nom du restaurant"
+                          />
+                          <Input
+                            type="number"
+                            value={editingNumberOfRooms}
+                            onChange={(e) =>
+                              handleEditingNumberOfRoomsChange(e.target.value)
+                            }
+                            className="w-32 p-2 border border-gray-300 rounded"
+                            placeholder="Nb salles"
+                          />
+                        </div>
+
+                        {editingRoomNames.length > 0 && (
+                          <div className="space-y-2">
+                            <h5 className="text-sm font-medium text-gray-700">
+                              Noms des salles :
+                            </h5>
+                            {editingRoomNames.map((roomName, index) => (
+                              <div
+                                key={index}
+                                className="flex gap-2 items-center"
+                              >
+                                <span className="text-sm text-gray-500 w-16">
+                                  Salle {index + 1}:
+                                </span>
+                                <Input
+                                  type="text"
+                                  value={roomName}
+                                  onChange={(e) => {
+                                    const newRoomNames = [...editingRoomNames];
+                                    newRoomNames[index] = e.target.value;
+                                    setEditingRoomNames(newRoomNames);
+                                  }}
+                                  className="flex-1 p-2 border border-gray-300 rounded"
+                                  placeholder={`Nom de la salle ${index + 1}`}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            onClick={saveEditing}
+                          >
+                            <Check className="w-4 h-4 mr-1" />
+                            Sauvegarder
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={cancelEditing}
+                          >
+                            Annuler
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <span className="font-medium">{restaurant.name}</span>
+                          {restaurant.numberOfRooms && (
+                            <span className="text-sm text-gray-500 bg-gray-200 px-2 py-1 rounded">
+                              {restaurant.numberOfRooms} salles
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            variant="transparent"
+                            size="sm"
+                            onClick={() => startEditing(restaurant)}
+                            className="text-blue-800 hover:bg-blue-600 p-2"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="transparent"
+                            size="sm"
+                            onClick={() => deleteRestaurant(restaurant.name)}
+                            className="bg-red-500 text-white hover:bg-red-600 p-2"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-gray-500">
+              <p>Aucun restaurant ajouté</p>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={toggleAddForm}
+                className="mt-2"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Ajouter un restaurant
+              </Button>
+            </div>
+          )}
+
+          {/* Add form */}
+          {showAddForm && (
+            <div className="mt-4 p-4 bg-blue-50 rounded-lg">
+              <div className="flex flex-col gap-3">
+                <div className="flex gap-2">
+                  <Input
+                    type="text"
+                    placeholder="Nom du restaurant"
+                    value={newRestaurantName}
+                    onChange={(e) => setNewRestaurantName(e.target.value)}
+                    className="flex-1 p-2 border border-gray-300 rounded"
+                  />
+                  <Input
+                    type="number"
+                    placeholder="Nombre de salles"
+                    value={numberOfRooms}
+                    onChange={(e) => setNumberOfRooms(e.target.value)}
+                    className="w-32 p-2 border border-gray-300 rounded"
+                  />
+                </div>
+
+                {/* Room names */}
+                {roomNames.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-medium text-gray-700">
+                      Noms des salles :
+                    </h4>
+                    {roomNames.map((roomName, index) => (
+                      <div key={index} className="flex gap-2 items-center">
+                        <span className="text-sm text-gray-500 w-16">
+                          Salle {index + 1}:
+                        </span>
+                        <Input
+                          type="text"
+                          placeholder={`Nom de la salle ${index + 1}`}
+                          value={roomName}
+                          onChange={(e) => {
+                            const newRoomNames = [...roomNames];
+                            newRoomNames[index] = e.target.value;
+                            setRoomNames(newRoomNames);
+                          }}
+                          className="flex-1 p-2 border border-gray-300 rounded"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={handleAddRestaurant}
+                  >
+                    Valider
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={toggleAddForm}
+                  >
+                    Annuler
+                  </Button>
+                </div>
+                {newRestaurantName && getRestaurantError(newRestaurantName) && (
+                  <span className="text-red-500 text-sm">
+                    {getRestaurantError(newRestaurantName)}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </BlockTitle>
+    </div>
+  );
+};
+
+export default Restaurants;

@@ -93,6 +93,29 @@ export const activitySchema = z.array(
 
 export type Activity = z.infer<typeof activitySchema>;
 
+export const restaurantSchema = z.array(
+  z.object({
+    id: z.string().optional(),
+    dbId: z.string().optional(),
+    name: z.string().min(1, "Le nom du restaurant est requis"),
+    description: z.string().optional(),
+    numberOfRooms: z.string().optional(),
+    rooms: z
+      .array(
+        z.object({
+          id: z.string().optional(),
+          name: z.string().min(1, "Le nom de la salle est requis"),
+          toDelete: z.boolean().optional(),
+        })
+      )
+      .optional()
+      .default([]),
+    toDelete: z.boolean().optional(),
+  })
+);
+
+export type Restaurant = z.infer<typeof restaurantSchema>;
+
 export type GeneralInfosFormData = z.infer<typeof generalInfosSchema>;
 
 export const hostingSchema = z.object({
@@ -125,6 +148,7 @@ export const hostingSchema = z.object({
   variousInfos: keyValueSchema.optional().default([]),
   distances: distanceSchema.optional().default([]),
   activities: activitySchema.optional().default([]),
+  restaurants: restaurantSchema.optional().default([]),
 });
 
 export type HostingFormData = z.infer<typeof hostingSchema>;
