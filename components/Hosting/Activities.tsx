@@ -94,7 +94,7 @@ const Activities = ({ errors, setValue, watch }: ActivitiesProps) => {
       <BlockTitle
         title="Activités"
         icon={<span className="text-lg">🎯</span>}
-        color="#D97706"
+        color="#C7B198"
         defaultFolded={false}
       >
         <div className="w-full">

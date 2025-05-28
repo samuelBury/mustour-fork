@@ -16,7 +16,7 @@ import GlobalInfo from "./GlobalInfo";
 import Button from "@/components/Button";
 import { toast } from "@/components/ui/use-toast";
 import GeneralInfos from "./GeneralInfos";
-import ActivitiesAndRestaurants from "./ActivitiesAndRestaurants";
+import ActivitiesRestaurantsAndSalles from "./ActivitiesAndRestaurants";
 import { useRouter, useSearchParams } from "next/navigation";
 import BlockSelect from "@/components/BlockSelect";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -330,7 +330,7 @@ const Hebergement = ({
               keyOptions={keyOptions}
             />
 
-            <ActivitiesAndRestaurants
+            <ActivitiesRestaurantsAndSalles
               errors={errors}
               setValue={setValue}
               watch={watch}

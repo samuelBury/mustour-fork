@@ -13,6 +13,7 @@ import { HostingFormData } from "@/types/hosting";
 import Input from "@/components/Form/Input";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
+import LabelBlock from "@/components/Form/LabelBlock";
 import { useRestaurants } from "@/hooks/useRestaurants";
 import { useState } from "react";
 import { toast } from "@/components/ui/use-toast";
@@ -122,8 +123,23 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
       <BlockTitle
         title="Restaurants"
         icon={<span className="text-lg">🍽️</span>}
-        color="#059669"
+        color="#C7B198"
         defaultFolded={false}
+        rightElementOutside={
+          <LabelBlock
+            label="Nombre"
+            className={{
+              label: "bg-secondary after:bg-secondary ml-4",
+            }}
+          >
+            <Input
+              type="number"
+              value={currentRestaurants.length.toString()}
+              readOnly
+              className="w-20 p-2 text-center bg-gray-100"
+            />
+          </LabelBlock>
+        }
       >
         <div className="w-full">
           {currentRestaurants.length > 0 ? (

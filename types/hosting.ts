@@ -116,6 +116,36 @@ export const restaurantSchema = z.array(
 
 export type Restaurant = z.infer<typeof restaurantSchema>;
 
+export const salleSchema = z
+  .array(
+    z.object({
+      id: z.string().optional(),
+      dbId: z.string().optional(),
+      name: z.string().min(1, "Le nom de la salle est requis"),
+      description: z.string().optional(),
+      toDelete: z.boolean().optional(),
+    })
+  )
+  .superRefine((salles, ctx) => {
+    const seenSalles = new Map();
+    salles.forEach((salle, index) => {
+      if (salle.toDelete) return;
+
+      const key = salle.name.toLowerCase();
+      if (seenSalles.has(key)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `La salle "${salle.name}" existe déjà.`,
+          path: [index, "name"],
+        });
+      } else {
+        seenSalles.set(key, index);
+      }
+    });
+  });
+
+export type Salle = z.infer<typeof salleSchema>;
+
 export type GeneralInfosFormData = z.infer<typeof generalInfosSchema>;
 
 export const hostingSchema = z.object({
@@ -149,6 +179,7 @@ export const hostingSchema = z.object({
   distances: distanceSchema.optional().default([]),
   activities: activitySchema.optional().default([]),
   restaurants: restaurantSchema.optional().default([]),
+  salles: salleSchema.optional().default([]),
 });
 
 export type HostingFormData = z.infer<typeof hostingSchema>;
