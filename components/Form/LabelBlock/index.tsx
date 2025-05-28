@@ -15,11 +15,17 @@ const LabelBlock = ({
     container?: string;
     label?: string;
     content?: string;
+    containerOuter?: string;
   };
   icon?: React.ComponentType<{ className?: string }> | React.ReactElement;
 }) => {
   return (
-    <div className="flex max-w-fit flex-col gap-1">
+    <div
+      className={twMerge(
+        "flex max-w-fit flex-col gap-1",
+        className?.containerOuter
+      )}
+    >
       {error && <span className="text-red-500 text-sm">{error}</span>}
       <div
         className={twMerge(

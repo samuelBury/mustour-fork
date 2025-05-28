@@ -4,12 +4,13 @@ import { twMerge } from "tailwind-merge";
 import { AddressData } from "@/types/hosting";
 import Input from "@/components/Form/Input";
 interface GoogleAddressAutocompleteRefProps {
-  onAddressSelected: (address: AddressData) => void;
+  onAddressSelected?: (address: AddressData) => void;
   className?: string;
   placeholder?: string;
   defaultValue?: string;
   searchMode?: "address" | "establishment";
   selectedCountry?: string;
+  disabled?: boolean;
 }
 
 const GoogleAddressAutocompleteRef = ({
@@ -19,11 +20,14 @@ const GoogleAddressAutocompleteRef = ({
   searchMode = "address",
   defaultValue = "",
   selectedCountry,
+  disabled = false,
 }: GoogleAddressAutocompleteRefProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
 
   const initAutocomplete = () => {
+    if (disabled || !onAddressSelected) return;
+
     if (window.google && inputRef.current) {
       autocompleteRef.current = new window.google.maps.places.Autocomplete(
         inputRef.current,
@@ -99,7 +103,7 @@ const GoogleAddressAutocompleteRef = ({
 
   useEffect(() => {
     initAutocomplete();
-  }, [selectedCountry, searchMode, onAddressSelected]);
+  }, [selectedCountry, searchMode, onAddressSelected, disabled]);
 
   return (
     <Input
