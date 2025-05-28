@@ -3,7 +3,7 @@
 import { getLocalStorage } from "@/utils/localStorage";
 
 const Products = () => {
-  const { demande, client } = getLocalStorage("demande");
+  const { demande, client } = getLocalStorage("demande") || {};
 
   return (
     <div>

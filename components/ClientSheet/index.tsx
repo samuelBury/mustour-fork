@@ -207,8 +207,6 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
 
   const values = watch();
 
-  console.log("values", values);
-
   return (
     <div className="w-full flex-wrap flex gap-4">
       <Top client={client} />
@@ -222,6 +220,7 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
           errors={errors}
           register={register}
           photo={photo}
+          control={control}
           setPhoto={setPhoto}
           setValue={setValue}
           companies={[]}
@@ -239,6 +238,7 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
           title="Coordonnées"
         >
           <ContactInformation
+            control={control}
             values={watch()}
             register={register}
             errors={errors}
@@ -279,6 +279,7 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
           <SecondaryAddresses
             register={register}
             errors={errors}
+            control={control}
             secondaryAddresses={secondaryAddresses}
             removeSecondaryAddress={removeSecondaryAddress}
             onDelete={onDeleteSecondaryAddress}

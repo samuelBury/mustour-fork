@@ -1,6 +1,11 @@
 "use client";
 
-import { UseFormRegister, FieldErrors } from "react-hook-form";
+import {
+  UseFormRegister,
+  FieldErrors,
+  Controller,
+  Control,
+} from "react-hook-form";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { nationalities } from "@/app/constants/country";
@@ -22,6 +27,7 @@ interface SecondaryAddressesProps {
   onDelete?: (id: string) => void;
   secondaryAddresses: SecondaryAddress[];
   removeSecondaryAddress: (index: number) => void;
+  control: Control<ClientFormData>;
 }
 
 export function SecondaryAddresses({
@@ -30,6 +36,7 @@ export function SecondaryAddresses({
   onDelete,
   secondaryAddresses,
   removeSecondaryAddress,
+  control,
 }: SecondaryAddressesProps) {
   const handleDelete = (index: number, field: any) => {
     if (field.dbId && onDelete) {
@@ -99,13 +106,20 @@ export function SecondaryAddresses({
                 }}
                 error={errors.secondaryAddresses?.[index]?.country?.message}
               >
-                <Select
-                  {...register(`secondaryAddresses.${index}.country`)}
-                  options={nationalities("Selectionner un pays").map(
-                    (nationality) => ({
-                      label: nationality.label,
-                      value: nationality.value,
-                    })
+                <Controller
+                  name={`secondaryAddresses.${index}.country`}
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      value={field.value as string}
+                      onChange={field.onChange}
+                      options={nationalities("Selectionner un pays").map(
+                        (nationality) => ({
+                          label: nationality.label,
+                          value: nationality.value,
+                        })
+                      )}
+                    />
                   )}
                 />
               </LabelBlock>

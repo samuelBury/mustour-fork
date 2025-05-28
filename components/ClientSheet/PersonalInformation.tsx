@@ -1,12 +1,12 @@
 "use client";
 import Image from "next/image";
-import InputFilePhoto from "../Form/InputFilePhoto";
+import InputFilePhoto from "@/components/Form/InputFilePhoto";
 import LabelBlock from "@/components/Form/LabelBlock";
-import Select from "../Form/Select";
-import Input from "../Form/Input";
-import Rating from "../Form/Rating";
+import Select from "@/components/Form/Select";
+import Input from "@/components/Form/Input";
+import Rating from "@/components/Form/Rating";
 import InfoBlock from "@/components/Form/InfoBlock";
-import Button from "../Button";
+import Button from "@/components/Button";
 import {
   Files,
   History,
@@ -22,6 +22,8 @@ import {
   FieldErrors,
   UseFormSetValue,
   UseFormWatch,
+  Control,
+  Controller,
 } from "react-hook-form";
 import { ClientFormData } from "@/types/client";
 import { TO_DELETE } from "@/app/constants/client";
@@ -44,6 +46,7 @@ interface PersonalInformationProps {
   index?: number;
   watch: UseFormWatch<ClientFormData>;
   onDeleteDocument: (id: string) => void;
+  control: Control<ClientFormData>;
 }
 
 const PersonalInformation = ({
@@ -59,6 +62,7 @@ const PersonalInformation = ({
   index,
   watch,
   onDeleteDocument,
+  control,
 }: PersonalInformationProps) => {
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
   const [age, setAge] = useState<number | null>(null);
@@ -118,14 +122,19 @@ const PersonalInformation = ({
                 content: "bg-[#e4e4e4]",
               }}
             >
-              <Select
-                {...register(
-                  registerPrefix("civility") as keyof ClientFormData
+              <Controller
+                name={registerPrefix("civility") as keyof ClientFormData}
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value as string}
+                    onChange={field.onChange}
+                    options={[
+                      { label: "Monsieur", value: "Monsieur" },
+                      { label: "Madame", value: "Madame" },
+                    ]}
+                  />
                 )}
-                options={[
-                  { label: "Monsieur", value: "Monsieur" },
-                  { label: "Madame", value: "Madame" },
-                ]}
               />
             </LabelBlock>
           </div>
@@ -161,14 +170,19 @@ const PersonalInformation = ({
                 content: "bg-[#e4e4e4]",
               }}
             >
-              <Select
-                {...register(
-                  registerPrefix("nationality") as keyof ClientFormData
+              <Controller
+                name={registerPrefix("nationality") as keyof ClientFormData}
+                control={control}
+                render={({ field: { onChange, value, ref } }) => (
+                  <Select
+                    onChange={onChange}
+                    value={value as string}
+                    options={nationalities().map((nationality) => ({
+                      label: nationality.label,
+                      value: nationality.value,
+                    }))}
+                  />
                 )}
-                options={nationalities().map((nationality) => ({
-                  label: nationality.label,
-                  value: nationality.value,
-                }))}
               />
               {nationality && <Flag country={nationality} />}
             </LabelBlock>
@@ -237,13 +251,20 @@ const PersonalInformation = ({
                 label: "after:bg-[#d8d7c3] bg-[#d8d7c3] text-black",
               }}
             >
-              <Select
-                {...register(registerPrefix("company") as keyof ClientFormData)}
-                className="bg-white"
-                options={companies.map((company) => ({
-                  label: company.label,
-                  value: company.value,
-                }))}
+              <Controller
+                name={registerPrefix("company") as keyof ClientFormData}
+                control={control}
+                render={({ field: { onChange, onBlur, value, name, ref } }) => (
+                  <Select
+                    onChange={onChange}
+                    value={value as string}
+                    className="bg-white"
+                    options={companies.map((company) => ({
+                      label: company.label,
+                      value: company.value,
+                    }))}
+                  />
+                )}
               />
             </LabelBlock>
           </div>

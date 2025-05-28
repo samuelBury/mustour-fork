@@ -1,10 +1,15 @@
-import { UseFormRegister, FieldErrors } from "react-hook-form";
+import {
+  UseFormRegister,
+  FieldErrors,
+  Controller,
+  Control,
+} from "react-hook-form";
 import { ClientFormData } from "@/types/client";
 import LabelBlock from "@/components/Form/LabelBlock";
-import Input from "../Form/Input";
-import Select from "../Form/Select";
+import Input from "@/components/Form/Input";
+import Select from "@/components/Form/Select";
 import { nationalities } from "@/app/constants/country";
-import Flag from "../Flag";
+import Flag from "@/components/Flag";
 import {
   House,
   Phone,
@@ -23,6 +28,7 @@ interface ContactInformationProps {
   values: ClientFormData;
   prefix?: "secondaryAddresses" | "linkedClients";
   index?: number;
+  control: Control<ClientFormData>;
 }
 
 const ContactInformation = ({
@@ -31,6 +37,7 @@ const ContactInformation = ({
   errors,
   prefix,
   index,
+  control,
 }: ContactInformationProps) => {
   const registerPrefix = (name: keyof ClientFormData): string => {
     if (prefix) {
@@ -94,13 +101,20 @@ const ContactInformation = ({
               content: "bg-[#e4e4e4]",
             }}
           >
-            <Select
-              {...register(registerPrefix("country") as keyof ClientFormData)}
-              options={nationalities("Selectionner un pays", true).map(
-                (nationality) => ({
-                  label: nationality.label,
-                  value: nationality.value,
-                })
+            <Controller
+              name={registerPrefix("country") as keyof ClientFormData}
+              control={control}
+              render={({ field }) => (
+                <Select
+                  value={field.value as string}
+                  onChange={field.onChange}
+                  options={nationalities("Selectionner un pays", true).map(
+                    (nationality) => ({
+                      label: nationality.label,
+                      value: nationality.value,
+                    })
+                  )}
+                />
               )}
             />
             {values.country && <Flag country={values.country} />}

@@ -75,6 +75,7 @@ export function LinkedClients({
     reset: resetLinked,
     watch,
     setValue: setValueLinked,
+    control: controlLinked,
     formState: { errors: linkedErrors },
   } = useForm<LinkedClientFormData>({
     resolver: zodResolver(linkedClientSchema),
@@ -342,6 +343,7 @@ export function LinkedClients({
         <PersonalInformation
           register={registerLinked}
           errors={linkedErrors}
+          control={controlLinked}
           photo={photo}
           watch={watch}
           onDeleteDocument={onDeleteDocument}
@@ -354,6 +356,7 @@ export function LinkedClients({
         <div className="mt-20 flex flex-col gap-4">
           <ContactInformation
             values={values}
+            control={controlLinked}
             register={registerLinked}
             errors={linkedErrors}
           />
@@ -368,6 +371,7 @@ export function LinkedClients({
             }}
           >
             <Select
+              value={values.relationship}
               {...registerLinked("relationship")}
               options={[
                 { value: "", label: "Type de relation" },

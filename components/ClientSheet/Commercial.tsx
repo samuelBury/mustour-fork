@@ -179,6 +179,7 @@ const Commercial = (client: ClientAndDBData) => {
           >
             <Select
               onChange={handleDemande}
+              value={demande}
               options={[
                 { label: "Aller vers une demande", value: "" },
                 {

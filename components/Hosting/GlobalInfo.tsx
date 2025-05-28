@@ -80,8 +80,7 @@ const GlobalInfo = ({
               selectedCountry={values.country}
               className="border p-2 rounded w-full"
               defaultValue={values.title}
-              disabled
-              placeholder="Recherchez un restaurant, un hôtel, une entreprise..."
+              placeholder="Recherchez un hôtel"
             />
           </LabelBlock>
         </div>
