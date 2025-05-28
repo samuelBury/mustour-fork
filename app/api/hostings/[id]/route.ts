@@ -73,6 +73,7 @@ const putRoute = async (
     variousInfos,
     distances,
     postalCode,
+    activities,
     ...rest
   } = data;
 

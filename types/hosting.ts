@@ -76,6 +76,23 @@ export const distanceSchema = z.array(
 
 export type Distance = z.infer<typeof distanceSchema>;
 
+export const activitySchema = z.array(
+  z.object({
+    id: z.string().optional(),
+    dbId: z.string().optional(),
+    name: z.string().min(1, "Le nom de l'activité est requis"),
+    description: z.string().optional(),
+    category: z.enum(["inside", "outside"], {
+      required_error: "La catégorie est requise",
+    }),
+    distanceKm: z.string().optional(),
+    durationMinutes: z.string().optional(),
+    toDelete: z.boolean().optional(),
+  })
+);
+
+export type Activity = z.infer<typeof activitySchema>;
+
 export type GeneralInfosFormData = z.infer<typeof generalInfosSchema>;
 
 export const hostingSchema = z.object({
@@ -107,6 +124,7 @@ export const hostingSchema = z.object({
   ...generalInfosSchema.shape,
   variousInfos: keyValueSchema.optional().default([]),
   distances: distanceSchema.optional().default([]),
+  activities: activitySchema.optional().default([]),
 });
 
 export type HostingFormData = z.infer<typeof hostingSchema>;
