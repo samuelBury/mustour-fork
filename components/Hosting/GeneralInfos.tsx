@@ -10,7 +10,12 @@ import {
   MapPin,
   Settings,
 } from "lucide-react";
-import { FieldErrors, UseFormRegister, Control } from "react-hook-form";
+import {
+  FieldErrors,
+  UseFormRegister,
+  Control,
+  useFieldArray,
+} from "react-hook-form";
 import { HostingFormData } from "@/types/hosting";
 import KeyValue from "@/components/Form/KeyValue";
 import DistanceTimeField from "@/components/Form/DistanceTimeField";
@@ -19,6 +24,7 @@ import { useHostingContext } from "@/contexts/hostingContext";
 import useSWR from "swr";
 import Link from "next/link";
 import Input from "@/components/Form/Input";
+import Image from "next/image";
 const formColor = "bg-secondary after:bg-secondary";
 
 type GeneralInfosProps = {
@@ -49,6 +55,11 @@ GeneralInfosProps) => {
       revalidateOnFocus: true,
     }
   );
+
+  const methods = useFieldArray({
+    control,
+    name: "distances",
+  });
 
   const keyOptions = keyOptionsData?.keys || [];
 
@@ -137,18 +148,25 @@ GeneralInfosProps) => {
           subContainer: "justify-start gap-2",
         }}
         title="Distances"
+        rightElement={
+          <Image
+            onClick={() =>
+              methods.append({
+                place: "",
+                distance: "",
+                hours: "00",
+                minutes: "00",
+              })
+            }
+            src="/svgs/icons/plus.svg"
+            alt="plus"
+            width={48}
+            height={48}
+            className="cursor-pointer"
+          />
+        }
       >
         <div className="grid grid-cols-1 gap-4">
-          <DistanceTimeField
-            register={register}
-            control={control}
-            name="distances"
-            errors={errors}
-            className={{
-              container: "w-full",
-              content: "bg-white",
-            }}
-          />
           {displayMap && (
             <AddressMap
               lat={latitude || values.latitude}
@@ -156,6 +174,19 @@ GeneralInfosProps) => {
               className="w-full h-40"
             />
           )}
+          <DistanceTimeField
+            register={register}
+            name="distances"
+            errors={errors}
+            hideAddButton={true}
+            selectedCountry={values.country}
+            className={{
+              container: "w-full",
+              content: "bg-white",
+            }}
+            methods={methods}
+            values={values}
+          />
         </div>
       </BlockSelect>
       <BlockSelect

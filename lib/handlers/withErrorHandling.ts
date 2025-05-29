@@ -18,6 +18,8 @@ export function withErrorHandling(
     } catch (error) {
       const errorHandler = handlePrismaError(error);
 
+      console.log("error", JSON.stringify(error, null, 2));
+
       // for debug
       console.log(
         "prisma error handler",

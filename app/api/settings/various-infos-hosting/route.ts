@@ -5,7 +5,7 @@ import { logger } from "@/utils/logger";
 
 export async function GET() {
   try {
-    const { user } = await validateSession();
+    const { user } = (await validateSession()) || { user: null };
 
     const settings = await db.settings.findFirst({
       where: {
