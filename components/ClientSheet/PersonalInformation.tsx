@@ -130,6 +130,7 @@ const PersonalInformation = ({
                     value={field.value as string}
                     onChange={field.onChange}
                     options={[
+                      { label: "Sélectionner une civilité", value: "" },
                       { label: "Monsieur", value: "Monsieur" },
                       { label: "Madame", value: "Madame" },
                     ]}

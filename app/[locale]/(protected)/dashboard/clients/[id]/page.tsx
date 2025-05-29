@@ -108,5 +108,5 @@ export default async function ClientPage({
     })),
   };
 
-  return <ClientSheet client={client} />;
+  return <ClientSheet client={client} userRole={user.role} />;
 }

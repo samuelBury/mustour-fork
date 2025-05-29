@@ -152,6 +152,12 @@ export const menuItems = [
         childlink: "age-types",
         role: ["ADMIN"],
       },
+      {
+        childtitle: "Types de relation client",
+        // icon: "heroicons-outline:map",
+        childlink: "client-relation-types",
+        role: ["ADMIN"],
+      },
     ],
   },
 

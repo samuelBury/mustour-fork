@@ -20,6 +20,9 @@ import Select from "@/components/Form/Select";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { logger } from "@/utils/logger";
 import { TO_DELETE } from "@/app/constants/client";
+import { useClientRelationTypes } from "@/hooks/useClientRelationTypes";
+import { Settings } from "lucide-react";
+import Link from "next/link";
 
 interface LinkedClientsProps {
   control: Control<ClientFormData>;
@@ -30,6 +33,7 @@ interface LinkedClientsProps {
   removeLinkedClient: (id: string, index: number) => void;
   currentClientId?: string;
   onDeleteDocument: (id: string) => void;
+  userRole?: string;
 }
 
 interface ExistingClientData {
@@ -53,6 +57,7 @@ export function LinkedClients({
   isModalOpen,
   currentClientId,
   onDeleteDocument,
+  userRole,
 }: LinkedClientsProps) {
   const [existingClient, setExistingClient] =
     useState<ExistingClientData | null>(null);
@@ -82,6 +87,8 @@ export function LinkedClients({
   });
 
   const values = watch();
+
+  const { relationTypes } = useClientRelationTypes();
 
   const checkDuplicateInFields = (data: LinkedClientFormData) => {
     return fields.some(
@@ -363,25 +370,36 @@ export function LinkedClients({
         </div>
 
         <div className="flex-1 w-fit mt-4 min-w-[250px]">
-          <LabelBlock
-            label="Type de relation"
-            error={linkedErrors.relationship?.message}
-            className={{
-              content: "bg-[#e4e4e4]",
-            }}
-          >
-            <Select
-              value={values.relationship}
-              {...registerLinked("relationship")}
-              options={[
-                { value: "", label: "Type de relation" },
-                { value: "famille", label: "Famille" },
-                { value: "ami", label: "Ami" },
-                { value: "collegue", label: "Collègue" },
-                { value: "autre", label: "Autre" },
-              ]}
-            />
-          </LabelBlock>
+          <div className="flex items-start gap-2">
+            <div className="flex-1">
+              <LabelBlock
+                label="Type de relation"
+                error={linkedErrors.relationship?.message}
+                className={{
+                  content: "bg-[#e4e4e4]",
+                }}
+              >
+                <Select
+                  value={values.relationship}
+                  {...registerLinked("relationship")}
+                  options={relationTypes.map((type) => ({
+                    value: type.value,
+                    label: type.label,
+                  }))}
+                />
+              </LabelBlock>
+            </div>
+            {userRole === "ADMIN" && (
+              <Link
+                href="/admin/client-relation-types"
+                target="_blank"
+                className="p-2 text-gray-500 hover:text-gray-700 transition-colors rounded-md hover:bg-gray-100"
+                title="Configurer les types de relation"
+              >
+                <Settings className="h-4 w-4" />
+              </Link>
+            )}
+          </div>
         </div>
 
         <div className="flex justify-end gap-4">

@@ -69,6 +69,7 @@ model Settings {
   reference           SettingValue_Reference?
   roomType            SettingValue_roomType[]
   variousInfosHosting SettingValue_variousInfosHosting[]
+  clientRelationTypes ClientRelationType[]
   organization        Organization                       @relation(fields: [organizationId], references: [id])
 
   @@unique([organizationId, key])

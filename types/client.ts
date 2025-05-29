@@ -55,11 +55,10 @@ const contactInformationSchema = z.object({
 });
 
 const personalInformationSchema = z.object({
-  civility: z
-    .string({
-      invalid_type_error: "La civilité doit être une chaîne de caractères",
-    })
-    .optional(),
+  civility: z.string({
+    invalid_type_error: "La civilité doit être une chaîne de caractères",
+    required_error: "La civilité est requise",
+  }),
   firstName: z
     .string({
       invalid_type_error: "Le prénom doit être une chaîne de caractères",

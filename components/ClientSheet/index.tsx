@@ -28,7 +28,13 @@ import { Modal } from "@/components/ui/Modal";
 import Commercial from "./Commercial";
 import Family from "@/assets/Family";
 
-const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
+const ClientSheet = ({
+  client,
+  userRole,
+}: {
+  client?: ClientAndDBData;
+  userRole?: string;
+}) => {
   const [photo, setPhoto] = useState<File | string | null>(
     client?.photo || null
   );
@@ -333,6 +339,7 @@ const ClientSheet = ({ client }: { client?: ClientAndDBData }) => {
             isModalOpen={isModalOpen}
             removeLinkedClient={onDeleteLinkedClient}
             currentClientId={client?.id}
+            userRole={userRole}
           />
         </BlockTitle>
       </form>

@@ -200,6 +200,19 @@ model KeyValue {
   @@map("key_values")
 }
 
+model ClientRelationType {
+  id         String   @id @default(uuid())
+  label      String
+  value      String   @unique
+  settingsId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  settings   Settings @relation(fields: [settingsId], references: [id])
+
+  @@unique([value, settingsId])
+  @@map("client_relation_types")
+}
+
 enum SettingType {
   BED_TYPE
   ROOM_TYPE
