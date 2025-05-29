@@ -84,7 +84,6 @@ function DistanceTimeField({
 
             if (element.status === "OK") {
               const distanceText = element.distance?.text;
-              const durationText = element.duration?.text;
               const durationValue = element.duration?.value;
 
               const distanceKm =
@@ -181,16 +180,20 @@ function DistanceTimeField({
               className?.content
             )}
           >
-            <div className="flex-1 grid grid-cols-[2fr_1fr_2fr] gap-4 items-center">
+            <div className="flex-1 grid grid-cols-[2fr_1fr_2fr] gap-1 items-center">
               <LabelBlock
                 error={errors?.[name]?.[index]?.place?.message}
                 label="Lieu"
+                className={{
+                  container: "w-full",
+                  containerOuter: "w-full max-w-none",
+                }}
               >
                 <GoogleAutocompletCustom
                   onAddressSelected={(address) =>
                     handleAddressSelected(address, index)
                   }
-                  className="w-[200px] p-2 border rounded"
+                  className="w-full p-2 border rounded"
                   placeholder="Rechercher un lieu"
                   defaultValue={field.place}
                   selectedCountry={selectedCountry}
@@ -199,7 +202,7 @@ function DistanceTimeField({
                 <div className="flex items-center space-x-2">
                   <input
                     type="text"
-                    className="w-[100px] p-2 border rounded"
+                    className="w-[50px] p-2 border rounded"
                     placeholder="Distance"
                     {...register(`${name}.${index}.distance`)}
                   />
