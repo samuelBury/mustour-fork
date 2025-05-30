@@ -33,6 +33,8 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
     setNewRestaurantName,
     numberOfRooms,
     setNumberOfRooms,
+    numberOfPersons,
+    setNumberOfPersons,
     roomNames,
     setRoomNames,
     currentRestaurants,
@@ -48,6 +50,7 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
   );
   const [editingName, setEditingName] = useState("");
   const [editingNumberOfRooms, setEditingNumberOfRooms] = useState("");
+  const [editingNumberOfPersons, setEditingNumberOfPersons] = useState("");
   const [editingRoomNames, setEditingRoomNames] = useState<string[]>([]);
 
   const getRestaurantError = (restaurantName: string) => {
@@ -76,6 +79,7 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
     setEditingRestaurant(restaurant.name);
     setEditingName(restaurant.name);
     setEditingNumberOfRooms(restaurant.numberOfRooms || "");
+    setEditingNumberOfPersons(restaurant.numberOfPersons || "");
     setEditingRoomNames(restaurant.rooms?.map((room: any) => room.name) || []);
   };
 
@@ -89,6 +93,7 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
             ...restaurant,
             name: editingName.trim(),
             numberOfRooms: editingNumberOfRooms || undefined,
+            numberOfPersons: editingNumberOfPersons || undefined,
             rooms: editingRoomNames
               .filter((name) => name.trim())
               .map((name) => ({ name: name.trim() })),
@@ -103,6 +108,7 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
     setEditingRestaurant(null);
     setEditingName("");
     setEditingNumberOfRooms("");
+    setEditingNumberOfPersons("");
     setEditingRoomNames([]);
   };
 
@@ -176,6 +182,15 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
                         className="w-32 p-2 border border-gray-300 rounded"
                         placeholder="Nb salles"
                       />
+                      <Input
+                        type="number"
+                        value={editingNumberOfPersons}
+                        onChange={(e) =>
+                          setEditingNumberOfPersons(e.target.value)
+                        }
+                        className="w-32 p-2 border border-gray-300 rounded"
+                        placeholder="Nb pers."
+                      />
                     </div>
 
                     {editingRoomNames.length > 0 && (
@@ -233,6 +248,11 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
                       {currentRestaurants[0].numberOfRooms && (
                         <span className="text-sm text-gray-500 bg-gray-200 px-2 py-1 rounded">
                           {currentRestaurants[0].numberOfRooms} salles
+                        </span>
+                      )}
+                      {currentRestaurants[0].numberOfPersons && (
+                        <span className="text-sm text-gray-500 bg-blue-200 px-2 py-1 rounded">
+                          {currentRestaurants[0].numberOfPersons} pers.
                         </span>
                       )}
                       {currentRestaurants.length > 1 && (
@@ -301,6 +321,15 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
                             className="w-32 p-2 border border-gray-300 rounded"
                             placeholder="Nb salles"
                           />
+                          <Input
+                            type="number"
+                            value={editingNumberOfPersons}
+                            onChange={(e) =>
+                              setEditingNumberOfPersons(e.target.value)
+                            }
+                            className="w-32 p-2 border border-gray-300 rounded"
+                            placeholder="Nb pers."
+                          />
                         </div>
 
                         {editingRoomNames.length > 0 && (
@@ -361,6 +390,11 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
                               {restaurant.numberOfRooms} salles
                             </span>
                           )}
+                          {restaurant.numberOfPersons && (
+                            <span className="text-sm text-gray-500 bg-blue-200 px-2 py-1 rounded">
+                              {restaurant.numberOfPersons} pers.
+                            </span>
+                          )}
                         </div>
                         <div className="flex gap-2">
                           <Button
@@ -403,13 +437,20 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
                     placeholder="Nom du restaurant"
                     value={newRestaurantName}
                     onChange={(e) => setNewRestaurantName(e.target.value)}
-                    className="w-3/4 p-2 border border-gray-300 rounded"
+                    className="w-2/4 p-2 border border-gray-300 rounded"
                   />
                   <Input
                     type="number"
                     placeholder="Nombre de salles"
                     value={numberOfRooms}
                     onChange={(e) => setNumberOfRooms(e.target.value)}
+                    className="w-1/4 p-2 border border-gray-300 rounded"
+                  />
+                  <Input
+                    type="number"
+                    placeholder="Nb personnes"
+                    value={numberOfPersons}
+                    onChange={(e) => setNumberOfPersons(e.target.value)}
                     className="w-1/4 p-2 border border-gray-300 rounded"
                   />
                 </div>

@@ -12,6 +12,7 @@ export const useRestaurants = (
   const [showAddForm, setShowAddForm] = useState(false);
   const [newRestaurantName, setNewRestaurantName] = useState("");
   const [numberOfRooms, setNumberOfRooms] = useState("");
+  const [numberOfPersons, setNumberOfPersons] = useState("");
   const [roomNames, setRoomNames] = useState<string[]>([]);
 
   const restaurants = watch("restaurants") || [];
@@ -40,6 +41,7 @@ export const useRestaurants = (
     const newRestaurant: Restaurant[0] = {
       name: newRestaurantName.trim(),
       numberOfRooms: numberOfRooms || undefined,
+      numberOfPersons: numberOfPersons || undefined,
       rooms: roomNames
         .filter((name) => name.trim())
         .map((name) => ({
@@ -51,6 +53,7 @@ export const useRestaurants = (
     setValue("restaurants", updatedRestaurants);
     setNewRestaurantName("");
     setNumberOfRooms("");
+    setNumberOfPersons("");
     setRoomNames([]);
     setShowAddForm(false);
     return true;
@@ -76,6 +79,7 @@ export const useRestaurants = (
     setShowAddForm(!showAddForm);
     setNewRestaurantName("");
     setNumberOfRooms("");
+    setNumberOfPersons("");
     setRoomNames([]);
   };
 
@@ -99,6 +103,8 @@ export const useRestaurants = (
     setNewRestaurantName,
     numberOfRooms,
     setNumberOfRooms: handleNumberOfRoomsChange,
+    numberOfPersons,
+    setNumberOfPersons,
     roomNames,
     setRoomNames,
     currentRestaurants,

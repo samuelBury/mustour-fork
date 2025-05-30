@@ -102,6 +102,7 @@ export const restaurantSchema = z.array(
     name: z.string().min(1, "Le nom du restaurant est requis"),
     description: z.string().optional(),
     numberOfRooms: z.string().optional(),
+    numberOfPersons: z.string().optional(),
     rooms: z
       .array(
         z.object({
