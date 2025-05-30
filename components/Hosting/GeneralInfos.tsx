@@ -71,6 +71,8 @@ GeneralInfosProps) => {
         classNames={{
           title: "text-black font-bold pr-2",
           subContainer: "justify-start gap-2",
+          container: "p-0",
+          content: " bg-[#F0ECE3] rounded-lg",
         }}
         title={`Plans de l'${values.hostingType.toLowerCase()}`}
       >
@@ -146,6 +148,7 @@ GeneralInfosProps) => {
         classNames={{
           title: "text-black font-bold pr-2",
           subContainer: "justify-start gap-2",
+          content: "bg-[#F0ECE3] rounded-lg",
         }}
         title="Distances"
         rightElement={
@@ -195,6 +198,7 @@ GeneralInfosProps) => {
         classNames={{
           title: "text-black font-bold pr-2",
           subContainer: "justify-start gap-2",
+          content: "bg-[#F0ECE3] rounded-lg",
         }}
         rightElement={
           <Link href="/admin/various-infos-hosting" target="_blank">

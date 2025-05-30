@@ -307,6 +307,8 @@ const Hebergement = ({
         classNames={{
           title: "text-black font-bold",
           subContainer: "justify-start gap-2",
+          container: "p-0",
+          content: "p-0",
         }}
         selectOptions={hostingTypeSelectOptions}
         selectedValue={values.hostingType}
@@ -314,13 +316,15 @@ const Hebergement = ({
       >
         {(tab === "global" || tab === null) && (
           <>
-            <GlobalInfo
-              values={values}
-              control={control}
-              register={register}
-              errors={errors}
-              setValue={setValue}
-            />
+            <div className="p-4 bg-[#F0ECE3]">
+              <GlobalInfo
+                values={values}
+                control={control}
+                register={register}
+                errors={errors}
+                setValue={setValue}
+              />
+            </div>
 
             <GeneralInfos
               register={register}

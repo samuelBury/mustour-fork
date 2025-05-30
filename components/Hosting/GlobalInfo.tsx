@@ -62,132 +62,33 @@ const GlobalInfo = ({
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div className="flex flex-col gap-4">
-        <div className="md:col-span-3">
-          <LabelBlock
-            className={{
-              label: formColor,
-              containerOuter: "w-full max-w-none",
-            }}
-            error={errors.title?.message}
-            label="Nom Hébergement"
-            icon={Building}
-          >
-            <GoogleAutocompletCustom
-              onAddressSelected={handleAddressSelectedEstablishment}
-              searchMode="establishment"
-              selectedCountry={values.country}
-              className="border p-2 rounded w-full"
-              defaultValue={values.title}
-              placeholder="Recherchez un hôtel"
-            />
-          </LabelBlock>
-        </div>
-
-        <div className="md:col-span-3">
-          <LabelBlock
-            className={{
-              label: formColor,
-              containerOuter: "w-full max-w-none",
-            }}
-            error={errors.address?.message}
-            label="Adresse"
-            icon={MapPin}
-          >
-            <Input
-              {...register("address")}
-              type="text"
-              className="w-full p-2 outline-none"
-              placeholder="21 rue de la paix"
-            />
-          </LabelBlock>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <LabelBlock
-            className={{
-              label: formColor,
-            }}
-            error={errors.region?.message}
-            label="Région"
-            icon={MapPin}
-          >
-            <Input
-              {...register("region")}
-              type="text"
-              className="w-full p-2 outline-none"
-              placeholder="Crète"
-            />
-          </LabelBlock>
-          <LabelBlock
-            icon={Globe}
-            label="Pays"
-            className={{
-              label: formColor,
-              content: "bg-[#e4e4e4]",
-            }}
-            error={errors.country?.message}
-          >
-            <Controller
-              name="country"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  {...field}
-                  options={nationalities("Selectionner un pays", true).map(
-                    (nationality) => ({
-                      label: nationality.label,
-                      value: nationality.value,
-                    })
-                  )}
-                />
-              )}
-            />
-            {values.country && <Flag country={values.country} />}
-          </LabelBlock>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <LabelBlock
-            className={{
-              label: formColor,
-            }}
-            label="Fax"
-            error={errors.fax?.message}
-            icon={Phone}
-          >
-            <Input
-              {...register("fax")}
-              type="phone"
-              className="w-full p-2 outline-none"
-              placeholder="+30 28 410 6501"
-            />
-          </LabelBlock>
-
-          <LabelBlock
-            className={{
-              label: formColor,
-            }}
-            label="Site Web"
-            error={errors.website?.message}
-            icon={Globe}
-          >
-            <Input
-              {...register("website")}
-              type="text"
-              className="w-full p-2 outline-none"
-              placeholder="www.radissonblumilatos.com"
-            />
-          </LabelBlock>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-4">
+    <div className="grid grid-cols-12 gap-3">
+      <div className="col-span-5">
         <LabelBlock
           className={{
             label: formColor,
-            content: "flex gap-2",
+            containerOuter: "w-full max-w-none",
+          }}
+          error={errors.title?.message}
+          label="Nom Hébergement"
+          icon={Building}
+        >
+          <GoogleAutocompletCustom
+            onAddressSelected={handleAddressSelectedEstablishment}
+            searchMode="establishment"
+            selectedCountry={values.country}
+            className="border p-2 rounded w-full"
+            defaultValue={values.title}
+            placeholder="Recherchez un hôtel"
+          />
+        </LabelBlock>
+      </div>
+
+      <div className="col-span-4">
+        <LabelBlock
+          className={{
+            label: formColor,
+            content: "grid grid-cols-2 gap-2",
             containerOuter: "w-full max-w-none",
           }}
           error={errors.stars?.message}
@@ -219,7 +120,64 @@ const GlobalInfo = ({
             )}
           />
         </LabelBlock>
+      </div>
 
+      <div className="col-span-3">
+        <LabelBlock
+          className={{
+            label: formColor,
+            containerOuter: "w-full max-w-none",
+          }}
+          label="Société"
+          error={errors.company?.message}
+          icon={BriefcaseBusiness}
+        >
+          <Input
+            {...register("company")}
+            type="text"
+            className="w-full p-2 outline-none"
+            placeholder="MUST TRAVEL"
+          />
+        </LabelBlock>
+      </div>
+
+      <div className="col-span-6">
+        <LabelBlock
+          className={{
+            label: formColor,
+            containerOuter: "w-full max-w-none",
+          }}
+          error={errors.address?.message}
+          label="Adresse"
+          icon={MapPin}
+        >
+          <Input
+            {...register("address")}
+            type="text"
+            className="w-full p-2 outline-none"
+            placeholder="21 rue de la paix"
+          />
+        </LabelBlock>
+      </div>
+      <div className="col-span-3">
+        <LabelBlock
+          className={{
+            label: formColor,
+          }}
+          label="Code Postal"
+          error={errors.postalCode?.message}
+          icon={MapPin}
+        >
+          <Input
+            {...register("postalCode")}
+            type="text"
+            className="w-full p-2 outline-none"
+            placeholder="72400"
+          />
+        </LabelBlock>
+      </div>
+
+      <div className="col-span-3">
         <LabelBlock
           className={{
             label: formColor,
@@ -236,7 +194,75 @@ const GlobalInfo = ({
             placeholder="Milatos"
           />
         </LabelBlock>
+      </div>
 
+      <div className="col-span-3">
+        <LabelBlock
+          className={{
+            label: formColor,
+          }}
+          error={errors.region?.message}
+          label="Région"
+          icon={MapPin}
+        >
+          <Input
+            {...register("region")}
+            type="text"
+            className="w-full p-2 outline-none"
+            placeholder="Crète"
+          />
+        </LabelBlock>
+      </div>
+
+      <div className="col-span-3">
+        <LabelBlock
+          icon={Globe}
+          label="Pays"
+          className={{
+            label: formColor,
+            content: "bg-[#e4e4e4]",
+          }}
+          error={errors.country?.message}
+        >
+          <Controller
+            name="country"
+            control={control}
+            render={({ field }) => (
+              <Select
+                {...field}
+                options={nationalities("Selectionner un pays", true).map(
+                  (nationality) => ({
+                    label: nationality.label,
+                    value: nationality.value,
+                  })
+                )}
+              />
+            )}
+          />
+          {values.country && <Flag country={values.country} />}
+        </LabelBlock>
+      </div>
+
+      <div className="col-span-3">
+        <LabelBlock
+          className={{
+            label: formColor,
+            containerOuter: "",
+          }}
+          label="Téléphone 1"
+          error={errors.phone1?.message}
+          icon={Phone}
+        >
+          <Input
+            {...register("phone1")}
+            type="phone"
+            className="w-full p-2 outline-none"
+            placeholder="+30 28 410 6600"
+          />
+        </LabelBlock>
+      </div>
+
+      <div className="col-span-3">
         <LabelBlock
           className={{
             label: formColor,
@@ -253,10 +279,51 @@ const GlobalInfo = ({
             placeholder="+30 28 410 6552"
           />
         </LabelBlock>
+      </div>
+
+      <div className="col-span-3">
+        <LabelBlock
+          className={{
+            label: formColor,
+          }}
+          label="Fax"
+          error={errors.fax?.message}
+          icon={Phone}
+        >
+          <Input
+            {...register("fax")}
+            type="phone"
+            className="w-full p-2 outline-none"
+            placeholder="+30 28 410 6501"
+          />
+        </LabelBlock>
+      </div>
+
+      <div className="col-span-4">
+        <LabelBlock
+          className={{
+            label: formColor,
+            containerOuter: "w-full max-w-none",
+          }}
+          label="Site Web"
+          error={errors.website?.message}
+          icon={Globe}
+        >
+          <Input
+            {...register("website")}
+            type="text"
+            className="w-full p-2 outline-none"
+            placeholder="www.radissonblumilatos.com"
+          />
+        </LabelBlock>
+      </div>
+
+      <div className="col-span-3">
         <LabelBlock
           className={{
             label: formColor,
             content: "bg-[#e4e4e4]",
+            containerOuter: "w-full max-w-none",
           }}
           label="Taux change"
           error={errors.exchangeRate?.message}
@@ -276,66 +343,17 @@ const GlobalInfo = ({
         </LabelBlock>
       </div>
 
-      <div className="flex flex-col gap-4">
+      <div className="col-span-2">
         <LabelBlock
           className={{
             label: formColor,
-            containerOuter: "w-full max-w-none",
-          }}
-          label="Société"
-          error={errors.company?.message}
-          icon={BriefcaseBusiness}
-        >
-          <Input
-            {...register("company")}
-            type="text"
-            className="w-full p-2 outline-none"
-            placeholder="MUST TRAVEL"
-          />
-        </LabelBlock>
-
-        <LabelBlock
-          className={{
-            label: formColor,
-          }}
-          label="Code Postal"
-          error={errors.postalCode?.message}
-          icon={MapPin}
-        >
-          <Input
-            {...register("postalCode")}
-            type="text"
-            className="w-full p-2 outline-none"
-            placeholder="72400"
-          />
-        </LabelBlock>
-
-        <LabelBlock
-          className={{
-            label: formColor,
-            containerOuter: "w-full max-w-none",
-          }}
-          label="Téléphone 1"
-          error={errors.phone1?.message}
-          icon={Phone}
-        >
-          <Input
-            {...register("phone1")}
-            type="phone"
-            className="w-full p-2 outline-none"
-            placeholder="+30 28 410 6600"
-          />
-        </LabelBlock>
-        <LabelBlock
-          className={{
-            label: formColor,
-            content: "flex items-center",
+            content: "grid grid-cols-[1fr_auto] items-center",
           }}
           label="Parking"
           error={errors.parking?.message}
           icon={<Icon icon="mdi:parking" className="w-4 h-4" />}
         >
-          <div className="relative inline-block w-10 h-6 ml-2">
+          <div className="relative inline-block w-10 h-6">
             <input
               type="checkbox"
               {...register("parking")}
