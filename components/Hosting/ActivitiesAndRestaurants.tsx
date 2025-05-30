@@ -18,10 +18,12 @@ const ActivitiesRestaurantsAndSalles = ({
   watch,
 }: ActivitiesRestaurantsAndSallesProps) => {
   return (
-    <div className="flex gap-6 w-full">
+    <div className="flex flex-col gap-6 w-full">
       <Activities errors={errors} setValue={setValue} watch={watch} />
-      <Restaurants errors={errors} setValue={setValue} watch={watch} />
-      <Salles errors={errors} setValue={setValue} watch={watch} />
+      <div className="flex gap-6 w-full">
+        <Restaurants errors={errors} setValue={setValue} watch={watch} />
+        <Salles errors={errors} setValue={setValue} watch={watch} />
+      </div>
     </div>
   );
 };

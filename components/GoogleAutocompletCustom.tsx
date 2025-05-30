@@ -8,7 +8,7 @@ interface GoogleAddressAutocompleteRefProps {
   className?: string;
   placeholder?: string;
   defaultValue?: string;
-  searchMode?: "address" | "establishment";
+  searchMode?: "address" | "establishment" | "all";
   selectedCountry?: string;
   disabled?: boolean;
 }
@@ -32,7 +32,7 @@ const GoogleAddressAutocompleteRef = ({
       autocompleteRef.current = new window.google.maps.places.Autocomplete(
         inputRef.current,
         {
-          types: [searchMode],
+          ...(searchMode !== "all" && { types: [searchMode] }),
           fields: [
             "address_components",
             "geometry",

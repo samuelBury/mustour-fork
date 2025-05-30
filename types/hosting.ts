@@ -87,6 +87,8 @@ export const activitySchema = z.array(
     }),
     distanceKm: z.string().optional(),
     durationMinutes: z.string().optional(),
+    lat: z.number().optional(),
+    lng: z.number().optional(),
     toDelete: z.boolean().optional(),
   })
 );

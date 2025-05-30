@@ -119,7 +119,7 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
   };
 
   return (
-    <div className="w-1/3">
+    <div className="w-1/2">
       <BlockTitle
         title="Restaurants"
         icon={<span className="text-lg">🍽️</span>}

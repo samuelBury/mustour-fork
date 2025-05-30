@@ -14,14 +14,10 @@ export const useActivities = (
     Record<string, boolean>
   >({});
   const [showAddForm, setShowAddForm] = useState<Record<string, boolean>>({});
-  const [showInfoForm, setShowInfoForm] = useState<Record<string, string>>({});
+  const [showInfoForm, setShowInfoForm] = useState<string>("");
   const [newActivityName, setNewActivityName] = useState("");
-  const [activityDescription, setActivityDescription] = useState("");
 
   const activities = watch("activities") || [];
-  const currentActivities = activities.filter(
-    (activity) => activity.category === activeTab && !activity.toDelete
-  );
 
   const findActivityIndex = (
     activityName: string,
@@ -68,26 +64,14 @@ export const useActivities = (
   };
 
   const deleteActivity = (activityName: string) => {
+    console.log("deleteActivity", activityName);
     const updatedActivities = activities.map((activity) =>
       activity.name === activityName && activity.category === activeTab
         ? { ...activity, toDelete: true }
         : activity
     );
+    console.log("updatedActivities", updatedActivities);
     setValue("activities", updatedActivities);
-  };
-
-  const updateActivityDescription = (
-    activityName: string,
-    description: string
-  ) => {
-    const updatedActivities = activities.map((activity) =>
-      activity.name === activityName && activity.category === activeTab
-        ? { ...activity, description }
-        : activity
-    );
-    setValue("activities", updatedActivities);
-    setActivityDescription("");
-    setShowInfoForm({ ...showInfoForm, [activityName]: "" });
   };
 
   const updateActivityDistance = (
@@ -119,15 +103,10 @@ export const useActivities = (
   };
 
   const toggleInfoForm = (activityName: string) => {
-    const activity = activities.find(
-      (a) => a.name === activityName && a.category === activeTab
-    );
-    if (showInfoForm[activityName]) {
-      setShowInfoForm({ ...showInfoForm, [activityName]: "" });
-      setActivityDescription("");
+    if (showInfoForm === activityName) {
+      setShowInfoForm("");
     } else {
-      setShowInfoForm({ ...showInfoForm, [activityName]: activityName });
-      setActivityDescription(activity?.description || "");
+      setShowInfoForm(activityName);
     }
   };
 
@@ -139,12 +118,8 @@ export const useActivities = (
     showInfoForm,
     newActivityName,
     setNewActivityName,
-    activityDescription,
-    setActivityDescription,
-    currentActivities,
     addActivity,
     deleteActivity,
-    updateActivityDescription,
     updateActivityDistance,
     toggleExpanded,
     toggleAddForm,

@@ -7,6 +7,7 @@ import { HostingFormData } from "@/types/hosting";
 import { AddressData } from "@/components/GoogleAddressAutocomplete";
 import { useHostingContext } from "@/contexts/hostingContext";
 import GoogleAutocompletCustom from "../GoogleAutocompletCustom";
+import { calculateDistanceAndTime } from "@/utils/distance";
 
 interface DistanceTimeFieldProps {
   register: UseFormRegister<any>;
@@ -60,85 +61,30 @@ function DistanceTimeField({
     setLatitude(address.lat);
     setLongitude(address.lng);
 
-    calculateDistanceAndTime(address, index);
+    calculateDistanceAndTimeForField(address, index);
   };
 
-  const calculateDistanceAndTime = (address: AddressData, index: number) => {
-    if (typeof google !== "undefined" && google.maps) {
-      const service = new google.maps.DistanceMatrixService();
-
-      service.getDistanceMatrix(
-        {
-          origins: [
-            new google.maps.LatLng(values?.latitude, values?.longitude),
-          ],
-          destinations: [new google.maps.LatLng(address.lat, address.lng)],
-          travelMode: google.maps.TravelMode.DRIVING,
-          unitSystem: google.maps.UnitSystem.METRIC,
-          avoidHighways: false,
-          avoidTolls: false,
-        },
-        (response, status) => {
-          if (status === google.maps.DistanceMatrixStatus.OK && response) {
-            const element = response.rows[0].elements[0];
-
-            if (element.status === "OK") {
-              const distanceText = element.distance?.text;
-              const durationValue = element.duration?.value;
-
-              const distanceKm =
-                distanceText?.replace(" km", "").replace(",", ".") || "";
-
-              if (durationValue) {
-                const totalMinutes = Math.round(durationValue / 60);
-                const hours = Math.floor(totalMinutes / 60);
-                const minutes = totalMinutes % 60;
-
-                update(index, {
-                  ...fields[index],
-                  place: address.fullAddress,
-                  distance: distanceKm,
-                  hours: hours.toString().padStart(2, "0"),
-                  minutes: minutes.toString().padStart(2, "0"),
-                });
-              }
-            }
-          } else {
-            const distance = calculateStraightLineDistance(
-              values?.latitude,
-              values?.longitude,
-              address.lat,
-              address.lng
-            );
-
-            update(index, {
-              ...fields[index],
-              place: address.fullAddress,
-              distance: distance.toFixed(1),
-            });
-          }
+  const calculateDistanceAndTimeForField = (
+    address: AddressData,
+    index: number
+  ) => {
+    if (values?.latitude && values?.longitude) {
+      calculateDistanceAndTime(
+        values.latitude,
+        values.longitude,
+        address.lat,
+        address.lng,
+        (distance, hours, minutes) => {
+          update(index, {
+            ...fields[index],
+            place: address.fullAddress,
+            distance: distance,
+            hours: hours,
+            minutes: minutes,
+          });
         }
       );
     }
-  };
-
-  const calculateStraightLineDistance = (
-    lat1: number,
-    lng1: number,
-    lat2: number,
-    lng2: number
-  ): number => {
-    const R = 6371;
-    const dLat = ((lat2 - lat1) * Math.PI) / 180;
-    const dLng = ((lng2 - lng1) * Math.PI) / 180;
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLng / 2) *
-        Math.sin(dLng / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
   };
 
   const hoursOptions = Array.from({ length: 24 }, (_, i) =>

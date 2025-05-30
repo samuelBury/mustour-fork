@@ -83,7 +83,7 @@ const Salles = ({ errors, setValue, watch }: SallesProps) => {
   };
 
   return (
-    <div className="w-1/3">
+    <div className="w-1/2">
       <BlockTitle
         title="Salles"
         icon={<span className="text-lg">🏛️</span>}
