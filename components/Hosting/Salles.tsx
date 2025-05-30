@@ -16,6 +16,7 @@ import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { useSalles } from "@/hooks/useSalles";
 import { useState } from "react";
+import Image from "next/image";
 
 interface SallesProps {
   errors: FieldErrors<HostingFormData>;
@@ -90,23 +91,33 @@ const Salles = ({ errors, setValue, watch }: SallesProps) => {
         color="#C7B198"
         defaultFolded={false}
         rightElementOutside={
-          <LabelBlock
-            label="Nombre"
-            className={{
-              label: "bg-secondary after:bg-secondary ml-4",
-            }}
-          >
-            <Input
-              type="number"
-              value={currentSalles.length.toString()}
-              readOnly
-              className="w-20 p-2 text-center bg-gray-100"
+          <div className="flex ml-4 items-center gap-4">
+            <LabelBlock
+              label="Nombre"
+              className={{
+                label: "bg-secondary after:bg-secondary",
+              }}
+            >
+              <Input
+                type="number"
+                value={currentSalles.length.toString()}
+                readOnly
+                className="w-20 p-2 text-center bg-gray-100"
+              />
+            </LabelBlock>
+
+            <Image
+              onClick={toggleAddForm}
+              src="/svgs/icons/plus.svg"
+              alt="Ajouter une salle"
+              width={40}
+              height={40}
             />
-          </LabelBlock>
+          </div>
         }
       >
         <div className="w-full">
-          {currentSalles.length > 0 ? (
+          {currentSalles.length > 0 && (
             <div className="space-y-2">
               {/* First salle always visible */}
               <div className="bg-gray-50 p-3 rounded-lg">
@@ -161,15 +172,6 @@ const Salles = ({ errors, setValue, watch }: SallesProps) => {
                       )}
                     </div>
                     <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        variant="transparent"
-                        size="sm"
-                        onClick={toggleAddForm}
-                        className="bg-green-500 text-white hover:bg-green-600 p-2"
-                      >
-                        <Plus className="w-4 h-4" />
-                      </Button>
                       <Button
                         type="button"
                         variant="transparent"
@@ -257,20 +259,6 @@ const Salles = ({ errors, setValue, watch }: SallesProps) => {
                     )}
                   </div>
                 ))}
-            </div>
-          ) : (
-            <div className="text-center py-8 text-gray-500">
-              <p>Aucune salle ajoutée</p>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={toggleAddForm}
-                className="mt-2"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Ajouter une salle
-              </Button>
             </div>
           )}
 

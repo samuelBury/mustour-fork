@@ -17,6 +17,7 @@ import LabelBlock from "@/components/Form/LabelBlock";
 import { useRestaurants } from "@/hooks/useRestaurants";
 import { useState } from "react";
 import { toast } from "@/components/ui/use-toast";
+import Image from "next/image";
 
 interface RestaurantsProps {
   errors: FieldErrors<HostingFormData>;
@@ -126,19 +127,29 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
         color="#C7B198"
         defaultFolded={false}
         rightElementOutside={
-          <LabelBlock
-            label="Nombre"
-            className={{
-              label: "bg-secondary after:bg-secondary ml-4",
-            }}
-          >
-            <Input
-              type="number"
-              value={currentRestaurants.length.toString()}
-              readOnly
-              className="w-20 p-2 text-center bg-gray-100"
+          <div className="flex ml-4 items-center gap-4">
+            <LabelBlock
+              label="Nombre"
+              className={{
+                label: "bg-secondary after:bg-secondary",
+              }}
+            >
+              <Input
+                type="number"
+                value={currentRestaurants.length.toString()}
+                readOnly
+                className="w-20 p-2 text-center bg-gray-100"
+              />
+            </LabelBlock>
+
+            <Image
+              onClick={toggleAddForm}
+              src="/svgs/icons/plus.svg"
+              alt="Ajouter un restaurant"
+              width={40}
+              height={40}
             />
-          </LabelBlock>
+          </div>
         }
       >
         <div className="w-full">
@@ -239,15 +250,6 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
                       )}
                     </div>
                     <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        variant="transparent"
-                        size="sm"
-                        onClick={toggleAddForm}
-                        className="bg-green-500 text-white hover:bg-green-600 p-2"
-                      >
-                        <Plus className="w-4 h-4" />
-                      </Button>
                       <Button
                         type="button"
                         variant="transparent"
@@ -388,16 +390,6 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
           ) : (
             <div className="text-center py-8 text-gray-500">
               <p>Aucun restaurant ajouté</p>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={toggleAddForm}
-                className="mt-2"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Ajouter un restaurant
-              </Button>
             </div>
           )}
 
@@ -411,14 +403,14 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
                     placeholder="Nom du restaurant"
                     value={newRestaurantName}
                     onChange={(e) => setNewRestaurantName(e.target.value)}
-                    className="flex-1 p-2 border border-gray-300 rounded"
+                    className="w-3/4 p-2 border border-gray-300 rounded"
                   />
                   <Input
                     type="number"
                     placeholder="Nombre de salles"
                     value={numberOfRooms}
                     onChange={(e) => setNumberOfRooms(e.target.value)}
-                    className="w-32 p-2 border border-gray-300 rounded"
+                    className="w-1/4 p-2 border border-gray-300 rounded"
                   />
                 </div>
 

@@ -119,7 +119,10 @@ const BlockTitle = ({
         </div>
         {(!isFolded || !canBeFolded) && (
           <div
-            className={twMerge("flex p-4 flex-col gap-6", classNames?.content)}
+            className={twMerge(
+              "flex p-4 bg-[#F0ECE3] rounded-lg flex-col gap-6",
+              classNames?.content
+            )}
           >
             {children}
           </div>
