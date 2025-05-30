@@ -10,6 +10,7 @@ export const useSalles = (
     {}
   );
   const [showAddForm, setShowAddForm] = useState(false);
+  const [showInfoForm, setShowInfoForm] = useState<string>("");
   const [newSalleName, setNewSalleName] = useState("");
 
   const salles = watch("salles") || [];
@@ -50,6 +51,13 @@ export const useSalles = (
     setValue("salles", updatedSalles);
   };
 
+  const updateSalleDescription = (salleName: string, description: string) => {
+    const updatedSalles = salles.map((salle) =>
+      salle.name === salleName ? { ...salle, description } : salle
+    );
+    setValue("salles", updatedSalles);
+  };
+
   const toggleExpanded = (salleName: string) => {
     setExpandedSalles((prev) => ({
       ...prev,
@@ -62,16 +70,27 @@ export const useSalles = (
     setNewSalleName("");
   };
 
+  const toggleInfoForm = (salleName: string) => {
+    if (showInfoForm === salleName) {
+      setShowInfoForm("");
+    } else {
+      setShowInfoForm(salleName);
+    }
+  };
+
   return {
     expandedSalles,
     showAddForm,
+    showInfoForm,
     newSalleName,
     setNewSalleName,
     currentSalles,
     addSalle,
     deleteSalle,
+    updateSalleDescription,
     toggleExpanded,
     toggleAddForm,
+    toggleInfoForm,
     findSalleIndex,
   };
 };

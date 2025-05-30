@@ -2,12 +2,12 @@
 
 import { FieldErrors, UseFormSetValue, UseFormWatch } from "react-hook-form";
 import {
-  Plus,
   Trash2,
   ChevronDown,
   ChevronUp,
   Edit,
   Check,
+  Info,
 } from "lucide-react";
 import { HostingFormData } from "@/types/hosting";
 import Input from "@/components/Form/Input";
@@ -28,18 +28,24 @@ const Salles = ({ errors, setValue, watch }: SallesProps) => {
   const {
     expandedSalles,
     showAddForm,
+    showInfoForm,
     newSalleName,
     setNewSalleName,
     currentSalles,
     addSalle,
     deleteSalle,
+    updateSalleDescription,
     toggleExpanded,
     toggleAddForm,
+    toggleInfoForm,
     findSalleIndex,
   } = useSalles(setValue, watch);
 
   const [editingSalle, setEditingSalle] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
+  const [salleDescriptions, setSalleDescriptions] = useState<
+    Record<string, string>
+  >({});
 
   const getSalleError = (salleName: string) => {
     const salles = watch("salles") || [];
@@ -81,6 +87,36 @@ const Salles = ({ errors, setValue, watch }: SallesProps) => {
   const cancelEditing = () => {
     setEditingSalle(null);
     setEditingName("");
+  };
+
+  const handleToggleInfoForm = (salleName: string) => {
+    if (showInfoForm === salleName) {
+      toggleInfoForm(salleName);
+      setSalleDescriptions((prev) => ({
+        ...prev,
+        [salleName]: "",
+      }));
+    } else {
+      const salles = watch("salles") || [];
+      const salle = salles.find((s) => s.name === salleName);
+
+      toggleInfoForm(salleName);
+      setSalleDescriptions((prev) => ({
+        ...prev,
+        [salleName]: salle?.description || "",
+      }));
+    }
+  };
+
+  const handleUpdateSalleDescription = (salleName: string) => {
+    const description = salleDescriptions[salleName] || "";
+    updateSalleDescription(salleName, description);
+
+    setSalleDescriptions((prev) => ({
+      ...prev,
+      [salleName]: "",
+    }));
+    toggleInfoForm(salleName);
   };
 
   return (
@@ -185,6 +221,17 @@ const Salles = ({ errors, setValue, watch }: SallesProps) => {
                         type="button"
                         variant="transparent"
                         size="sm"
+                        onClick={() =>
+                          handleToggleInfoForm(currentSalles[0].name)
+                        }
+                        className="text-yellow-800 hover:bg-yellow-600 p-2"
+                      >
+                        <Info className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="transparent"
+                        size="sm"
                         onClick={() => deleteSalle(currentSalles[0].name)}
                         className="bg-red-500 text-white hover:bg-red-600 p-2"
                       >
@@ -249,6 +296,15 @@ const Salles = ({ errors, setValue, watch }: SallesProps) => {
                             type="button"
                             variant="transparent"
                             size="sm"
+                            onClick={() => handleToggleInfoForm(salle.name)}
+                            className="text-yellow-800 hover:bg-yellow-600 p-2"
+                          >
+                            <Info className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="transparent"
+                            size="sm"
                             onClick={() => deleteSalle(salle.name)}
                             className="bg-red-500 text-white hover:bg-red-600 p-2"
                           >
@@ -301,6 +357,45 @@ const Salles = ({ errors, setValue, watch }: SallesProps) => {
             </div>
           )}
         </div>
+
+        {/* Info form */}
+        {showInfoForm && (
+          <div className="mt-4 p-4 bg-yellow-50 rounded-lg">
+            <h4 className="font-medium mb-2">Informations - {showInfoForm}</h4>
+            <div className="flex flex-col gap-2">
+              <textarea
+                placeholder="Description de la salle..."
+                value={salleDescriptions[showInfoForm] || ""}
+                onChange={(e) =>
+                  setSalleDescriptions((prev) => ({
+                    ...prev,
+                    [showInfoForm]: e.target.value,
+                  }))
+                }
+                className="w-full p-2 border border-gray-300 rounded resize-none"
+                rows={3}
+              />
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => handleUpdateSalleDescription(showInfoForm)}
+                >
+                  Sauvegarder
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleToggleInfoForm(showInfoForm)}
+                >
+                  Annuler
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </BlockTitle>
     </div>
   );
