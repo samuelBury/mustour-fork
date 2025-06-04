@@ -132,3 +132,26 @@ export interface SearchTypeRowProps<T> {
   cellClassName?: string;
   errors?: FieldErrors<T>;
 }
+
+export const createOptionalNumberFromString = () => {
+  return z
+    .union([z.string(), z.number()])
+    .optional()
+    .nullable()
+    .transform((val) => {
+      if (
+        val === null ||
+        val === undefined ||
+        val === "" ||
+        val === "null" ||
+        val === "undefined"
+      ) {
+        return null;
+      }
+      if (typeof val === "number") {
+        return isNaN(val) ? null : val;
+      }
+      const num = parseFloat(val);
+      return isNaN(num) ? null : num;
+    });
+};

@@ -65,10 +65,10 @@ model Document {
   updatedAt  DateTime @updatedAt
   clientId   String?
   flightId   String?
+  autocarId  String?
+  Autocar    Autocar? @relation(fields: [autocarId], references: [id])
   client     Client?  @relation(fields: [clientId], references: [id])
   flight     Flight?  @relation(fields: [flightId], references: [id])
-  Autocar    Autocar? @relation(fields: [autocarId], references: [id])
-  autocarId  String?
 }
 
 model Client {
@@ -187,14 +187,13 @@ model CommercialAction {
 }
 
 model KeyValue {
-  id        String   @id @default(uuid())
-  key       String
-  value     String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  flightAgencySeat   FlightAgencySeat? @relation(fields: [flightAgencySeatId], references: [id])
+  id                 String            @id @default(uuid())
+  key                String
+  value              String
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
   flightAgencySeatId String?
+  flightAgencySeat   FlightAgencySeat? @relation(fields: [flightAgencySeatId], references: [id])
 
   @@unique([key, flightAgencySeatId])
   @@map("key_values")
@@ -204,9 +203,9 @@ model ClientRelationType {
   id         String   @id @default(uuid())
   label      String
   value      String   @unique
-  settingsId String
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+  settingsId String
   settings   Settings @relation(fields: [settingsId], references: [id])
 
   @@unique([value, settingsId])

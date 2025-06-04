@@ -26,6 +26,8 @@ export class PrismaDistanceRepository implements DistanceRepository {
       distance: string;
       hours: string;
       minutes: string;
+      lat?: number | null;
+      lng?: number | null;
     }>
   ): Promise<void> {
     try {
@@ -45,6 +47,8 @@ export class PrismaDistanceRepository implements DistanceRepository {
               distance: item.distance,
               hours: item.hours,
               minutes: item.minutes,
+              lat: item.lat,
+              lng: item.lng,
               hostingId,
             },
           })
@@ -66,6 +70,8 @@ export class PrismaDistanceRepository implements DistanceRepository {
       distance: string;
       hours: string;
       minutes: string;
+      lat?: number | null;
+      lng?: number | null;
       dbId?: string;
       toDelete?: boolean;
     }>
@@ -80,44 +86,54 @@ export class PrismaDistanceRepository implements DistanceRepository {
       }
 
       await Promise.all(
-        data.map((item) => {
+        data.map((item, index) => {
           if (item.dbId) {
             if (item.toDelete) {
               return this.prisma.distance.delete({
                 where: { id: item.dbId },
               });
             }
+            const updateData = {
+              distance: item.distance,
+              place: item.place,
+              hours: item.hours,
+              minutes: item.minutes,
+              lat: item.lat,
+              lng: item.lng,
+            };
+
             return this.prisma.distance.upsert({
               where: {
                 id: item.dbId,
               },
-              update: {
-                distance: item.distance,
-                place: item.place,
-                hours: item.hours,
-                minutes: item.minutes,
-              },
+              update: updateData,
               create: {
                 hostingId,
                 place: item.place,
                 distance: item.distance,
                 hours: item.hours,
                 minutes: item.minutes,
+                lat: item.lat,
+                lng: item.lng,
               },
             });
           } else {
-            return this.prisma.distance.create({
-              data: {
-                hosting: {
-                  connect: {
-                    id: hostingId,
-                  },
+            const createData = {
+              hosting: {
+                connect: {
+                  id: hostingId,
                 },
-                place: item.place,
-                distance: item.distance,
-                hours: item.hours,
-                minutes: item.minutes,
               },
+              place: item.place,
+              distance: item.distance,
+              hours: item.hours,
+              minutes: item.minutes,
+              lat: item.lat,
+              lng: item.lng,
+            };
+
+            return this.prisma.distance.create({
+              data: createData,
             });
           }
         })

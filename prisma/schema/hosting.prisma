@@ -25,19 +25,19 @@ model Hosting {
   longitude          Float?
   parking            Boolean?
   contactName        String?
+  activities         Activity[]
+  AgeTypeCombination AgeTypeCombination[]
   buildings          Building[]
   distances          Distance[]
   generalInfos       GeneralInfos?
   organization       Organization?        @relation(fields: [organizationId], references: [id])
-  roomTypes          RoomType[]
-  variousInfos       VariousInfos[]
   ageTypes           HostingAgeType[]
   pricingPeriods     PricingPeriod[]
-  AgeTypeCombination AgeTypeCombination[]
-  TripAccommodation  TripAccommodation[]
-  salles             Salle[]
-  activities         Activity[]
   restaurants        Restaurant[]
+  roomTypes          RoomType[]
+  salles             Salle[]
+  TripAccommodation  TripAccommodation[]
+  variousInfos       VariousInfos[]
 
   @@unique([title, address, city, country, organizationId])
 }
@@ -59,6 +59,8 @@ model Distance {
   hours     String
   minutes   String
   hostingId String
+  lat       Float?
+  lng       Float?
   hosting   Hosting @relation(fields: [hostingId], references: [id])
 
   @@unique([hostingId, place])
@@ -100,17 +102,17 @@ model RoomType {
   numberOfRoomsAllocated     Int?
   totalRooms                 Int?
   babyBed                    Boolean?
+  ageTypes                   AgeType[]
+  AgeTypeCombinationRoomType AgeTypeCombinationRoomType[]
   extraBeds                  Bed[]                        @relation("ExtraBeds")
   regularBeds                Bed[]                        @relation("RegularBeds")
   buildingRoomTypes          BuildingRoomType[]
   equipmentOptions           EquipmentOption[]
   options                    Option[]
   photos                     RoomPhoto[]
+  RoomPrice                  RoomPrice[]
   hosting                    Hosting                      @relation(fields: [hostingId], references: [id], onDelete: Cascade)
   supplyEquipment            SupplyEquipment[]
-  ageTypes                   AgeType[]
-  AgeTypeCombinationRoomType AgeTypeCombinationRoomType[]
-  RoomPrice                  RoomPrice[]
 }
 
 model Bed {
@@ -265,10 +267,10 @@ model PricingPeriod {
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
   hostingId             String?
-  hosting               Hosting?                @relation(fields: [hostingId], references: [id])
-  subPeriods            PricingSubPeriod[]
   MealDefault           MealDefault[]
   MealSubPeriodOverride MealSubPeriodOverride[]
+  hosting               Hosting?                @relation(fields: [hostingId], references: [id])
+  subPeriods            PricingSubPeriod[]
   RoomPrice             RoomPrice[]
   TripAccommodation     TripAccommodation[]
 }
@@ -277,91 +279,80 @@ model PricingSubPeriod {
   id                    String                  @id @default(cuid())
   startDate             DateTime
   endDate               DateTime
-  periodType            String // "weekdays", "weekend", "weekly", "monthly"
+  periodType            String
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
   pricingPeriodId       String
+  MealSubPeriodOverride MealSubPeriodOverride[]
   pricingPeriod         PricingPeriod           @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
   RoomPrice             RoomPrice[]
-  MealSubPeriodOverride MealSubPeriodOverride[]
 
   @@index([pricingPeriodId])
 }
 
-// Modèle pour les combinaisons de types d'âge
 model AgeTypeCombination {
-  id             String   @id @default(cuid())
+  id             String                       @id @default(cuid())
   name           String
   hostingId      String
   organizationId String
-  isActive       Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  // Relations
-  hosting      Hosting                      @relation(fields: [hostingId], references: [id], onDelete: Cascade)
-  organization Organization                 @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  ageTypes     AgeTypeCombinationAgeType[]
-  roomTypes    AgeTypeCombinationRoomType[]
-  RoomPrice    RoomPrice[]
+  isActive       Boolean                      @default(true)
+  createdAt      DateTime                     @default(now())
+  updatedAt      DateTime                     @updatedAt
+  hosting        Hosting                      @relation(fields: [hostingId], references: [id], onDelete: Cascade)
+  organization   Organization                 @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  ageTypes       AgeTypeCombinationAgeType[]
+  roomTypes      AgeTypeCombinationRoomType[]
+  RoomPrice      RoomPrice[]
 
   @@index([hostingId])
   @@index([organizationId])
 }
 
-// Relation entre combinaison et types d'âge
 model AgeTypeCombinationAgeType {
-  id                   String   @id @default(cuid())
+  id                   String             @id @default(cuid())
   ageTypeCombinationId String
   ageTypeId            String
-  count                Int      @default(1)
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
-
-  // Relations
-  ageTypeCombination AgeTypeCombination @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
-  ageType            AgeType            @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
+  count                Int                @default(1)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  ageTypeCombination   AgeTypeCombination @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
+  ageType              AgeType            @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
 
   @@index([ageTypeCombinationId])
   @@index([ageTypeId])
 }
 
-// Relation entre combinaison et types de chambres
 model AgeTypeCombinationRoomType {
-  id                   String   @id @default(cuid())
+  id                   String             @id @default(cuid())
   ageTypeCombinationId String
   roomTypeId           String
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
-
-  // Relations
-  ageTypeCombination AgeTypeCombination @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
-  roomType           RoomType           @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  ageTypeCombination   AgeTypeCombination @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
+  roomType             RoomType           @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
 
   @@index([ageTypeCombinationId])
   @@index([roomTypeId])
 }
 
 model RoomPrice {
-  id                   String   @id @default(cuid())
+  id                   String             @id @default(cuid())
   roomTypeId           String
-  periodId             String? // <-- nouveau champ pour période globale
-  subPeriodId          String? // <-- devient optionnel
+  subPeriodId          String?
   ageTypeCombinationId String
   ageTypeId            String
-  position             Int      @default(0)
-  purchasePrice        Float    @default(0)
-  sellingPrice         Float    @default(0)
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
-
-  // Relations
-  roomType           RoomType           @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
-  period             PricingPeriod?     @relation(fields: [periodId], references: [id], onDelete: Cascade)
-  subPeriod          PricingSubPeriod?  @relation(fields: [subPeriodId], references: [id], onDelete: Cascade)
-  ageTypeCombination AgeTypeCombination @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
-  ageType            AgeType            @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
-  MealRoomOverride   MealRoomOverride[]
+  position             Int                @default(0)
+  purchasePrice        Float              @default(0)
+  sellingPrice         Float              @default(0)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  periodId             String?
+  MealRoomOverride     MealRoomOverride[]
+  ageTypeCombination   AgeTypeCombination @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
+  ageType              AgeType            @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
+  period               PricingPeriod?     @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  roomType             RoomType           @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  subPeriod            PricingSubPeriod?  @relation(fields: [subPeriodId], references: [id], onDelete: Cascade)
 
   @@unique([roomTypeId, periodId, subPeriodId, ageTypeCombinationId, ageTypeId, position])
   @@index([roomTypeId])
@@ -373,84 +364,72 @@ model RoomPrice {
 
 /// 1. Types de repas
 model MealType {
-  id               String   @id @default(cuid())
-  name             String   @unique()
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id               String                  @id @default(cuid())
+  name             String                  @unique
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
   halfBoardVariant String?
-
-  defaults      MealDefault[]
-  subOverrides  MealSubPeriodOverride[]
-  roomOverrides MealRoomOverride[]
+  defaults         MealDefault[]
+  roomOverrides    MealRoomOverride[]
+  subOverrides     MealSubPeriodOverride[]
 }
 
 /// 2. Tarifs de restauration PAR DÉFAUT au niveau de la période globale
 model MealDefault {
   id              String        @id @default(cuid())
-  pricingPeriod   PricingPeriod @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
+  ageTypeId       String
+  mealTypeId      String
+  included        Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
   pricingPeriodId String
-
-  ageType   AgeType @relation(fields: [ageTypeId], references: [id])
-  ageTypeId String
-
-  mealType   MealType @relation(fields: [mealTypeId], references: [id])
-  mealTypeId String
-
-  included     Boolean @default(false)
-  buyingPrice  Float? // si included = false
-  sellingPrice Float? // si included = false
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  buyingPrice     Float?
+  sellingPrice    Float?
+  ageType         AgeType       @relation(fields: [ageTypeId], references: [id])
+  mealType        MealType      @relation(fields: [mealTypeId], references: [id])
+  pricingPeriod   PricingPeriod @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
 
   @@unique([pricingPeriodId, ageTypeId, mealTypeId])
 }
 
 /// 3. Surcharges de restauration au niveau de la sous-période
 model MealSubPeriodOverride {
-  id              String        @id @default(cuid())
-  pricingPeriod   PricingPeriod @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
-  pricingPeriodId String
-
-  ageType   AgeType @relation(fields: [ageTypeId], references: [id])
-  ageTypeId String
-
-  mealType   MealType @relation(fields: [mealTypeId], references: [id])
-  mealTypeId String
-
-  included     Boolean @default(false)
-  buyingPrice  Float? // si included = false
-  sellingPrice Float? // si included = false
-
+  id                 String            @id @default(cuid())
+  ageTypeId          String
+  mealTypeId         String
+  included           Boolean           @default(false)
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
-  PricingSubPeriod   PricingSubPeriod? @relation(fields: [pricingSubPeriodId], references: [id])
+  pricingPeriodId    String
   pricingSubPeriodId String?
+  buyingPrice        Float?
+  sellingPrice       Float?
+  ageType            AgeType           @relation(fields: [ageTypeId], references: [id])
+  mealType           MealType          @relation(fields: [mealTypeId], references: [id])
+  pricingPeriod      PricingPeriod     @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
+  PricingSubPeriod   PricingSubPeriod? @relation(fields: [pricingSubPeriodId], references: [id])
 
   @@unique([pricingPeriodId, ageTypeId, mealTypeId])
 }
 
 /// 4. Surcharges de restauration au niveau de la configuration chambre (popup)
 model MealRoomOverride {
-  id          String    @id @default(cuid())
-  roomPrice   RoomPrice @relation(fields: [roomPriceId], references: [id], onDelete: Cascade)
-  roomPriceId String
-
-  mealType   MealType @relation(fields: [mealTypeId], references: [id])
-  mealTypeId String
-
-  included     Boolean @default(false)
-  buyingPrice  Float? // si included = false
-  sellingPrice Float? // si included = false
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String    @id @default(cuid())
+  roomPriceId  String
+  mealTypeId   String
+  included     Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  buyingPrice  Float?
+  sellingPrice Float?
+  mealType     MealType  @relation(fields: [mealTypeId], references: [id])
+  roomPrice    RoomPrice @relation(fields: [roomPriceId], references: [id], onDelete: Cascade)
 
   @@unique([roomPriceId, mealTypeId])
 }
 
 model Salle {
-  id          String  @id @default(uuid())
+  id          String   @id @default(uuid())
   name        String
   description String?
   hostingId   String
@@ -465,7 +444,7 @@ model Activity {
   id              String   @id @default(uuid())
   name            String
   description     String?
-  category        String   // "inside" ou "outside"
+  category        String
   latitude        Float?
   longitude       Float?
   distanceKm      String?

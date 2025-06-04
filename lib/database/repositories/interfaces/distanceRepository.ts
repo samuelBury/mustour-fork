@@ -7,6 +7,8 @@ export interface DistanceRepository {
       distance: string;
       hours: string;
       minutes: string;
+      lat?: number | null;
+      lng?: number | null;
     }>
   ): Promise<void>;
   upsertOrDelete(
@@ -16,7 +18,10 @@ export interface DistanceRepository {
       distance: string;
       hours: string;
       minutes: string;
+      lat?: number | null;
+      lng?: number | null;
       id?: string;
+      dbId?: string;
       toDelete?: boolean;
     }>
   ): Promise<void>;

@@ -9,6 +9,7 @@ import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
 import { salleService } from "@/services/salle/salle.service";
 import { activityService } from "@/services/activity/activity.service";
 import { restaurantService } from "@/services/restaurant/restaurant.service";
+import { distanceRepository } from "@/lib/database";
 
 export const POST = withErrorHandling(async (request: Request) => {
   try {
@@ -87,6 +88,18 @@ export const POST = withErrorHandling(async (request: Request) => {
       } catch (error) {
         logger({
           message: "Error uploading photo",
+          context: error,
+        }).error();
+      }
+    }
+
+    // Traitement des distances
+    if (distances && distances.length > 0) {
+      try {
+        await distanceRepository.upsertOrDelete(hosting.id, distances);
+      } catch (error) {
+        logger({
+          message: "Error saving distances",
           context: error,
         }).error();
       }

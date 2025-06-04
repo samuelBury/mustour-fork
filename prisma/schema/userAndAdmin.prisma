@@ -12,19 +12,18 @@ model User {
   organizationId       String?
   role                 Role               @default(USER)
   passwordHash         String?
+  AutocarAgency        AutocarAgency[]
+  flightAgencies       FlightAgency[]
   magicLinks           MagicLink[]
   oauthAccounts        OauthAccount[]
   ProductUsage         ProductUsage[]
   sessions             Session[]
   organization         Organization?      @relation(fields: [organizationId], references: [id])
   subscription         Subscription?      @relation(fields: [subscriptionId], references: [id])
-  commercialActions    CommercialAction[]
   userFeatures         UserFeature[]
-  flightAgencies       FlightAgency[]
-  AutocarAgency        AutocarAgency[]
+  commercialActions    CommercialAction[]
 }
 
-// Modèle pour les fonctionnalités d'application (à ne pas confondre avec les features de subscription)
 model AppFeature {
   id           String        @id @default(uuid())
   key          String        @unique
@@ -33,15 +32,14 @@ model AppFeature {
   userFeatures UserFeature[]
 }
 
-// Table de liaison entre les utilisateurs et les features
 model UserFeature {
   id         String     @id @default(uuid())
   userId     String
   featureId  String
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   appFeature AppFeature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, featureId])
 }
@@ -49,17 +47,17 @@ model UserFeature {
 model Organization {
   id                 String               @id @default(uuid())
   name               String
-  flights            Flight[]
-  hostings           Hosting[]
-  settings           Settings[]
-  users              User[]
-  clients            Client[]
-  flightAgencies     FlightAgency[]
   ageTypes           AgeType[]
   AgeTypeCombination AgeTypeCombination[]
   Autocar            Autocar[]
   AutocarAgency      AutocarAgency[]
+  flights            Flight[]
+  flightAgencies     FlightAgency[]
+  hostings           Hosting[]
+  settings           Settings[]
   Trip               Trip[]
+  users              User[]
+  clients            Client[]
 }
 
 model Settings {
@@ -69,8 +67,8 @@ model Settings {
   reference           SettingValue_Reference?
   roomType            SettingValue_roomType[]
   variousInfosHosting SettingValue_variousInfosHosting[]
-  clientRelationTypes ClientRelationType[]
   organization        Organization                       @relation(fields: [organizationId], references: [id])
+  clientRelationTypes ClientRelationType[]
 
   @@unique([organizationId, key])
 }
@@ -134,25 +132,25 @@ model Session {
 
 model AgeType {
   id                        String                      @id @default(uuid())
-  baseType                  String // Type de base: adulte, enfant, adolescent, bébé, autre
+  baseType                  String
   label                     String
   minAge                    Int
   maxAge                    Int
   includeAgeRange           Boolean                     @default(false)
   isActive                  Boolean                     @default(true)
-  iconClass                 String? // Classe de l'icône FontAwesome
-  outsideParentRoom         Boolean?                    @default(false)
   createdAt                 DateTime                    @default(now())
   updatedAt                 DateTime                    @updatedAt
-  hostings                  HostingAgeType[]
   organizationId            String
+  iconClass                 String?
+  roomTypeId                String?
+  outsideParentRoom         Boolean?                    @default(false)
   organization              Organization                @relation(fields: [organizationId], references: [id])
   RoomType                  RoomType?                   @relation(fields: [roomTypeId], references: [id])
-  roomTypeId                String?
   AgeTypeCombinationAgeType AgeTypeCombinationAgeType[]
-  RoomPrice                 RoomPrice[]
+  hostings                  HostingAgeType[]
   MealDefault               MealDefault[]
   MealSubPeriodOverride     MealSubPeriodOverride[]
+  RoomPrice                 RoomPrice[]
 }
 
 model HostingAgeType {
@@ -163,8 +161,8 @@ model HostingAgeType {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  hosting   Hosting  @relation(fields: [hostingId], references: [id], onDelete: Cascade)
   ageType   AgeType  @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
+  hosting   Hosting  @relation(fields: [hostingId], references: [id], onDelete: Cascade)
 
   @@unique([hostingId, ageTypeId])
   @@index([hostingId])

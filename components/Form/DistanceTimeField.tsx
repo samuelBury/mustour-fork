@@ -1,5 +1,5 @@
 import React from "react";
-import { Trash2, Plus } from "lucide-react";
+import { Trash2, Plus, Search } from "lucide-react";
 import { UseFieldArrayReturn, UseFormRegister } from "react-hook-form";
 import { twMerge } from "tailwind-merge";
 import LabelBlock from "./LabelBlock";
@@ -57,11 +57,21 @@ function DistanceTimeField({
     update(index, {
       ...fields[index],
       place: address.fullAddress,
+      lat: address.lat,
+      lng: address.lng,
     });
-    setLatitude(address.lat);
-    setLongitude(address.lng);
 
     calculateDistanceAndTimeForField(address, index);
+  };
+
+  const handleSetAsMainLocation = (index: number) => {
+    const field = fields[index];
+
+    if (field.lat && field.lng) {
+      setLatitude(field.lat);
+      setLongitude(field.lng);
+    } else {
+    }
   };
 
   const calculateDistanceAndTimeForField = (
@@ -81,6 +91,8 @@ function DistanceTimeField({
             distance: distance,
             hours: hours,
             minutes: minutes,
+            lat: address.lat,
+            lng: address.lng,
           });
         }
       );
@@ -96,7 +108,7 @@ function DistanceTimeField({
   );
 
   return (
-    <div className={twMerge("space-y-2", className?.container)}>
+    <div className={twMerge("w-full space-y-4", className?.container)}>
       <div
         className={twMerge(
           "flex items-center justify-end mb-4",
@@ -114,83 +126,109 @@ function DistanceTimeField({
         )}
       </div>
 
-      {fields.map((field, index) => {
-        if (field.toDelete) {
-          return null;
-        }
-        return (
-          <div
-            key={field.id}
-            className={twMerge(
-              "flex items-center space-x-2 mb-2 bg-gray-50 p-4 rounded-lg",
-              className?.content
-            )}
-          >
-            <div className="flex-1 grid grid-cols-[2fr_1fr_2fr] gap-1 items-center">
-              <LabelBlock
-                error={errors?.[name]?.[index]?.place?.message}
-                label="Lieu"
-                className={{
-                  container: "w-full",
-                  containerOuter: "w-full max-w-none",
-                }}
-              >
-                <GoogleAutocompletCustom
-                  onAddressSelected={(address) =>
-                    handleAddressSelected(address, index)
-                  }
-                  className="w-full p-2 border rounded"
-                  placeholder="Rechercher un lieu"
-                  defaultValue={field.place}
-                  selectedCountry={selectedCountry}
-                />
-
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="text"
-                    className="w-[50px] p-2 border rounded"
-                    placeholder="Distance"
-                    {...register(`${name}.${index}.distance`)}
-                  />
-                  <span className="text-gray-500">KM</span>
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <select
-                    className="p-2 border rounded"
-                    {...register(`${name}.${index}.hours`)}
-                  >
-                    {hoursOptions.map((hour) => (
-                      <option key={hour} value={hour}>
-                        {hour}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="text-gray-500">H</span>
-                  <select
-                    className="p-2 border rounded"
-                    {...register(`${name}.${index}.minutes`)}
-                  >
-                    {minutesOptions.map((minute) => (
-                      <option key={minute} value={minute}>
-                        {minute}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </LabelBlock>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleRemoveField(index)}
-              className="text-red-500 hover:text-red-700"
+      <div className="flex flex-wrap gap-4">
+        {fields.map((field, index) => {
+          if (field.toDelete) {
+            return null;
+          }
+          return (
+            <div
+              key={field.id}
+              className={twMerge(
+                "w-[calc(50%-0.5rem)] bg-gray-50 p-4 rounded-lg",
+                className?.content
+              )}
             >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
-        );
-      })}
+              <div className="w-full space-y-3">
+                <LabelBlock
+                  error={errors?.[name]?.[index]?.place?.message}
+                  label="Lieu"
+                  className={{
+                    container: "w-full",
+                    containerOuter: "w-full max-w-none",
+                  }}
+                >
+                  <div className="w-full flex items-center space-x-2">
+                    <GoogleAutocompletCustom
+                      onAddressSelected={(address) =>
+                        handleAddressSelected(address, index)
+                      }
+                      className="flex-1 min-w-0 p-2 border rounded"
+                      placeholder="Rechercher un lieu"
+                      defaultValue={field.place}
+                      selectedCountry={selectedCountry}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleSetAsMainLocation(index)}
+                      className="p-2 bg-blue-500 text-white rounded hover:bg-blue-600 flex-shrink-0"
+                      title="Utiliser comme localisation principale"
+                    >
+                      <Search size={16} />
+                    </button>
+                  </div>
+                </LabelBlock>
+
+                <div className="flex items-center justify-between space-x-3">
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="text"
+                      className="w-20 p-3 border rounded font-bold text-base"
+                      placeholder="Dist"
+                      {...register(`${name}.${index}.distance`)}
+                    />
+                    <span className="text-gray-500 text-sm font-bold">KM</span>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <select
+                      className="p-3 border rounded text-base font-bold"
+                      {...register(`${name}.${index}.hours`)}
+                    >
+                      {hoursOptions.map((hour) => (
+                        <option key={hour} value={hour}>
+                          {hour}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-gray-500 text-sm font-bold">H</span>
+                    <select
+                      className="p-3 border rounded text-base font-bold"
+                      {...register(`${name}.${index}.minutes`)}
+                    >
+                      {minutesOptions.map((minute) => (
+                        <option key={minute} value={minute}>
+                          {minute}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-gray-500 text-sm font-bold">MIN</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveField(index)}
+                    className="text-red-500 hover:text-red-700 flex-shrink-0 p-1"
+                  >
+                    <Trash2 className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <input
+                  type="hidden"
+                  {...register(`${name}.${index}.lat`, { valueAsNumber: true })}
+                  value={field.lat || ""}
+                />
+                <input
+                  type="hidden"
+                  {...register(`${name}.${index}.lng`, { valueAsNumber: true })}
+                  value={field.lng || ""}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
       {errors?.[name] && (
         <p className="text-red-500 text-sm mt-1">{errors[name].message}</p>

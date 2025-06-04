@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createOptionalNumberFromString } from ".";
 
 export const hostingTypeOptions = [
   "HOTEL",
@@ -70,6 +71,8 @@ export const distanceSchema = z.array(
     distance: z.string().min(1, "La distance est requise"),
     hours: z.string().min(1, "L'heure est requise"),
     minutes: z.string().min(1, "Les minutes sont requises"),
+    lat: createOptionalNumberFromString(),
+    lng: createOptionalNumberFromString(),
     toDelete: z.boolean().optional(),
   })
 );
