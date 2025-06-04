@@ -13,18 +13,11 @@ export const formDataToObject = async (request: Request) => {
 
   formData.forEach((value, key) => {
     if (key !== "photo") {
-      if (key === "variousInfos") {
+      if (key === "variousInfos" || key === "distances" || key === "salles") {
         try {
           data[key] = JSON.parse(value.toString());
         } catch (error) {
           console.error("Error parsing variousInfos:", error);
-          data[key] = [];
-        }
-      } else if (key === "distances") {
-        try {
-          data[key] = JSON.parse(value.toString());
-        } catch (error) {
-          console.error("Error parsing distances:", error);
           data[key] = [];
         }
       } else if (

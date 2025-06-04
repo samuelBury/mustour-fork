@@ -6,6 +6,7 @@ import { uploadPhoto } from "@/lib/storageUtilities/photo";
 import { formDataToObject } from "@/app/api/hostings/util";
 import { handlePrismaError } from "@/lib/handlers/prismaErrorHandler";
 import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
+import { salleService } from "@/services/salle/salle.service";
 
 export const POST = withErrorHandling(async (request: Request) => {
   try {
@@ -34,6 +35,7 @@ export const POST = withErrorHandling(async (request: Request) => {
       postalCode,
       activities,
       restaurants,
+      salles,
       ...rest
     } = data;
 
@@ -83,6 +85,18 @@ export const POST = withErrorHandling(async (request: Request) => {
       } catch (error) {
         logger({
           message: "Error uploading photo",
+          context: error,
+        }).error();
+      }
+    }
+
+    // Traitement des salles
+    if (salles && salles.length > 0) {
+      try {
+        await salleService.upsertOrDelete(hosting.id, salles);
+      } catch (error) {
+        logger({
+          message: "Error saving salles",
           context: error,
         }).error();
       }

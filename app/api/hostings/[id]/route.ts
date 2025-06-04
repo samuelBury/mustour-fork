@@ -13,6 +13,7 @@ import {
   distanceRepository,
 } from "@/lib/database";
 import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
+import { salleService } from "@/services/salle/salle.service";
 
 const putRoute = async (
   request: Request,
@@ -86,6 +87,9 @@ const putRoute = async (
   if (distances && distances.length > 0) {
     await distanceRepository.upsertOrDelete(id, distances);
   }
+  if (salles && salles.length > 0) {
+    await salleService.upsertOrDelete(id, salles);
+  }
 
   await hostingRepository.update(id, {
     ...rest,
@@ -102,6 +106,7 @@ const putRoute = async (
 
   const updatedHosting = await hostingRepository.findById(id, {
     generalInfos: true,
+    salles: true,
   });
 
   return NextResponse.json(updatedHosting, { status: 200 });

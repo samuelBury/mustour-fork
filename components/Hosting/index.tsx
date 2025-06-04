@@ -92,7 +92,11 @@ const Hebergement = ({
 
       Object.entries(parsedData).forEach(([key, value]) => {
         if (value !== undefined && value !== null) {
-          if (key === "variousInfos" || key === "distances") {
+          if (
+            key === "variousInfos" ||
+            key === "distances" ||
+            key === "salles"
+          ) {
             formData.append(key, JSON.stringify(value));
           } else {
             formData.append(key, value.toString());
