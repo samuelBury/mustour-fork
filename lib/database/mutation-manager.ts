@@ -59,6 +59,8 @@ type CreateInput<T extends ModelName> = T extends "User"
   ? Prisma.ClientRelationTypeCreateInput
   : T extends "Salle"
   ? Prisma.SalleCreateInput
+  : T extends "Activity"
+  ? Prisma.ActivityCreateInput
   : never;
 
 type UpdateInput<T extends ModelName> = T extends "User"
@@ -117,6 +119,8 @@ type UpdateInput<T extends ModelName> = T extends "User"
   ? Prisma.ClientRelationTypeUpdateInput
   : T extends "Salle"
   ? Prisma.SalleUpdateInput
+  : T extends "Activity"
+  ? Prisma.ActivityUpdateInput
   : never;
 
 type WhereUniqueInput<T extends ModelName> = T extends "User"
@@ -175,6 +179,8 @@ type WhereUniqueInput<T extends ModelName> = T extends "User"
   ? Prisma.ClientRelationTypeWhereUniqueInput
   : T extends "Salle"
   ? Prisma.SalleWhereUniqueInput
+  : T extends "Activity"
+  ? Prisma.ActivityWhereUniqueInput
   : never;
 
 type ModelResult<T extends ModelName> = T extends "User"
@@ -233,6 +239,8 @@ type ModelResult<T extends ModelName> = T extends "User"
   ? Prisma.ClientRelationTypeGetPayload<{}>
   : T extends "Salle"
   ? Prisma.SalleGetPayload<{}>
+  : T extends "Activity"
+  ? Prisma.ActivityGetPayload<{}>
   : never;
 
 interface MutationOptions<T extends ModelName> {
@@ -378,6 +386,7 @@ export class MutationManager {
       HostingAgeType: this.client.hostingAgeType,
       ClientRelationType: this.client.clientRelationType,
       Salle: this.client.salle,
+      Activity: this.client.activity,
     } as const;
 
     const model = modelMap[tableName];

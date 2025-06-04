@@ -46,6 +46,11 @@ export class PrismaHostingRepository implements HostingRepository {
             ...salle,
             dbId: salle.id,
           })) || [],
+        activities:
+          result?.activities?.map((activity) => ({
+            ...activity,
+            dbId: activity.id,
+          })) || [],
         stars: result?.stars?.toString(),
         postalCode: result?.postalCode?.toString(),
         numberOfRooms: result?.generalInfos?.numberOfRooms,

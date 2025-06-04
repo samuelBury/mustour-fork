@@ -95,7 +95,8 @@ const Hebergement = ({
           if (
             key === "variousInfos" ||
             key === "distances" ||
-            key === "salles"
+            key === "salles" ||
+            key === "activities"
           ) {
             formData.append(key, JSON.stringify(value));
           } else {

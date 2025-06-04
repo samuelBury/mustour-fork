@@ -36,6 +36,7 @@ model Hosting {
   AgeTypeCombination AgeTypeCombination[]
   TripAccommodation  TripAccommodation[]
   salles             Salle[]
+  activities         Activity[]
 
   @@unique([title, address, city, country, organizationId])
 }
@@ -457,4 +458,21 @@ model Salle {
   hosting     Hosting  @relation(fields: [hostingId], references: [id], onDelete: Cascade)
 
   @@unique([hostingId, name])
+}
+
+model Activity {
+  id              String   @id @default(uuid())
+  name            String
+  description     String?
+  category        String   // "inside" ou "outside"
+  latitude        Float?
+  longitude       Float?
+  distanceKm      String?
+  durationMinutes String?
+  hostingId       String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  hosting         Hosting  @relation(fields: [hostingId], references: [id], onDelete: Cascade)
+
+  @@unique([hostingId, name, category])
 }

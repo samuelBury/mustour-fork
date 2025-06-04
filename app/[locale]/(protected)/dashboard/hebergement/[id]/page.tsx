@@ -31,6 +31,7 @@ const HebergementPage = async (props: { params: Promise<{ id: string }> }) => {
       variousInfos: true,
       distances: true,
       salles: true,
+      activities: true,
     }),
     db.settings.findFirst({
       where: {

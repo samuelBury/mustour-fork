@@ -7,6 +7,7 @@ import { formDataToObject } from "@/app/api/hostings/util";
 import { handlePrismaError } from "@/lib/handlers/prismaErrorHandler";
 import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
 import { salleService } from "@/services/salle/salle.service";
+import { activityService } from "@/services/activity/activity.service";
 
 export const POST = withErrorHandling(async (request: Request) => {
   try {
@@ -97,6 +98,18 @@ export const POST = withErrorHandling(async (request: Request) => {
       } catch (error) {
         logger({
           message: "Error saving salles",
+          context: error,
+        }).error();
+      }
+    }
+
+    // Traitement des activités
+    if (activities && activities.length > 0) {
+      try {
+        await activityService.upsertOrDelete(hosting.id, activities);
+      } catch (error) {
+        logger({
+          message: "Error saving activities",
           context: error,
         }).error();
       }

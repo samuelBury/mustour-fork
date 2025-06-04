@@ -125,7 +125,7 @@ export const salleSchema = z
       id: z.string().optional(),
       dbId: z.string().optional(),
       name: z.string().min(1, "Le nom de la salle est requis"),
-      description: z.string().optional(),
+      description: z.string().optional().nullable(),
       toDelete: z.boolean().optional(),
     })
   )

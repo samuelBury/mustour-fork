@@ -14,6 +14,8 @@ import {
 } from "@/lib/database";
 import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
 import { salleService } from "@/services/salle/salle.service";
+import { activityService } from "@/services/activity/activity.service";
+import { logger } from "@/utils/logger";
 
 const putRoute = async (
   request: Request,
@@ -88,7 +90,25 @@ const putRoute = async (
     await distanceRepository.upsertOrDelete(id, distances);
   }
   if (salles && salles.length > 0) {
-    await salleService.upsertOrDelete(id, salles);
+    try {
+      await salleService.upsertOrDelete(id, salles);
+    } catch (error) {
+      logger({
+        message: "Error saving salles",
+        context: error,
+      }).error();
+    }
+  }
+
+  if (activities && activities.length > 0) {
+    try {
+      await activityService.upsertOrDelete(id, activities);
+    } catch (error) {
+      logger({
+        message: "Error saving activities",
+        context: error,
+      }).error();
+    }
   }
 
   await hostingRepository.update(id, {
@@ -107,6 +127,7 @@ const putRoute = async (
   const updatedHosting = await hostingRepository.findById(id, {
     generalInfos: true,
     salles: true,
+    activities: true,
   });
 
   return NextResponse.json(updatedHosting, { status: 200 });
