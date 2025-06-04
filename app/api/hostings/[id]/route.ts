@@ -15,6 +15,7 @@ import {
 import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
 import { salleService } from "@/services/salle/salle.service";
 import { activityService } from "@/services/activity/activity.service";
+import { restaurantService } from "@/services/restaurant/restaurant.service";
 import { logger } from "@/utils/logger";
 
 const putRoute = async (
@@ -111,6 +112,17 @@ const putRoute = async (
     }
   }
 
+  if (restaurants && restaurants.length > 0) {
+    try {
+      await restaurantService.upsertOrDelete(id, restaurants);
+    } catch (error) {
+      logger({
+        message: "Error saving restaurants",
+        context: error,
+      }).error();
+    }
+  }
+
   await hostingRepository.update(id, {
     ...rest,
     postalCode: postalCode.toString(),
@@ -128,6 +140,7 @@ const putRoute = async (
     generalInfos: true,
     salles: true,
     activities: true,
+    restaurants: true,
   });
 
   return NextResponse.json(updatedHosting, { status: 200 });

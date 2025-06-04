@@ -61,6 +61,10 @@ type CreateInput<T extends ModelName> = T extends "User"
   ? Prisma.SalleCreateInput
   : T extends "Activity"
   ? Prisma.ActivityCreateInput
+  : T extends "Restaurant"
+  ? Prisma.RestaurantCreateInput
+  : T extends "RestaurantRoom"
+  ? Prisma.RestaurantRoomCreateInput
   : never;
 
 type UpdateInput<T extends ModelName> = T extends "User"
@@ -121,6 +125,10 @@ type UpdateInput<T extends ModelName> = T extends "User"
   ? Prisma.SalleUpdateInput
   : T extends "Activity"
   ? Prisma.ActivityUpdateInput
+  : T extends "Restaurant"
+  ? Prisma.RestaurantUpdateInput
+  : T extends "RestaurantRoom"
+  ? Prisma.RestaurantRoomUpdateInput
   : never;
 
 type WhereUniqueInput<T extends ModelName> = T extends "User"
@@ -181,6 +189,10 @@ type WhereUniqueInput<T extends ModelName> = T extends "User"
   ? Prisma.SalleWhereUniqueInput
   : T extends "Activity"
   ? Prisma.ActivityWhereUniqueInput
+  : T extends "Restaurant"
+  ? Prisma.RestaurantWhereUniqueInput
+  : T extends "RestaurantRoom"
+  ? Prisma.RestaurantRoomWhereUniqueInput
   : never;
 
 type ModelResult<T extends ModelName> = T extends "User"
@@ -241,6 +253,10 @@ type ModelResult<T extends ModelName> = T extends "User"
   ? Prisma.SalleGetPayload<{}>
   : T extends "Activity"
   ? Prisma.ActivityGetPayload<{}>
+  : T extends "Restaurant"
+  ? Prisma.RestaurantGetPayload<{}>
+  : T extends "RestaurantRoom"
+  ? Prisma.RestaurantRoomGetPayload<{}>
   : never;
 
 interface MutationOptions<T extends ModelName> {
@@ -387,6 +403,8 @@ export class MutationManager {
       ClientRelationType: this.client.clientRelationType,
       Salle: this.client.salle,
       Activity: this.client.activity,
+      Restaurant: this.client.restaurant,
+      RestaurantRoom: this.client.restaurantRoom,
     } as const;
 
     const model = modelMap[tableName];

@@ -96,7 +96,8 @@ const Hebergement = ({
             key === "variousInfos" ||
             key === "distances" ||
             key === "salles" ||
-            key === "activities"
+            key === "activities" ||
+            key === "restaurants"
           ) {
             formData.append(key, JSON.stringify(value));
           } else {
@@ -182,6 +183,8 @@ const Hebergement = ({
   };
 
   const values = watch();
+
+  console.log("values", values);
 
   return (
     <form

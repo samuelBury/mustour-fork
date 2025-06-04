@@ -80,7 +80,19 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
     setEditingName(restaurant.name);
     setEditingNumberOfRooms(restaurant.numberOfRooms || "");
     setEditingNumberOfPersons(restaurant.numberOfPersons || "");
-    setEditingRoomNames(restaurant.rooms?.map((room: any) => room.name) || []);
+
+    // Si le restaurant a un numberOfRooms, créer les inputs correspondants
+    const numRooms = parseInt(restaurant.numberOfRooms) || 0;
+    if (numRooms > 0) {
+      const roomNames = Array(numRooms)
+        .fill("")
+        .map((_, index) => restaurant.rooms?.[index]?.name || "");
+      setEditingRoomNames(roomNames);
+    } else {
+      setEditingRoomNames(
+        restaurant.rooms?.map((room: any) => room.name) || []
+      );
+    }
   };
 
   const saveEditing = () => {
@@ -193,7 +205,8 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
                       />
                     </div>
 
-                    {editingRoomNames.length > 0 && (
+                    {(editingRoomNames.length > 0 ||
+                      parseInt(editingNumberOfRooms) > 0) && (
                       <div className="space-y-2">
                         <h5 className="text-sm font-medium text-gray-700">
                           Noms des salles :
@@ -332,7 +345,8 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
                           />
                         </div>
 
-                        {editingRoomNames.length > 0 && (
+                        {(editingRoomNames.length > 0 ||
+                          parseInt(editingNumberOfRooms) > 0) && (
                           <div className="space-y-2">
                             <h5 className="text-sm font-medium text-gray-700">
                               Noms des salles :

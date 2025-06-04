@@ -8,6 +8,7 @@ import { handlePrismaError } from "@/lib/handlers/prismaErrorHandler";
 import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
 import { salleService } from "@/services/salle/salle.service";
 import { activityService } from "@/services/activity/activity.service";
+import { restaurantService } from "@/services/restaurant/restaurant.service";
 
 export const POST = withErrorHandling(async (request: Request) => {
   try {
@@ -110,6 +111,18 @@ export const POST = withErrorHandling(async (request: Request) => {
       } catch (error) {
         logger({
           message: "Error saving activities",
+          context: error,
+        }).error();
+      }
+    }
+
+    // Traitement des restaurants
+    if (restaurants && restaurants.length > 0) {
+      try {
+        await restaurantService.upsertOrDelete(hosting.id, restaurants);
+      } catch (error) {
+        logger({
+          message: "Error saving restaurants",
           context: error,
         }).error();
       }

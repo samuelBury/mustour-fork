@@ -81,14 +81,14 @@ export const activitySchema = z.array(
     id: z.string().optional(),
     dbId: z.string().optional(),
     name: z.string().min(1, "Le nom de l'activité est requis"),
-    description: z.string().optional(),
+    description: z.string().optional().nullable(),
     category: z.enum(["inside", "outside"], {
       required_error: "La catégorie est requise",
     }),
-    distanceKm: z.string().optional(),
-    durationMinutes: z.string().optional(),
-    lat: z.number().optional(),
-    lng: z.number().optional(),
+    distanceKm: z.string().optional().nullable(),
+    durationMinutes: z.string().optional().nullable(),
+    lat: z.number().optional().nullable(),
+    lng: z.number().optional().nullable(),
     toDelete: z.boolean().optional(),
   })
 );
@@ -100,15 +100,16 @@ export const restaurantSchema = z.array(
     id: z.string().optional(),
     dbId: z.string().optional(),
     name: z.string().min(1, "Le nom du restaurant est requis"),
-    description: z.string().optional(),
-    numberOfRooms: z.string().optional(),
-    numberOfPersons: z.string().optional(),
+    description: z.string().optional().nullable(),
+    numberOfRooms: z.string().optional().nullable(),
+    numberOfPersons: z.string().optional().nullable(),
     rooms: z
       .array(
         z.object({
           id: z.string().optional(),
           name: z.string().min(1, "Le nom de la salle est requis"),
           toDelete: z.boolean().optional(),
+          dbId: z.string().optional(),
         })
       )
       .optional()

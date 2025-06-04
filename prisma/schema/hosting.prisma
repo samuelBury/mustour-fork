@@ -37,6 +37,7 @@ model Hosting {
   TripAccommodation  TripAccommodation[]
   salles             Salle[]
   activities         Activity[]
+  restaurants        Restaurant[]
 
   @@unique([title, address, city, country, organizationId])
 }
@@ -475,4 +476,30 @@ model Activity {
   hosting         Hosting  @relation(fields: [hostingId], references: [id], onDelete: Cascade)
 
   @@unique([hostingId, name, category])
+}
+
+model Restaurant {
+  id              String           @id @default(uuid())
+  name            String
+  description     String?
+  numberOfRooms   String?
+  numberOfPersons String?
+  hostingId       String
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  hosting         Hosting          @relation(fields: [hostingId], references: [id], onDelete: Cascade)
+  rooms           RestaurantRoom[]
+
+  @@unique([hostingId, name])
+}
+
+model RestaurantRoom {
+  id           String     @id @default(uuid())
+  name         String
+  restaurantId String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, name])
 }

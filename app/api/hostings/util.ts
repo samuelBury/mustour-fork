@@ -17,7 +17,8 @@ export const formDataToObject = async (request: Request) => {
         key === "variousInfos" ||
         key === "distances" ||
         key === "salles" ||
-        key === "activities"
+        key === "activities" ||
+        key === "restaurants"
       ) {
         try {
           data[key] = JSON.parse(value.toString());
