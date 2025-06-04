@@ -45,6 +45,8 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
     findRestaurantIndex,
   } = useRestaurants(setValue, watch);
 
+  console.log("currentRestaurants", currentRestaurants);
+
   const [editingRestaurant, setEditingRestaurant] = useState<string | null>(
     null
   );
@@ -99,6 +101,10 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
     if (!editingRestaurant) return;
 
     const restaurants = watch("restaurants") || [];
+    const currentRestaurant = restaurants.find(
+      (r) => r.name === editingRestaurant
+    );
+
     const updatedRestaurants = restaurants.map((restaurant) =>
       restaurant.name === editingRestaurant
         ? {
@@ -108,7 +114,16 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
             numberOfPersons: editingNumberOfPersons || undefined,
             rooms: editingRoomNames
               .filter((name) => name.trim())
-              .map((name) => ({ name: name.trim() })),
+              .map((name, index) => {
+                // Préserver les données existantes si la salle existe déjà
+                const existingRoom = currentRestaurant?.rooms?.[index];
+                return existingRoom
+                  ? {
+                      ...existingRoom,
+                      name: name.trim(),
+                    }
+                  : { name: name.trim() };
+              }),
           }
         : restaurant
     );
