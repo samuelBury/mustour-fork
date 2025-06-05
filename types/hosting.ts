@@ -155,6 +155,36 @@ export type Salle = z.infer<typeof salleSchema>;
 
 export type GeneralInfosFormData = z.infer<typeof generalInfosSchema>;
 
+const personnelSchema = z.object({
+  name: z.string().min(1, "Le nom est requis"),
+  role: z.string().min(1, "Le rôle est requis"),
+  id: z.string().optional(),
+  dbId: z.string().optional(),
+  toDelete: z.boolean().optional().nullable(),
+});
+
+export type Personnel = z.infer<typeof personnelSchema>;
+
+const personnelArraySchema = z.preprocess((data) => {
+  if (!Array.isArray(data)) return [];
+  // Filtrer les éléments vides (sans nom ou nom vide)
+  return data
+    .filter((item: Personnel) => {
+      return (
+        item && typeof item === "object" && item.name && item.name.trim() !== ""
+      );
+    })
+    .map((item: Personnel) => ({
+      ...item,
+      toDelete:
+        (item.toDelete as unknown as string) === "true"
+          ? true
+          : (item.toDelete as unknown as string) === "false"
+          ? false
+          : Boolean(item.toDelete),
+    }));
+}, z.array(personnelSchema));
+
 export const hostingSchema = z.object({
   id: z.string().optional(),
   title: z.string().min(1, "Le nom est requis"),
@@ -187,6 +217,7 @@ export const hostingSchema = z.object({
   activities: activitySchema.optional().default([]),
   restaurants: restaurantSchema.optional().default([]),
   salles: salleSchema.optional().default([]),
+  personnel: personnelArraySchema.optional().default([]),
 });
 
 export type HostingFormData = z.infer<typeof hostingSchema>;

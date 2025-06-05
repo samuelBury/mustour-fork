@@ -131,8 +131,6 @@ export class RestaurantService {
           },
         });
 
-        console.log("restaurant", restaurant.rooms);
-
         // Gérer les salles du restaurant
         if (restaurant.rooms) {
           // Supprimer les salles marquées pour suppression
@@ -211,7 +209,6 @@ export class RestaurantService {
     }
 
     if (mutations.length > 0) {
-      console.log("mutations", mutations);
       await this.mutationManager.executeTransaction(mutations);
     }
   }

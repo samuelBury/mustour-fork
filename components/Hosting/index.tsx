@@ -21,16 +21,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import BlockSelect from "@/components/BlockSelect";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { Building, User, Building2, DollarSign } from "lucide-react";
-import Select from "@/components/Form/Select";
-import {
-  contactOptions,
-  hostingTypeSelectOptions,
-} from "@/app/constants/hosting";
+import PersonnelFields from "@/components/Form/PersonnelFields";
+import { hostingTypeSelectOptions } from "@/app/constants/hosting";
 import HostingPlan from "./HostingPlan";
 import RoomTypeListing from "./RoomTypeListing";
 import TabButtons, { TabButtonConfig } from "../Buttons/TabButton";
-import Input from "@/components/Form/Input";
 import PricingPeriodForm from "./pricing/PricingPeriodForm";
+import Input from "@/components/Form/Input";
 const formColor = "bg-secondary after:bg-secondary";
 
 const Hebergement = ({
@@ -97,7 +94,8 @@ const Hebergement = ({
             key === "distances" ||
             key === "salles" ||
             key === "activities" ||
-            key === "restaurants"
+            key === "restaurants" ||
+            key === "personnel"
           ) {
             formData.append(key, JSON.stringify(value));
           } else {
@@ -283,26 +281,12 @@ const Hebergement = ({
               />
             </LabelBlock>
 
-            <LabelBlock
-              className={{
-                label: formColor,
-              }}
-              label="Interlocuteur"
-              error={errors.contact?.message}
-              icon={User}
-            >
-              <Input
-                {...register("contactName")}
-                type="text"
-                className="w-full p-2 outline-none border-r"
-                placeholder="Nom et prénom"
-              />
-              <Select
-                {...register("contact")}
-                className="w-full bg-white p-2 outline-none"
-                options={contactOptions}
-              />
-            </LabelBlock>
+            <PersonnelFields
+              control={control}
+              register={register}
+              errors={errors}
+              name="personnel"
+            />
             <div className="p-2">
               <TabButtons
                 currentTab={tab || "global"}

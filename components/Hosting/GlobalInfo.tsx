@@ -9,6 +9,7 @@ import {
   Globe,
   Euro,
   BriefcaseBusiness,
+  User,
 } from "lucide-react";
 import Select from "@/components/Form/Select";
 import {
@@ -26,6 +27,7 @@ import {
   typeOfPlaceOptions,
   exchangeRateOptions,
   starsOptions,
+  contactOptions,
 } from "@/app/constants/hosting";
 
 import GoogleAutocompletCustom from "@/components/GoogleAutocompletCustom";
@@ -365,6 +367,28 @@ const GlobalInfo = ({
               className="block absolute cursor-pointer top-0 left-0 right-0 bottom-0 bg-gray-300 rounded-full transition-all duration-300 before:content-[''] before:absolute before:h-4 before:w-4 before:left-1 before:bottom-1 before:bg-white before:rounded-full before:transition-all before:duration-300 peer-checked:bg-blue-500 peer-checked:before:translate-x-4"
             ></label>
           </div>
+        </LabelBlock>
+      </div>
+      <div className="col-span-3">
+        <LabelBlock
+          className={{
+            label: formColor,
+          }}
+          error={errors.contact?.message}
+          label="Interlocuteur"
+          icon={User}
+        >
+          <Controller
+            name="contact"
+            control={control}
+            render={({ field }) => (
+              <Select
+                {...field}
+                className="w-full p-2 bg-white border border-black-500 rounded-md outline-none"
+                options={contactOptions}
+              />
+            )}
+          />
         </LabelBlock>
       </div>
     </div>

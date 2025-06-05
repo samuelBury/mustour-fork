@@ -16,6 +16,7 @@ import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
 import { salleService } from "@/services/salle/salle.service";
 import { activityService } from "@/services/activity/activity.service";
 import { restaurantService } from "@/services/restaurant/restaurant.service";
+import { personnelService } from "@/services/hosting/personnel.service";
 import { logger } from "@/utils/logger";
 
 const putRoute = async (
@@ -80,6 +81,7 @@ const putRoute = async (
     activities,
     restaurants,
     salles,
+    personnel,
     ...rest
   } = data;
 
@@ -118,6 +120,18 @@ const putRoute = async (
     } catch (error) {
       logger({
         message: "Error saving restaurants",
+        context: error,
+      }).error();
+    }
+  }
+
+  if (personnel && personnel.length > 0) {
+    try {
+      await personnelService.upsertOrDelete(id, personnel);
+    } catch (error) {
+      console.log("error personnel", JSON.stringify(error, null, 2));
+      logger({
+        message: "Error saving personnel",
         context: error,
       }).error();
     }

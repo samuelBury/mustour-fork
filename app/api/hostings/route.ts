@@ -9,6 +9,7 @@ import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
 import { salleService } from "@/services/salle/salle.service";
 import { activityService } from "@/services/activity/activity.service";
 import { restaurantService } from "@/services/restaurant/restaurant.service";
+import { personnelService } from "@/services/hosting/personnel.service";
 import { distanceRepository } from "@/lib/database";
 
 export const POST = withErrorHandling(async (request: Request) => {
@@ -39,6 +40,7 @@ export const POST = withErrorHandling(async (request: Request) => {
       activities,
       restaurants,
       salles,
+      personnel,
       ...rest
     } = data;
 
@@ -136,6 +138,18 @@ export const POST = withErrorHandling(async (request: Request) => {
       } catch (error) {
         logger({
           message: "Error saving restaurants",
+          context: error,
+        }).error();
+      }
+    }
+
+    // Traitement du personnel
+    if (personnel && personnel.length > 0) {
+      try {
+        await personnelService.upsertOrDelete(hosting.id, personnel);
+      } catch (error) {
+        logger({
+          message: "Error saving personnel",
           context: error,
         }).error();
       }

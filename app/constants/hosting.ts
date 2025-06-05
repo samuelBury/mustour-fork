@@ -29,6 +29,7 @@ export const exchangeRateOptions = [
 ];
 
 export const contactOptions = [
+  { label: "Selectionner un type de ", value: "" },
   { label: "Manager", value: "Manager" },
   { label: "Directeur", value: "Directeur" },
 ];

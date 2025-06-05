@@ -1,4 +1,4 @@
-import { Prisma, Restaurant, RestaurantRoom } from "@prisma/client";
+import { Prisma, Restaurant, RestaurantRoom, Personnel } from "@prisma/client";
 import { HostingRepository } from "../interfaces/hostingRepository";
 import { HostingFormData, HostingType } from "@/types/hosting";
 import { logger } from "@/utils/logger";
@@ -65,6 +65,11 @@ export class PrismaHostingRepository implements HostingRepository {
                 })) || [],
             })
           ) || [],
+        personnel:
+          result?.personnel?.map((person: Personnel) => ({
+            ...person,
+            dbId: person.id,
+          })) || [],
         stars: result?.stars?.toString(),
         postalCode: result?.postalCode?.toString(),
         numberOfRooms: result?.generalInfos?.numberOfRooms,
