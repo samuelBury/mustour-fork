@@ -43,6 +43,8 @@ type CreateInput<T extends ModelName> = T extends "User"
   ? Prisma.SettingValue_roomTypeCreateInput
   : T extends "SettingValue_variousInfosHosting"
   ? Prisma.SettingValue_variousInfosHostingCreateInput
+  : T extends "SettingValue_personnelJobTypes"
+  ? Prisma.SettingValue_personnelJobTypesCreateInput
   : T extends "SettingValue_Reference"
   ? Prisma.SettingValue_ReferenceCreateInput
   : T extends "OauthAccount"
@@ -107,6 +109,8 @@ type UpdateInput<T extends ModelName> = T extends "User"
   ? Prisma.SettingValue_roomTypeUpdateInput
   : T extends "SettingValue_variousInfosHosting"
   ? Prisma.SettingValue_variousInfosHostingUpdateInput
+  : T extends "SettingValue_personnelJobTypes"
+  ? Prisma.SettingValue_personnelJobTypesUpdateInput
   : T extends "SettingValue_Reference"
   ? Prisma.SettingValue_ReferenceUpdateInput
   : T extends "OauthAccount"
@@ -171,6 +175,8 @@ type WhereUniqueInput<T extends ModelName> = T extends "User"
   ? Prisma.SettingValue_roomTypeWhereUniqueInput
   : T extends "SettingValue_variousInfosHosting"
   ? Prisma.SettingValue_variousInfosHostingWhereUniqueInput
+  : T extends "SettingValue_personnelJobTypes"
+  ? Prisma.SettingValue_personnelJobTypesWhereUniqueInput
   : T extends "SettingValue_Reference"
   ? Prisma.SettingValue_ReferenceWhereUniqueInput
   : T extends "OauthAccount"
@@ -235,6 +241,9 @@ type ModelResult<T extends ModelName> = T extends "User"
   ? Prisma.SettingValue_roomTypeGetPayload<{}>
   : T extends "SettingValue_variousInfosHosting"
   ? Prisma.SettingValue_variousInfosHostingGetPayload<{}>
+  : T extends "SettingValue_personnelJobTypes"
+  ? // @ts-ignore
+    Prisma.SettingValue_personnelJobTypesGetPayload<{}>
   : T extends "SettingValue_Reference"
   ? Prisma.SettingValue_ReferenceGetPayload<{}>
   : T extends "OauthAccount"
@@ -394,6 +403,8 @@ export class MutationManager {
       SettingValue_roomType: this.client.settingValue_roomType,
       SettingValue_variousInfosHosting:
         this.client.settingValue_variousInfosHosting,
+      SettingValue_personnelJobTypes:
+        this.client.settingValue_personnelJobTypes,
       SettingValue_Reference: this.client.settingValue_Reference,
       OauthAccount: this.client.oauthAccount,
       MagicLink: this.client.magicLink,

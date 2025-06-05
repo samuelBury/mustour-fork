@@ -11,8 +11,11 @@ import LabelBlock from "./LabelBlock";
 import Input from "./Input";
 import Select from "./Select";
 import Button from "@/components/Button";
-import { contactOptions } from "@/app/constants/hosting";
+import { contactOptions as contactOptionsDefault } from "@/app/constants/hosting";
 import Image from "next/image";
+import Link from "next/link";
+import useSWR from "swr";
+import { fetcher } from "@/utils/request";
 
 interface PersonnelField {
   name: string;
@@ -47,6 +50,26 @@ function PersonnelFields({
   className,
 }: PersonnelFieldsProps) {
   const [isCollapsed, setIsCollapsed] = useState(true);
+
+  // Charger les types de métiers avec SWR
+  const { data: jobTypesData, isLoading } = useSWR(
+    "/api/settings/personnel-job-types",
+    fetcher,
+    {
+      revalidateOnFocus: true,
+      revalidateOnReconnect: true,
+    }
+  );
+
+  const contactOptions = [
+    ...contactOptionsDefault,
+    ...(jobTypesData?.jobTypes || []).map(
+      (jobType: { id: string; key: string }) => ({
+        label: jobType.key,
+        value: jobType.id,
+      })
+    ),
+  ];
 
   const { fields, append, remove, update } = useFieldArray<{
     [key: string]: PersonnelField[];
@@ -152,6 +175,7 @@ function PersonnelFields({
                       {...field}
                       options={contactOptions}
                       className="w-1/2 p-3 outline-none"
+                      disabled={isLoading}
                     />
                   )}
                 />
@@ -229,6 +253,7 @@ function PersonnelFields({
                           {...controllerField}
                           options={contactOptions}
                           className="w-1/2 p-3 outline-none"
+                          disabled={isLoading}
                         />
                       )}
                     />
@@ -266,6 +291,21 @@ function PersonnelFields({
                 className="cursor-pointer"
                 onClick={handleAddField}
               />
+
+              <Link
+                href="/admin/personnel-job-types"
+                target="_blank"
+                className="flex-shrink-0 p-1 hover:bg-gray-100 rounded transition-colors"
+                title="Gérer les types de métiers"
+              >
+                <Image
+                  src="/svgs/icons/creation2.svg"
+                  alt="Gérer les types de métiers"
+                  width={20}
+                  height={20}
+                  className="w-5 h-5"
+                />
+              </Link>
             </div>
           );
         })()
@@ -306,6 +346,7 @@ function PersonnelFields({
                           {...controllerField}
                           options={contactOptions}
                           className="w-1/2 p-3 outline-none"
+                          disabled={isLoading}
                         />
                       )}
                     />

@@ -158,6 +158,12 @@ export const menuItems = [
         childlink: "client-relation-types",
         role: ["ADMIN"],
       },
+      {
+        childtitle: "Types de métiers du personnel",
+        // icon: "heroicons-outline:briefcase",
+        childlink: "personnel-job-types",
+        role: ["ADMIN"],
+      },
     ],
   },
 

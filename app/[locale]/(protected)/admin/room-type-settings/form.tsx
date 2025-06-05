@@ -4,7 +4,6 @@ import Button from "@/components/Button";
 import { toast } from "@/components/ui/use-toast";
 import TagInput from "@/components/Form/TagInput";
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import useUnsavedChangesWarning from "@/hooks/useUnsaveChangeWarning";
 
 interface SettingsManagerProps {
