@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Rating from "@/components/Form/Rating";
 import { Upload, Camera, Trash2 } from "lucide-react";
@@ -27,7 +27,7 @@ import HostingPlan from "./HostingPlan";
 import RoomTypeListing from "./RoomTypeListing";
 import TabButtons, { TabButtonConfig } from "../Buttons/TabButton";
 import PricingPeriodForm from "./pricing/PricingPeriodForm";
-import Input from "@/components/Form/Input";
+import Select from "@/components/Form/Select";
 const formColor = "bg-secondary after:bg-secondary";
 
 const Hebergement = ({
@@ -182,8 +182,6 @@ const Hebergement = ({
 
   const values = watch();
 
-  console.log("values", values);
-
   return (
     <form
       onSubmit={handleSubmit(onSubmit, (errors) => {
@@ -273,11 +271,26 @@ const Hebergement = ({
               error={errors.responsible?.message}
               icon={User}
             >
-              <Input
-                {...register("responsible")}
-                type="text"
-                className="w-full p-2 outline-none"
-                placeholder="Laurent Blanc"
+              <Controller
+                control={control}
+                name="responsible"
+                render={({ field }) => (
+                  <Select
+                    {...field}
+                    className="w-full p-2 outline-none bg-white"
+                    options={[
+                      { value: "", label: "Sélectionner un responsable" },
+                      ...(
+                        values.personnel?.filter(
+                          (p) => !p.toDelete && p.name
+                        ) || []
+                      ).map((person) => ({
+                        value: person.name,
+                        label: `${person.name} - ${person.role}`,
+                      })),
+                    ]}
+                  />
+                )}
               />
             </LabelBlock>
 

@@ -45,8 +45,6 @@ const Restaurants = ({ errors, setValue, watch }: RestaurantsProps) => {
     findRestaurantIndex,
   } = useRestaurants(setValue, watch);
 
-  console.log("currentRestaurants", currentRestaurants);
-
   const [editingRestaurant, setEditingRestaurant] = useState<string | null>(
     null
   );
