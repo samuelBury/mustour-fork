@@ -1,6 +1,7 @@
 import { ClientAndDBData } from "@/types/client";
 
 import ClientSearch from "./ClientSearch";
+import { buildReference } from "@/lib/reference";
 
 interface TopProps {
   client: ClientAndDBData;
@@ -8,9 +9,12 @@ interface TopProps {
 
 const Top = ({ client }: TopProps) => {
   const refClient = client
-    ? `${client.prefix || ""} ${client.fetishNumber || ""} ${
-        client.year || ""
-      } ${client.startNumber || ""} `
+    ? buildReference({
+        prefix: client.prefix,
+        fetishNumber: client.fetishNumber,
+        year: client.year,
+        startNumber: client.startNumber,
+      })
     : null;
   const creationDate = client
     ? client.createdAt?.toLocaleDateString("fr-FR")

@@ -28,21 +28,85 @@ export default async function ClientsListPage({ searchParams }: PageProps) {
   const pageSize = Number(params.size) || 10;
   const skip = (currentPage - 1) * pageSize;
 
-  // Récupérer le nombre total de clients
-  const totalClients = await db.client.count({
-    where: { organizationId: user.organizationId },
-  });
+  const [totalPrincipaux, rawClients] = await Promise.all([
+    db.client.count({
+      where: {
+        organizationId: user.organizationId,
+        // Exclure les clients qui sont eux-mêmes adjoints (ils auraient au moins un payer actif)
+        payers: {
+          none: {
+            isActive: true,
+          },
+        },
+      },
+    }),
+    db.client.findMany({
+      where: {
+        organizationId: user.organizationId,
+        // Même condition pour n'avoir que les clients principaux
+        payers: {
+          none: {
+            isActive: true,
+          },
+        },
+      },
+      select: {
+        id: true,
+        reference: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        phone: true,
+        country: true,
+        photo: true,
+        prefix: true,
+        fetishNumber: true,
+        year: true,
+        startNumber: true,
+        familyNumber: true,
+        paying_for: {
+          where: {
+            isActive: true,
+          },
+          select: {
+            client: {
+              select: {
+                id: true,
+                reference: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                phone: true,
+                country: true,
+                photo: true,
+                prefix: true,
+                fetishNumber: true,
+                year: true,
+                startNumber: true,
+                familyNumber: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      skip,
+      take: pageSize,
+    }),
+  ]);
 
-  // Récupérer les clients pour la page courante
-  const clients = await db.client.findMany({
-    where: {
-      organizationId: user.organizationId,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-    skip,
-    take: pageSize,
+  // Transformer chaque entrée pour extraire uniquement le tableau de clients adjoints
+  const clients = rawClients.map((c) => {
+    const clientsAdjoints = c.paying_for.map((link) => link.client);
+    // …et si vous ne voulez pas renvoyer la propriété `paying_for` brute, vous pouvez la supprimer :
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { paying_for, ...clientSansLinks } = c;
+    return {
+      ...clientSansLinks,
+      clientsAdjoints,
+    };
   });
 
   const hasCreateClientFeature = features.includes(FEATURES.CREATE_CLIENT);
@@ -50,7 +114,7 @@ export default async function ClientsListPage({ searchParams }: PageProps) {
   return (
     <Clients
       clients={clients}
-      totalClients={totalClients}
+      totalClients={totalPrincipaux}
       currentPage={currentPage}
       pageSize={pageSize}
       hasCreateClientFeature={hasCreateClientFeature}

@@ -91,3 +91,19 @@ export async function generateClientReference({
     familyNumber,
   };
 }
+
+export function buildReference({
+  prefix,
+  fetishNumber,
+  year,
+  startNumber,
+}: {
+  prefix?: string;
+  fetishNumber?: number;
+  year?: number;
+  startNumber: number;
+}): string {
+  return `${prefix || ""} ${fetishNumber || ""} ${
+    year || ""
+  } ${startNumber}`.trim();
+}
