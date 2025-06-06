@@ -90,6 +90,11 @@ export default async function ClientPage({
       country: lc.client.country,
       relationship: lc.relationship,
       isActive: lc.isActive,
+      prefix: lc.client.prefix,
+      fetishNumber: lc.client.fetishNumber,
+      year: lc.client.year,
+      startNumber: lc.client.startNumber,
+      familyNumber: lc.client.familyNumber,
       documents: lc.client.documents?.map((doc: Document) => ({
         id: doc.id,
         name: doc.fileName,

@@ -31,6 +31,10 @@ interface ContactInformationProps {
   control: Control<ClientFormData>;
 }
 
+const classNames = {
+  containerOuter: "max-w-none",
+};
+
 const ContactInformation = ({
   values,
   register,
@@ -54,6 +58,7 @@ const ContactInformation = ({
             icon={House}
             error={errors.address?.message}
             label="Adresse"
+            className={classNames}
           >
             <Input
               type="text"
@@ -68,6 +73,7 @@ const ContactInformation = ({
             icon={MapPinHouse}
             error={errors.postalCode?.message}
             label="Code postal"
+            className={classNames}
           >
             <Input
               type="text"
@@ -84,6 +90,7 @@ const ContactInformation = ({
             icon={Building2}
             error={errors.city?.message}
             label="Ville"
+            className={classNames}
           >
             <Input
               type="text"
@@ -127,6 +134,7 @@ const ContactInformation = ({
             icon={Smartphone}
             error={errors.phone?.message}
             label="Téléphone"
+            className={classNames}
           >
             <Input
               type="phone"
@@ -141,6 +149,7 @@ const ContactInformation = ({
             icon={Phone}
             error={errors.homePhone?.message}
             label="Téléphone domicile"
+            className={classNames}
           >
             <Input
               type="phone"
@@ -154,6 +163,7 @@ const ContactInformation = ({
             icon={<OldPhone fill="white" width={20} height={20} />}
             error={errors.officePhone?.message}
             label="Téléphone bureau"
+            className={classNames}
           >
             <Input
               type="phone"
@@ -165,7 +175,12 @@ const ContactInformation = ({
           </LabelBlock>
         </div>
         <div className="flex-1 min-w-[250px]">
-          <LabelBlock icon={Mail} error={errors.email?.message} label="Email">
+          <LabelBlock
+            icon={Mail}
+            error={errors.email?.message}
+            label="Email"
+            className={classNames}
+          >
             <Input
               type="email"
               placeholder="Email"

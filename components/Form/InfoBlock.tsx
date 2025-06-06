@@ -15,7 +15,7 @@ const InfoBlock: React.FC<InfoBlockProps> = ({ className, ...register }) => {
   return (
     <div
       className={twMerge(
-        "relative border border-gray-200 rounded",
+        "relative border border-gray-200 rounded flex flex-col h-full",
         className?.container
       )}
     >
@@ -26,7 +26,7 @@ const InfoBlock: React.FC<InfoBlockProps> = ({ className, ...register }) => {
       <textarea
         {...register}
         className={twMerge(
-          "w-full min-h-[120px] min-w-[300px] lg:min-w-[400px] p-2 bg-gray-50 resize-none focus:outline-none",
+          "w-full bg-[#E4E4E4] min-h-[120px] min-w-[300px] lg:min-w-[400px] resize-none focus:outline-none flex-1",
           className?.textarea
         )}
       />

@@ -29,7 +29,7 @@ import { ClientFormData } from "@/types/client";
 import { TO_DELETE } from "@/app/constants/client";
 import Flag from "@/components/Flag";
 import { ageByDate } from "@/utils/date";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { DocumentsModal } from "@/components/Form/DocumentsModal";
 import { nationalities } from "@/app/constants/country";
 
@@ -65,7 +65,6 @@ const PersonalInformation = ({
   control,
 }: PersonalInformationProps) => {
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
-  const [age, setAge] = useState<number | null>(null);
   const registerPrefix = (name: keyof ClientFormData): string => {
     if (prefix) {
       return `${prefix}.${index}.${name}`;
@@ -73,11 +72,10 @@ const PersonalInformation = ({
     return name;
   };
 
-  useEffect(() => {
-    if (values.birthDate) {
-      setAge(ageByDate(values.birthDate));
-    }
-  }, [values.birthDate, index]);
+  const birthDateField = registerPrefix("birthDate") as keyof ClientFormData;
+  const birthDateValue = watch(birthDateField);
+
+  const age = birthDateValue ? ageByDate(birthDateValue as string) : null;
 
   const handleDeletePhoto = () => {
     setPhoto(TO_DELETE);
@@ -87,7 +85,7 @@ const PersonalInformation = ({
 
   return (
     <>
-      <div className="flex flex-wrap gap-4 w-full">
+      <div className="flex flex-wrap gap-4 w-full items-start">
         <div className="flex gap-4 items-center flex-col min-w-[200px]">
           {photo && photo !== TO_DELETE && (
             <div className="relative">
@@ -113,14 +111,12 @@ const PersonalInformation = ({
           </div>
         </div>
 
-        <div className="flex-1 flex flex-col gap-4">
-          <div className="flex-1 min-w-[250px]">
+        <div className="flex-1 flex flex-col gap-8 min-w-[250px]">
+          <div className="flex-1">
             <LabelBlock
               label="Civilité"
               error={errors.civility?.message}
-              className={{
-                content: "bg-[#e4e4e4]",
-              }}
+              className={{ content: "bg-[#e4e4e4]" }}
             >
               <Controller
                 name={registerPrefix("civility") as keyof ClientFormData}
@@ -140,18 +136,20 @@ const PersonalInformation = ({
             </LabelBlock>
           </div>
 
-          <div className="flex-1 min-w-[250px]">
+          <div className="flex-1">
             <LabelBlock error={errors.lastName?.message} label="Nom">
               <Input
                 type="text"
                 placeholder="Nom"
+                style={{ textTransform: "capitalize" }}
                 {...register(
                   registerPrefix("lastName") as keyof ClientFormData
                 )}
               />
             </LabelBlock>
           </div>
-          <div className="flex-1 min-w-[250px]">
+
+          <div className="flex-1">
             <LabelBlock label="Né le" error={errors.birthDate?.message}>
               <Input
                 type="date"
@@ -163,24 +161,22 @@ const PersonalInformation = ({
             </LabelBlock>
           </div>
 
-          <div className="flex-1 min-w-[250px]">
+          <div className="flex-1">
             <LabelBlock
               label="Nationalité"
               error={errors.nationality?.message}
-              className={{
-                content: "bg-[#e4e4e4]",
-              }}
+              className={{ content: "bg-[#e4e4e4]" }}
             >
               <Controller
                 name={registerPrefix("nationality") as keyof ClientFormData}
                 control={control}
-                render={({ field: { onChange, value, ref } }) => (
+                render={({ field: { onChange, value } }) => (
                   <Select
                     onChange={onChange}
                     value={value as string}
-                    options={nationalities().map((nationality) => ({
-                      label: nationality.label,
-                      value: nationality.value,
+                    options={nationalities().map((nat) => ({
+                      label: nat.label,
+                      value: nat.value,
                     }))}
                   />
                 )}
@@ -189,12 +185,24 @@ const PersonalInformation = ({
             </LabelBlock>
           </div>
         </div>
-        <div className="flex-1 flex flex-col flex-wrap gap-4">
-          <div className="flex-1 min-w-[250px]">
+
+        <div className="flex-1 flex flex-col gap-8 min-w-[250px]">
+          <div className="flex-1">
+            <LabelBlock label="Note" error={errors.rating?.message}>
+              <Rating
+                name={registerPrefix("rating") as keyof ClientFormData}
+                value={values.rating}
+                register={register}
+              />
+            </LabelBlock>
+          </div>
+
+          <div className="flex-1">
             <LabelBlock error={errors.firstName?.message} label="Prénom">
               <Input
                 type="text"
                 placeholder="Prénom"
+                style={{ textTransform: "capitalize" }}
                 {...register(
                   registerPrefix("firstName") as keyof ClientFormData
                 )}
@@ -202,25 +210,33 @@ const PersonalInformation = ({
             </LabelBlock>
           </div>
 
-          <div className="flex-1 min-w-[250px]">
-            <LabelBlock label="Né à" error={errors.birthPlace?.message}>
-              <Input
-                type="text"
-                placeholder="Paris"
-                {...register(
-                  registerPrefix("birthPlace") as keyof ClientFormData
-                )}
-              />
-            </LabelBlock>
+          <div className="flex-1 flex gap-4">
+            <div className="flex-1">
+              <LabelBlock
+                label="Né à"
+                error={errors.birthPlace?.message}
+                className={{
+                  containerOuter: "max-w-[200px]",
+                }}
+              >
+                <Input
+                  type="text"
+                  placeholder="Paris"
+                  className="text-left"
+                  {...register(
+                    registerPrefix("birthPlace") as keyof ClientFormData
+                  )}
+                />
+              </LabelBlock>
+            </div>
+            <div className="flex-1">
+              <LabelBlock label="Age">
+                <span className="text-black min-w-[50px]">{age}</span>
+              </LabelBlock>
+            </div>
           </div>
 
-          <div className="flex-1 min-w-[250px]">
-            <LabelBlock label="Age">
-              <span className="text-black min-w-[50px] ">{age}</span>
-            </LabelBlock>
-          </div>
-
-          <div className="flex-1 min-w-[250px]">
+          <div className="flex-1">
             <LabelBlock label="Profession" error={errors.profession?.message}>
               <Input
                 type="text"
@@ -234,13 +250,6 @@ const PersonalInformation = ({
         </div>
 
         <div className="flex-1 flex flex-col gap-4 min-w-[300px]">
-          <LabelBlock label="Note" error={errors.rating?.message}>
-            <Rating
-              name={registerPrefix("rating") as keyof ClientFormData}
-              value={values.rating}
-              register={register}
-            />
-          </LabelBlock>
           <InfoBlock
             {...register(registerPrefix("info") as keyof ClientFormData)}
           />
@@ -255,14 +264,14 @@ const PersonalInformation = ({
               <Controller
                 name={registerPrefix("company") as keyof ClientFormData}
                 control={control}
-                render={({ field: { onChange, onBlur, value, name, ref } }) => (
+                render={({ field: { onChange, value } }) => (
                   <Select
                     onChange={onChange}
                     value={value as string}
                     className="bg-white"
-                    options={companies.map((company) => ({
-                      label: company.label,
-                      value: company.value,
+                    options={companies.map((c) => ({
+                      label: c.label,
+                      value: c.value,
                     }))}
                   />
                 )}
@@ -270,6 +279,7 @@ const PersonalInformation = ({
             </LabelBlock>
           </div>
         </div>
+
         <div className="flex flex-col flex-wrap gap-4">
           <div className="flex flex-col max-w-[180px] gap-4">
             <Button
@@ -290,7 +300,7 @@ const PersonalInformation = ({
               icon={History}
             >
               Historique
-            </Button>{" "}
+            </Button>
             <Button
               type="button"
               variant="primary"
@@ -299,7 +309,7 @@ const PersonalInformation = ({
               icon={CreditCard}
             >
               Paiements
-            </Button>{" "}
+            </Button>
             <Button
               type="button"
               variant="primary"

@@ -111,6 +111,11 @@ const personalInformationSchema = z.object({
     })
     .optional(),
 
+  prefix: z.string().optional().nullish(),
+  fetishNumber: z.number().optional().nullish(),
+  year: z.number().optional().nullish(),
+  startNumber: z.number().optional().nullish(),
+  familyNumber: z.number().optional().nullish(),
   photo: z
     .union([
       z.string({

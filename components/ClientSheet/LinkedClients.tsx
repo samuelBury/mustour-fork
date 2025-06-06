@@ -23,6 +23,8 @@ import { TO_DELETE } from "@/app/constants/client";
 import { useClientRelationTypes } from "@/hooks/useClientRelationTypes";
 import { Settings } from "lucide-react";
 import Link from "next/link";
+import { buildReference } from "@/lib/reference";
+import Image from "next/image";
 
 interface LinkedClientsProps {
   control: Control<ClientFormData>;
@@ -223,6 +225,19 @@ export function LinkedClients({
               client.isActive ? "" : "opacity-50"
             }`}
           >
+            <Image
+              src={
+                typeof client.photo === "string"
+                  ? client.photo
+                  : client.photo instanceof File
+                  ? URL.createObjectURL(client.photo)
+                  : "/images/profil.jpg"
+              }
+              alt={`${client.firstName} ${client.lastName}`}
+              className="w-12 h-12 rounded-full object-cover flex-shrink-0"
+              width={48}
+              height={48}
+            />
             <div className="flex-grow ">
               <h3
                 className="font-semibold cursor-pointer"
@@ -230,6 +245,20 @@ export function LinkedClients({
               >
                 {client.civility} {client.firstName} {client.lastName}
               </h3>
+              {client.startNumber && (
+                <p className="text-xs text-blue-600 font-mono mb-1">
+                  Réf:{" "}
+                  {buildReference({
+                    prefix: client.prefix,
+                    fetishNumber: client.fetishNumber,
+                    year: client.year,
+                    startNumber: client.startNumber,
+                  })}
+                  <span className="text-xs text-gray-500">
+                    {client.familyNumber}
+                  </span>
+                </p>
+              )}
               <p className="text-sm text-gray-600">{client.relationship}</p>
               <p className="text-sm text-gray-500">
                 {client.address}, {client.postalCode} {client.city}
