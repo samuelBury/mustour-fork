@@ -4,7 +4,6 @@ import { validateSession } from "@/lib/lucia";
 import { logger } from "@/utils/logger";
 import { RoomTypeService } from "./service";
 import { formDataToRoomTypeInput } from "./util";
-import { PhotoProps } from "@/types/hosting";
 
 const ERRORS = {
   UNAUTHORIZED: { code: "UNAUTHORIZED", message: "Non autorisé" },

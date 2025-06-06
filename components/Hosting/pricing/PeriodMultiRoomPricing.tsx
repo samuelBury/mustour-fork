@@ -50,6 +50,8 @@ export default function PeriodMultiRoomPricing({
     handleUpdatePriceInModal,
     handleSubmitPricesFromModal,
   } = usePeriodMultiRoomPricing({ hostingId, periodId });
+
+  console.log("availableRoomTypesForSelection", availableRoomTypesForSelection);
   // step 1 ou 2
   const renderStepContent = () => {
     if (currentStep === PricingStep.SelectRooms) {

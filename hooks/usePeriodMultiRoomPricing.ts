@@ -72,14 +72,17 @@ export function usePeriodMultiRoomPricing({
     swrOptions
   );
 
-  // liste des roomTypes pour étape 1
-  const allRoomTypes = useMemo(
-    () =>
-      pricesByPeriod?.map((r) => ({
-        id: r.roomId,
-        name: r.roomName,
-      })) || [],
-    [pricesByPeriod]
+  console.log("pricesByPeriod", pricesByPeriod);
+
+  // SWR pour récupérer les roomTypes
+  const {
+    data: roomTypes,
+    error: roomTypesError,
+    isLoading: isLoadingRoomTypes,
+  } = useSWR<Array<{ id: string; name: string }>>(
+    hostingId ? `/api/hosting/roomTypes?hostingId=${hostingId}` : null,
+    fetcher,
+    swrOptions
   );
 
   // reconstitue CombinationWithPricedAgeTypes[]
@@ -87,7 +90,7 @@ export function usePeriodMultiRoomPricing({
     if (!pricesByPeriod) return [];
     const map = new Map<string, FrontendCombination>();
     pricesByPeriod.forEach((room) => {
-      room.combinations.forEach((combo) => {
+      room?.combinations?.forEach((combo) => {
         const mappedAgeTypes = combo.ageTypes.map((at) => ({
           ageTypeId: at.ageTypeId,
           count: at.count,
@@ -126,6 +129,8 @@ export function usePeriodMultiRoomPricing({
     return out;
   }, [allCombinationsData]);
 
+  console.log("allCombinationsData", allCombinationsData);
+
   // filtrer les combinaisons communes aux rooms sélectionnées
   const commonCombinations = useMemo(() => {
     if (selectedRoomTypeIds.length === 0)
@@ -145,9 +150,11 @@ export function usePeriodMultiRoomPricing({
 
   // étape 1 : quels roomTypes afficher
   const availableRoomTypesForSelection = useMemo(() => {
-    if (selectedRoomTypeIds.length === 0) return allRoomTypes;
-    const commonIds = commonCombinations.map((c) => c.id);
-    return allRoomTypes.filter(
+    if (selectedRoomTypeIds.length === 0) return roomTypes;
+    const commonIds = commonCombinations.map(
+      (c: CombinationWithPricedAgeTypes) => c.id
+    );
+    return roomTypes.filter(
       (rt) =>
         selectedRoomTypeIds.includes(rt.id) ||
         (combinationsByRoomTypeId[rt.id] || []).some((cid) =>
@@ -155,7 +162,7 @@ export function usePeriodMultiRoomPricing({
         )
     );
   }, [
-    allRoomTypes,
+    roomTypes,
     selectedRoomTypeIds,
     combinationsByRoomTypeId,
     commonCombinations,
@@ -306,7 +313,7 @@ export function usePeriodMultiRoomPricing({
 
   return {
     currentStep,
-    allRoomTypes,
+    allRoomTypes: roomTypes,
     availableRoomTypesForSelection,
     combinationsForList: commonCombinations,
     selectedRoomTypeIds,

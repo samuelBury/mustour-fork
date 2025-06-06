@@ -73,4 +73,17 @@ export default {
       take: 10,
     });
   },
+
+  async getRoomTypesByHostingId(hostingId: string) {
+    return db.roomType.findMany({
+      select: {
+        id: true,
+        name: true,
+        numberOfRoomsAllocated: true,
+      },
+      where: {
+        hostingId,
+      },
+    });
+  },
 };

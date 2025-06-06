@@ -217,7 +217,7 @@ export class AgeTypeCombinationService {
       if (!rooms[roomId]) {
         rooms[roomId] = {
           roomId,
-          roomName: rp.roomType.name!,
+          roomName: rp.roomType.name || `Chambre ${roomId}`,
           combinations: {},
         };
       }

@@ -31,3 +31,7 @@ export default {
     });
   },
 };
+
+export const getRoomTypesByHostingId = async (hostingId: string) => {
+  return hostingRepository.getRoomTypesByHostingId(hostingId);
+};
