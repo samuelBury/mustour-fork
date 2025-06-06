@@ -2,7 +2,7 @@ import { validateSession } from "@/lib/lucia";
 import { redirect } from "next/navigation";
 import { FEATURES } from "@/app/constants/data";
 import { getUserFeatures } from "@/actions/user-features";
-import DashboardCard from "@/app/components/DashboardCard";
+import DashboardCard from "@/components/DashboardCard";
 import { db } from "@/lib/database/db";
 
 export default async function Dashboard() {
