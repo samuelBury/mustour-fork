@@ -97,11 +97,8 @@ export default async function ClientsListPage({ searchParams }: PageProps) {
     }),
   ]);
 
-  // Transformer chaque entrée pour extraire uniquement le tableau de clients adjoints
   const clients = rawClients.map((c) => {
     const clientsAdjoints = c.paying_for.map((link) => link.client);
-    // …et si vous ne voulez pas renvoyer la propriété `paying_for` brute, vous pouvez la supprimer :
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { paying_for, ...clientSansLinks } = c;
     return {
       ...clientSansLinks,
