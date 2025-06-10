@@ -158,9 +158,8 @@ model AgeType {
   RoomType                  RoomType?                   @relation(fields: [roomTypeId], references: [id])
   AgeTypeCombinationAgeType AgeTypeCombinationAgeType[]
   hostings                  HostingAgeType[]
-  MealDefault               MealDefault[]
-  MealSubPeriodOverride     MealSubPeriodOverride[]
   RoomPrice                 RoomPrice[]
+  restorationMeals          RestorationMeal[]
 }
 
 model HostingAgeType {

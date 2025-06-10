@@ -258,36 +258,35 @@ model FloorRoomType {
 }
 
 model PricingPeriod {
-  id                    String                  @id @default(cuid())
-  name                  String
-  startDate             DateTime
-  endDate               DateTime
-  currency              String
-  minStay               Int
-  maxStay               Int
-  restorationType       String?
-  createdAt             DateTime                @default(now())
-  updatedAt             DateTime                @updatedAt
-  hostingId             String?
-  MealDefault           MealDefault[]
-  MealSubPeriodOverride MealSubPeriodOverride[]
-  hosting               Hosting?                @relation(fields: [hostingId], references: [id])
-  subPeriods            PricingSubPeriod[]
-  RoomPrice             RoomPrice[]
-  TripAccommodation     TripAccommodation[]
+  id                String             @id @default(cuid())
+  name              String
+  startDate         DateTime
+  endDate           DateTime
+  currency          String
+  minStay           Int
+  maxStay           Int
+  restorationType   String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  hostingId         String?
+  hosting           Hosting?           @relation(fields: [hostingId], references: [id])
+  subPeriods        PricingSubPeriod[]
+  RoomPrice         RoomPrice[]
+  TripAccommodation TripAccommodation[]
+  restorationLines  RestorationLine[]
 }
 
 model PricingSubPeriod {
-  id                    String                  @id @default(cuid())
-  startDate             DateTime
-  endDate               DateTime
-  periodType            String
-  createdAt             DateTime                @default(now())
-  updatedAt             DateTime                @updatedAt
-  pricingPeriodId       String
-  MealSubPeriodOverride MealSubPeriodOverride[]
-  pricingPeriod         PricingPeriod           @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
-  RoomPrice             RoomPrice[]
+  id               String            @id @default(cuid())
+  startDate        DateTime
+  endDate          DateTime
+  periodType       String
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  pricingPeriodId  String
+  pricingPeriod    PricingPeriod     @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
+  RoomPrice        RoomPrice[]
+  restorationLines RestorationLine[]
 
   @@index([pricingPeriodId])
 }
@@ -349,7 +348,6 @@ model RoomPrice {
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
   periodId             String?
-  MealRoomOverride     MealRoomOverride[]
   ageTypeCombination   AgeTypeCombination @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
   ageType              AgeType            @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
   period               PricingPeriod?     @relation(fields: [periodId], references: [id], onDelete: Cascade)
@@ -366,68 +364,45 @@ model RoomPrice {
 
 /// 1. Types de repas
 model MealType {
-  id               String                  @id @default(cuid())
-  name             String                  @unique
-  createdAt        DateTime                @default(now())
-  updatedAt        DateTime                @updatedAt
-  halfBoardVariant String?
-  defaults         MealDefault[]
-  roomOverrides    MealRoomOverride[]
-  subOverrides     MealSubPeriodOverride[]
+  id               String            @id @default(cuid())
+  name             String            @unique
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  
+  restorationMeals RestorationMeal[]
 }
 
-/// 2. Tarifs de restauration PAR DÉFAUT au niveau de la période globale
-model MealDefault {
-  id              String        @id @default(cuid())
-  ageTypeId       String
-  mealTypeId      String
-  included        Boolean       @default(false)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  pricingPeriodId String
-  buyingPrice     Float?
-  sellingPrice    Float?
-  ageType         AgeType       @relation(fields: [ageTypeId], references: [id])
-  mealType        MealType      @relation(fields: [mealTypeId], references: [id])
-  pricingPeriod   PricingPeriod @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
-
-  @@unique([pricingPeriodId, ageTypeId, mealTypeId])
-}
-
-/// 3. Surcharges de restauration au niveau de la sous-période
-model MealSubPeriodOverride {
+/// 2. Types de restauration (pension complète, demi-pension, etc.)
+model RestorationLine {
   id                 String            @id @default(cuid())
-  ageTypeId          String
-  mealTypeId         String
-  included           Boolean           @default(false)
+  type               String            // "pension-complete", "demi-pension", "all-inclusive", etc.
+  label              String            // "Pension Complète", "Demi-Pension", etc.
+  pricingPeriodId    String?           // Pour les périodes principales
+  pricingSubPeriodId String?           // Pour les sous-périodes
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
-  pricingPeriodId    String
-  pricingSubPeriodId String?
-  buyingPrice        Float?
-  sellingPrice       Float?
-  ageType            AgeType           @relation(fields: [ageTypeId], references: [id])
-  mealType           MealType          @relation(fields: [mealTypeId], references: [id])
-  pricingPeriod      PricingPeriod     @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
-  PricingSubPeriod   PricingSubPeriod? @relation(fields: [pricingSubPeriodId], references: [id])
-
-  @@unique([pricingPeriodId, ageTypeId, mealTypeId])
+  
+  pricingPeriod      PricingPeriod?    @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
+  pricingSubPeriod   PricingSubPeriod? @relation(fields: [pricingSubPeriodId], references: [id], onDelete: Cascade)
+  meals              RestorationMeal[]
 }
 
-/// 4. Surcharges de restauration au niveau de la configuration chambre (popup)
-model MealRoomOverride {
-  id           String    @id @default(cuid())
-  roomPriceId  String
-  mealTypeId   String
-  included     Boolean   @default(false)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  buyingPrice  Float?
-  sellingPrice Float?
-  mealType     MealType  @relation(fields: [mealTypeId], references: [id])
-  roomPrice    RoomPrice @relation(fields: [roomPriceId], references: [id], onDelete: Cascade)
+/// 3. Détail des repas par âge et type de repas
+model RestorationMeal {
+  id                String          @id @default(cuid())
+  restorationLineId String
+  ageTypeId         String          // adulte, enfant, bébé, etc.
+  mealTypeId        String          // petit-déj, déj, dîner, repas spécial
+  buyingPrice       Float           // Prix d'achat
+  sellingPrice      Float           // Prix de vente
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  
+  restorationLine   RestorationLine @relation(fields: [restorationLineId], references: [id], onDelete: Cascade)
+  ageType           AgeType         @relation(fields: [ageTypeId], references: [id])
+  mealType          MealType        @relation(fields: [mealTypeId], references: [id])
 
-  @@unique([roomPriceId, mealTypeId])
+  @@unique([restorationLineId, ageTypeId, mealTypeId])
 }
 
 model Salle {

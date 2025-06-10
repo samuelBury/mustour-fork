@@ -1,10 +1,10 @@
-import { MealService } from "@/services/hosting/mealService";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/handlers/withErrorHandling";
-import { NextResponse } from "next/server";
-import { saveMealDefaultsSchema } from "@/types/hostingRestoration";
-import { logger } from "@/utils/logger";
+import { PrismaClient } from "@prisma/client";
 
+const prisma = new PrismaClient();
+
+// GET: Récupérer les types de restauration pour une sous-période
 export const GET = withErrorHandling(async (req: NextRequest) => {
   const { searchParams } = new URL(req.url);
   const subPeriodId = searchParams.get("subPeriodId");
@@ -16,56 +16,137 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
     );
   }
 
-  const mealService = new MealService();
+  try {
+    const restorationLines = await prisma.restorationLine.findMany({
+      where: {
+        pricingSubPeriodId: subPeriodId,
+      },
+      include: {
+        meals: {
+          include: {
+            ageType: true,
+            mealType: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "asc",
+      },
+    });
 
-  // Pour l'instant, retourner une structure vide pour les sous-périodes
-  // TODO: implémenter la logique spécifique aux sous-périodes avec restorationLines
+    // Transformer les données pour correspondre au format attendu par le frontend
+    const transformedLines = restorationLines.map((line) => {
+      // Grouper par nom de repas
+      const mealsByType = line.meals.reduce((acc, meal) => {
+        const mealName = meal.mealType.name;
+        if (!acc[mealName]) {
+          acc[mealName] = {};
+        }
+        acc[mealName][meal.ageTypeId] = {
+          included: true,
+          buyingPrice: meal.buyingPrice,
+          sellingPrice: meal.sellingPrice,
+        };
+        return acc;
+      }, {} as Record<string, Record<string, any>>);
 
-  return NextResponse.json({
-    success: true,
-    data: {
-      restorationLines: [],
-    },
-  });
+      return {
+        id: line.id,
+        type: line.type,
+        label: line.label,
+        meals: mealsByType,
+      };
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        restorationLines: transformedLines,
+      },
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { success: false, error: "Erreur lors de la récupération" },
+      { status: 500 }
+    );
+  }
 });
 
-// POST: Sauvegarder les repas avec nouvelle structure
+// POST: Sauvegarder les types de restauration pour une sous-période
 export const POST = withErrorHandling(async (req: NextRequest) => {
   const body = await req.json();
+  const { subPeriodId, restorationLines } = body;
 
-  const { subPeriodId, periodId, restorationLines } = body;
-
-  if (!subPeriodId || !periodId || !Array.isArray(restorationLines)) {
+  if (!subPeriodId || !Array.isArray(restorationLines)) {
     return NextResponse.json(
       {
         success: false,
-        error:
-          "Données invalides - subPeriodId, periodId et restorationLines requis",
+        error: "Données invalides - subPeriodId et restorationLines requis",
       },
       { status: 400 }
     );
   }
 
-  const mealService = new MealService();
-
   try {
-    // TODO: implémenter la sauvegarde spécifique aux sous-périodes
-    // Pour l'instant, utiliser la même logique que les périodes
-    const result = await mealService.saveRestorationLines(
-      periodId,
-      restorationLines
-    );
+    // Supprimer les anciennes lignes de restauration pour cette sous-période
+    await prisma.restorationLine.deleteMany({
+      where: {
+        pricingSubPeriodId: subPeriodId,
+      },
+    });
+
+    // Créer les nouvelles lignes
+    for (const line of restorationLines) {
+      const restorationLine = await prisma.restorationLine.create({
+        data: {
+          type: line.type,
+          label: line.label,
+          pricingSubPeriodId: subPeriodId,
+        },
+      });
+
+      // Créer les repas pour cette ligne
+      const mealsToCreate = [];
+
+      for (const [mealName, ageTypeData] of Object.entries(line.meals)) {
+        // Trouver ou créer le type de repas
+        let mealType = await prisma.mealType.findUnique({
+          where: { name: mealName },
+        });
+
+        if (!mealType) {
+          mealType = await prisma.mealType.create({
+            data: { name: mealName },
+          });
+        }
+
+        // Créer les données pour chaque type d'âge
+        for (const [ageTypeId, mealData] of Object.entries(
+          ageTypeData as Record<string, any>
+        )) {
+          mealsToCreate.push({
+            restorationLineId: restorationLine.id,
+            ageTypeId: ageTypeId,
+            mealTypeId: mealType.id,
+            buyingPrice: mealData.buyingPrice || 0,
+            sellingPrice: mealData.sellingPrice || 0,
+          });
+        }
+      }
+
+      if (mealsToCreate.length > 0) {
+        await prisma.restorationMeal.createMany({
+          data: mealsToCreate,
+        });
+      }
+    }
 
     return NextResponse.json({
       success: true,
       message: "Configuration de restauration sauvegardée pour la sous-période",
-      data: result,
     });
   } catch (error) {
-    console.error(
-      "Erreur lors de la sauvegarde des lignes de restauration pour sous-période:",
-      error
-    );
+    console.error("Erreur lors de la sauvegarde pour la sous-période:", error);
     return NextResponse.json(
       { success: false, error: "Erreur lors de la sauvegarde" },
       { status: 500 }
