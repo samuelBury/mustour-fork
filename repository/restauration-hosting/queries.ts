@@ -1,6 +1,9 @@
 import { db } from "@/lib/database/db";
 import { MealType } from "@prisma/client";
-import { MealDefaultWithRelations } from "@/types/hostingRestoration";
+import {
+  RestorationLineWithMeals,
+  FrontendRestorationLine,
+} from "@/types/hostingRestoration";
 
 export class MealQueriesRepository {
   // Récupération de tous les types de repas
@@ -10,71 +13,77 @@ export class MealQueriesRepository {
     });
   }
 
-  // Récupération des repas par défaut pour une période
-  async getMealDefaultsByPeriodId(
+  // NOUVELLES MÉTHODES POUR LE SYSTÈME RESTAURATION
+  async getRestorationLinesByPeriodId(
     periodId: string
-  ): Promise<MealDefaultWithRelations[]> {
-    return db.mealDefault.findMany({
-      where: { pricingPeriodId: periodId },
-      include: {
-        mealType: true,
-        ageType: true,
-      },
-    }) as Promise<MealDefaultWithRelations[]>;
-  }
-
-  // Récupération du type de restauration pour une période
-  async getPeriodRestorationType(periodId: string): Promise<string | null> {
-    const period = await db.pricingPeriod.findUnique({
-      where: { id: periodId },
-      select: { restorationType: true },
-    });
-    return period?.restorationType || null;
-  }
-
-  // Vérifier si un type de repas est utilisé dans des périodes autres que celle spécifiée
-  async isMealTypeUsedInOtherPeriods(
-    mealTypeId: string,
-    excludePeriodId: string
-  ): Promise<boolean> {
-    const count = await db.mealDefault.count({
+  ): Promise<RestorationLineWithMeals[]> {
+    return db.restorationLine.findMany({
       where: {
-        mealTypeId,
-        pricingPeriodId: {
-          not: excludePeriodId,
+        pricingPeriodId: periodId,
+        pricingSubPeriodId: null,
+      },
+      include: {
+        meals: {
+          include: {
+            ageType: true,
+            mealType: true,
+          },
         },
       },
-    });
-
-    return count > 0;
+      orderBy: {
+        createdAt: "asc",
+      },
+    }) as Promise<RestorationLineWithMeals[]>;
   }
 
-  async getSubPeriodMealDefaults(subPeriodId: string) {
-    const sub = await db.pricingSubPeriod.findUnique({
-      where: { id: subPeriodId },
-      select: { pricingPeriodId: true },
+  async getRestorationLinesBySubPeriodId(
+    subPeriodId: string
+  ): Promise<RestorationLineWithMeals[]> {
+    return db.restorationLine.findMany({
+      where: {
+        pricingSubPeriodId: subPeriodId,
+      },
+      include: {
+        meals: {
+          include: {
+            ageType: true,
+            mealType: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "asc",
+      },
+    }) as Promise<RestorationLineWithMeals[]>;
+  }
+
+  // Transformer les données DB vers le format frontend
+  transformToFrontendFormat(
+    dbLines: RestorationLineWithMeals[]
+  ): FrontendRestorationLine[] {
+    return dbLines.map((line) => {
+      const meals: Record<string, Record<string, any>> = {};
+
+      // Grouper par nom de repas
+      const mealsByType = line.meals.reduce((acc, meal) => {
+        const mealName = meal.mealType.name;
+        if (!acc[mealName]) {
+          acc[mealName] = {};
+        }
+        acc[mealName][meal.ageTypeId] = {
+          included: true,
+          buyingPrice: meal.buyingPrice,
+          sellingPrice: meal.sellingPrice,
+        };
+        return acc;
+      }, {} as Record<string, Record<string, any>>);
+
+      return {
+        id: line.id,
+        type: line.type,
+        label: line.label,
+        meals: mealsByType,
+      };
     });
-
-    if (!sub) throw new Error("Sub-period not found");
-
-    // 2️⃣ En transaction, charger les defaults et les overrides
-    const [defaults, overrides] = await db.$transaction([
-      db.mealDefault.findMany({
-        where: { pricingPeriodId: sub.pricingPeriodId },
-        include: {
-          mealType: true,
-          ageType: true,
-        },
-      }),
-      db.mealSubPeriodOverride.findMany({
-        where: { pricingSubPeriodId: subPeriodId },
-        include: {
-          mealType: true,
-          ageType: true,
-        },
-      }),
-    ]);
-
-    return { defaults, overrides };
   }
 }

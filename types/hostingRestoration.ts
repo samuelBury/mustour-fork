@@ -1,6 +1,4 @@
-import { MealDefault } from "@prisma/client";
-
-import { MealType } from "@prisma/client";
+import { MealType, AgeType } from "@prisma/client";
 import { z } from "zod";
 
 export interface MealData {
@@ -31,7 +29,39 @@ export interface MealDefaultCreateInput {
   sellingPrice?: number | null;
 }
 
-export interface MealDefaultWithRelations extends MealDefault {
+// Types pour le nouveau système avec RestorationLine
+export interface RestorationLineWithMeals {
+  id: string;
+  type: string;
+  label: string;
+  pricingPeriodId?: string | null;
+  pricingSubPeriodId?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  meals: RestorationMealWithRelations[];
+}
+
+export interface RestorationMealWithRelations {
+  id: string;
+  restorationLineId: string;
+  ageTypeId: string;
+  mealTypeId: string;
+  buyingPrice: number;
+  sellingPrice: number;
+  createdAt: Date;
+  updatedAt: Date;
+  ageType: AgeType;
+  mealType: MealType;
+}
+
+// Anciens types pour compatibilité
+export interface MealDefaultWithRelations {
+  id: string;
+  ageTypeId: string;
+  mealTypeId: string;
+  included: boolean;
+  buyingPrice?: number | null;
+  sellingPrice?: number | null;
   mealType: MealType;
   ageType: {
     id: string;
@@ -93,3 +123,11 @@ export const saveMealDefaultsSchema = z.object({
   halfBoardVariant: z.string().optional(),
   restorationType: z.string().optional(),
 });
+
+// Format frontend pour compatibilité avec le hook existant
+export interface FrontendRestorationLine {
+  id: string;
+  type: string;
+  label: string;
+  meals: Record<string, Record<string, MealData>>;
+}
