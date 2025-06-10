@@ -23,6 +23,15 @@ export class MealQueriesRepository {
     }) as Promise<MealDefaultWithRelations[]>;
   }
 
+  // Récupération du type de restauration pour une période
+  async getPeriodRestorationType(periodId: string): Promise<string | null> {
+    const period = await db.pricingPeriod.findUnique({
+      where: { id: periodId },
+      select: { restorationType: true },
+    });
+    return period?.restorationType || null;
+  }
+
   // Vérifier si un type de repas est utilisé dans des périodes autres que celle spécifiée
   async isMealTypeUsedInOtherPeriods(
     mealTypeId: string,

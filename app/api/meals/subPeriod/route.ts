@@ -17,61 +17,58 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
   }
 
   const mealService = new MealService();
-  const mealDefaults = await mealService.getMergedMealPrices(subPeriodId);
 
-  const mealTypes = await mealService.getAllMealTypes();
-  const halfBoardType = mealTypes.find((type) => type.name === "demi-pension");
-  const halfBoardVariant = halfBoardType
-    ? (halfBoardType as any).halfBoardVariant
-    : null;
+  // Pour l'instant, retourner une structure vide pour les sous-périodes
+  // TODO: implémenter la logique spécifique aux sous-périodes avec restorationLines
 
   return NextResponse.json({
     success: true,
     data: {
-      ...mealDefaults,
-      halfBoardVariant,
+      restorationLines: [],
     },
   });
 });
 
-// POST: Sauvegarder les repas
+// POST: Sauvegarder les repas avec nouvelle structure
 export const POST = withErrorHandling(async (req: NextRequest) => {
   const body = await req.json();
-  // Valider les données entrantes
-  let validatedData = null;
-  try {
-    validatedData = saveMealDefaultsSchema.parse(body);
-  } catch (error) {
+
+  const { subPeriodId, periodId, restorationLines } = body;
+
+  if (!subPeriodId || !periodId || !Array.isArray(restorationLines)) {
     return NextResponse.json(
-      { success: false, error: "Données invalides" },
+      {
+        success: false,
+        error:
+          "Données invalides - subPeriodId, periodId et restorationLines requis",
+      },
       { status: 400 }
     );
   }
-  // Assurer que les données correspondent bien au type MealFormData
-  const { subPeriodId, periodId, formData, halfBoardVariant } = validatedData;
 
   const mealService = new MealService();
 
-  if (subPeriodId && periodId && formData) {
-    const result = await mealService.processSubPeriodMealOverrides(
-      subPeriodId,
+  try {
+    // TODO: implémenter la sauvegarde spécifique aux sous-périodes
+    // Pour l'instant, utiliser la même logique que les périodes
+    const result = await mealService.saveRestorationLines(
       periodId,
-      formData
+      restorationLines
     );
 
-    return NextResponse.json(result);
-  } else {
-    logger({
-      message: "Données manquantes",
-      context: {
-        subPeriodId,
-        periodId,
-        formData,
-      },
-    }).error();
+    return NextResponse.json({
+      success: true,
+      message: "Configuration de restauration sauvegardée pour la sous-période",
+      data: result,
+    });
+  } catch (error) {
+    console.error(
+      "Erreur lors de la sauvegarde des lignes de restauration pour sous-période:",
+      error
+    );
     return NextResponse.json(
-      { success: false, error: "Données invalides" },
-      { status: 400 }
+      { success: false, error: "Erreur lors de la sauvegarde" },
+      { status: 500 }
     );
   }
 });

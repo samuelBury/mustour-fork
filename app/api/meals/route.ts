@@ -17,52 +17,57 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
   }
 
   const mealService = new MealService();
-  const mealDefaults = await mealService.getMealDefaultsByPeriodId(periodId);
-
-  // Récupérer tous les types de repas pour trouver la variante demi-pension
-  const mealTypes = await mealService.getAllMealTypes();
-  const halfBoardType = mealTypes.find((type) => type.name === "demi-pension");
-  const halfBoardVariant = halfBoardType
-    ? (halfBoardType as any).halfBoardVariant
-    : null;
+  const restorationData = await mealService.getRestorationLinesByPeriodId(
+    periodId
+  );
 
   return NextResponse.json({
     success: true,
     data: {
-      ...mealDefaults,
-      halfBoardVariant,
+      restorationLines: restorationData || [],
     },
   });
 });
 
-// POST: Sauvegarder les repas
+// POST: Sauvegarder les repas avec nouvelle structure
 export const POST = withErrorHandling(async (req: NextRequest) => {
   const body = await req.json();
-  // Valider les données entrantes
-  let validatedData = null;
-  try {
-    validatedData = saveMealDefaultsSchema.parse(body);
-  } catch (error) {
+
+  const { periodId, restorationLines } = body;
+
+  if (!periodId || !Array.isArray(restorationLines)) {
     return NextResponse.json(
-      { success: false, error: "Données invalides" },
+      {
+        success: false,
+        error: "Données invalides - periodId et restorationLines requis",
+      },
       { status: 400 }
     );
   }
-  // Assurer que les données correspondent bien au type MealFormData
-  const { periodId, formData, halfBoardVariant } = validatedData;
+
+  console.log("body", body);
 
   const mealService = new MealService();
 
-  const result = await mealService.processMealUpdates(
-    periodId,
-    formData,
-    halfBoardVariant
-  );
+  try {
+    const result = await mealService.saveRestorationLines(
+      periodId,
+      restorationLines
+    );
 
-  // Retourner une réponse simplifiée
-  return NextResponse.json({
-    success: true,
-    stats: result.stats,
-    halfBoardVariant: result.halfBoardVariant,
-  });
+    return NextResponse.json({
+      success: true,
+      message: "Configuration de restauration sauvegardée",
+      data: result,
+    });
+  } catch (error) {
+    console.error(
+      "Erreur lors de la sauvegarde des lignes de restauration:",
+      error
+    );
+    return NextResponse.json(
+      { success: false, error: "Erreur lors de la sauvegarde" },
+      { status: 500 }
+    );
+  }
 });

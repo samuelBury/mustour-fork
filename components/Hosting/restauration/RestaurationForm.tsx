@@ -3,11 +3,13 @@ import { FormProvider } from "react-hook-form";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import Button from "@/components/Button";
-import { Edit3 } from "lucide-react";
+import { Edit3, Trash2 } from "lucide-react";
 import { AgeType } from "@prisma/client";
 import { AgeTypeDisplay } from "@/components/AgeType";
-import { baseMealOptions, halfBoardVariants } from "@/app/constants/hosting";
-import { useHostingRestoration } from "@/hooks/useHostingRestoration";
+import {
+  useHostingRestoration,
+  MEAL_OPTIONS,
+} from "@/hooks/useHostingRestoration";
 
 type Props = {
   ageTypes: AgeType[];
@@ -15,185 +17,268 @@ type Props = {
   subPeriodId?: string;
 };
 
+const mealLabels: Record<string, string> = {
+  "petit-dejeuner": "Petit-déjeuner",
+  dejeuner: "Déjeuner",
+  diner: "Dîner",
+  all: "All",
+};
+
 export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
   const {
-    columns,
-    selectedMeal,
+    restorationLines,
+    selectedMealOption,
+    currentEditingType,
+    currentMeals,
+    currentTotals,
+    grandTotals,
     isEditing,
-    summary,
     methods,
-    addMeal,
-    removeMeal,
+    register,
+    watchTempData,
+    isSaving,
+    getUsedMealTypes,
+    selectRestorationTypeForEdit,
+    editExistingLine,
+    removeCurrentMeal,
+    validateCurrentEdit,
+    removeRestorationLine,
+    cancelCurrentEdit,
     onSave,
     setIsEditing,
-    setSelectedMeal,
-    register,
-    errors,
-    watchData,
-    watchHalfBoardVariant,
+    setSelectedMealOption,
     isLoading,
-    isSaving,
-    mealTypes,
   } = useHostingRestoration({ ageTypes, periodId, subPeriodId });
 
   if (isLoading) {
-    return (
-      <div className="p-6 text-center">
-        Chargement des données de restauration...
-      </div>
-    );
+    return <div className="p-6 text-center">Chargement...</div>;
   }
 
-  const allMealOptions = [
-    ...baseMealOptions,
-    ...(mealTypes
-      ?.filter(
-        (type) => !baseMealOptions.some((option) => option.value === type.name)
-      )
-      .map((type) => ({
-        value: type.name,
-        label: type.name,
-      })) || []),
+  // Filtrer les options pour éviter les doublons
+  const usedMealTypes = getUsedMealTypes();
+  const availableOptions = Object.values(MEAL_OPTIONS).filter(
+    (option) => !usedMealTypes.includes(option.value)
+  );
+
+  const mealOptionsForSelect = [
+    { value: "", label: "Sélectionnez un type de repas..." },
+    ...availableOptions.map((option) => ({
+      value: option.value,
+      label: option.label,
+    })),
   ];
+
+  // Calculer les totaux d'une ligne
+  const getLineTotal = (line: any) => {
+    let buying = 0;
+    let selling = 0;
+    Object.values(line.meals).forEach((ageTypeData: any) => {
+      Object.values(ageTypeData).forEach((mealData: any) => {
+        buying += mealData.buyingPrice || 0;
+        selling += mealData.sellingPrice || 0;
+      });
+    });
+    return { buying, selling };
+  };
+
+  const summary =
+    restorationLines.length === 0
+      ? "Aucune configuration de restauration"
+      : `${restorationLines.length} type(s) de restauration configurés`;
 
   return (
     <FormProvider {...methods}>
       {isEditing ? (
-        <div className="w-full mx-auto my-6 px-6 font-sans leading-relaxed">
-          <div className="flex items-center mb-4 gap-2">
+        <div className="w-full mx-auto my-6 px-6">
+          {/* Sélecteur */}
+          <div className="mb-6 flex items-center gap-2">
             <Select
-              options={[
-                { value: "", label: "Sélectionnez un repas..." },
-                ...allMealOptions.filter((o) => !columns.includes(o.value)),
-              ]}
-              value={selectedMeal}
-              onChange={(e) => setSelectedMeal(e.target.value)}
-              className="px-3 py-2"
+              options={mealOptionsForSelect}
+              value={selectedMealOption}
+              onChange={(e) => setSelectedMealOption(e.target.value)}
+              className="px-3 py-2 min-w-[250px]"
             />
-            <Button onClick={addMeal}>Ajouter</Button>
+            <Button onClick={selectRestorationTypeForEdit}>
+              {currentEditingType ? "Modifier" : "Ajouter"}
+            </Button>
+            {currentEditingType && (
+              <Button variant="secondary" onClick={cancelCurrentEdit}>
+                Annuler
+              </Button>
+            )}
           </div>
 
-          {columns.includes("halfboard") && (
-            <div className="mb-4">
-              <Select
-                options={[
-                  { value: "", label: "Sélectionnez une variante..." },
-                  ...halfBoardVariants,
-                ]}
-                {...register("halfBoardVariant")}
-                className="px-3 py-2"
-              />
+          {/* Tableau d'édition */}
+          {currentEditingType && currentMeals.length > 0 && (
+            <div className="mb-6 border rounded-lg p-4 bg-blue-50">
+              <h3 className="text-lg font-semibold mb-4 text-blue-800">
+                Configuration :{" "}
+                {availableOptions.find(
+                  (opt) => opt.value === selectedMealOption
+                )?.label || currentMeals[0]}
+              </h3>
+
+              <table className="w-full border-collapse mb-4">
+                <thead className="bg-blue-600">
+                  <tr>
+                    <th className="text-white font-semibold px-4 py-3 text-left border border-white">
+                      Type de client
+                    </th>
+                    {currentMeals.map((meal) => (
+                      <th
+                        key={meal}
+                        className="text-white font-semibold px-4 py-3 text-center border border-white min-w-[200px]"
+                      >
+                        <div className="flex justify-between items-center">
+                          <span>{mealLabels[meal] || meal}</span>
+                          <button
+                            onClick={() => removeCurrentMeal(meal)}
+                            className="text-white hover:opacity-80 ml-2"
+                            title="Supprimer ce repas"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {ageTypes.map((ageType) => (
+                    <tr key={ageType.id} className="bg-blue-50">
+                      <td className="px-4 py-3 font-semibold border border-white">
+                        <AgeTypeDisplay
+                          iconClass={ageType.iconClass}
+                          label={ageType.label}
+                          outsideParentRoom={ageType.outsideParentRoom}
+                        />
+                      </td>
+                      {currentMeals.map((meal) => (
+                        <td
+                          key={meal}
+                          className="px-2 py-3 border border-white"
+                        >
+                          <div className="flex flex-col gap-2">
+                            <Input
+                              type="number"
+                              step="0.01"
+                              {...register(
+                                `tempData.${ageType.id}.${meal}.buyingPrice`,
+                                {
+                                  valueAsNumber: true,
+                                }
+                              )}
+                              placeholder="Prix achat €"
+                              className="px-2 py-1 text-sm"
+                            />
+                            <Input
+                              type="number"
+                              step="0.01"
+                              {...register(
+                                `tempData.${ageType.id}.${meal}.sellingPrice`,
+                                {
+                                  valueAsNumber: true,
+                                }
+                              )}
+                              placeholder="Prix vente €"
+                              className="px-2 py-1 text-sm"
+                            />
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {/* Totaux et validation */}
+              <div className="flex justify-between items-center bg-blue-100 p-3 rounded">
+                <div className="text-sm font-medium">
+                  Achat: {currentTotals.buying.toFixed(2)}€ | Vente:{" "}
+                  {currentTotals.selling.toFixed(2)}€
+                </div>
+                <Button
+                  onClick={validateCurrentEdit}
+                  className="bg-blue-600 text-white"
+                >
+                  Valider
+                </Button>
+              </div>
             </div>
           )}
 
-          <div className="w-full overflow-x-auto">
-            <table className="w-full table-fixed">
-              <thead className="bg-primary-950">
-                <tr className="h-12">
-                  <th className="text-white font-semibold text-sm tracking-wide px-4 text-left align-middle border border-white">
-                    Âge
-                  </th>
-                  {columns.map((key) => (
-                    <th
-                      key={key}
-                      className="text-white font-semibold text-sm tracking-wide px-4 text-left align-middle border border-white"
-                    >
-                      <div className="flex justify-between items-center">
-                        <span>
-                          {allMealOptions.find((o) => o.value === key)?.label ||
-                            key}
-                        </span>
-                        <button
-                          onClick={() => removeMeal(key)}
-                          className="text-white hover:opacity-80"
-                          title="Supprimer"
-                        >
-                          🗑️
-                        </button>
-                      </div>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {ageTypes.map((a) => (
-                  <tr key={a.id} className="bg-[#F9F5F2]">
-                    <td className="px-4 py-3 align-middle font-semibold border border-white">
-                      <AgeTypeDisplay
-                        iconClass={a.iconClass}
-                        label={a.label}
-                        outsideParentRoom={a.outsideParentRoom}
-                      />
-                    </td>
-                    {columns.map((key) => {
-                      const item = watchData[a.id]?.[key];
-                      return (
-                        <td
-                          key={key}
-                          className="px-4 py-3 align-top border border-white"
-                        >
-                          <label className="block mb-2">
-                            <Input
-                              type="checkbox"
-                              {...register(`data.${a.id}.${key}.included`)}
-                              className="mr-2"
-                            />
-                            <span className="text-black font-normal text-base">
-                              incl.
-                            </span>
-                          </label>
-                          {!item?.included && (
-                            <div className="flex flex-wrap gap-2">
-                              <Input
-                                type="number"
-                                step="0.01"
-                                {...register(
-                                  `data.${a.id}.${key}.buyingPrice`,
-                                  {
-                                    valueAsNumber: true,
-                                  }
-                                )}
-                                placeholder="Achat €"
-                                className="px-3 py-2 min-w-[130px] flex-1"
-                              />
-                              <Input
-                                type="number"
-                                step="0.01"
-                                {...register(
-                                  `data.${a.id}.${key}.sellingPrice`,
-                                  {
-                                    valueAsNumber: true,
-                                  }
-                                )}
-                                placeholder="Vente €"
-                                className="px-3 py-2 min-w-[130px] flex-1"
-                              />
-                            </div>
-                          )}
-                          {errors.data?.[a.id]?.[key]?.buyingPrice && (
-                            <p className="text-red-600 text-sm mt-1">
-                              {
-                                (errors.data[a.id][key] as any).buyingPrice
-                                  .message
-                              }
-                            </p>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {/* Lignes validées */}
+          {restorationLines.length > 0 && (
+            <div className="mb-6">
+              <h3 className="text-lg font-semibold mb-4">Types configurés</h3>
+              <div className="space-y-2">
+                {restorationLines.map((line) => {
+                  const totals = getLineTotal(line);
+                  const mealNames = Object.keys(line.meals);
 
-          <div className="flex gap-2 justify-end mt-4">
+                  return (
+                    <div
+                      key={line.id}
+                      className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg p-4"
+                    >
+                      <div className="flex-1">
+                        <div className="font-medium text-green-800">
+                          {line.label}
+                        </div>
+                        <div className="text-sm text-gray-600 mt-1">
+                          Repas:{" "}
+                          {mealNames
+                            .map((meal) => mealLabels[meal] || meal)
+                            .join(", ")}
+                        </div>
+                        <div className="text-sm text-gray-600">
+                          Achat: {totals.buying.toFixed(2)}€ | Vente:{" "}
+                          {totals.selling.toFixed(2)}€
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => editExistingLine(line.id)}
+                        >
+                          <Edit3 size={16} />
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => removeRestorationLine(line.id)}
+                          className="text-red-600 hover:bg-red-100"
+                        >
+                          <Trash2 size={16} />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Totaux généraux */}
+          {restorationLines.length > 0 && (
+            <div className="mb-6 bg-gray-100 p-4 rounded-lg">
+              <h4 className="font-semibold mb-2">Totaux généraux</h4>
+              <div className="text-lg">
+                Achat: {grandTotals.buying.toFixed(2)}€ | Vente:{" "}
+                {grandTotals.selling.toFixed(2)}€
+              </div>
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="flex gap-2 justify-end">
             <Button variant="secondary" onClick={() => setIsEditing(false)}>
               Annuler
             </Button>
             <Button
               disabled={isSaving}
-              onClick={methods.handleSubmit(onSave)}
+              onClick={onSave}
               className="bg-primary-950 text-white"
             >
               Enregistrer
@@ -201,29 +286,19 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
           </div>
         </div>
       ) : (
-        <div className="w-full max-w-screen-xl mx-auto my-6 px-6 font-sans leading-relaxed flex justify-between items-center bg-white rounded-lg shadow p-4">
-          <div className="flex-1 overflow-x-auto text-base font-normal leading-relaxed">
+        <div className="w-full max-w-screen-xl mx-auto my-6 px-6 flex justify-between items-center bg-white rounded-lg shadow p-4">
+          <div className="flex-1">
             <div className="flex flex-col gap-1">
-              <p>{summary || "Configuration de la restauration"}</p>
-              {watchHalfBoardVariant && (
+              <p>{summary}</p>
+              {grandTotals.buying > 0 && (
                 <p className="text-sm text-gray-600">
-                  Demi-pension:{" "}
-                  <span className="font-medium">
-                    {
-                      halfBoardVariants.find(
-                        (o) => o.value === watchHalfBoardVariant
-                      )?.label
-                    }
-                  </span>
+                  Achat: {grandTotals.buying.toFixed(2)}€ | Vente:{" "}
+                  {grandTotals.selling.toFixed(2)}€
                 </p>
               )}
             </div>
           </div>
-          <Button
-            variant="secondary"
-            onClick={() => setIsEditing(true)}
-            title="Modifier"
-          >
+          <Button variant="secondary" onClick={() => setIsEditing(true)}>
             <Edit3 />
           </Button>
         </div>

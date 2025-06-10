@@ -18,6 +18,7 @@ export interface RestorationFormData {
     [ageTypeId: string]: AgeTypeMeals;
   };
   halfBoardVariant?: string;
+  restorationType?: string;
 }
 
 // Type pour la création ou la mise à jour des repas par défaut
@@ -70,7 +71,7 @@ export type MealOverrideDTO = {
 };
 
 const mealItemSchema = z.object({
-  included: z.boolean(),
+  included: z.boolean().optional(),
   buyingPrice: z.number().optional().nullable(),
   sellingPrice: z.number().nullable().optional(),
 });
@@ -90,4 +91,5 @@ export const saveMealDefaultsSchema = z.object({
   subPeriodId: z.string().optional(),
   formData: mealFormDataSchema,
   halfBoardVariant: z.string().optional(),
+  restorationType: z.string().optional(),
 });

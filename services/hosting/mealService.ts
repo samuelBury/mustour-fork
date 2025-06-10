@@ -19,6 +19,24 @@ export interface MealFormData {
   };
 }
 
+// Interface pour les lignes de restauration
+export interface RestorationLine {
+  id: string;
+  type: string;
+  label: string;
+  meals: Record<
+    string,
+    Record<
+      string,
+      {
+        included: boolean;
+        buyingPrice?: number | null;
+        sellingPrice?: number | null;
+      }
+    >
+  >;
+}
+
 export class MealService {
   private queriesRepository: MealQueriesRepository;
   private mutationsRepository: MealMutationsRepository;
@@ -39,11 +57,15 @@ export class MealService {
       periodId
     );
 
+    const restorationType =
+      await this.queriesRepository.getPeriodRestorationType(periodId);
+
     const formattedData = await this.formatData(mealDefaults);
 
     return {
       rawData: mealDefaults,
       formattedData,
+      restorationType,
     };
   }
 
@@ -56,9 +78,17 @@ export class MealService {
         formattedData[mealDefault.ageTypeId] = {};
       }
 
-      // Nous savons que les propriétés devraient exister grâce au cast dans le Repository
-      const buyingPrice = (mealDefault as any).buyingPrice;
-      const sellingPrice = (mealDefault as any).sellingPrice;
+      // Conversion propre des types Decimal/number vers number
+      const buyingPrice = mealDefault.buyingPrice
+        ? typeof mealDefault.buyingPrice === "object"
+          ? Number(mealDefault.buyingPrice)
+          : mealDefault.buyingPrice
+        : null;
+      const sellingPrice = mealDefault.sellingPrice
+        ? typeof mealDefault.sellingPrice === "object"
+          ? Number(mealDefault.sellingPrice)
+          : mealDefault.sellingPrice
+        : null;
 
       formattedData[mealDefault.ageTypeId][mealDefault.mealType.name] = {
         included: mealDefault.included,
@@ -165,7 +195,8 @@ export class MealService {
   async processMealUpdates(
     periodId: string,
     formData: MealFormData,
-    halfBoardVariant?: string
+    halfBoardVariant?: string,
+    restorationType?: string
   ) {
     // 1. Récupérer les repas existants pour cette période
     const existingMeals = await this.getMealDefaultsByPeriodId(periodId);
@@ -285,13 +316,10 @@ export class MealService {
       const updatedMealType = await this.updateHalfBoardVariant(
         halfBoardVariant
       );
-      updatedHalfBoardVariant = (updatedMealType as any).halfBoardVariant;
+      updatedHalfBoardVariant = updatedMealType.halfBoardVariant;
 
       // Assurer que le type "demi-pension" est créé s'il ne l'est pas déjà
       if (!usedMealTypeNames.has("demi-pension")) {
-        console.log(
-          "Le type de repas demi-pension n'est pas utilisé - création automatique"
-        );
         // Si le type "demi-pension" n'est pas dans les données soumises, on l'ajoute
         for (const ageTypeId of Object.keys(formData)) {
           if (!formData[ageTypeId]["demi-pension"]) {
@@ -306,6 +334,14 @@ export class MealService {
       }
     }
 
+    // 12. Sauvegarder le type de restauration si fourni
+    if (restorationType) {
+      await this.mutationsRepository.updatePeriodRestorationType(
+        periodId,
+        restorationType
+      );
+    }
+
     return {
       success: true,
       stats: {
@@ -315,24 +351,44 @@ export class MealService {
         deletedMealTypes: deletedMealTypesCount,
       },
       halfBoardVariant: updatedHalfBoardVariant,
+      restorationType,
     };
   }
 
   async getMergedMealPrices(subPeriodId: string): Promise<{
     rawData: Array<MealDefaultDTO | MealOverrideDTO>;
     formattedData: MealFormData;
+    restorationType?: string | null;
   }> {
     let defaults: MealDefaultWithRelations[] = [];
     let overrides: MealOverrideDTO[] = [];
+    let periodId: string | null = null;
 
     try {
       ({ defaults, overrides } =
         await this.queriesRepository.getSubPeriodMealDefaults(subPeriodId));
+
+      // Récupérer le periodId à partir de la première entrée pour récupérer le restorationType
+      if (defaults.length > 0) {
+        periodId = defaults[0].pricingPeriodId;
+      } else if (overrides.length > 0 && "pricingPeriodId" in overrides[0]) {
+        periodId = (
+          overrides[0] as MealOverrideDTO & { pricingPeriodId: string }
+        ).pricingPeriodId;
+      }
     } catch (error) {
       logger({
         message: "Erreur lors de la récupération des données de restauration",
         context: error,
       }).error();
+    }
+
+    // Récupérer le type de restauration si on a un periodId
+    let restorationType: string | null = null;
+    if (periodId) {
+      restorationType = await this.queriesRepository.getPeriodRestorationType(
+        periodId
+      );
     }
 
     // 👇 fusion en Map pour écraser defaults par overrides
@@ -353,6 +409,7 @@ export class MealService {
     return {
       rawData: merged,
       formattedData,
+      restorationType,
     };
   }
 
@@ -376,8 +433,11 @@ export class MealService {
     const toDelete: string[] = [];
 
     const subPeriodRaw = subPeriodMeals.rawData.filter(
-      (m) => "buyingPrice" in m && (m as any).pricingSubPeriodId
-    ) as (MealSubPeriodOverride & { id: string })[];
+      (m): m is MealSubPeriodOverride & { id: string } =>
+        "buyingPrice" in m &&
+        "pricingSubPeriodId" in m &&
+        Boolean((m as { pricingSubPeriodId?: string }).pricingSubPeriodId)
+    );
 
     const subPeriodRawMap = new Map<string, MealSubPeriodOverride>();
     subPeriodRaw.forEach((m) => {
@@ -441,10 +501,237 @@ export class MealService {
         },
       };
     } catch (error) {
-      console.log("error", JSON.stringify(error));
       return {
         success: false,
       };
+    }
+  }
+
+  // Nouvelles méthodes pour les lignes de restauration granulaires
+
+  /**
+   * Récupérer les lignes de restauration pour une période
+   */
+  async getRestorationLinesByPeriodId(
+    periodId: string
+  ): Promise<RestorationLine[]> {
+    const DEBUG = process.env.NODE_ENV === "development";
+
+    try {
+      // Récupérer tous les repas existants pour cette période
+      const mealDefaults = await this.getMealDefaultsByPeriodId(periodId);
+
+      if (
+        !mealDefaults.formattedData ||
+        Object.keys(mealDefaults.formattedData).length === 0
+      ) {
+        return [];
+      }
+
+      // Grouper les repas par "type logique" en analysant les combinaisons
+      const restorationLines: RestorationLine[] = [];
+
+      // Analyser les repas existants pour créer des groupes logiques
+      const mealsPerAgeType = mealDefaults.formattedData;
+
+      // Prendre le premier type d'âge comme référence pour identifier les repas
+      const firstAgeTypeId = Object.keys(mealsPerAgeType)[0];
+      if (!firstAgeTypeId) return [];
+
+      const availableMeals = Object.keys(mealsPerAgeType[firstAgeTypeId]);
+
+      // Analyser les combinaisons de repas pour déterminer les types de restauration
+      const mealCombinations = this.analyzeMealCombinations(availableMeals);
+
+      // Créer une ligne de restauration pour chaque combinaison détectée
+      mealCombinations.forEach((combination, index) => {
+        const mealsByName: Record<
+          string,
+          Record<
+            string,
+            {
+              included: boolean;
+              buyingPrice?: number | null;
+              sellingPrice?: number | null;
+            }
+          >
+        > = {};
+
+        // Pour chaque repas de cette combinaison
+        combination.meals.forEach((mealName) => {
+          mealsByName[mealName] = {};
+
+          // Pour chaque type d'âge
+          Object.entries(mealsPerAgeType).forEach(
+            ([ageTypeId, ageTypeMeals]) => {
+              if (ageTypeMeals[mealName]) {
+                mealsByName[mealName][ageTypeId] = ageTypeMeals[mealName];
+              }
+            }
+          );
+        });
+
+        const line: RestorationLine = {
+          id: `restored-${index}-${Date.now()}`,
+          type: combination.type,
+          label: combination.label,
+          meals: mealsByName,
+        };
+
+        restorationLines.push(line);
+      });
+
+      return restorationLines;
+    } catch (error) {
+      logger({
+        message: "Erreur lors de la récupération des lignes de restauration",
+        context: { periodId, error },
+      }).error();
+      return [];
+    }
+  }
+
+  /**
+   * Analyser les combinaisons de repas pour déterminer les types de restauration
+   */
+  private analyzeMealCombinations(availableMeals: string[]): Array<{
+    type: string;
+    label: string;
+    meals: string[];
+  }> {
+    const combinations = [];
+    const sortedMeals = [...availableMeals].sort();
+
+    // Vérifier les types prédéfinis avec tri pour éviter les problèmes d'ordre
+    if (
+      this.hasExactMeals(sortedMeals, [
+        "all",
+        "dejeuner",
+        "diner",
+        "petit-dejeuner",
+      ])
+    ) {
+      combinations.push({
+        type: "all-inclusive",
+        label: "All inclusive",
+        meals: ["petit-dejeuner", "dejeuner", "diner", "all"],
+      });
+    } else if (
+      this.hasExactMeals(sortedMeals, ["dejeuner", "diner", "petit-dejeuner"])
+    ) {
+      // Par défaut, on considère que c'est une demi-pension si on a ces 3 repas
+      combinations.push({
+        type: "demi-pension",
+        label: "Demi-pension",
+        meals: ["petit-dejeuner", "dejeuner", "diner"],
+      });
+    } else {
+      // Créer une seule ligne groupée pour tous les repas restants
+      combinations.push({
+        type: "configuration-personnalisee",
+        label: "Configuration personnalisée",
+        meals: availableMeals,
+      });
+    }
+
+    return combinations;
+  }
+
+  /**
+   * Vérifier si les repas disponibles correspondent exactement à une liste donnée
+   */
+  private hasExactMeals(
+    availableMeals: string[],
+    expectedMeals: string[]
+  ): boolean {
+    const sortedAvailable = [...availableMeals].sort();
+    const sortedExpected = [...expectedMeals].sort();
+    return (
+      sortedExpected.length === sortedAvailable.length &&
+      sortedExpected.every((meal) => sortedAvailable.includes(meal))
+    );
+  }
+
+  /**
+   * Sauvegarder les lignes de restauration
+   */
+  async saveRestorationLines(
+    periodId: string,
+    restorationLines: RestorationLine[]
+  ): Promise<{
+    success: boolean;
+    stats: {
+      saved: number;
+      restorationLines: number;
+    };
+  }> {
+    try {
+      // Récupérer ou créer les types de repas nécessaires
+      const existingMealTypes = await this.getAllMealTypes();
+      const mealTypeMap = new Map<string, string>();
+      existingMealTypes.forEach((type) => mealTypeMap.set(type.name, type.id));
+
+      // Collecter tous les noms de repas utilisés
+      const allMealNames = new Set<string>();
+      restorationLines.forEach((line) => {
+        Object.keys(line.meals).forEach((mealName) => {
+          allMealNames.add(mealName);
+        });
+      });
+
+      // Créer les types de repas manquants
+      for (const mealName of allMealNames) {
+        if (!mealTypeMap.has(mealName)) {
+          const newMealType = await this.createMealType(mealName);
+          mealTypeMap.set(mealName, newMealType.id);
+        }
+      }
+
+      // Supprimer tous les repas existants pour cette période
+      const deleteResult =
+        await this.mutationsRepository.deleteMealDefaultsByPeriodId(periodId);
+
+      // Convertir les lignes de restauration en format MealDefault
+      const mealDefaultsToCreate: MealDefaultCreateInput[] = [];
+
+      restorationLines.forEach((line, lineIndex) => {
+        Object.entries(line.meals).forEach(([mealName, ageTypeData]) => {
+          Object.entries(ageTypeData).forEach(([ageTypeId, mealData]) => {
+            const mealTypeId = mealTypeMap.get(mealName);
+            if (mealTypeId) {
+              mealDefaultsToCreate.push({
+                pricingPeriodId: periodId,
+                ageTypeId,
+                mealTypeId,
+                included: mealData.included,
+                buyingPrice: mealData.buyingPrice,
+                sellingPrice: mealData.sellingPrice,
+              });
+            }
+          });
+        });
+      });
+
+      // Sauvegarder tous les repas
+      const savedMeals = await Promise.all(
+        mealDefaultsToCreate.map((data, index) => {
+          return this.mutationsRepository.upsertMealDefault(data);
+        })
+      );
+
+      return {
+        success: true,
+        stats: {
+          saved: savedMeals.length,
+          restorationLines: restorationLines.length,
+        },
+      };
+    } catch (error) {
+      logger({
+        message: "Erreur lors de la sauvegarde des lignes de restauration",
+        context: { periodId, restorationLines, error },
+      }).error();
+      throw error;
     }
   }
 }
