@@ -25,6 +25,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       maxAge: item.ageType.maxAge,
       isActive: item.ageType.isActive,
       iconClass: item.ageType.iconClass,
+      baseType: item.ageType.baseType,
       outsideParentRoom: item.ageType.outsideParentRoom || false,
     }));
 

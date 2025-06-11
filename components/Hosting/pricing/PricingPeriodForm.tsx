@@ -25,6 +25,8 @@ import { RestorationForm } from "@/components/Hosting/restauration/RestaurationF
 import PeriodMultiRoomPricing from "./PeriodMultiRoomPricing";
 import PeriodRoomPricingDetails from "./PeriodRoomPricingDetails";
 import { useState } from "react";
+import RoomPricingSimple from "@/components/Pricing/RoomPricingSimple";
+import { Modal } from "@/components/ui/Modal";
 
 interface PricingPeriodFormProps {
   pricingPeriod?: PricingPeriodFormData;
@@ -68,6 +70,8 @@ export default function PricingPeriodForm({
 
   const [showingPriceDetailsForPeriodId, setShowingPriceDetailsForPeriodId] =
     useState<string | null>(null);
+
+  const [isRoomPricingModalOpen, setIsRoomPricingModalOpen] = useState(false);
 
   // components/Hosting/PricingPeriodForm.tsx
   const toggleMultiRoomPricingEditor = (periodId: string) => {
@@ -189,6 +193,32 @@ export default function PricingPeriodForm({
                     >
                       <DollarSign className="w-4 h-4" />
                     </Button>
+                    {/* Pricing simple des chambres */}
+                    <div className="flex justify-end">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setIsRoomPricingModalOpen(true)}
+                        title="Configurer les tarifs des chambres"
+                      >
+                        <DollarSign className="w-4 h-4" />
+                        Tarification des chambres
+                      </Button>
+                    </div>
+
+                    <Modal
+                      isOpen={isRoomPricingModalOpen}
+                      onClose={() => setIsRoomPricingModalOpen(false)}
+                      title="Configuration des tarifs des chambres"
+                      classNames={{
+                        content: "max-w-6xl",
+                      }}
+                    >
+                      <RoomPricingSimple
+                        periodId={period.id}
+                        hostingId={hostingId}
+                      />
+                    </Modal>
                     <Button
                       type="button"
                       variant="outline"
