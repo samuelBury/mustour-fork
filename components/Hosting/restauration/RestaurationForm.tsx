@@ -30,17 +30,18 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
     selectedMealOption,
     currentEditingType,
     currentMeals,
+    customMealNames,
     currentTotals,
     grandTotals,
     isEditing,
     methods,
     register,
-    watchTempData,
     isSaving,
     getUsedMealTypes,
     selectRestorationTypeForEdit,
     editExistingLine,
     removeCurrentMeal,
+    addCustomMeal,
     validateCurrentEdit,
     removeRestorationLine,
     cancelCurrentEdit,
@@ -53,6 +54,11 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
   if (isLoading) {
     return <div className="p-6 text-center">Chargement...</div>;
   }
+
+  // Fonction pour obtenir le label d'un repas
+  const getMealLabel = (meal: string) => {
+    return customMealNames[meal] || mealLabels[meal] || meal;
+  };
 
   // Filtrer les options pour éviter les doublons
   const usedMealTypes = getUsedMealTypes();
@@ -111,12 +117,22 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
           {/* Tableau d'édition */}
           {currentEditingType && currentMeals.length > 0 && (
             <div className="mb-6 border rounded-lg p-4 bg-blue-50">
-              <h3 className="text-lg font-semibold mb-4 text-blue-800">
-                Configuration :{" "}
-                {availableOptions.find(
-                  (opt) => opt.value === selectedMealOption
-                )?.label || currentMeals[0]}
-              </h3>
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-semibold text-blue-800">
+                  Configuration :{" "}
+                  {availableOptions.find(
+                    (opt) => opt.value === selectedMealOption
+                  )?.label || currentMeals[0]}
+                </h3>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={addCustomMeal}
+                  className="bg-blue-100 text-blue-800 hover:bg-blue-200"
+                >
+                  + Ajouter un repas
+                </Button>
+              </div>
 
               <table className="w-full border-collapse mb-4">
                 <thead className="bg-blue-600">
@@ -130,7 +146,7 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
                         className="text-white font-semibold px-4 py-3 text-center border border-white min-w-[200px]"
                       >
                         <div className="flex justify-between items-center">
-                          <span>{mealLabels[meal] || meal}</span>
+                          <span>{getMealLabel(meal)}</span>
                           <button
                             onClick={() => removeCurrentMeal(meal)}
                             className="text-white hover:opacity-80 ml-2"
@@ -228,7 +244,7 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
                         <div className="text-sm text-gray-600 mt-1">
                           Repas:{" "}
                           {mealNames
-                            .map((meal) => mealLabels[meal] || meal)
+                            .map((meal) => getMealLabel(meal))
                             .join(", ")}
                         </div>
                         <div className="text-sm text-gray-600">

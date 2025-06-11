@@ -28,6 +28,11 @@ interface MealData {
 
 // Types de restauration disponibles
 export const MEAL_OPTIONS = {
+  breakfast: {
+    value: "breakfast",
+    label: "Petit-déjeuner",
+    meals: ["petit-dejeuner"],
+  },
   halfBoard: {
     value: "demi-pension",
     label: "Demi-pension",
@@ -71,6 +76,9 @@ export function useHostingRestoration({
     string | null
   >(null);
   const [currentMeals, setCurrentMeals] = useState<string[]>([]);
+  const [customMealNames, setCustomMealNames] = useState<
+    Record<string, string>
+  >({});
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
@@ -193,6 +201,109 @@ export function useHostingRestoration({
     });
   };
 
+  // Ajouter un repas à la configuration actuelle
+  const addCustomMeal = () => {
+    const standardMeals = [
+      { key: "petit-dejeuner", label: "Petit-déjeuner" },
+      { key: "dejeuner", label: "Déjeuner" },
+      { key: "diner", label: "Dîner" },
+      { key: "all", label: "All" },
+    ];
+
+    // Filtrer les repas standards qui ne sont pas déjà présents
+    const availableStandardMeals = standardMeals.filter(
+      (meal) => !currentMeals.includes(meal.key)
+    );
+
+    let options = "";
+    let optionsList: { key: string; label: string; isCustom: boolean }[] = [];
+
+    // Ajouter les repas standards disponibles
+    availableStandardMeals.forEach((meal, index) => {
+      options += `${index + 1}. ${meal.label}\n`;
+      optionsList.push({ ...meal, isCustom: false });
+    });
+
+    // Ajouter l'option pour un repas personnalisé
+    if (availableStandardMeals.length > 0) {
+      options += `${availableStandardMeals.length + 1}. Repas personnalisé\n`;
+      optionsList.push({
+        key: "custom",
+        label: "Repas personnalisé",
+        isCustom: true,
+      });
+    } else {
+      options += "1. Repas personnalisé\n";
+      optionsList.push({
+        key: "custom",
+        label: "Repas personnalisé",
+        isCustom: true,
+      });
+    }
+
+    const choice = prompt(
+      `Choisissez le type de repas à ajouter :\n${options}\nEntrez le numéro :`
+    );
+    if (!choice || !choice.trim()) return;
+
+    const choiceIndex = parseInt(choice.trim()) - 1;
+    if (choiceIndex < 0 || choiceIndex >= optionsList.length) {
+      toast({
+        title: "Erreur",
+        description: "Choix invalide",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const selectedOption = optionsList[choiceIndex];
+    let mealKey: string;
+    let mealLabel: string;
+
+    if (selectedOption.isCustom) {
+      // Repas personnalisé
+      const customMealName = prompt("Entrez le nom du repas personnalisé :");
+      if (!customMealName || !customMealName.trim()) return;
+
+      mealKey = customMealName.toLowerCase().replace(/\s+/g, "-");
+      mealLabel = customMealName.trim();
+    } else {
+      // Repas standard
+      mealKey = selectedOption.key;
+      mealLabel = selectedOption.label;
+    }
+
+    // Vérifier si le repas n'existe pas déjà
+    if (currentMeals.includes(mealKey)) {
+      toast({
+        title: "Erreur",
+        description: "Ce repas existe déjà dans la configuration",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const newMeals = [...currentMeals, mealKey];
+    setCurrentMeals(newMeals);
+
+    // Sauvegarder le nom personnalisé seulement si c'est un repas personnalisé
+    if (selectedOption.isCustom) {
+      setCustomMealNames((prev) => ({
+        ...prev,
+        [mealKey]: mealLabel,
+      }));
+    }
+
+    // Initialiser les données pour ce nouveau repas
+    ageTypes.forEach((ageType) => {
+      setValue(`tempData.${ageType.id}.${mealKey}`, {
+        included: true,
+        buyingPrice: null,
+        sellingPrice: null,
+      });
+    });
+  };
+
   // Éditer une ligne existante
   const editExistingLine = (lineId: string) => {
     const line = restorationLines.find((l) => l.id === lineId);
@@ -210,6 +321,20 @@ export function useHostingRestoration({
     setCurrentEditingType(line.type);
     setCurrentEditingLineId(lineId);
     setCurrentMeals(Object.keys(line.meals));
+
+    // Détecter les repas personnalisés (repas qui ne sont pas dans mealLabels standards)
+    const customNames: Record<string, string> = {};
+    Object.keys(line.meals).forEach((mealName) => {
+      const standardMealLabels = ["petit-dejeuner", "dejeuner", "diner", "all"];
+      if (!standardMealLabels.includes(mealName)) {
+        // C'est un repas personnalisé, utiliser la première lettre en majuscule comme nom d'affichage
+        customNames[mealName] = mealName
+          .split("-")
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(" ");
+      }
+    });
+    setCustomMealNames(customNames);
 
     // Charger les données dans le formulaire
     const tempData: Record<string, Record<string, MealData>> = {};
@@ -270,6 +395,7 @@ export function useHostingRestoration({
     setCurrentEditingType("");
     setCurrentEditingLineId(null);
     setCurrentMeals([]);
+    setCustomMealNames({});
     resetTemp({ tempData: {} });
   };
 
@@ -283,6 +409,7 @@ export function useHostingRestoration({
     setCurrentEditingType("");
     setCurrentEditingLineId(null);
     setCurrentMeals([]);
+    setCustomMealNames({});
     setSelectedMealOption("");
     resetTemp({ tempData: {} });
   };
@@ -342,17 +469,18 @@ export function useHostingRestoration({
     currentEditingType,
     currentEditingLineId,
     currentMeals,
+    customMealNames,
     currentTotals,
     grandTotals,
     isEditing,
     methods,
     register,
-    watchTempData,
     isSaving,
     getUsedMealTypes,
     selectRestorationTypeForEdit,
     editExistingLine,
     removeCurrentMeal,
+    addCustomMeal,
     validateCurrentEdit,
     removeRestorationLine,
     cancelCurrentEdit,

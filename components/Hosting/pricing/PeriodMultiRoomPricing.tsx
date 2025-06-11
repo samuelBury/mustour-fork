@@ -51,7 +51,6 @@ export default function PeriodMultiRoomPricing({
     handleSubmitPricesFromModal,
   } = usePeriodMultiRoomPricing({ hostingId, periodId });
 
-  console.log("availableRoomTypesForSelection", availableRoomTypesForSelection);
   // step 1 ou 2
   const renderStepContent = () => {
     if (currentStep === PricingStep.SelectRooms) {
@@ -60,7 +59,7 @@ export default function PeriodMultiRoomPricing({
           <h4 className="font-medium text-slate-600 mb-3">
             1. Sélectionner les types de chambre
           </h4>
-          {allRoomTypes.length === 0 ? (
+          {allRoomTypes?.length === 0 ? (
             <p className="text-sm text-slate-500">
               Aucun type de chambre configuré.
             </p>
