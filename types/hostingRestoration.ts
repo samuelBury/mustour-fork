@@ -174,3 +174,16 @@ export const roomsPricingFormSchema = z.object({
 
 export type RoomPricingFormData = z.infer<typeof roomsPricingFormSchema>;
 export type RoomPricing = z.infer<typeof roomPricingSchema>;
+
+export interface RoomPricingApiResponse {
+  rooms: RoomType[];
+  ageTypes: AgeType[];
+  roomsPricing: RoomPricing[];
+}
+
+export interface RoomPricingApiRequest {
+  hostingId: string;
+  periodId?: string;
+  subPeriodId?: string;
+  roomsPricing: RoomPricing[];
+}

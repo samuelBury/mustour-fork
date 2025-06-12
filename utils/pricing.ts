@@ -34,12 +34,15 @@ export function buildPricesByCombination(
             periodId: null,
             ageTypeCombinationId: combo.id,
             ageTypeId,
+
             position: pos,
             purchasePrice: 0,
             sellingPrice: 0,
             createdAt: new Date(),
             updatedAt: new Date(),
             ageType,
+            basePrice: 0,
+            minPrice: 0,
           });
         }
       }

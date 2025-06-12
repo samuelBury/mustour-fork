@@ -1,13 +1,13 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  RoomType,
   AgeTypeFormData,
   RoomPricingFormData,
   RoomPricing,
   roomsPricingFormSchema,
 } from "@/types/hostingRestoration";
+import { RoomPricingApiResponse } from "@/types/hostingRestoration";
 import useSWR from "swr";
 import { fetcher } from "@/utils/request";
 
@@ -16,28 +16,36 @@ export const useRoomPricing = (
   periodId?: string,
   subPeriodId?: string
 ) => {
-  // Charger les chambres (roomTypes)
-  const { data: rooms, isLoading: isLoadingRooms } = useSWR<RoomType[]>(
-    hostingId ? `/api/hostings/roomType?hostingId=${hostingId}` : null,
-    fetcher,
-    {
-      revalidateOnFocus: true,
-    }
-  );
+  // Construire l'URL avec les paramètres - utiliser useMemo pour éviter les re-renders
+  const roomPricingUrl = useMemo(() => {
+    if (!hostingId) return null;
 
-  // Charger les ageTypes
-  const { data: ageTypes, isLoading: isLoadingAgeTypes } = useSWR<
-    AgeTypeFormData[]
-  >(
-    hostingId ? `/api/hostings/ageTypes?hostingId=${hostingId}` : null,
-    fetcher,
-    {
-      revalidateOnFocus: true,
-    }
-  );
+    let url = `/api/room-pricing?hostingId=${hostingId}`;
+    if (periodId) url += `&periodId=${periodId}`;
+    if (subPeriodId) url += `&subPeriodId=${subPeriodId}`;
 
-  const availableAgeTypes = ageTypes?.filter((at) => at.isActive) || [];
-  const isLoading = isLoadingRooms || isLoadingAgeTypes;
+    return url;
+  }, [hostingId, periodId, subPeriodId]);
+
+  // Charger toutes les données du pricing en une seule requête
+  const {
+    data: roomPricingData,
+    isLoading,
+    mutate,
+  } = useSWR<RoomPricingApiResponse>(roomPricingUrl, fetcher, {
+    revalidateOnFocus: false, // Désactiver le revalidate sur focus pour éviter les appels multiples
+    dedupingInterval: 5000, // Éviter les requêtes duplicata pendant 5 secondes
+  });
+
+  const rooms = roomPricingData?.rooms || [];
+  // Convertir AgeType vers AgeTypeFormData pour compatibilité
+  const availableAgeTypes: AgeTypeFormData[] = (
+    roomPricingData?.ageTypes || []
+  ).map((ageType) => ({
+    ...ageType,
+    // Ajouter les champs manquants si nécessaire
+  }));
+  const initialRoomsPricing = roomPricingData?.roomsPricing || [];
 
   // Form avec RHF + Zod
   const form = useForm<RoomPricingFormData>({
@@ -46,7 +54,7 @@ export const useRoomPricing = (
       hostingId,
       periodId,
       subPeriodId,
-      roomsPricing: [],
+      roomsPricing: initialRoomsPricing,
     },
   });
 
@@ -58,6 +66,17 @@ export const useRoomPricing = (
   });
 
   const roomsPricing = watch("roomsPricing");
+
+  // Réinitialiser le form quand les données sont chargées
+  useEffect(() => {
+    if (initialRoomsPricing.length > 0 && !isLoading) {
+      // Ne réinitialiser que si le form est différent des données serveur
+      const currentData = getValues("roomsPricing");
+      if (JSON.stringify(currentData) !== JSON.stringify(initialRoomsPricing)) {
+        setValue("roomsPricing", initialRoomsPricing);
+      }
+    }
+  }, [initialRoomsPricing, isLoading, setValue, getValues]);
 
   // Initialiser le pricing pour une chambre
   const initializeRoomPricing = useCallback(
@@ -173,13 +192,39 @@ export const useRoomPricing = (
 
   // Supprimer une chambre
   const removeRoom = useCallback(
-    (roomId: string) => {
-      const index = roomsPricing.findIndex((rp) => rp.roomId === roomId);
-      if (index !== -1) {
-        remove(index);
+    async (roomId: string) => {
+      try {
+        // Supprimer de la base de données
+        const response = await fetch(`/api/room-pricing/${roomId}`, {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            periodId,
+            subPeriodId,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || "Erreur lors de la suppression");
+        }
+
+        // Supprimer du formulaire local
+        const index = roomsPricing.findIndex((rp) => rp.roomId === roomId);
+        if (index !== -1) {
+          remove(index);
+        }
+
+        // Actualiser les données
+        await mutate();
+      } catch (error) {
+        console.error("Erreur lors de la suppression de la chambre:", error);
+        throw error;
       }
     },
-    [roomsPricing, remove]
+    [roomsPricing, remove, periodId, subPeriodId, mutate]
   );
 
   // Calculer le label avec position pour un type d'âge
@@ -237,8 +282,34 @@ export const useRoomPricing = (
     [availableAgeTypes]
   );
 
-  const onSubmit = (data: RoomPricingFormData) => {
-    console.log("data", data);
+  const onSubmit = async (data: RoomPricingFormData) => {
+    try {
+      // Validation côté client
+      if (!data.hostingId || data.roomsPricing.length === 0) {
+        throw new Error("Données invalides pour la sauvegarde");
+      }
+
+      const response = await fetch("/api/room-pricing", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Erreur lors de la sauvegarde");
+      }
+
+      // Actualiser les données
+      await mutate();
+
+      return { success: true };
+    } catch (error) {
+      console.error("Erreur lors de la sauvegarde:", error);
+      throw error;
+    }
   };
 
   return {

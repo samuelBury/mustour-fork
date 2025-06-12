@@ -1,5 +1,7 @@
 // repository/room-pricing/mutations.ts
-import { Prisma, RoomPrice, AgeType, AgeTypeCombination } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import type { RoomPrice } from "@prisma/client";
+import { MutationManager } from "@/lib/database/mutation-manager";
 import { db } from "@/lib/database/db"; // Assurez-vous que c'est votre instance Prisma client renommée
 
 export interface SavePricesBaseInput {
@@ -131,3 +133,174 @@ export const savePrices = async (input: SavePricesInput) => {
     }
   });
 };
+
+export interface RoomPriceMutationData {
+  roomTypeId: string;
+  ageTypeId: string;
+  position: number;
+  sellingPrice: number;
+  basePrice?: number;
+  minPrice?: number;
+  periodId?: string;
+  subPeriodId?: string;
+}
+
+export interface RoomBasePricingData {
+  roomTypeId: string;
+  basePrice: number;
+  minimumPrice: number;
+}
+
+export class RoomPricingMutationsRepository {
+  private mutationManager: MutationManager;
+
+  constructor() {
+    this.mutationManager = new MutationManager(db);
+  }
+
+  async createRoomPrices(
+    roomPrices: RoomPriceMutationData[],
+    periodId?: string,
+    subPeriodId?: string
+  ): Promise<void> {
+    if (roomPrices.length === 0) return;
+
+    await db.$transaction(async (tx) => {
+      const createPromises = roomPrices.map((price) =>
+        tx.roomPrice.create({
+          data: {
+            roomTypeId: price.roomTypeId,
+            ageTypeId: price.ageTypeId,
+            position: price.position,
+            sellingPrice: price.sellingPrice,
+            basePrice: price.basePrice || null,
+            minPrice: price.minPrice || null,
+            purchasePrice: 0,
+            periodId: periodId || null,
+            subPeriodId: subPeriodId || null,
+            ageTypeCombinationId: null,
+          },
+        })
+      );
+
+      await Promise.all(createPromises);
+    });
+  }
+
+  async updateRoomPrices(
+    updates: Array<{
+      id: string;
+      sellingPrice: number;
+      basePrice?: number;
+      minPrice?: number;
+    }>
+  ): Promise<void> {
+    if (updates.length === 0) return;
+
+    await db.$transaction(async (tx) => {
+      const updatePromises = updates.map((update) =>
+        tx.roomPrice.update({
+          where: { id: update.id },
+          data: {
+            sellingPrice: update.sellingPrice,
+            basePrice: update.basePrice || null,
+            minPrice: update.minPrice || null,
+          },
+        })
+      );
+
+      await Promise.all(updatePromises);
+    });
+  }
+
+  async deleteRoomPricesByIds(priceIds: string[]): Promise<void> {
+    if (priceIds.length === 0) return;
+
+    await db.roomPrice.deleteMany({
+      where: {
+        id: {
+          in: priceIds,
+        },
+      },
+    });
+  }
+
+  async saveRoomPricingDifferential(
+    newRoomPrices: RoomPriceMutationData[],
+    existingRoomPrices: RoomPrice[],
+    periodId?: string,
+    subPeriodId?: string
+  ): Promise<void> {
+    // Créer un map des prix existants pour comparaison
+    const existingMap = new Map(
+      existingRoomPrices.map((price) => [
+        `${price.roomTypeId}-${price.ageTypeId}-${price.position}`,
+        price,
+      ])
+    );
+
+    // Créer un map des nouveaux prix
+    const newMap = new Map(
+      newRoomPrices.map((price) => [
+        `${price.roomTypeId}-${price.ageTypeId}-${price.position}`,
+        price,
+      ])
+    );
+
+    // 1. Identifier les prix à supprimer (existants mais plus dans les nouveaux)
+    const priceIdsToDelete = [];
+    for (const [key, existingPrice] of existingMap) {
+      if (!newMap.has(key)) {
+        priceIdsToDelete.push(existingPrice.id);
+      }
+    }
+
+    // 2. Identifier les prix à créer
+    const pricesToCreate = [];
+    for (const [key, newPrice] of newMap) {
+      const existingPrice = existingMap.get(key);
+      if (!existingPrice) {
+        pricesToCreate.push(newPrice);
+      }
+    }
+
+    // 3. Identifier les prix à mettre à jour
+    const pricesToUpdate = [];
+    for (const [key, newPrice] of newMap) {
+      const existingPrice = existingMap.get(key);
+      if (
+        existingPrice &&
+        (existingPrice.sellingPrice !== newPrice.sellingPrice ||
+          existingPrice.basePrice !== newPrice.basePrice ||
+          existingPrice.minPrice !== newPrice.minPrice)
+      ) {
+        pricesToUpdate.push({
+          id: existingPrice.id,
+          sellingPrice: newPrice.sellingPrice,
+          basePrice: newPrice.basePrice,
+          minPrice: newPrice.minPrice,
+        });
+      }
+    }
+
+    // Exécuter les opérations
+    await this.deleteRoomPricesByIds(priceIdsToDelete);
+    await this.createRoomPrices(pricesToCreate, periodId, subPeriodId);
+    await this.updateRoomPrices(pricesToUpdate);
+  }
+
+  async deleteRoomPrices(
+    roomTypeId: string,
+    periodId?: string,
+    subPeriodId?: string
+  ): Promise<void> {
+    await db.roomPrice.deleteMany({
+      where: {
+        roomTypeId,
+        periodId: periodId || null,
+        subPeriodId: subPeriodId || null,
+        ageTypeCombinationId: null,
+      },
+    });
+  }
+}

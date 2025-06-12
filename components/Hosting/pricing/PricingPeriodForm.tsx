@@ -71,7 +71,9 @@ export default function PricingPeriodForm({
   const [showingPriceDetailsForPeriodId, setShowingPriceDetailsForPeriodId] =
     useState<string | null>(null);
 
-  const [isRoomPricingModalOpen, setIsRoomPricingModalOpen] = useState(false);
+  const [roomPricingModalPeriodId, setRoomPricingModalPeriodId] = useState<
+    string | null
+  >(null);
 
   // components/Hosting/PricingPeriodForm.tsx
   const toggleMultiRoomPricingEditor = (periodId: string) => {
@@ -135,165 +137,171 @@ export default function PricingPeriodForm({
           </div>
         ) : (
           <div className="grid gap-4">
-            {pricingPeriods.map((period) => (
-              <div
-                key={period.id}
-                className="flex flex-col border rounded-md bg-white shadow-sm"
-              >
-                <div className="p-4 flex justify-between items-center">
-                  <div>
-                    <h3 className="font-semibold text-lg">{period.name}</h3>
-                    <div className="mt-1 text-sm text-gray-600 space-y-1">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4" />
-                        {formatDateRange(period.startDate, period.endDate)}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <DollarSign className="w-4 h-4" />
-                        {period.currency}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="w-4 h-4" />
-                        {period.minStay} à {period.maxStay} nuits
+            {pricingPeriods.map((period) => {
+              return (
+                <div
+                  key={period.id}
+                  className="flex flex-col border rounded-md bg-white shadow-sm"
+                >
+                  <div className="p-4 flex justify-between items-center">
+                    <div>
+                      <h3 className="font-semibold text-lg">{period.name}</h3>
+                      <div className="mt-1 text-sm text-gray-600 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="w-4 h-4" />
+                          {formatDateRange(period.startDate, period.endDate)}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <DollarSign className="w-4 h-4" />
+                          {period.currency}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Clock className="w-4 h-4" />
+                          {period.minStay} à {period.maxStay} nuits
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => handleEditPeriod(period)}
-                      title="Modifier la période"
-                    >
-                      <Edit className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={
-                        editingMultiRoomPricingForPeriodId === period.id
-                          ? "primary"
-                          : "outline"
-                      }
-                      onClick={() =>
-                        toggleMultiRoomPricingEditor(period.id as string)
-                      }
-                      title="Définir les tarifs pour plusieurs chambres"
-                    >
-                      <Users className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={
-                        showingPriceDetailsForPeriodId === period.id
-                          ? "primary"
-                          : "outline"
-                      }
-                      onClick={() => togglePriceDetails(period.id as string)}
-                      title="Voir les prix par chambre/combinaison"
-                    >
-                      <DollarSign className="w-4 h-4" />
-                    </Button>
-                    {/* Pricing simple des chambres */}
-                    <div className="flex justify-end">
+                    <div className="flex gap-2">
                       <Button
                         type="button"
                         variant="outline"
-                        onClick={() => setIsRoomPricingModalOpen(true)}
+                        onClick={() => handleEditPeriod(period)}
+                        title="Modifier la période"
+                      >
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={
+                          editingMultiRoomPricingForPeriodId === period.id
+                            ? "primary"
+                            : "outline"
+                        }
+                        onClick={() =>
+                          toggleMultiRoomPricingEditor(period.id as string)
+                        }
+                        title="Définir les tarifs pour plusieurs chambres"
+                      >
+                        <Users className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={
+                          showingPriceDetailsForPeriodId === period.id
+                            ? "primary"
+                            : "outline"
+                        }
+                        onClick={() => togglePriceDetails(period.id as string)}
+                        title="Voir les prix par chambre/combinaison"
+                      >
+                        <DollarSign className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setRoomPricingModalPeriodId(period.id)}
                         title="Configurer les tarifs des chambres"
                       >
                         <DollarSign className="w-4 h-4" />
                         Tarification des chambres
                       </Button>
-                    </div>
 
-                    <Modal
-                      isOpen={isRoomPricingModalOpen}
-                      onClose={() => setIsRoomPricingModalOpen(false)}
-                      title="Configuration des tarifs des chambres"
-                      classNames={{
-                        content: "max-w-7xl",
-                      }}
-                    >
-                      <RoomPricingSimple
-                        periodId={period.id}
-                        hostingId={hostingId}
-                      />
-                    </Modal>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => handleShowSubPeriodsClick(period)}
-                      title="Gérer les sous-périodes et tarifs de restauration"
-                    >
-                      <ChevronRight
-                        className={`w-4 h-4 transition-transform ${
-                          selectedPeriodForSubPeriods?.id === period.id &&
-                          editingMultiRoomPricingForPeriodId !== period.id &&
-                          showingPriceDetailsForPeriodId !== period.id
-                            ? "rotate-90"
-                            : ""
-                        }`}
-                      />
-                    </Button>
-                  </div>
-                </div>
-
-                {editingMultiRoomPricingForPeriodId === period.id &&
-                  hostingId && (
-                    <div className="border-t p-0">
-                      {" "}
-                      {/* p-0 pour que PeriodMultiRoomPricing gère son propre padding */}
-                      <PeriodMultiRoomPricing
-                        hostingId={hostingId}
-                        periodId={period.id as string}
-                        periodName={period.name}
-                        onClose={() =>
-                          setEditingMultiRoomPricingForPeriodId(null)
-                        }
-                      />
-                    </div>
-                  )}
-
-                {showingPriceDetailsForPeriodId === period.id && hostingId && (
-                  <div className="border-t p-4 bg-gray-50">
-                    <PeriodRoomPricingDetails
-                      hostingId={hostingId}
-                      periodId={period.id as string}
-                      periodName={period.name}
-                    />
-                  </div>
-                )}
-
-                {selectedPeriodForSubPeriods?.id === period.id &&
-                  editingMultiRoomPricingForPeriodId !== period.id &&
-                  showingPriceDetailsForPeriodId !== period.id && (
-                    <div className="border-t p-4 bg-gray-50">
-                      <div className="mb-6">
-                        <RestorationForm
-                          ageTypes={ageTypes} // Assurez-vous que ageTypes est bien récupéré et passé
+                      <Modal
+                        isOpen={roomPricingModalPeriodId === period.id}
+                        onClose={() => setRoomPricingModalPeriodId(null)}
+                        title="Configuration des tarifs des chambres"
+                        classNames={{
+                          content: "max-w-7xl",
+                        }}
+                      >
+                        <RoomPricingSimple
+                          periodName={period.name}
                           periodId={period.id}
+                          hostingId={hostingId}
+                        />
+                      </Modal>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => handleShowSubPeriodsClick(period)}
+                        title="Gérer les sous-périodes et tarifs de restauration"
+                      >
+                        <ChevronRight
+                          className={`w-4 h-4 transition-transform ${
+                            selectedPeriodForSubPeriods?.id === period.id &&
+                            editingMultiRoomPricingForPeriodId !== period.id &&
+                            showingPriceDetailsForPeriodId !== period.id
+                              ? "rotate-90"
+                              : ""
+                          }`}
+                        />
+                      </Button>
+                    </div>
+                  </div>
+
+                  {editingMultiRoomPricingForPeriodId === period.id &&
+                    hostingId && (
+                      <div className="border-t p-0">
+                        {" "}
+                        {/* p-0 pour que PeriodMultiRoomPricing gère son propre padding */}
+                        <PeriodMultiRoomPricing
+                          hostingId={hostingId}
+                          periodId={period.id as string}
+                          periodName={period.name}
+                          onClose={() =>
+                            setEditingMultiRoomPricingForPeriodId(null)
+                          }
                         />
                       </div>
-                      <SubPricingPeriodForm
-                        pricingPeriodId={period.id as string}
-                        parentStartDate={period.startDate}
-                        parentEndDate={period.endDate}
-                        parentName={period.name}
-                        cachedSubPeriods={cachedSubPeriods[period.id as string]}
-                        onUpdateCache={(subPeriods) =>
-                          updateSubPeriodsCache(period.id as string, subPeriods)
-                        }
-                        hostingId={hostingId}
-                        // subPeriod prop n'existe pas sur SubPricingPeriodForm, vérifier si c'est une erreur
-                        // S'il s'agit des données de la sous-période sélectionnée pour édition, cela doit être géré différemment.
-                        // Pour l'instant, je suppose que SubPricingPeriodForm gère ses propres sous-périodes.
-                        roomTypes={roomTypes} // Transmis pour RoomTypeList dans SubPricingPeriodForm
-                        isLoadingRoomTypes={isLoadingRoomTypes}
-                      />
-                    </div>
-                  )}
-              </div>
-            ))}
+                    )}
+
+                  {showingPriceDetailsForPeriodId === period.id &&
+                    hostingId && (
+                      <div className="border-t p-4 bg-gray-50">
+                        <PeriodRoomPricingDetails
+                          hostingId={hostingId}
+                          periodId={period.id as string}
+                          periodName={period.name}
+                        />
+                      </div>
+                    )}
+
+                  {selectedPeriodForSubPeriods?.id === period.id &&
+                    editingMultiRoomPricingForPeriodId !== period.id &&
+                    showingPriceDetailsForPeriodId !== period.id && (
+                      <div className="border-t p-4 bg-gray-50">
+                        <div className="mb-6">
+                          <RestorationForm
+                            ageTypes={ageTypes} // Assurez-vous que ageTypes est bien récupéré et passé
+                            periodId={period.id}
+                          />
+                        </div>
+                        <SubPricingPeriodForm
+                          pricingPeriodId={period.id as string}
+                          parentStartDate={period.startDate}
+                          parentEndDate={period.endDate}
+                          parentName={period.name}
+                          cachedSubPeriods={
+                            cachedSubPeriods[period.id as string]
+                          }
+                          onUpdateCache={(subPeriods) =>
+                            updateSubPeriodsCache(
+                              period.id as string,
+                              subPeriods
+                            )
+                          }
+                          hostingId={hostingId}
+                          // subPeriod prop n'existe pas sur SubPricingPeriodForm, vérifier si c'est une erreur
+                          // S'il s'agit des données de la sous-période sélectionnée pour édition, cela doit être géré différemment.
+                          // Pour l'instant, je suppose que SubPricingPeriodForm gère ses propres sous-périodes.
+                          roomTypes={roomTypes} // Transmis pour RoomTypeList dans SubPricingPeriodForm
+                          isLoadingRoomTypes={isLoadingRoomTypes}
+                        />
+                      </div>
+                    )}
+                </div>
+              );
+            })}
           </div>
         )}
       </BlockTitle>

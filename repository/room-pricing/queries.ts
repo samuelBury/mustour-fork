@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/lucia";
 import { Prisma } from "@prisma/client";
 import type { RoomType } from "@prisma/client";
 import type { RoomPriceWithDetails } from "@/types/hostingPricingDetails";
+import { RoomPrice, AgeType } from "@prisma/client";
 
 export const getRoomTypesByHostingId = async (
   hostingId: string
@@ -151,3 +152,69 @@ export const getDetailedRoomPricesForPeriodAndRoomTypes = async (
     },
   });
 };
+
+export class RoomPricingQueriesRepository {
+  async getRoomTypes(hostingId: string): Promise<RoomType[]> {
+    return await db.roomType.findMany({
+      where: { hostingId },
+      orderBy: { name: "asc" },
+    });
+  }
+
+  async getRoomPrices(
+    roomTypeId: string,
+    periodId?: string,
+    subPeriodId?: string
+  ): Promise<RoomPrice[]> {
+    return await db.roomPrice.findMany({
+      where: {
+        roomTypeId,
+        periodId: periodId || null,
+        subPeriodId: subPeriodId || null,
+        ageTypeCombinationId: null, // on n'utilise pas pour l'instant
+      },
+      include: {
+        ageType: true,
+      },
+      orderBy: [{ ageTypeId: "asc" }, { position: "asc" }],
+    });
+  }
+
+  async getRoomPricesForMultipleRooms(
+    roomTypeIds: string[],
+    periodId?: string,
+    subPeriodId?: string
+  ): Promise<RoomPrice[]> {
+    return await db.roomPrice.findMany({
+      where: {
+        roomTypeId: { in: roomTypeIds },
+        periodId: periodId || null,
+        subPeriodId: subPeriodId || null,
+        ageTypeCombinationId: null,
+      },
+      include: {
+        ageType: true,
+        roomType: true,
+      },
+      orderBy: [
+        { roomTypeId: "asc" },
+        { ageTypeId: "asc" },
+        { position: "asc" },
+      ],
+    });
+  }
+
+  async getAgeTypes(hostingId: string): Promise<AgeType[]> {
+    return await db.ageType.findMany({
+      where: {
+        isActive: true,
+        hostings: {
+          some: {
+            hostingId,
+          },
+        },
+      },
+      orderBy: [{ baseType: "asc" }, { label: "asc" }],
+    });
+  }
+}

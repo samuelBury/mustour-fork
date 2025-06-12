@@ -339,16 +339,19 @@ model AgeTypeCombinationRoomType {
 model RoomPrice {
   id                   String             @id @default(cuid())
   roomTypeId           String
-  subPeriodId          String?
-  ageTypeCombinationId String
+  ageTypeCombinationId String?
   ageTypeId            String
-  position             Int                @default(0)
-  purchasePrice        Float              @default(0)
+  position             Int                @default(1)
+  purchasePrice        Float?              @default(0)
   sellingPrice         Float              @default(0)
+  basePrice            Float?
+  minPrice             Float? 
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
   periodId             String?
-  ageTypeCombination   AgeTypeCombination @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
+  subPeriodId          String?
+
+  ageTypeCombination   AgeTypeCombination? @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
   ageType              AgeType            @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
   period               PricingPeriod?     @relation(fields: [periodId], references: [id], onDelete: Cascade)
   roomType             RoomType           @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)

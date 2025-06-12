@@ -12,8 +12,23 @@ import {
 import { SavePeriodBulkRoomPricesDto } from "@/types/periodMultiRoomPricing";
 import { AgeTypeCombinationAndDetails } from "@/types/ageTypeCombination";
 import { buildPricesByCombination } from "@/utils/pricing";
+import { RoomPricingQueriesRepository } from "@/repository/room-pricing/queries";
+import {
+  RoomPricingMutationsRepository,
+  RoomPriceMutationData,
+} from "@/repository/room-pricing/mutations";
+import { RoomPricing, RoomPricingFormData } from "@/types/hostingRestoration";
+import { RoomPrice } from "@prisma/client";
 
 export class RoomPricingService {
+  private queriesRepo: RoomPricingQueriesRepository;
+  private mutationsRepo: RoomPricingMutationsRepository;
+
+  constructor() {
+    this.queriesRepo = new RoomPricingQueriesRepository();
+    this.mutationsRepo = new RoomPricingMutationsRepository();
+  }
+
   async getPrices(roomTypeId: string, subPeriodId: string) {
     try {
       // Vérifier que le type de chambre appartient à l'organisation
@@ -158,6 +173,215 @@ export class RoomPricingService {
       logger({
         message: "Erreur lors de l'enregistrement des prix",
         context: { error, input },
+      }).error();
+      throw error;
+    }
+  }
+
+  async getRoomPricingData(
+    hostingId: string,
+    periodId?: string,
+    subPeriodId?: string
+  ) {
+    // Récupérer les chambres
+    const rooms = await this.queriesRepo.getRoomTypes(hostingId);
+
+    // Récupérer les types d'âge
+    const ageTypes = await this.queriesRepo.getAgeTypes(hostingId);
+
+    // Récupérer les prix existants pour toutes les chambres
+    const roomTypeIds = rooms.map((room) => room.id);
+    const existingPrices = await this.queriesRepo.getRoomPricesForMultipleRooms(
+      roomTypeIds,
+      periodId,
+      subPeriodId
+    );
+
+    // Organiser les données
+    const roomsPricing: RoomPricing[] = rooms.map((room) => {
+      const roomPrices = existingPrices.filter(
+        (price) => price.roomTypeId === room.id
+      );
+
+      // Extraire basePrice et minPrice depuis le premier RoomPrice (tous devraient avoir les mêmes valeurs pour une chambre)
+      const firstPrice = roomPrices[0];
+      const basePrice = firstPrice ? (firstPrice as any).basePrice || 0 : 0;
+      const minimumPrice = firstPrice ? (firstPrice as any).minPrice || 0 : 0;
+
+      return {
+        roomId: room.id,
+        basePrice,
+        minimumPrice,
+        ageTypePrices: roomPrices.map((price) => ({
+          ageTypeId: price.ageTypeId,
+          price: price.sellingPrice,
+          position: price.position,
+        })),
+      };
+    });
+
+    return {
+      rooms,
+      ageTypes,
+      roomsPricing,
+    };
+  }
+
+  async saveRoomPricing(data: RoomPricingFormData): Promise<void> {
+    const { hostingId, periodId, subPeriodId, roomsPricing } = data;
+
+    // Validation des données
+    if (!hostingId || roomsPricing.length === 0) {
+      throw new Error("Données invalides pour la sauvegarde du pricing");
+    }
+
+    // Récupérer les prix existants pour comparaison
+    const roomTypeIds = roomsPricing.map((rp) => rp.roomId);
+    const existingPrices = await this.queriesRepo.getRoomPricesForMultipleRooms(
+      roomTypeIds,
+      periodId,
+      subPeriodId
+    );
+
+    // Convertir les données du frontend vers le format repository
+    const newRoomPrices: RoomPriceMutationData[] = [];
+
+    for (const roomPricing of roomsPricing) {
+      // Préparer les prix par type d'âge
+      for (const ageTypePrice of roomPricing.ageTypePrices) {
+        newRoomPrices.push({
+          roomTypeId: roomPricing.roomId,
+          ageTypeId: ageTypePrice.ageTypeId,
+          position: ageTypePrice.position,
+          sellingPrice: ageTypePrice.price,
+          basePrice: roomPricing.basePrice,
+          minPrice: roomPricing.minimumPrice,
+          periodId,
+          subPeriodId,
+        });
+      }
+    }
+
+    // Analyser les différences
+    const { pricesToCreate, pricesToUpdate, priceIdsToDelete } =
+      this.analyzePricingDifferences(newRoomPrices, existingPrices);
+
+    // Exécuter les opérations séparément
+    await this.deleteRoomPrices(priceIdsToDelete);
+    await this.createRoomPrices(pricesToCreate, periodId, subPeriodId);
+    await this.updateRoomPrices(pricesToUpdate);
+  }
+
+  private analyzePricingDifferences(
+    newRoomPrices: RoomPriceMutationData[],
+    existingPrices: RoomPrice[]
+  ) {
+    // Créer un map des prix existants pour comparaison
+    const existingMap = new Map(
+      existingPrices.map((price) => [
+        `${price.roomTypeId}-${price.ageTypeId}-${price.position}`,
+        price,
+      ])
+    );
+
+    // Créer un map des nouveaux prix
+    const newMap = new Map(
+      newRoomPrices.map((price) => [
+        `${price.roomTypeId}-${price.ageTypeId}-${price.position}`,
+        price,
+      ])
+    );
+
+    // Identifier les prix à supprimer
+    const priceIdsToDelete = [];
+    for (const [key, existingPrice] of existingMap) {
+      if (!newMap.has(key)) {
+        priceIdsToDelete.push(existingPrice.id);
+      }
+    }
+
+    // Identifier les prix à créer
+    const pricesToCreate = [];
+    for (const [key, newPrice] of newMap) {
+      const existingPrice = existingMap.get(key);
+      if (!existingPrice) {
+        pricesToCreate.push(newPrice);
+      }
+    }
+
+    // Identifier les prix à mettre à jour
+    const pricesToUpdate = [];
+    for (const [key, newPrice] of newMap) {
+      const existingPrice = existingMap.get(key);
+      if (
+        existingPrice &&
+        (existingPrice.sellingPrice !== newPrice.sellingPrice ||
+          existingPrice.basePrice !== newPrice.basePrice ||
+          existingPrice.minPrice !== newPrice.minPrice)
+      ) {
+        pricesToUpdate.push({
+          id: existingPrice.id,
+          sellingPrice: newPrice.sellingPrice,
+          basePrice: newPrice.basePrice,
+          minPrice: newPrice.minPrice,
+        });
+      }
+    }
+
+    return { pricesToCreate, pricesToUpdate, priceIdsToDelete };
+  }
+
+  private async createRoomPrices(
+    roomPrices: RoomPriceMutationData[],
+    periodId?: string,
+    subPeriodId?: string
+  ): Promise<void> {
+    if (roomPrices.length > 0) {
+      await this.mutationsRepo.createRoomPrices(
+        roomPrices,
+        periodId,
+        subPeriodId
+      );
+    }
+  }
+
+  private async updateRoomPrices(
+    updates: Array<{
+      id: string;
+      sellingPrice: number;
+      basePrice?: number;
+      minPrice?: number;
+    }>
+  ): Promise<void> {
+    if (updates.length > 0) {
+      await this.mutationsRepo.updateRoomPrices(updates);
+    }
+  }
+
+  private async deleteRoomPrices(priceIds: string[]): Promise<void> {
+    if (priceIds.length > 0) {
+      await this.mutationsRepo.deleteRoomPricesByIds(priceIds);
+    }
+  }
+
+  async deleteRoomPricing(
+    roomId: string,
+    periodId?: string,
+    subPeriodId?: string
+  ): Promise<void> {
+    try {
+      // Vérifier que le type de chambre appartient à l'organisation
+      const roomType = await verifyRoomTypeOwnership(roomId);
+
+      if (!roomType) {
+        throw new Error("Type de chambre non trouvé ou non autorisé");
+      }
+
+      await this.mutationsRepo.deleteRoomPrices(roomId, periodId, subPeriodId);
+    } catch (error) {
+      logger({
+        message: "Erreur lors de la suppression des prix de la chambre",
+        context: { error, roomId, periodId, subPeriodId },
       }).error();
       throw error;
     }

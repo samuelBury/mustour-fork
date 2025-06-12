@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import { Controller, Control, FieldValues } from "react-hook-form";
 import { Trash2 } from "lucide-react";
@@ -8,7 +8,11 @@ import Input from "@/components/Form/Input";
 import LabelBlock from "@/components/Form/LabelBlock";
 import SelectBlock from "@/components/Form/SelectBlock";
 import { useRoomPricing } from "@/hooks/useRoomPricing";
-import { AgeTypeFormData, RoomPricing } from "@/types/hostingRestoration";
+import {
+  AgeTypeFormData,
+  RoomPricing,
+  RoomPricingFormData,
+} from "@/types/hostingRestoration";
 
 interface OrganizedAgeTypes {
   regularTypes: AgeTypeWithIndex[];
@@ -28,13 +32,19 @@ interface RoomPricingSimpleProps {
   hostingId: string;
   periodId?: string;
   subPeriodId?: string;
+  periodName?: string;
 }
 
 const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
   hostingId,
   periodId,
   subPeriodId,
+  periodName,
 }) => {
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
   const {
     rooms,
     ageTypes,
@@ -55,6 +65,33 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
     handleSubmit,
   } = useRoomPricing(hostingId, periodId, subPeriodId);
 
+  const handleSave = async (data: RoomPricingFormData) => {
+    setIsSaving(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      await onSubmit(data);
+      setSuccess("Tarification sauvegardée avec succès");
+    } catch (err) {
+      setError(err.message || "Erreur lors de la sauvegarde");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleRemoveRoom = async (roomId: string) => {
+    setError(null);
+    setSuccess(null);
+
+    try {
+      await removeRoom(roomId);
+      setSuccess("Configuration de la chambre supprimée");
+    } catch (err) {
+      setError(err.message || "Erreur lors de la suppression");
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center items-center p-8">
@@ -67,20 +104,35 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
     <div className="w-full space-y-6">
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold text-gray-900">
-          Pricing des Chambres
+          Tarification des chambres - période : {periodName}
         </h2>
         {roomsPricing.length > 0 && (
           <Button
             type="button"
-            onClick={handleSubmit(onSubmit, (error) => {
-              console.log("error", error);
+            onClick={handleSubmit(handleSave, (validationErrors) => {
+              console.error("Erreurs de validation:", validationErrors);
+              setError("Veuillez corriger les erreurs dans le formulaire");
             })}
-            className="bg-green-600 hover:bg-green-700"
+            disabled={isSaving}
+            className="bg-green-600 hover:bg-green-700 disabled:opacity-50"
           >
-            Sauvegarder tout
+            {isSaving ? "Sauvegarde..." : "Sauvegarder tout"}
           </Button>
         )}
       </div>
+
+      {/* Messages d'erreur et de succès */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+          {error}
+        </div>
+      )}
+
+      {success && (
+        <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded">
+          {success}
+        </div>
+      )}
 
       {/* Liste des chambres disponibles */}
       <div className="grid grid-cols-1 gap-4">
@@ -106,10 +158,9 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
                 </div>
                 {isInitialized ? (
                   <Button
-                    type="button"
                     variant="transparent"
                     size="sm"
-                    onClick={() => removeRoom(room.id)}
+                    onClick={() => handleRemoveRoom(room.id)}
                     className="text-red-600 hover:text-red-700"
                   >
                     <Trash2 className="w-4 h-4" />
