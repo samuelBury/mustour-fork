@@ -1,63 +1,15 @@
 import { useCallback } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import {
+  RoomType,
+  AgeTypeFormData,
+  RoomPricingFormData,
+  RoomPricing,
+  roomsPricingFormSchema,
+} from "@/types/hostingRestoration";
 import useSWR from "swr";
-
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
-
-interface AgeType {
-  id: string;
-  label: string;
-  minAge: number;
-  maxAge: number;
-  isActive: boolean;
-  iconClass?: string;
-  baseType: string;
-  outsideParentRoom?: boolean;
-}
-
-interface RoomType {
-  id: string;
-  name: string;
-  type?: string;
-  capacity?: number;
-  maxOccupancy?: number;
-}
-
-// Schéma Zod pour validation
-const adultPriceSchema = z.object({
-  price: z.number().min(0, "Le prix doit être positif"),
-  position: z.number().min(1),
-});
-
-const additionalAgeTypeSchema = z.object({
-  ageTypeId: z.string().min(1, "Type d'âge requis"),
-  price: z.number().min(0, "Le prix doit être positif"),
-  position: z.number().min(1),
-});
-
-const roomPricingSchema = z.object({
-  roomId: z.string().min(1, "ID de chambre requis"),
-  basePrice: z.number().min(0, "Le prix de base doit être positif"),
-  minimumPrice: z.number().min(0, "Le prix minimum doit être positif"),
-  adultsCount: z
-    .number()
-    .min(1, "Au moins 1 adulte requis")
-    .max(10, "Maximum 10 adultes"),
-  adultPrices: z.array(adultPriceSchema),
-  additionalAgeTypes: z.array(additionalAgeTypeSchema),
-});
-
-const roomsPricingFormSchema = z.object({
-  hostingId: z.string().min(1),
-  periodId: z.string().optional().nullable(),
-  subPeriodId: z.string().optional().nullable(),
-  roomsPricing: z.array(roomPricingSchema),
-});
-
-export type RoomPricingFormData = z.infer<typeof roomsPricingFormSchema>;
-export type RoomPricing = z.infer<typeof roomPricingSchema>;
+import { fetcher } from "@/utils/request";
 
 export const useRoomPricing = (
   hostingId: string,
@@ -67,13 +19,21 @@ export const useRoomPricing = (
   // Charger les chambres (roomTypes)
   const { data: rooms, isLoading: isLoadingRooms } = useSWR<RoomType[]>(
     hostingId ? `/api/hostings/roomType?hostingId=${hostingId}` : null,
-    fetcher
+    fetcher,
+    {
+      revalidateOnFocus: true,
+    }
   );
 
   // Charger les ageTypes
-  const { data: ageTypes, isLoading: isLoadingAgeTypes } = useSWR<AgeType[]>(
+  const { data: ageTypes, isLoading: isLoadingAgeTypes } = useSWR<
+    AgeTypeFormData[]
+  >(
     hostingId ? `/api/hostings/ageTypes?hostingId=${hostingId}` : null,
-    fetcher
+    fetcher,
+    {
+      revalidateOnFocus: true,
+    }
   );
 
   const availableAgeTypes = ageTypes?.filter((at) => at.isActive) || [];
@@ -92,12 +52,7 @@ export const useRoomPricing = (
 
   const { control, watch, setValue, getValues, handleSubmit } = form;
 
-  const {
-    fields: roomsPricingFields,
-    append,
-    remove,
-    update,
-  } = useFieldArray({
+  const { append, remove } = useFieldArray({
     control,
     name: "roomsPricing",
   });
@@ -111,22 +66,22 @@ export const useRoomPricing = (
         (rp) => rp.roomId === roomId
       );
 
-      if (existingIndex === -1) {
+      if (existingIndex === -1 && availableAgeTypes.length > 0) {
+        // Sélectionner automatiquement le premier ageType disponible
+        const firstAgeType = availableAgeTypes[0];
+
         const newRoomPricing: RoomPricing = {
           roomId,
           basePrice: 0,
           minimumPrice: 0,
-          adultsCount: 2,
-          adultPrices: [
-            { price: 0, position: 1 },
-            { price: 0, position: 2 },
+          ageTypePrices: [
+            { ageTypeId: firstAgeType.id, price: 0, position: 1 },
           ],
-          additionalAgeTypes: [],
         };
         append(newRoomPricing);
       }
     },
-    [roomsPricing, append]
+    [roomsPricing, availableAgeTypes, append]
   );
 
   // Mettre à jour le prix de base
@@ -135,20 +90,6 @@ export const useRoomPricing = (
       const index = roomsPricing.findIndex((rp) => rp.roomId === roomId);
       if (index !== -1) {
         setValue(`roomsPricing.${index}.basePrice`, basePrice);
-      }
-    },
-    [roomsPricing, setValue]
-  );
-
-  // Mettre à jour le prix d'un adulte spécifique
-  const updateAdultPrice = useCallback(
-    (roomId: string, adultIndex: number, price: number) => {
-      const roomIndex = roomsPricing.findIndex((rp) => rp.roomId === roomId);
-      if (roomIndex !== -1) {
-        setValue(
-          `roomsPricing.${roomIndex}.adultPrices.${adultIndex}.price`,
-          price
-        );
       }
     },
     [roomsPricing, setValue]
@@ -165,102 +106,69 @@ export const useRoomPricing = (
     [roomsPricing, setValue]
   );
 
-  // Mettre à jour le nombre d'adultes
-  const updateAdultsCount = useCallback(
-    (roomId: string, adultsCount: number) => {
-      const roomIndex = roomsPricing.findIndex((rp) => rp.roomId === roomId);
-      if (roomIndex !== -1) {
-        const currentRoom = roomsPricing[roomIndex];
-        const currentAdultPrices = [...currentRoom.adultPrices];
-
-        // Ajuster le tableau selon le nouveau nombre
-        if (adultsCount > currentAdultPrices.length) {
-          // Ajouter des adultes
-          for (let i = currentAdultPrices.length; i < adultsCount; i++) {
-            currentAdultPrices.push({ price: 0, position: i + 1 });
-          }
-        } else if (adultsCount < currentAdultPrices.length) {
-          // Retirer des adultes
-          currentAdultPrices.splice(adultsCount);
-        }
-
-        setValue(`roomsPricing.${roomIndex}.adultsCount`, adultsCount);
-        setValue(`roomsPricing.${roomIndex}.adultPrices`, currentAdultPrices);
-      }
-    },
-    [roomsPricing, setValue]
-  );
-
-  // Ajouter un type d'âge supplémentaire
+  // Ajouter un type d'âge
   const addAgeType = useCallback(
-    (roomId: string, ageTypeId: string) => {
-      const ageType = availableAgeTypes.find((at) => at.id === ageTypeId);
-      if (!ageType) return;
+    (roomIndex: number) => {
+      const currentRoom = roomsPricing[roomIndex];
+      if (currentRoom && availableAgeTypes.length > 0) {
+        // Sélectionner automatiquement le premier ageType disponible
+        const firstAgeType = availableAgeTypes[0];
 
-      const roomIndex = roomsPricing.findIndex((rp) => rp.roomId === roomId);
-      if (roomIndex !== -1) {
-        const currentRoom = roomsPricing[roomIndex];
+        const newAgeType = {
+          ageTypeId: firstAgeType.id,
+          price: 0,
+          position: currentRoom.ageTypePrices.length + 1,
+        };
+        const newAgeTypePrices = [...currentRoom.ageTypePrices, newAgeType];
 
-        // Calculer la position selon le type et compter les existants
-        const existingOfSameType = currentRoom.additionalAgeTypes.filter(
-          (aat) => {
-            const at = availableAgeTypes.find((a) => a.id === aat.ageTypeId);
-            return at?.baseType === ageType.baseType;
-          }
-        );
-
-        let position = 1;
-        if (ageType.baseType === "adulte") {
-          position = currentRoom.adultsCount + existingOfSameType.length + 1;
-        } else {
-          position = existingOfSameType.length + 1;
-        }
-
-        const newAgeType = { ageTypeId, price: 0, position };
-        const newAdditionalAgeTypes = [
-          ...currentRoom.additionalAgeTypes,
-          newAgeType,
-        ];
-
-        setValue(
-          `roomsPricing.${roomIndex}.additionalAgeTypes`,
-          newAdditionalAgeTypes
-        );
+        setValue(`roomsPricing.${roomIndex}.ageTypePrices`, newAgeTypePrices);
       }
     },
     [roomsPricing, availableAgeTypes, setValue]
   );
 
-  // Supprimer un type d'âge supplémentaire
-  const removeAgeType = useCallback(
-    (roomId: string, ageTypeIndex: number) => {
-      const roomIndex = roomsPricing.findIndex((rp) => rp.roomId === roomId);
-      if (roomIndex !== -1) {
-        const currentRoom = roomsPricing[roomIndex];
-        const newAdditionalAgeTypes = [...currentRoom.additionalAgeTypes];
-        newAdditionalAgeTypes.splice(ageTypeIndex, 1);
+  // Mettre à jour le type d'âge sélectionné
+  const updateAgeTypeSelection = useCallback(
+    (roomIndex: number, ageTypeIndex: number, ageTypeId: string) => {
+      setValue(
+        `roomsPricing.${roomIndex}.ageTypePrices.${ageTypeIndex}.ageTypeId`,
+        ageTypeId
+      );
+      const numberOfAgeTypes = roomsPricing[roomIndex].ageTypePrices.filter(
+        (atp) => atp.ageTypeId === ageTypeId
+      );
 
-        setValue(
-          `roomsPricing.${roomIndex}.additionalAgeTypes`,
-          newAdditionalAgeTypes
-        );
+      setValue(
+        `roomsPricing.${roomIndex}.ageTypePrices.${ageTypeIndex}.position`,
+        numberOfAgeTypes?.length
+      );
+    },
+    [setValue]
+  );
+
+  // Supprimer un type d'âge
+  const removeAgeType = useCallback(
+    (roomIndex: number, ageTypeIndex: number) => {
+      const currentRoom = roomsPricing[roomIndex];
+      if (currentRoom) {
+        const newAgeTypePrices = [...currentRoom.ageTypePrices];
+        newAgeTypePrices.splice(ageTypeIndex, 1);
+
+        setValue(`roomsPricing.${roomIndex}.ageTypePrices`, newAgeTypePrices);
       }
     },
     [roomsPricing, setValue]
   );
 
-  // Mettre à jour le prix d'un type d'âge supplémentaire
+  // Mettre à jour le prix d'un type d'âge
   const updateAgeTypePrice = useCallback(
-    (roomId: string, ageTypeIndex: number, price: number) => {
-      const roomIndex = roomsPricing.findIndex((rp) => rp.roomId === roomId);
-      if (roomIndex !== -1) {
-        setValue(
-          `roomsPricing.${roomIndex}.additionalAgeTypes.${ageTypeIndex}.price`,
-          price
-        );
-      }
+    (roomIndex: number, ageTypeIndex: number, price: number) => {
+      setValue(
+        `roomsPricing.${roomIndex}.ageTypePrices.${ageTypeIndex}.price`,
+        price
+      );
     },
-    [roomsPricing, setValue]
+    [setValue]
   );
 
   // Supprimer une chambre
@@ -274,28 +182,60 @@ export const useRoomPricing = (
     [roomsPricing, remove]
   );
 
-  // Obtenir le label pour un type d'âge avec position
-  const getAgeTypeLabel = useCallback((ageType: AgeType, position: number) => {
-    if (ageType.baseType === "adulte") {
-      return `Adulte ${position}`;
-    }
-    return `${ageType.label} ${position}`;
-  }, []);
+  // Calculer le label avec position pour un type d'âge
+  const getAgeTypeLabel = useCallback(
+    (
+      ageType: AgeTypeFormData | undefined,
+      roomPricing: RoomPricing,
+      currentIndex: number
+    ) => {
+      if (!ageType) return "";
 
-  // Sauvegarder (avec validation RHF)
-  // const savePricing = useCallback(() => {
-  //   return handleSubmit(async (data: RoomPricingFormData) => {
-  //     console.log("data", data);
-  //     try {
-  //       console.log("Sauvegarde du pricing:", data);
-  //       // TODO: Implémenter l'API call
-  //       alert("Pricing sauvegardé avec succès !");
-  //     } catch (error) {
-  //       console.error("Erreur lors de la sauvegarde:", error);
-  //       alert("Erreur lors de la sauvegarde");
-  //     }
-  //   })();
-  // }, [handleSubmit]);
+      // Compter les types d'âge du même baseType qui viennent avant
+      let position = 1;
+      for (let i = 0; i < currentIndex; i++) {
+        const prevAgeType = availableAgeTypes.find(
+          (at) => at.id === roomPricing.ageTypePrices[i].ageTypeId
+        );
+        if (prevAgeType && prevAgeType.baseType === ageType.baseType) {
+          position++;
+        }
+      }
+
+      if (ageType.baseType === "adulte") {
+        return `Adulte ${position}`;
+      }
+      return `${ageType.label} ${position}`;
+    },
+    [availableAgeTypes]
+  );
+
+  // Organiser les types d'âge par groupe d'affichage
+  const organizeAgeTypes = useCallback(
+    (roomPricing: RoomPricing) => {
+      const regularTypes = [];
+      const outsideParentRoomTypes = [];
+
+      roomPricing.ageTypePrices.forEach((ageTypePrice, index) => {
+        const ageType = availableAgeTypes.find(
+          (at) => at.id === ageTypePrice.ageTypeId
+        );
+        const item = { ageTypePrice, index, ageType };
+
+        if (
+          ageType?.outsideParentRoom &&
+          (ageType.baseType === "enfant" || ageType.baseType === "adolescent")
+        ) {
+          outsideParentRoomTypes.push(item);
+        } else {
+          regularTypes.push(item);
+        }
+      });
+
+      return { regularTypes, outsideParentRoomTypes };
+    },
+    [availableAgeTypes]
+  );
 
   const onSubmit = (data: RoomPricingFormData) => {
     console.log("data", data);
@@ -319,13 +259,13 @@ export const useRoomPricing = (
     initializeRoomPricing,
     updateBasePrice,
     updateMinimumPrice,
-    updateAdultsCount,
-    updateAdultPrice,
     addAgeType,
     removeAgeType,
     updateAgeTypePrice,
+    updateAgeTypeSelection,
     removeRoom,
     getAgeTypeLabel,
+    organizeAgeTypes,
     onSubmit,
     handleSubmit,
   };

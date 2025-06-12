@@ -211,7 +211,7 @@ export default function PricingPeriodForm({
                       onClose={() => setIsRoomPricingModalOpen(false)}
                       title="Configuration des tarifs des chambres"
                       classNames={{
-                        content: "max-w-6xl",
+                        content: "max-w-7xl",
                       }}
                     >
                       <RoomPricingSimple

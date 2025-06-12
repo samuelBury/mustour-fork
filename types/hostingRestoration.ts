@@ -131,3 +131,46 @@ export interface FrontendRestorationLine {
   label: string;
   meals: Record<string, Record<string, MealData>>;
 }
+
+export interface AgeTypeFormData {
+  id: string;
+  label: string;
+  minAge: number;
+  maxAge: number;
+  isActive: boolean;
+  iconClass?: string;
+  baseType: string;
+  outsideParentRoom?: boolean;
+}
+
+export interface RoomType {
+  id: string;
+  name: string;
+  type?: string;
+  capacity?: number;
+  maxOccupancy?: number;
+}
+
+// Schéma Zod pour validation
+export const ageTypePriceSchema = z.object({
+  ageTypeId: z.string().min(1, "Type d'âge requis"),
+  price: z.number().min(0, "Le prix doit être positif"),
+  position: z.number().min(1),
+});
+
+export const roomPricingSchema = z.object({
+  roomId: z.string().min(1, "ID de chambre requis"),
+  basePrice: z.number().min(0, "Le prix de base doit être positif"),
+  minimumPrice: z.number().min(0, "Le prix minimum doit être positif"),
+  ageTypePrices: z.array(ageTypePriceSchema),
+});
+
+export const roomsPricingFormSchema = z.object({
+  hostingId: z.string().min(1),
+  periodId: z.string().optional().nullable(),
+  subPeriodId: z.string().optional().nullable(),
+  roomsPricing: z.array(roomPricingSchema),
+});
+
+export type RoomPricingFormData = z.infer<typeof roomsPricingFormSchema>;
+export type RoomPricing = z.infer<typeof roomPricingSchema>;
