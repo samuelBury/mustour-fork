@@ -135,15 +135,15 @@ export const useRoomPricing = (
         ageTypeId
       );
       const numberOfAgeTypes = roomsPricing[roomIndex].ageTypePrices.filter(
-        (atp) => atp.ageTypeId === ageTypeId
+        (atp, index) => atp.ageTypeId === ageTypeId && index < ageTypeIndex
       );
 
       setValue(
         `roomsPricing.${roomIndex}.ageTypePrices.${ageTypeIndex}.position`,
-        numberOfAgeTypes?.length
+        numberOfAgeTypes.length + 1
       );
     },
-    [setValue]
+    [roomsPricing, setValue]
   );
 
   // Supprimer un type d'âge

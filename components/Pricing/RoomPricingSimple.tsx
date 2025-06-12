@@ -231,8 +231,6 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
           <SelectBlock
             value={ageTypePrice.ageTypeId}
             onChange={(e) => {
-              console.log("onChange", roomIndex, index, e.target.value);
-
               updateAgeTypeSelection(roomIndex, index, e.target.value);
             }}
             options={optionsWithPositions}
@@ -290,37 +288,35 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
   return (
     <div className="space-y-6">
       {/* Types d'âge réguliers (flex wrap layout) */}
-      {regularTypes.length > 0 && (
-        <div>
-          <h4 className="text-sm font-medium text-gray-900 mb-3">
-            Types d'âge et prix
-          </h4>
-          <div className="flex flex-wrap gap-4 items-start">
-            {regularTypes.map((item: AgeTypeWithIndex) =>
-              renderAgeTypeField(item)
-            )}
+      <div>
+        <h4 className="text-sm font-medium text-gray-900 mb-3">
+          Types d'âge et prix
+        </h4>
+        <div className="flex flex-wrap gap-4 items-start">
+          {regularTypes.map((item: AgeTypeWithIndex) =>
+            renderAgeTypeField(item)
+          )}
 
-            {/* Bouton ajouter toujours à droite des champs réguliers */}
-            <div className="flex items-center">
-              <Button
-                type="button"
-                variant="transparent"
-                size="sm"
-                onClick={() => addAgeType(roomIndex)}
-                className="text-blue-600 hover:text-blue-700 p-1 flex-shrink-0"
-              >
-                <Image
-                  src="/svgs/icons/plus.svg"
-                  alt="Ajouter"
-                  width={20}
-                  height={20}
-                  className="w-5 h-5"
-                />
-              </Button>
-            </div>
+          {/* Bouton ajouter toujours à droite des champs réguliers */}
+          <div className="flex items-center">
+            <Button
+              type="button"
+              variant="transparent"
+              size="sm"
+              onClick={() => addAgeType(roomIndex)}
+              className="text-blue-600 hover:text-blue-700 p-1 flex-shrink-0"
+            >
+              <Image
+                src="/svgs/icons/plus.svg"
+                alt="Ajouter"
+                width={20}
+                height={20}
+                className="w-5 h-5"
+              />
+            </Button>
           </div>
         </div>
-      )}
+      </div>
 
       {/* Types d'âge outsideParentRoom (en dessous, en colonne) */}
       {outsideParentRoomTypes.length > 0 && (
@@ -331,26 +327,6 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
           <div className="space-y-2">
             {outsideParentRoomTypes.map((item) => renderAgeTypeField(item))}
           </div>
-        </div>
-      )}
-
-      {/* Si aucun champ n'existe encore, afficher le bouton d'ajout */}
-      {roomPricing.ageTypePrices.length === 0 && (
-        <div className="flex items-center justify-center p-4">
-          <Button
-            type="button"
-            onClick={() => addAgeType(roomIndex)}
-            className="bg-blue-500 text-white px-4 py-2 rounded flex items-center"
-          >
-            <Image
-              src="/svgs/icons/plus.svg"
-              alt="Ajouter"
-              width={16}
-              height={16}
-              className="w-4 h-4 mr-2"
-            />
-            Ajouter un type d'âge
-          </Button>
         </div>
       )}
 
