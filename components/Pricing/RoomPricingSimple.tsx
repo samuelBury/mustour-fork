@@ -15,6 +15,7 @@ import {
 } from "@/types/hostingRestoration";
 
 interface OrganizedAgeTypes {
+  adultTypes: AgeTypeWithIndex[];
   regularTypes: AgeTypeWithIndex[];
   outsideParentRoomTypes: AgeTypeWithIndex[];
 }
@@ -139,23 +140,36 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
         {rooms.map((room) => {
           const roomPricing = roomsPricing.find((rp) => rp.roomId === room.id);
           const isInitialized = !!roomPricing;
-
           return (
             <BlockTitle
               key={room.id}
-              title={room.name}
+              title={`Chambre ${room.name} (${room.adults || 0} adulte${
+                (room.adults || 0) > 1 ? "s" : ""
+              }, ${room.children || 0} enfant${
+                (room.children || 0) > 1 ? "s" : ""
+              })`}
               classNames={{
                 title: "text-lg text-white font-bold",
               }}
             >
               <div className="flex justify-between items-start mb-4">
-                <div>
-                  {room.maxOccupancy && (
-                    <p className="text-sm text-gray-500">
-                      Max: {room.maxOccupancy} personnes
-                    </p>
-                  )}
-                </div>
+                {isInitialized && roomPricing && (
+                  <RoomPricingCard
+                    room={room}
+                    roomPricing={roomPricing}
+                    ageTypes={ageTypes}
+                    control={control}
+                    roomsPricing={roomsPricing}
+                    updateBasePrice={updateBasePrice}
+                    updateMinimumPrice={updateMinimumPrice}
+                    addAgeType={addAgeType}
+                    removeAgeType={removeAgeType}
+                    updateAgeTypePrice={updateAgeTypePrice}
+                    updateAgeTypeSelection={updateAgeTypeSelection}
+                    getAgeTypeLabel={getAgeTypeLabel}
+                    organizeAgeTypes={organizeAgeTypes}
+                  />
+                )}
                 {isInitialized ? (
                   <Button
                     variant="transparent"
@@ -176,24 +190,6 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
                   </Button>
                 )}
               </div>
-
-              {isInitialized && roomPricing && (
-                <RoomPricingCard
-                  room={room}
-                  roomPricing={roomPricing}
-                  ageTypes={ageTypes}
-                  control={control}
-                  roomsPricing={roomsPricing}
-                  updateBasePrice={updateBasePrice}
-                  updateMinimumPrice={updateMinimumPrice}
-                  addAgeType={addAgeType}
-                  removeAgeType={removeAgeType}
-                  updateAgeTypePrice={updateAgeTypePrice}
-                  updateAgeTypeSelection={updateAgeTypeSelection}
-                  getAgeTypeLabel={getAgeTypeLabel}
-                  organizeAgeTypes={organizeAgeTypes}
-                />
-              )}
             </BlockTitle>
           );
         })}
@@ -252,7 +248,7 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
   organizeAgeTypes,
 }) => {
   const roomIndex = roomsPricing.findIndex((rp) => rp.roomId === room.id);
-  const { regularTypes, outsideParentRoomTypes } =
+  const { adultTypes, regularTypes, outsideParentRoomTypes } =
     organizeAgeTypes(roomPricing);
 
   // Préparer les options pour le SelectBlock avec positions
@@ -269,7 +265,7 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
     }));
   };
 
-  const renderAgeTypeField = (item: AgeTypeWithIndex) => {
+  const renderAgeTypeField = (item: AgeTypeWithIndex, isAdult = false) => {
     const { ageTypePrice, index, ageType } = item;
     const optionsWithPositions = getOptionsWithPositions(
       ageTypePrice.ageTypeId,
@@ -293,6 +289,8 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
                 (ageType?.baseType === "enfant" ||
                   ageType?.baseType === "adolescent")
                   ? "bg-orange-600 after:bg-orange-600"
+                  : isAdult
+                  ? "bg-blue-600 after:bg-blue-600"
                   : undefined,
             }}
           >
@@ -311,7 +309,9 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
                       field.onChange(value);
                       updateAgeTypePrice(roomIndex, index, value);
                     }}
-                    className="flex-grow py-2 px-3 outline-none"
+                    className={`w-24 py-2 px-3 outline-none ${
+                      isAdult ? "bg-blue-50" : ""
+                    }`}
                     placeholder="Prix"
                   />
                 )}
@@ -338,10 +338,41 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Types d'âge réguliers (flex wrap layout) */}
+      {/* Types d'âge adultes */}
+      {adultTypes.length > 0 && (
+        <div>
+          <h4 className="text-sm font-medium text-gray-900 mb-3">Adultes</h4>
+          <div className="flex flex-wrap gap-4 items-start">
+            {adultTypes.map((item: AgeTypeWithIndex) =>
+              renderAgeTypeField(item, true)
+            )}
+
+            {/* Bouton ajouter pour les adultes */}
+            <div className="flex items-center">
+              <Button
+                type="button"
+                variant="transparent"
+                size="sm"
+                onClick={() => addAgeType(roomIndex)}
+                className="text-blue-600 hover:text-blue-700 p-1 flex-shrink-0"
+              >
+                <Image
+                  src="/svgs/icons/plus.svg"
+                  alt="Ajouter"
+                  width={20}
+                  height={20}
+                  className="w-5 h-5"
+                />
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Types d'âge réguliers (autres que adultes) */}
       <div>
         <h4 className="text-sm font-medium text-gray-900 mb-3">
-          Types d'âge et prix
+          Autres types d'âge
         </h4>
         <div className="flex flex-wrap gap-4 items-start">
           {regularTypes.map((item: AgeTypeWithIndex) =>
@@ -401,7 +432,7 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
                   field.onChange(value);
                   updateBasePrice(room.id, value);
                 }}
-                className="w-full px-2 py-1"
+                className="w-24 px-2 py-1"
               />
             )}
           />
@@ -425,7 +456,7 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
                   field.onChange(value);
                   updateMinimumPrice(room.id, value);
                 }}
-                className="w-full px-2 py-1"
+                className="w-24 px-2 py-1"
               />
             )}
           />

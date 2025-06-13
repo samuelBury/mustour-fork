@@ -54,7 +54,35 @@ export const useRoomPricing = (
       hostingId,
       periodId,
       subPeriodId,
-      roomsPricing: initialRoomsPricing,
+      roomsPricing:
+        initialRoomsPricing.length > 0
+          ? initialRoomsPricing
+          : rooms.map((room) => {
+              const adultAgeType = availableAgeTypes.find(
+                (at) => at.baseType === "adulte"
+              );
+              if (adultAgeType) {
+                return {
+                  roomId: room.id,
+                  basePrice: 0,
+                  minimumPrice: 0,
+                  ageTypePrices: [
+                    { ageTypeId: adultAgeType.id, price: 0, position: 1 },
+                    { ageTypeId: adultAgeType.id, price: 0, position: 2 },
+                  ],
+                };
+              }
+              // Fallback si pas d'adulte trouvé
+              const firstAgeType = availableAgeTypes[0];
+              return {
+                roomId: room.id,
+                basePrice: 0,
+                minimumPrice: 0,
+                ageTypePrices: firstAgeType
+                  ? [{ ageTypeId: firstAgeType.id, price: 0, position: 1 }]
+                  : [],
+              };
+            }),
     },
   });
 
@@ -258,6 +286,7 @@ export const useRoomPricing = (
   // Organiser les types d'âge par groupe d'affichage
   const organizeAgeTypes = useCallback(
     (roomPricing: RoomPricing) => {
+      const adultTypes = [];
       const regularTypes = [];
       const outsideParentRoomTypes = [];
 
@@ -272,12 +301,14 @@ export const useRoomPricing = (
           (ageType.baseType === "enfant" || ageType.baseType === "adolescent")
         ) {
           outsideParentRoomTypes.push(item);
+        } else if (ageType?.baseType === "adulte") {
+          adultTypes.push(item);
         } else {
           regularTypes.push(item);
         }
       });
 
-      return { regularTypes, outsideParentRoomTypes };
+      return { adultTypes, regularTypes, outsideParentRoomTypes };
     },
     [availableAgeTypes]
   );

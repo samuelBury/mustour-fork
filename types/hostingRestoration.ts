@@ -149,6 +149,8 @@ export interface RoomType {
   type?: string;
   capacity?: number;
   maxOccupancy?: number;
+  adults?: number;
+  children?: number;
 }
 
 // Schéma Zod pour validation
