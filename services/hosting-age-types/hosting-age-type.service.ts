@@ -9,12 +9,17 @@ import {
 import { getAllActiveAgeTypes } from "@/repository/age-types/queries";
 import { AgeType } from "@prisma/client";
 
+// Type étendu pour inclure outsideParentRoom
+type AgeTypeWithOutsideParentRoom = AgeType & {
+  outsideParentRoom?: boolean;
+};
+
 export interface HostingAgeTypeAssociation {
   id: string;
   ageTypeId: string;
   order: number;
   isActive: boolean;
-  ageType: AgeType;
+  ageType: AgeTypeWithOutsideParentRoom;
 }
 
 export class AgeTypeOverlapError extends Error {
@@ -72,7 +77,7 @@ export async function checkAgeTypeOverlaps(
   }
 
   // Récupérer tous les types d'âge pour vérifier leurs tranches
-  const allAgeTypes = await getAllActiveAgeTypes();
+  const allAgeTypes = await getAllActiveAgeTypes() as AgeTypeWithOutsideParentRoom[];
 
   // Filtrer pour ne garder que les types d'âge concernés
   const selectedAgeTypes = allAgeTypes.filter((ageType) =>
@@ -93,9 +98,18 @@ export async function checkAgeTypeOverlaps(
           type2.maxAge
         )
       ) {
+        // Vérifier si l'un des types d'âge a outsideParentRoom activé
+        const type1HasOutside = type1.outsideParentRoom === true;
+        const type2HasOutside = type2.outsideParentRoom === true;
+        
+        // Autoriser le chevauchement si l'un des deux a outsideParentRoom
+        if (type1HasOutside || type2HasOutside) {
+          continue; // Passer au prochain couple de types d'âge
+        }
+
         return {
           hasOverlap: true,
-          message: `Chevauchement détecté: "${type1.label}" (${type1.minAge}-${type1.maxAge} ans) et "${type2.label}" (${type2.minAge}-${type2.maxAge} ans)`,
+          message: `Chevauchement détecté: "${type1.label}" (${type1.minAge}-${type1.maxAge} ans) et "${type2.label}" (${type2.minAge}-${type2.maxAge} ans). Le chevauchement n'est autorisé que si l'un des types d'âge a l'option "Hors chambre parent" activée.`,
         };
       }
     }
@@ -109,7 +123,7 @@ export async function updateHostingAgeTypeAssociations(
   associations: HostingAgeTypeInput[]
 ) {
   // Valider que tous les types d'âge existent et sont actifs
-  const allActiveAgeTypes = await getAllActiveAgeTypes();
+  const allActiveAgeTypes = await getAllActiveAgeTypes() as AgeTypeWithOutsideParentRoom[];
   const activeAgeTypeIds = new Set(allActiveAgeTypes.map((type) => type.id));
 
   // Vérifier que tous les types d'âge dans les associations sont valides

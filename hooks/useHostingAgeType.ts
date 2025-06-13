@@ -85,9 +85,18 @@ export function useHostingAgeTypes({
             selected.ageType.maxAge
           )
         ) {
+          // Vérifier si l'un des types d'âge a outsideParentRoom activé
+          const newAgeTypeHasOutside = newAgeType.outsideParentRoom === true;
+          const selectedAgeTypeHasOutside = selected.ageType.outsideParentRoom === true;
+          
+          // Autoriser le chevauchement si l'un des deux a outsideParentRoom
+          if (newAgeTypeHasOutside || selectedAgeTypeHasOutside) {
+            return { hasOverlap: false, message: null };
+          }
+
           return {
             hasOverlap: true,
-            message: `Chevauchement détecté: "${newAgeType.label}" (${newAgeType.minAge}-${newAgeType.maxAge} ans) et "${selected.ageType.label}" (${selected.ageType.minAge}-${selected.ageType.maxAge} ans)`,
+            message: `Chevauchement détecté: "${newAgeType.label}" (${newAgeType.minAge}-${newAgeType.maxAge} ans) et "${selected.ageType.label}" (${selected.ageType.minAge}-${selected.ageType.maxAge} ans). Le chevauchement n'est autorisé que si l'un des types d'âge a l'option "Hors chambre parent" activée.`,
           };
         }
       }

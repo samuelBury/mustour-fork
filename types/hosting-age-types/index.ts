@@ -30,6 +30,7 @@ export type HostingAgeTypeWithAgeType = {
     maxAge: number;
     isActive: boolean;
     iconClass?: string;
+    outsideParentRoom?: boolean;
   };
 };
 
