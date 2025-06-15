@@ -1,32 +1,26 @@
-import React, { useState } from "react";
-import Image from "next/image";
+import React, { useState, useCallback } from "react";
 import { Controller, Control, FieldValues } from "react-hook-form";
 import { Trash2 } from "lucide-react";
 import BlockTitle from "@/components/BlockTitle";
 import Button from "@/components/Button";
 import Input from "@/components/Form/Input";
 import LabelBlock from "@/components/Form/LabelBlock";
-import SelectBlock from "@/components/Form/SelectBlock";
 import { useRoomPricing } from "@/hooks/useRoomPricing";
 import {
   AgeTypeFormData,
   RoomPricing,
   RoomPricingFormData,
 } from "@/types/hostingRestoration";
+import {
+  AgeTypeWithIndex,
+  AgeTypeSection,
+  MessageDisplay,
+} from "./RoomPricingComponents";
 
 interface OrganizedAgeTypes {
   adultTypes: AgeTypeWithIndex[];
   regularTypes: AgeTypeWithIndex[];
   outsideParentRoomTypes: AgeTypeWithIndex[];
-}
-
-interface AgeTypeWithIndex {
-  ageTypePrice: {
-    ageTypeId: string;
-    price: number;
-  };
-  index: number;
-  ageType?: AgeTypeFormData;
 }
 
 interface RoomPricingSimpleProps {
@@ -43,8 +37,10 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
   periodName,
 }) => {
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [message, setMessage] = useState<{
+    type: "error" | "success";
+    text: string;
+  } | null>(null);
 
   const {
     rooms,
@@ -66,32 +62,46 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
     handleSubmit,
   } = useRoomPricing(hostingId, periodId, subPeriodId);
 
+  const showMessage = useCallback((type: "error" | "success", text: string) => {
+    setMessage({ type, text });
+    // Auto-clear success messages after 3 seconds
+    if (type === "success") {
+      setTimeout(() => setMessage(null), 3000);
+    }
+  }, []);
+
   const handleSave = async (data: RoomPricingFormData) => {
     setIsSaving(true);
-    setError(null);
-    setSuccess(null);
+    setMessage(null);
 
     try {
       await onSubmit(data);
-      setSuccess("Tarification sauvegardée avec succès");
+      showMessage("success", "Tarification sauvegardée avec succès");
     } catch (err) {
-      setError(err.message || "Erreur lors de la sauvegarde");
+      showMessage("error", err.message || "Erreur lors de la sauvegarde");
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleRemoveRoom = async (roomId: string) => {
-    setError(null);
-    setSuccess(null);
+    setMessage(null);
 
     try {
       await removeRoom(roomId);
-      setSuccess("Configuration de la chambre supprimée");
+      showMessage("success", "Configuration de la chambre supprimée");
     } catch (err) {
-      setError(err.message || "Erreur lors de la suppression");
+      showMessage("error", err.message || "Erreur lors de la suppression");
     }
   };
+
+  const handleFormError = useCallback(
+    (validationErrors: any) => {
+      console.error("Erreurs de validation:", validationErrors);
+      showMessage("error", "Veuillez corriger les erreurs dans le formulaire");
+    },
+    [showMessage]
+  );
 
   if (isLoading) {
     return (
@@ -103,6 +113,7 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
 
   return (
     <div className="w-full space-y-6">
+      {/* Header Section */}
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold text-gray-900">
           Tarification des chambres - période : {periodName}
@@ -110,10 +121,7 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
         {roomsPricing.length > 0 && (
           <Button
             type="button"
-            onClick={handleSubmit(handleSave, (validationErrors) => {
-              console.error("Erreurs de validation:", validationErrors);
-              setError("Veuillez corriger les erreurs dans le formulaire");
-            })}
+            onClick={handleSubmit(handleSave, handleFormError)}
             disabled={isSaving}
             className="bg-green-600 hover:bg-green-700 disabled:opacity-50"
           >
@@ -122,18 +130,8 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
         )}
       </div>
 
-      {/* Messages d'erreur et de succès */}
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-          {error}
-        </div>
-      )}
-
-      {success && (
-        <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded">
-          {success}
-        </div>
-      )}
+      {/* Messages */}
+      <MessageDisplay message={message} />
 
       {/* Liste des chambres disponibles */}
       <div className="grid grid-cols-1 gap-4">
@@ -141,56 +139,25 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
           const roomPricing = roomsPricing.find((rp) => rp.roomId === room.id);
           const isInitialized = !!roomPricing;
           return (
-            <BlockTitle
+            <RoomCard
               key={room.id}
-              title={`Chambre ${room.name} (${room.adults || 0} adulte${
-                (room.adults || 0) > 1 ? "s" : ""
-              }, ${room.children || 0} enfant${
-                (room.children || 0) > 1 ? "s" : ""
-              })`}
-              classNames={{
-                title: "text-lg text-white font-bold",
-              }}
-            >
-              <div className="flex justify-between items-start mb-4">
-                {isInitialized && roomPricing && (
-                  <RoomPricingCard
-                    room={room}
-                    roomPricing={roomPricing}
-                    ageTypes={ageTypes}
-                    control={control}
-                    roomsPricing={roomsPricing}
-                    updateBasePrice={updateBasePrice}
-                    updateMinimumPrice={updateMinimumPrice}
-                    addAgeType={addAgeType}
-                    removeAgeType={removeAgeType}
-                    updateAgeTypePrice={updateAgeTypePrice}
-                    updateAgeTypeSelection={updateAgeTypeSelection}
-                    getAgeTypeLabel={getAgeTypeLabel}
-                    organizeAgeTypes={organizeAgeTypes}
-                  />
-                )}
-                {isInitialized ? (
-                  <Button
-                    variant="transparent"
-                    size="sm"
-                    onClick={() => handleRemoveRoom(room.id)}
-                    className="text-red-600 hover:text-red-700"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => initializeRoomPricing(room.id)}
-                    className="bg-blue-600 hover:bg-blue-700"
-                  >
-                    Configurer
-                  </Button>
-                )}
-              </div>
-            </BlockTitle>
+              room={room}
+              roomPricing={roomPricing}
+              isInitialized={isInitialized}
+              ageTypes={ageTypes}
+              control={control}
+              roomsPricing={roomsPricing}
+              onInitialize={initializeRoomPricing}
+              onRemove={handleRemoveRoom}
+              updateBasePrice={updateBasePrice}
+              updateMinimumPrice={updateMinimumPrice}
+              addAgeType={addAgeType}
+              removeAgeType={removeAgeType}
+              updateAgeTypePrice={updateAgeTypePrice}
+              updateAgeTypeSelection={updateAgeTypeSelection}
+              getAgeTypeLabel={getAgeTypeLabel}
+              organizeAgeTypes={organizeAgeTypes}
+            />
           );
         })}
       </div>
@@ -251,165 +218,63 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
   const { adultTypes, regularTypes, outsideParentRoomTypes } =
     organizeAgeTypes(roomPricing);
 
-  // Préparer les options pour le SelectBlock avec positions
-  const getOptionsWithPositions = (
-    selectedAgeTypeId: string,
-    currentIndex: number
-  ) => {
-    return ageTypes.map((ageType) => ({
-      value: ageType.id,
-      label:
-        selectedAgeTypeId === ageType.id
-          ? getAgeTypeLabel(ageType, roomPricing, currentIndex)
-          : ageType.label,
-    }));
-  };
-
-  const renderAgeTypeField = (item: AgeTypeWithIndex, isAdult = false) => {
-    const { ageTypePrice, index, ageType } = item;
-    const optionsWithPositions = getOptionsWithPositions(
-      ageTypePrice.ageTypeId,
-      index
-    );
-
-    return (
-      <div key={`agetype-${index}`} className="flex items-center gap-2">
-        <div className="flex-1 min-w-0">
-          <SelectBlock
-            value={ageTypePrice.ageTypeId}
-            onChange={(e) => {
-              updateAgeTypeSelection(roomIndex, index, e.target.value);
-            }}
-            options={optionsWithPositions}
-            className={{
-              container: "w-full",
-              select: "bg-transparent [&>option]:text-black-500",
-              label:
-                ageType?.outsideParentRoom &&
-                (ageType?.baseType === "enfant" ||
-                  ageType?.baseType === "adolescent")
-                  ? "bg-orange-600 after:bg-orange-600"
-                  : isAdult
-                  ? "bg-blue-600 after:bg-blue-600"
-                  : undefined,
-            }}
-          >
-            <div className="flex items-center w-full space-x-2">
-              <Controller
-                name={`roomsPricing.${roomIndex}.ageTypePrices.${index}.price`}
-                control={control}
-                render={({ field }) => (
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={field.value || 0}
-                    onChange={(e) => {
-                      const value = parseFloat(e.target.value) || 0;
-                      field.onChange(value);
-                      updateAgeTypePrice(roomIndex, index, value);
-                    }}
-                    className={`w-24 py-2 px-3 outline-none ${
-                      isAdult ? "bg-blue-50" : ""
-                    }`}
-                    placeholder="Prix"
-                  />
-                )}
-              />
-            </div>
-          </SelectBlock>
-        </div>
-
-        {/* Bouton supprimer */}
-        {roomPricing.ageTypePrices.length > 1 && (
-          <Button
-            type="button"
-            variant="transparent"
-            size="sm"
-            onClick={() => removeAgeType(roomIndex, index)}
-            className="text-red-600 hover:text-red-700 p-1 flex-shrink-0"
-          >
-            <Trash2 className="w-4 h-4" />
-          </Button>
-        )}
-      </div>
-    );
-  };
+  const canRemove = roomPricing.ageTypePrices.length > 1;
 
   return (
     <div className="space-y-6">
       {/* Types d'âge adultes */}
       {adultTypes.length > 0 && (
-        <div>
-          <h4 className="text-sm font-medium text-gray-900 mb-3">Adultes</h4>
-          <div className="flex flex-wrap gap-4 items-start">
-            {adultTypes.map((item: AgeTypeWithIndex) =>
-              renderAgeTypeField(item, true)
-            )}
-
-            {/* Bouton ajouter pour les adultes */}
-            <div className="flex items-center">
-              <Button
-                type="button"
-                variant="transparent"
-                size="sm"
-                onClick={() => addAgeType(roomIndex)}
-                className="text-blue-600 hover:text-blue-700 p-1 flex-shrink-0"
-              >
-                <Image
-                  src="/svgs/icons/plus.svg"
-                  alt="Ajouter"
-                  width={20}
-                  height={20}
-                  className="w-5 h-5"
-                />
-              </Button>
-            </div>
-          </div>
-        </div>
+        <AgeTypeSection
+          title="Adultes"
+          items={adultTypes}
+          roomIndex={roomIndex}
+          control={control}
+          roomPricing={roomPricing}
+          ageTypes={ageTypes}
+          onAdd={() => addAgeType(roomIndex)}
+          onRemove={removeAgeType}
+          onUpdatePrice={updateAgeTypePrice}
+          onUpdateSelection={updateAgeTypeSelection}
+          getAgeTypeLabel={getAgeTypeLabel}
+          showAddButton
+          isAdult
+          canRemove={canRemove}
+        />
       )}
 
       {/* Types d'âge réguliers (autres que adultes) */}
-      <div>
-        <h4 className="text-sm font-medium text-gray-900 mb-3">
-          Autres types d'âge
-        </h4>
-        <div className="flex flex-wrap gap-4 items-start">
-          {regularTypes.map((item: AgeTypeWithIndex) =>
-            renderAgeTypeField(item)
-          )}
-
-          {/* Bouton ajouter toujours à droite des champs réguliers */}
-          <div className="flex items-center">
-            <Button
-              type="button"
-              variant="transparent"
-              size="sm"
-              onClick={() => addAgeType(roomIndex)}
-              className="text-blue-600 hover:text-blue-700 p-1 flex-shrink-0"
-            >
-              <Image
-                src="/svgs/icons/plus.svg"
-                alt="Ajouter"
-                width={20}
-                height={20}
-                className="w-5 h-5"
-              />
-            </Button>
-          </div>
-        </div>
-      </div>
+      <AgeTypeSection
+        title="Autres types d'âge"
+        items={regularTypes}
+        roomIndex={roomIndex}
+        control={control}
+        roomPricing={roomPricing}
+        ageTypes={ageTypes}
+        onAdd={() => addAgeType(roomIndex)}
+        onRemove={removeAgeType}
+        onUpdatePrice={updateAgeTypePrice}
+        onUpdateSelection={updateAgeTypeSelection}
+        getAgeTypeLabel={getAgeTypeLabel}
+        showAddButton
+        canRemove={canRemove}
+      />
 
       {/* Types d'âge outsideParentRoom (en dessous, en colonne) */}
       {outsideParentRoomTypes.length > 0 && (
-        <div>
-          <h4 className="text-sm font-medium text-gray-900 mb-3">
-            Enfants/Adolescents remplaçant les adultes
-          </h4>
-          <div className="space-y-2">
-            {outsideParentRoomTypes.map((item) => renderAgeTypeField(item))}
-          </div>
-        </div>
+        <AgeTypeSection
+          title="Enfants/Adolescents remplaçant les adultes"
+          items={outsideParentRoomTypes}
+          isVertical
+          roomIndex={roomIndex}
+          control={control}
+          roomPricing={roomPricing}
+          ageTypes={ageTypes}
+          onRemove={removeAgeType}
+          onUpdatePrice={updateAgeTypePrice}
+          onUpdateSelection={updateAgeTypeSelection}
+          getAgeTypeLabel={getAgeTypeLabel}
+          canRemove={canRemove}
+        />
       )}
 
       {/* Prix de base et minimum */}
@@ -467,3 +332,106 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
 };
 
 export default RoomPricingSimple;
+
+// Composant séparé pour une carte de chambre
+interface RoomCardProps {
+  room: { id: string; name: string; adults?: number; children?: number };
+  roomPricing?: RoomPricing;
+  isInitialized: boolean;
+  ageTypes: AgeTypeFormData[];
+  control: Control<FieldValues>;
+  roomsPricing: RoomPricing[];
+  onInitialize: (roomId: string) => void;
+  onRemove: (roomId: string) => void;
+  updateBasePrice: (roomId: string, price: number) => void;
+  updateMinimumPrice: (roomId: string, price: number) => void;
+  addAgeType: (roomIndex: number) => void;
+  removeAgeType: (roomIndex: number, ageTypeIndex: number) => void;
+  updateAgeTypePrice: (
+    roomIndex: number,
+    ageTypeIndex: number,
+    price: number
+  ) => void;
+  updateAgeTypeSelection: (
+    roomIndex: number,
+    ageTypeIndex: number,
+    ageTypeId: string
+  ) => void;
+  getAgeTypeLabel: (
+    ageType: AgeTypeFormData,
+    roomPricing: RoomPricing,
+    currentIndex: number
+  ) => string;
+  organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
+}
+
+const RoomCard: React.FC<RoomCardProps> = ({
+  room,
+  roomPricing,
+  isInitialized,
+  ageTypes,
+  control,
+  roomsPricing,
+  onInitialize,
+  onRemove,
+  updateBasePrice,
+  updateMinimumPrice,
+  addAgeType,
+  removeAgeType,
+  updateAgeTypePrice,
+  updateAgeTypeSelection,
+  getAgeTypeLabel,
+  organizeAgeTypes,
+}) => {
+  const roomTitle = `Chambre ${room.name} (${room.adults || 0} adulte${
+    (room.adults || 0) > 1 ? "s" : ""
+  }, ${room.children || 0} enfant${(room.children || 0) > 1 ? "s" : ""})`;
+
+  return (
+    <BlockTitle
+      title={roomTitle}
+      classNames={{
+        title: "text-lg text-white font-bold",
+      }}
+    >
+      <div className="flex justify-between items-start mb-4">
+        {isInitialized && roomPricing && (
+          <RoomPricingCard
+            room={room}
+            roomPricing={roomPricing}
+            ageTypes={ageTypes}
+            control={control}
+            roomsPricing={roomsPricing}
+            updateBasePrice={updateBasePrice}
+            updateMinimumPrice={updateMinimumPrice}
+            addAgeType={addAgeType}
+            removeAgeType={removeAgeType}
+            updateAgeTypePrice={updateAgeTypePrice}
+            updateAgeTypeSelection={updateAgeTypeSelection}
+            getAgeTypeLabel={getAgeTypeLabel}
+            organizeAgeTypes={organizeAgeTypes}
+          />
+        )}
+        {isInitialized ? (
+          <Button
+            variant="transparent"
+            size="sm"
+            onClick={() => onRemove(room.id)}
+            className="text-red-600 hover:text-red-700"
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => onInitialize(room.id)}
+            className="bg-blue-600 hover:bg-blue-700"
+          >
+            Configurer
+          </Button>
+        )}
+      </div>
+    </BlockTitle>
+  );
+};

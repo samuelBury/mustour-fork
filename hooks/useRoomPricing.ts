@@ -37,52 +37,87 @@ export const useRoomPricing = (
     dedupingInterval: 5000, // Éviter les requêtes duplicata pendant 5 secondes
   });
 
-  const rooms = roomPricingData?.rooms || [];
-  // Convertir AgeType vers AgeTypeFormData pour compatibilité
-  const availableAgeTypes: AgeTypeFormData[] = (
-    roomPricingData?.ageTypes || []
-  ).map((ageType) => ({
-    ...ageType,
-    // Ajouter les champs manquants si nécessaire
-  }));
-  const initialRoomsPricing = roomPricingData?.roomsPricing || [];
+  // Memoization des données pour éviter les re-renders
+  const rooms = useMemo(
+    () => roomPricingData?.rooms || [],
+    [roomPricingData?.rooms]
+  );
 
-  // Form avec RHF + Zod
+  // Convertir AgeType vers AgeTypeFormData pour compatibilité
+  const availableAgeTypes: AgeTypeFormData[] = useMemo(
+    () =>
+      (roomPricingData?.ageTypes || []).map((ageType) => ({
+        ...ageType,
+        // Ajouter les champs manquants si nécessaire
+      })),
+    [roomPricingData?.ageTypes]
+  );
+
+  const initialRoomsPricing = useMemo(
+    () => roomPricingData?.roomsPricing || [],
+    [roomPricingData?.roomsPricing]
+  );
+
+  // Fonction utilitaire pour obtenir le premier ageType disponible
+  const getDefaultAgeType = useCallback(() => {
+    return (
+      availableAgeTypes.find((at) => at.baseType === "adulte") ||
+      availableAgeTypes[0]
+    );
+  }, [availableAgeTypes]);
+
+  // Fonction utilitaire pour créer des ageTypePrices par défaut
+  const createDefaultAgeTypePrices = useCallback(
+    (ageType: AgeTypeFormData | undefined) => {
+      if (!ageType) return [];
+
+      if (ageType.baseType === "adulte") {
+        return [
+          { ageTypeId: ageType.id, price: 0, position: 1 },
+          { ageTypeId: ageType.id, price: 0, position: 2 },
+        ];
+      }
+
+      return [{ ageTypeId: ageType.id, price: 0, position: 1 }];
+    },
+    []
+  );
+
+  // Générer les valeurs par défaut de manière réactive
+  const defaultRoomsPricing = useMemo(() => {
+    if (initialRoomsPricing.length > 0) {
+      return initialRoomsPricing;
+    }
+
+    return rooms.map((room) => {
+      const defaultAgeType = getDefaultAgeType();
+      return {
+        roomId: room.id,
+        basePrice: 0,
+        minimumPrice: 0,
+        ageTypePrices: createDefaultAgeTypePrices(defaultAgeType),
+      };
+    });
+  }, [
+    initialRoomsPricing,
+    rooms,
+    getDefaultAgeType,
+    createDefaultAgeTypePrices,
+  ]);
+  // Form avec RHF + Zod - utilisation des valeurs par défaut réactives
   const form = useForm<RoomPricingFormData>({
     resolver: zodResolver(roomsPricingFormSchema),
     defaultValues: {
       hostingId,
       periodId,
       subPeriodId,
-      roomsPricing:
-        initialRoomsPricing.length > 0
-          ? initialRoomsPricing
-          : rooms.map((room) => {
-              const adultAgeType = availableAgeTypes.find(
-                (at) => at.baseType === "adulte"
-              );
-              if (adultAgeType) {
-                return {
-                  roomId: room.id,
-                  basePrice: 0,
-                  minimumPrice: 0,
-                  ageTypePrices: [
-                    { ageTypeId: adultAgeType.id, price: 0, position: 1 },
-                    { ageTypeId: adultAgeType.id, price: 0, position: 2 },
-                  ],
-                };
-              }
-              // Fallback si pas d'adulte trouvé
-              const firstAgeType = availableAgeTypes[0];
-              return {
-                roomId: room.id,
-                basePrice: 0,
-                minimumPrice: 0,
-                ageTypePrices: firstAgeType
-                  ? [{ ageTypeId: firstAgeType.id, price: 0, position: 1 }]
-                  : [],
-              };
-            }),
+      roomsPricing: [],
+    },
+    values: {
+      hostingId,
+      periodId,
+      subPeriodId,
+      roomsPricing: defaultRoomsPricing,
     },
   });
 
@@ -95,17 +130,6 @@ export const useRoomPricing = (
 
   const roomsPricing = watch("roomsPricing");
 
-  // Réinitialiser le form quand les données sont chargées
-  useEffect(() => {
-    if (initialRoomsPricing.length > 0 && !isLoading) {
-      // Ne réinitialiser que si le form est différent des données serveur
-      const currentData = getValues("roomsPricing");
-      if (JSON.stringify(currentData) !== JSON.stringify(initialRoomsPricing)) {
-        setValue("roomsPricing", initialRoomsPricing);
-      }
-    }
-  }, [initialRoomsPricing, isLoading, setValue, getValues]);
-
   // Initialiser le pricing pour une chambre
   const initializeRoomPricing = useCallback(
     (roomId: string) => {
@@ -114,21 +138,25 @@ export const useRoomPricing = (
       );
 
       if (existingIndex === -1 && availableAgeTypes.length > 0) {
-        // Sélectionner automatiquement le premier ageType disponible
-        const firstAgeType = availableAgeTypes[0];
+        const defaultAgeType = getDefaultAgeType();
+        if (!defaultAgeType) return;
 
         const newRoomPricing: RoomPricing = {
           roomId,
           basePrice: 0,
           minimumPrice: 0,
-          ageTypePrices: [
-            { ageTypeId: firstAgeType.id, price: 0, position: 1 },
-          ],
+          ageTypePrices: createDefaultAgeTypePrices(defaultAgeType),
         };
         append(newRoomPricing);
       }
     },
-    [roomsPricing, availableAgeTypes, append]
+    [
+      roomsPricing,
+      availableAgeTypes,
+      append,
+      getDefaultAgeType,
+      createDefaultAgeTypePrices,
+    ]
   );
 
   // Mettre à jour le prix de base
@@ -158,11 +186,11 @@ export const useRoomPricing = (
     (roomIndex: number) => {
       const currentRoom = roomsPricing[roomIndex];
       if (currentRoom && availableAgeTypes.length > 0) {
-        // Sélectionner automatiquement le premier ageType disponible
-        const firstAgeType = availableAgeTypes[0];
+        const defaultAgeType = getDefaultAgeType();
+        if (!defaultAgeType) return;
 
         const newAgeType = {
-          ageTypeId: firstAgeType.id,
+          ageTypeId: defaultAgeType.id,
           price: 0,
           position: currentRoom.ageTypePrices.length + 1,
         };
@@ -171,7 +199,7 @@ export const useRoomPricing = (
         setValue(`roomsPricing.${roomIndex}.ageTypePrices`, newAgeTypePrices);
       }
     },
-    [roomsPricing, availableAgeTypes, setValue]
+    [roomsPricing, availableAgeTypes, setValue, getDefaultAgeType]
   );
 
   // Mettre à jour le type d'âge sélectionné
@@ -181,13 +209,16 @@ export const useRoomPricing = (
         `roomsPricing.${roomIndex}.ageTypePrices.${ageTypeIndex}.ageTypeId`,
         ageTypeId
       );
-      const numberOfAgeTypes = roomsPricing[roomIndex].ageTypePrices.filter(
-        (atp, index) => atp.ageTypeId === ageTypeId && index < ageTypeIndex
-      );
+
+      // Calculer la position basée sur le nombre d'ageTypes du même type avant celui-ci
+      const currentRoom = roomsPricing[roomIndex];
+      const numberOfSameTypesBefore = currentRoom.ageTypePrices
+        .slice(0, ageTypeIndex)
+        .filter((atp) => atp.ageTypeId === ageTypeId).length;
 
       setValue(
         `roomsPricing.${roomIndex}.ageTypePrices.${ageTypeIndex}.position`,
-        numberOfAgeTypes.length + 1
+        numberOfSameTypesBefore + 1
       );
     },
     [roomsPricing, setValue]
