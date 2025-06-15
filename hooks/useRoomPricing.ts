@@ -295,13 +295,10 @@ export const useRoomPricing = (
     ) => {
       if (!ageType) return "";
 
-      // Compter les types d'âge du même baseType qui viennent avant
+      // Compter les types d'âge avec le MÊME ageTypeId qui viennent avant
       let position = 1;
       for (let i = 0; i < currentIndex; i++) {
-        const prevAgeType = availableAgeTypes.find(
-          (at) => at.id === roomPricing.ageTypePrices[i].ageTypeId
-        );
-        if (prevAgeType && prevAgeType.baseType === ageType.baseType) {
+        if (roomPricing.ageTypePrices[i].ageTypeId === ageType.id) {
           position++;
         }
       }
@@ -311,7 +308,7 @@ export const useRoomPricing = (
       }
       return `${ageType.label} ${position}`;
     },
-    [availableAgeTypes]
+    []
   );
 
   // Organiser les types d'âge par groupe d'affichage
