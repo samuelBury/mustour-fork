@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -318,8 +318,8 @@ export const useRoomPricing = (
   const organizeAgeTypes = useCallback(
     (roomPricing: RoomPricing) => {
       const adultTypes = [];
-      const regularTypes = [];
-      const outsideParentRoomTypes = [];
+      const regularTypes = []; // Enfants dans la chambre des parents
+      const outsideParentRoomTypes = []; // Enfants en dehors de la chambre des parents
 
       roomPricing.ageTypePrices.forEach((ageTypePrice, index) => {
         const ageType = availableAgeTypes.find(
@@ -331,10 +331,13 @@ export const useRoomPricing = (
           ageType?.outsideParentRoom &&
           (ageType.baseType === "enfant" || ageType.baseType === "adolescent")
         ) {
+          // Enfants/adolescents en dehors de la chambre des parents
           outsideParentRoomTypes.push(item);
         } else if (ageType?.baseType === "adulte") {
+          // Adultes
           adultTypes.push(item);
         } else {
+          // Enfants/adolescents dans la chambre des parents + autres types
           regularTypes.push(item);
         }
       });

@@ -145,23 +145,20 @@ interface AddButtonProps {
 }
 
 export const AddButton: React.FC<AddButtonProps> = ({ onAdd }) => (
-  <div className="flex items-center">
-    <Button
-      type="button"
-      variant="transparent"
-      size="sm"
-      onClick={onAdd}
-      className="text-blue-600 hover:text-blue-700 p-1 flex-shrink-0"
-    >
-      <Image
-        src="/svgs/icons/plus.svg"
-        alt="Ajouter"
-        width={20}
-        height={20}
-        className="w-5 h-5"
-      />
-    </Button>
-  </div>
+  <button
+    type="button"
+    onClick={onAdd}
+    className="flex items-center justify-center w-12 h-12 hover:scale-105 transition-transform duration-200"
+    title="Ajouter un type d'âge"
+  >
+    <Image
+      src="/svgs/icons/plus.svg"
+      alt="Ajouter un type d'âge"
+      width={48}
+      height={48}
+      className="w-12 h-12"
+    />
+  </button>
 );
 
 interface AgeTypeSectionProps {
@@ -215,26 +212,47 @@ export const AgeTypeSection: React.FC<AgeTypeSectionProps> = ({
     ? "space-y-2"
     : "flex flex-wrap gap-4 items-start";
 
+  const getEmptyMessage = () => {
+    if (isAdult) {
+      return "Aucun adulte ajouté. Cliquez sur le bouton + pour ajouter un adulte.";
+    }
+    if (showAddButton) {
+      return "Aucun enfant ajouté dans cette section. Cliquez sur le bouton + pour ajouter un enfant.";
+    }
+    return "Aucun enfant ajouté dans cette section. Les enfants sont ajoutés depuis la section Adultes.";
+  };
+
   return (
     <div>
-      <h4 className="text-sm font-medium text-gray-900 mb-3">{title}</h4>
+      {/* Afficher le titre seulement s'il n'est pas vide */}
+      {title && (
+        <h4 className="text-sm font-medium text-gray-900 mb-3">{title}</h4>
+      )}
+
       <div className={containerClass}>
-        {items.map((item) => (
-          <AgeTypeField
-            key={item.index}
-            item={item}
-            isAdult={isAdult}
-            roomIndex={roomIndex}
-            control={control}
-            roomPricing={roomPricing}
-            ageTypes={ageTypes}
-            onRemove={onRemove}
-            onUpdatePrice={onUpdatePrice}
-            onUpdateSelection={onUpdateSelection}
-            getAgeTypeLabel={getAgeTypeLabel}
-            canRemove={canRemove}
-          />
-        ))}
+        {items.length > 0 ? (
+          items.map((item) => (
+            <AgeTypeField
+              key={item.index}
+              item={item}
+              isAdult={isAdult}
+              roomIndex={roomIndex}
+              control={control}
+              roomPricing={roomPricing}
+              ageTypes={ageTypes}
+              onRemove={onRemove}
+              onUpdatePrice={onUpdatePrice}
+              onUpdateSelection={onUpdateSelection}
+              getAgeTypeLabel={getAgeTypeLabel}
+              canRemove={canRemove}
+            />
+          ))
+        ) : (
+          <div className="w-full p-4 border-2 border-dashed border-gray-300 rounded-lg text-center">
+            <p className="text-gray-500 text-sm mb-2">{getEmptyMessage()}</p>
+          </div>
+        )}
+
         {showAddButton && onAdd && !isVertical && <AddButton onAdd={onAdd} />}
       </div>
     </div>

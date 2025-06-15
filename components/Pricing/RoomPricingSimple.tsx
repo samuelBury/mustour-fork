@@ -222,10 +222,16 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Types d'âge adultes */}
-      {adultTypes.length > 0 && (
+      {/* Section 1: Adultes */}
+      <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-6 shadow-sm">
+        <div className="flex items-center mb-4 pb-3 border-b-2 border-blue-300">
+          <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center mr-3">
+            <span className="text-white font-bold text-sm">👨</span>
+          </div>
+          <h3 className="text-lg font-bold text-blue-900">Adultes</h3>
+        </div>
         <AgeTypeSection
-          title="Adultes"
+          title=""
           items={adultTypes}
           roomIndex={roomIndex}
           control={control}
@@ -240,31 +246,21 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
           isAdult
           canRemove={canRemove}
         />
-      )}
+      </div>
 
-      {/* Types d'âge réguliers (autres que adultes) */}
-      <AgeTypeSection
-        title="Autres types d'âge"
-        items={regularTypes}
-        roomIndex={roomIndex}
-        control={control}
-        roomPricing={roomPricing}
-        ageTypes={ageTypes}
-        onAdd={() => addAgeType(roomIndex)}
-        onRemove={removeAgeType}
-        onUpdatePrice={updateAgeTypePrice}
-        onUpdateSelection={updateAgeTypeSelection}
-        getAgeTypeLabel={getAgeTypeLabel}
-        showAddButton
-        canRemove={canRemove}
-      />
-
-      {/* Types d'âge outsideParentRoom (en dessous, en colonne) */}
-      {outsideParentRoomTypes.length > 0 && (
+      {/* Section 2: Enfants dans la chambre des parents */}
+      <div className="bg-green-50 border-2 border-green-200 rounded-lg p-6 shadow-sm">
+        <div className="flex items-center mb-4 pb-3 border-b-2 border-green-300">
+          <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center mr-3">
+            <span className="text-white font-bold text-sm">🏠</span>
+          </div>
+          <h3 className="text-lg font-bold text-green-900">
+            Enfants dans la chambre des parents
+          </h3>
+        </div>
         <AgeTypeSection
-          title="Enfants/Adolescents remplaçant les adultes"
-          items={outsideParentRoomTypes}
-          isVertical
+          title=""
+          items={regularTypes}
           roomIndex={roomIndex}
           control={control}
           roomPricing={roomPricing}
@@ -273,59 +269,100 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
           onUpdatePrice={updateAgeTypePrice}
           onUpdateSelection={updateAgeTypeSelection}
           getAgeTypeLabel={getAgeTypeLabel}
+          showAddButton={false}
           canRemove={canRemove}
         />
+      </div>
+
+      {/* Section 3: Enfants en dehors de la chambre des parents - n'afficher que s'il y a des éléments */}
+      {outsideParentRoomTypes.length > 0 && (
+        <div className="bg-orange-50 border-2 border-orange-300 rounded-lg p-6 shadow-sm">
+          <div className="flex items-center mb-4 pb-3 border-b-2 border-orange-400">
+            <div className="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center mr-3">
+              <span className="text-white font-bold text-sm">🚪</span>
+            </div>
+            <h3 className="text-lg font-bold text-orange-900">
+              Enfants en dehors de la chambre des parents
+            </h3>
+          </div>
+          <AgeTypeSection
+            title=""
+            items={outsideParentRoomTypes}
+            isVertical
+            roomIndex={roomIndex}
+            control={control}
+            roomPricing={roomPricing}
+            ageTypes={ageTypes}
+            onRemove={removeAgeType}
+            onUpdatePrice={updateAgeTypePrice}
+            onUpdateSelection={updateAgeTypeSelection}
+            getAgeTypeLabel={getAgeTypeLabel}
+            canRemove={canRemove}
+          />
+        </div>
       )}
 
       {/* Prix de base et minimum */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <LabelBlock
-          label="Tarif de base - chambre"
-          className={{ containerOuter: "w-full" }}
-        >
-          <Controller
-            name={`roomsPricing.${roomIndex}.basePrice`}
-            control={control}
-            render={({ field }) => (
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
-                value={field.value || 0}
-                onChange={(e) => {
-                  const value = parseFloat(e.target.value) || 0;
-                  field.onChange(value);
-                  updateBasePrice(room.id, value);
-                }}
-                className="w-24 px-2 py-1"
-              />
-            )}
-          />
-        </LabelBlock>
+      <div className="bg-gray-50 border-2 border-gray-300 rounded-lg p-6 shadow-sm">
+        <div className="flex items-center mb-4 pb-3 border-b-2 border-gray-400">
+          <div className="w-8 h-8 bg-gray-500 rounded-full flex items-center justify-center mr-3">
+            <span className="text-white font-bold text-sm">💰</span>
+          </div>
+          <h3 className="text-lg font-bold text-gray-900">
+            Tarification de la chambre
+          </h3>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <LabelBlock
+            label="Tarif de base - chambre"
+            className={{ containerOuter: "w-full" }}
+          >
+            <Controller
+              name={`roomsPricing.${roomIndex}.basePrice`}
+              control={control}
+              render={({ field }) => (
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={field.value || 0}
+                  onChange={(e) => {
+                    const value = parseFloat(e.target.value) || 0;
+                    field.onChange(value);
+                    updateBasePrice(room.id, value);
+                  }}
+                  className="w-full px-3 py-2 text-lg"
+                  placeholder="0.00"
+                />
+              )}
+            />
+          </LabelBlock>
 
-        <LabelBlock
-          label="Tarif minimum"
-          className={{ containerOuter: "w-full" }}
-        >
-          <Controller
-            name={`roomsPricing.${roomIndex}.minimumPrice`}
-            control={control}
-            render={({ field }) => (
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
-                value={field.value || 0}
-                onChange={(e) => {
-                  const value = parseFloat(e.target.value) || 0;
-                  field.onChange(value);
-                  updateMinimumPrice(room.id, value);
-                }}
-                className="w-24 px-2 py-1"
-              />
-            )}
-          />
-        </LabelBlock>
+          <LabelBlock
+            label="Tarif minimum"
+            className={{ containerOuter: "w-full" }}
+          >
+            <Controller
+              name={`roomsPricing.${roomIndex}.minimumPrice`}
+              control={control}
+              render={({ field }) => (
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={field.value || 0}
+                  onChange={(e) => {
+                    const value = parseFloat(e.target.value) || 0;
+                    field.onChange(value);
+                    updateMinimumPrice(room.id, value);
+                  }}
+                  className="w-full px-3 py-2 text-lg"
+                  placeholder="0.00"
+                />
+              )}
+            />
+          </LabelBlock>
+        </div>
       </div>
     </div>
   );
