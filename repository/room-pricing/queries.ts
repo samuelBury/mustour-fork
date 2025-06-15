@@ -185,6 +185,11 @@ export class RoomPricingQueriesRepository {
     periodId?: string,
     subPeriodId?: string
   ): Promise<RoomPrice[]> {
+    // Si aucun roomTypeId fourni, retourner un tableau vide
+    if (!roomTypeIds || roomTypeIds.length === 0) {
+      return [];
+    }
+
     return await db.roomPrice.findMany({
       where: {
         roomTypeId: { in: roomTypeIds },

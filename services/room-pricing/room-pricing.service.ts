@@ -197,28 +197,35 @@ export class RoomPricingService {
       subPeriodId
     );
 
-    // Organiser les données
-    const roomsPricing: RoomPricing[] = rooms.map((room) => {
-      const roomPrices = existingPrices.filter(
-        (price) => price.roomTypeId === room.id
-      );
+    // Organiser les données - ne retourner que les chambres qui ont des prix
+    const roomsPricing: RoomPricing[] = rooms
+      .map((room) => {
+        const roomPrices = existingPrices.filter(
+          (price) => price.roomTypeId === room.id
+        );
 
-      // Extraire basePrice et minPrice depuis le premier RoomPrice (tous devraient avoir les mêmes valeurs pour une chambre)
-      const firstPrice = roomPrices[0];
-      const basePrice = firstPrice ? (firstPrice as any).basePrice || 0 : 0;
-      const minimumPrice = firstPrice ? (firstPrice as any).minPrice || 0 : 0;
+        // Si aucun prix pour cette chambre, retourner null
+        if (roomPrices.length === 0) {
+          return null;
+        }
 
-      return {
-        roomId: room.id,
-        basePrice,
-        minimumPrice,
-        ageTypePrices: roomPrices.map((price) => ({
-          ageTypeId: price.ageTypeId,
-          price: price.sellingPrice,
-          position: price.position,
-        })),
-      };
-    });
+        // Extraire basePrice et minPrice depuis le premier RoomPrice (tous devraient avoir les mêmes valeurs pour une chambre)
+        const firstPrice = roomPrices[0];
+        const basePrice = firstPrice ? (firstPrice as any).basePrice || 0 : 0;
+        const minimumPrice = firstPrice ? (firstPrice as any).minPrice || 0 : 0;
+
+        return {
+          roomId: room.id,
+          basePrice,
+          minimumPrice,
+          ageTypePrices: roomPrices.map((price) => ({
+            ageTypeId: price.ageTypeId,
+            price: price.sellingPrice,
+            position: price.position,
+          })),
+        };
+      })
+      .filter((roomPricing) => roomPricing !== null) as RoomPricing[];
 
     return {
       rooms,
