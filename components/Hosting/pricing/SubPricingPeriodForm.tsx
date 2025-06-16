@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Calendar, Edit, Plus, Trash2, Filter } from "lucide-react";
+import React, { useState } from "react";
+import { Calendar, Edit, Plus, Trash2, Filter, DollarSign } from "lucide-react";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -14,6 +14,8 @@ import {
 import { useSubPricingPeriod } from "@/hooks/useSubPricingPeriod";
 import RoomTypeList from "./RoomTypeList";
 import { RestorationForm } from "../restauration/RestaurationForm";
+import RoomPricingSimple from "@/components/Pricing/RoomPricingSimple";
+import { Modal } from "@/components/ui/Modal";
 
 interface RoomType {
   id: string;
@@ -51,6 +53,9 @@ export default function SubPricingPeriodForm({
   roomTypes = [],
   isLoadingRoomTypes = false,
 }: SubPricingPeriodFormProps) {
+  const [roomPricingModalSubPeriodId, setRoomPricingModalSubPeriodId] =
+    useState<string | null>(null);
+
   const {
     form: {
       register,
@@ -160,6 +165,15 @@ export default function SubPricingPeriodForm({
                     <Button
                       type="button"
                       variant="outline"
+                      onClick={() => setRoomPricingModalSubPeriodId(period.id)}
+                      title="Configurer les tarifs des chambres pour cette sous-période"
+                    >
+                      <DollarSign className="w-4 h-4" />
+                      Tarifs chambres
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
                       className="text-red-500 hover:text-red-600 border-red-500 hover:border-red-600"
                       onClick={() => handleDeleteSubPeriod(period.id as string)}
                     >
@@ -168,8 +182,29 @@ export default function SubPricingPeriodForm({
                   </div>
                 </div>
 
+                {/* Modal pour la tarification des chambres de la sous-période */}
+                <Modal
+                  isOpen={roomPricingModalSubPeriodId === period.id}
+                  onClose={() => setRoomPricingModalSubPeriodId(null)}
+                  title={`Configuration des tarifs - ${formatPeriodType(
+                    period.periodType
+                  )}`}
+                  classNames={{
+                    content: "max-w-7xl",
+                  }}
+                >
+                  <RoomPricingSimple
+                    periodName={`${parentName} - ${formatPeriodType(
+                      period.periodType
+                    )}`}
+                    periodId={pricingPeriodId}
+                    subPeriodId={period.id}
+                    hostingId={hostingId}
+                  />
+                </Modal>
+
                 {/* Liste des types de chambre pour cette sous-période */}
-                <div className="p-4 bg-gray-50">
+                {/* <div className="p-4 bg-gray-50">
                   {hostingId && (
                     <RoomTypeList
                       subPeriod={period}
@@ -177,7 +212,7 @@ export default function SubPricingPeriodForm({
                       isLoading={isLoadingRoomTypes}
                     />
                   )}
-                </div>
+                </div> */}
               </div>
             ))}
           </div>

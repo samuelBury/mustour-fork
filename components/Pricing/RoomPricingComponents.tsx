@@ -158,7 +158,11 @@ export const AddButton: React.FC<AddButtonProps> = ({ onAdd, ageTypes }) => {
             { label: "Choisir un type d'age", value: "" },
             ...ageTypes.map((ageType) => ({
               value: ageType.id,
-              label: ageType.label,
+              label: `${ageType.label} (${ageType.minAge} - ${
+                ageType.maxAge
+              } ans) ${
+                ageType.outsideParentRoom ? "(Hors chambre parent)" : ""
+              }`,
             })),
           ]}
           onChange={(e) => handleSelect(e.target.value)}
