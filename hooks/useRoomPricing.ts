@@ -18,26 +18,89 @@ export const useRoomPricing = (
   periodId?: string,
   subPeriodId?: string
 ) => {
-  // Construire l'URL avec les paramètres - utiliser useMemo pour éviter les re-renders
-  const roomPricingUrl = useMemo(() => {
-    if (!hostingId) return null;
-
-    let url = `/api/room-pricing?hostingId=${hostingId}`;
-    if (periodId) url += `&periodId=${periodId}`;
-    if (subPeriodId) url += `&subPeriodId=${subPeriodId}`;
-
-    return url;
+  // URLs pour les deux requêtes possibles
+  const subPeriodUrl = useMemo(() => {
+    if (!hostingId || !subPeriodId || !periodId) return null;
+    return `/api/room-pricing?hostingId=${hostingId}&periodId=${periodId}&subPeriodId=${subPeriodId}`;
   }, [hostingId, periodId, subPeriodId]);
 
-  // Charger toutes les données du pricing en une seule requête
+  const periodUrl = useMemo(() => {
+    if (!hostingId || !periodId) return null;
+    return `/api/room-pricing?hostingId=${hostingId}&periodId=${periodId}`;
+  }, [hostingId, periodId]);
+
+  // Charger les données de la sous-période si elle existe
   const {
-    data: roomPricingData,
-    isLoading,
-    mutate,
-  } = useSWR<RoomPricingApiResponse>(roomPricingUrl, fetcher, {
-    revalidateOnFocus: false, // Désactiver le revalidate sur focus pour éviter les appels multiples
-    dedupingInterval: 5000, // Éviter les requêtes duplicata pendant 5 secondes
+    data: subPeriodData,
+    isLoading: isLoadingSubPeriod,
+    mutate: mutateSubPeriod,
+  } = useSWR<RoomPricingApiResponse>(subPeriodUrl, fetcher, {
+    revalidateOnFocus: false,
+    dedupingInterval: 5000,
   });
+
+  // Charger les données de la période parent
+  const {
+    data: periodData,
+    isLoading: isLoadingPeriod,
+    mutate: mutatePeriod,
+  } = useSWR<RoomPricingApiResponse>(periodUrl, fetcher, {
+    revalidateOnFocus: false,
+    dedupingInterval: 5000,
+  });
+
+  // Combiner les données avec fallback
+  const roomPricingData = useMemo(() => {
+    if (subPeriodId && subPeriodData && periodData) {
+      // Cas sous-période : merger les données avec fallback
+      const mergedRoomsPricing: RoomPricing[] = [];
+
+      // Pour chaque chambre, utiliser les données de la sous-période si disponibles, sinon celles de la période
+      const allRooms = subPeriodData.rooms;
+
+      allRooms.forEach((room) => {
+        // Chercher d'abord dans les données de sous-période
+        const subPeriodRoomPricing = subPeriodData.roomsPricing.find(
+          (rp) => rp.roomId === room.id
+        );
+
+        if (subPeriodRoomPricing) {
+          // Utiliser les données de la sous-période
+          mergedRoomsPricing.push(subPeriodRoomPricing);
+        } else {
+          // Fallback vers les données de la période parent
+          const periodRoomPricing = periodData.roomsPricing.find(
+            (rp) => rp.roomId === room.id
+          );
+          if (periodRoomPricing) {
+            mergedRoomsPricing.push(periodRoomPricing);
+          }
+        }
+      });
+
+      return {
+        rooms: allRooms,
+        ageTypes: subPeriodData.ageTypes,
+        roomsPricing: mergedRoomsPricing,
+      };
+    } else if (periodData) {
+      // Cas période simple
+      return periodData;
+    }
+
+    return null;
+  }, [subPeriodId, subPeriodData, periodData]);
+
+  const isLoading = useMemo(() => {
+    if (subPeriodId) {
+      return isLoadingSubPeriod || isLoadingPeriod;
+    }
+    return isLoadingPeriod;
+  }, [subPeriodId, isLoadingSubPeriod, isLoadingPeriod]);
+
+  const mutate = useCallback(async () => {
+    await Promise.all([mutateSubPeriod(), mutatePeriod()]);
+  }, [mutateSubPeriod, mutatePeriod]);
 
   // Memoization des données pour éviter les re-renders
   const rooms = useMemo(
