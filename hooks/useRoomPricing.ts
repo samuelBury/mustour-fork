@@ -1,13 +1,15 @@
 import { useCallback, useMemo } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AgeTypeFormData,
   RoomPricingFormData,
   RoomPricing,
   roomsPricingFormSchema,
+  RoomPricingApiResponse,
+  OrganizedAgeTypes,
+  AgeTypeWithIndex,
 } from "@/types/hostingRestoration";
-import { RoomPricingApiResponse } from "@/types/hostingRestoration";
 import useSWR from "swr";
 import { fetcher } from "@/utils/request";
 
@@ -121,12 +123,7 @@ export const useRoomPricing = (
     },
   });
 
-  const { control, watch, setValue, getValues, handleSubmit } = form;
-
-  const { append, remove } = useFieldArray({
-    control,
-    name: "roomsPricing",
-  });
+  const { control, watch, setValue, handleSubmit } = form;
 
   const roomsPricing = watch("roomsPricing");
 
@@ -147,13 +144,13 @@ export const useRoomPricing = (
           minimumPrice: 0,
           ageTypePrices: createDefaultAgeTypePrices(defaultAgeType),
         };
-        append(newRoomPricing);
+        setValue("roomsPricing", [...roomsPricing, newRoomPricing]);
       }
     },
     [
       roomsPricing,
       availableAgeTypes,
-      append,
+      setValue,
       getDefaultAgeType,
       createDefaultAgeTypePrices,
     ]
@@ -187,10 +184,10 @@ export const useRoomPricing = (
       const currentRoom = roomsPricing[roomIndex];
       if (currentRoom && availableAgeTypes.length > 0) {
         // Utiliser l'ageTypeId fourni ou prendre celui par défaut
-        const selectedAgeType = ageTypeId 
-          ? availableAgeTypes.find(at => at.id === ageTypeId)
+        const selectedAgeType = ageTypeId
+          ? availableAgeTypes.find((at) => at.id === ageTypeId)
           : getDefaultAgeType();
-        
+
         if (!selectedAgeType) return;
 
         const newAgeType = {
@@ -277,7 +274,10 @@ export const useRoomPricing = (
         // Supprimer du formulaire local
         const index = roomsPricing.findIndex((rp) => rp.roomId === roomId);
         if (index !== -1) {
-          remove(index);
+          const updatedRoomsPricing = roomsPricing.filter(
+            (_, i) => i !== index
+          );
+          setValue("roomsPricing", updatedRoomsPricing);
         }
 
         // Actualiser les données
@@ -287,7 +287,7 @@ export const useRoomPricing = (
         throw error;
       }
     },
-    [roomsPricing, remove, periodId, subPeriodId, mutate]
+    [roomsPricing, setValue, periodId, subPeriodId, mutate]
   );
 
   // Calculer le label avec position pour un type d'âge
@@ -296,8 +296,8 @@ export const useRoomPricing = (
       ageType: AgeTypeFormData | undefined,
       roomPricing: RoomPricing,
       currentIndex: number
-    ) => {
-      if (!ageType) return "";
+    ): string | null => {
+      if (!ageType) return null;
 
       // Compter les types d'âge avec le MÊME ageTypeId qui viennent avant
       let position = 1;
@@ -307,20 +307,17 @@ export const useRoomPricing = (
         }
       }
 
-      if (ageType.baseType === "adulte") {
-        return `Adulte ${position}`;
-      }
-      return `${ageType.label} ${position}`;
+      return `${position} (${ageType.minAge} - ${ageType.maxAge} ans)`;
     },
     []
   );
 
   // Organiser les types d'âge par groupe d'affichage
   const organizeAgeTypes = useCallback(
-    (roomPricing: RoomPricing) => {
-      const adultTypes = [];
-      const regularTypes = []; // Enfants dans la chambre des parents
-      const outsideParentRoomTypes = []; // Enfants en dehors de la chambre des parents
+    (roomPricing: RoomPricing): OrganizedAgeTypes => {
+      const adultTypes: AgeTypeWithIndex[] = [];
+      const regularTypes: AgeTypeWithIndex[] = []; // Enfants dans la chambre des parents
+      const outsideParentRoomTypes: AgeTypeWithIndex[] = []; // Enfants en dehors de la chambre des parents
 
       roomPricing.ageTypePrices.forEach((ageTypePrice, index) => {
         const ageType = availableAgeTypes.find(
@@ -385,12 +382,9 @@ export const useRoomPricing = (
     roomsPricing,
     isLoading,
 
-    // Form RHF
-    form,
+    // Form RHF - uniquement le nécessaire
     control,
-    watch,
-    setValue,
-    getValues,
+    handleSubmit,
 
     // Actions
     initializeRoomPricing,
@@ -404,6 +398,5 @@ export const useRoomPricing = (
     getAgeTypeLabel,
     organizeAgeTypes,
     onSubmit,
-    handleSubmit,
   };
 };

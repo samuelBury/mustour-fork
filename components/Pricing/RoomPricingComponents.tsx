@@ -1,43 +1,20 @@
 import React, { useCallback, useState } from "react";
 import Image from "next/image";
-import { Controller, Control, FieldValues } from "react-hook-form";
+import { Controller } from "react-hook-form";
 import { Trash2 } from "lucide-react";
 import Button from "@/components/Button";
 import Input from "@/components/Form/Input";
-import { AgeTypeFormData, RoomPricing } from "@/types/hostingRestoration";
+import {
+  AgeTypeFormData,
+  RoomPricing,
+  AgeTypeWithIndex,
+  AgeTypeFieldProps,
+  AddButtonProps,
+  AgeTypeSectionProps,
+  MessageDisplayProps,
+} from "@/types/hostingRestoration";
 import Select from "@/components/Form/Select";
 import LabelBlock from "@/components/Form/LabelBlock";
-
-export interface AgeTypeWithIndex {
-  ageTypePrice: {
-    ageTypeId: string;
-    price: number;
-  };
-  index: number;
-  ageType?: AgeTypeFormData;
-}
-
-interface AgeTypeFieldProps {
-  item: AgeTypeWithIndex;
-  isAdult?: boolean;
-  roomIndex: number;
-  control: Control<FieldValues>;
-  roomPricing: RoomPricing;
-  ageTypes: AgeTypeFormData[];
-  onRemove: (roomIndex: number, ageTypeIndex: number) => void;
-  onUpdatePrice: (
-    roomIndex: number,
-    ageTypeIndex: number,
-    price: number
-  ) => void;
-
-  getAgeTypeLabel: (
-    ageType: AgeTypeFormData,
-    roomPricing: RoomPricing,
-    currentIndex: number
-  ) => string;
-  canRemove: boolean;
-}
 
 export const AgeTypeField: React.FC<AgeTypeFieldProps> = ({
   item,
@@ -134,11 +111,6 @@ export const AgeTypeField: React.FC<AgeTypeFieldProps> = ({
   );
 };
 
-interface AddButtonProps {
-  onAdd: (ageTypeId: string) => void;
-  ageTypes: AgeTypeFormData[];
-}
-
 export const AddButton: React.FC<AddButtonProps> = ({ onAdd, ageTypes }) => {
   const [showSelector, setShowSelector] = useState(false);
 
@@ -197,32 +169,6 @@ export const AddButton: React.FC<AddButtonProps> = ({ onAdd, ageTypes }) => {
     </button>
   );
 };
-
-interface AgeTypeSectionProps {
-  title: string;
-  items: AgeTypeWithIndex[];
-  isVertical?: boolean;
-  showAddButton?: boolean;
-  roomIndex: number;
-  control: Control<FieldValues>;
-  roomPricing: RoomPricing;
-  ageTypes: AgeTypeFormData[];
-  onAdd?: (ageTypeId: string) => void;
-  onRemove: (roomIndex: number, ageTypeIndex: number) => void;
-  onUpdatePrice: (
-    roomIndex: number,
-    ageTypeIndex: number,
-    price: number
-  ) => void;
-
-  getAgeTypeLabel: (
-    ageType: AgeTypeFormData,
-    roomPricing: RoomPricing,
-    currentIndex: number
-  ) => string;
-  isAdult?: boolean;
-  canRemove: boolean;
-}
 
 export const AgeTypeSection: React.FC<AgeTypeSectionProps> = ({
   title,
@@ -287,10 +233,6 @@ export const AgeTypeSection: React.FC<AgeTypeSectionProps> = ({
     </div>
   );
 };
-
-interface MessageDisplayProps {
-  message: { type: "error" | "success"; text: string } | null;
-}
 
 export const MessageDisplay: React.FC<MessageDisplayProps> = ({ message }) => {
   if (!message) return null;

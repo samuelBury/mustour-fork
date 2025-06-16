@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from "react";
-import { Controller, Control, FieldValues } from "react-hook-form";
+import { Controller } from "react-hook-form";
 import { Trash2 } from "lucide-react";
 import BlockTitle from "@/components/BlockTitle";
 import Button from "@/components/Button";
@@ -7,28 +7,13 @@ import Input from "@/components/Form/Input";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { useRoomPricing } from "@/hooks/useRoomPricing";
 import {
-  AgeTypeFormData,
   RoomPricing,
   RoomPricingFormData,
+  RoomPricingSimpleProps,
+  RoomPricingCardProps,
+  RoomCardProps,
 } from "@/types/hostingRestoration";
-import {
-  AgeTypeWithIndex,
-  AgeTypeSection,
-  MessageDisplay,
-} from "./RoomPricingComponents";
-
-interface OrganizedAgeTypes {
-  adultTypes: AgeTypeWithIndex[];
-  regularTypes: AgeTypeWithIndex[];
-  outsideParentRoomTypes: AgeTypeWithIndex[];
-}
-
-interface RoomPricingSimpleProps {
-  hostingId: string;
-  periodId?: string;
-  subPeriodId?: string;
-  periodName?: string;
-}
+import { AgeTypeSection, MessageDisplay } from "./RoomPricingComponents";
 
 const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
   hostingId,
@@ -170,30 +155,6 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
     </div>
   );
 };
-
-interface RoomPricingCardProps {
-  room: { id: string; name: string };
-  roomPricing: RoomPricing;
-  ageTypes: AgeTypeFormData[];
-  control: Control<FieldValues>;
-  roomsPricing: RoomPricing[];
-  updateBasePrice: (roomId: string, price: number) => void;
-  updateMinimumPrice: (roomId: string, price: number) => void;
-  addAgeType: (roomIndex: number, ageTypeId?: string) => void;
-  removeAgeType: (roomIndex: number, ageTypeIndex: number) => void;
-  updateAgeTypePrice: (
-    roomIndex: number,
-    ageTypeIndex: number,
-    price: number
-  ) => void;
-
-  getAgeTypeLabel: (
-    ageType: AgeTypeFormData,
-    roomPricing: RoomPricing,
-    currentIndex: number
-  ) => string;
-  organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
-}
 
 const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
   room,
@@ -361,37 +322,6 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
 };
 
 export default RoomPricingSimple;
-
-interface RoomCardProps {
-  room: { id: string; name: string; adults?: number; children?: number };
-  roomPricing?: RoomPricing;
-  isInitialized: boolean;
-  ageTypes: AgeTypeFormData[];
-  control: Control<FieldValues>;
-  roomsPricing: RoomPricing[];
-  onInitialize: (roomId: string) => void;
-  onRemove: (roomId: string) => void;
-  updateBasePrice: (roomId: string, price: number) => void;
-  updateMinimumPrice: (roomId: string, price: number) => void;
-  addAgeType: (roomIndex: number, ageTypeId?: string) => void;
-  removeAgeType: (roomIndex: number, ageTypeIndex: number) => void;
-  updateAgeTypePrice: (
-    roomIndex: number,
-    ageTypeIndex: number,
-    price: number
-  ) => void;
-  updateAgeTypeSelection: (
-    roomIndex: number,
-    ageTypeIndex: number,
-    ageTypeId: string
-  ) => void;
-  getAgeTypeLabel: (
-    ageType: AgeTypeFormData,
-    roomPricing: RoomPricing,
-    currentIndex: number
-  ) => string;
-  organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
-}
 
 const RoomCard: React.FC<RoomCardProps> = ({
   room,
