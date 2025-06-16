@@ -254,6 +254,8 @@ export const sendPasswordResetLink = async (
       where: { email: values.email },
     });
 
+    console.log("User found:", user);
+
     if (!user) {
       // Pour des raisons de sécurité, ne pas révéler si l'utilisateur existe ou non
       return {
@@ -273,11 +275,19 @@ export const sendPasswordResetLink = async (
     const resetUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/reset-password?token=${token}`;
 
     // Envoyer l'email
-    await sendEmail({
+    const [emailSended] = await sendEmail({
       to: user.email,
       subject: "Réinitialisation de mot de passe",
       html: `<div>Cliquez sur ce lien pour réinitialiser votre mot de passe : <a href="${resetUrl}">Réinitialiser le mot de passe</a>. Ce lien expire dans 1 heure.</div>`,
     });
+
+    if (!emailSended.statusCode || emailSended.statusCode >= 400) {
+      return {
+        success: false,
+        message: "Erreur lors de l'envoi de l'email de réinitialisation",
+        data: null,
+      };
+    }
 
     return {
       success: true,
