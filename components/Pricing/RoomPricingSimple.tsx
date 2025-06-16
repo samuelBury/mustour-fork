@@ -179,18 +179,14 @@ interface RoomPricingCardProps {
   roomsPricing: RoomPricing[];
   updateBasePrice: (roomId: string, price: number) => void;
   updateMinimumPrice: (roomId: string, price: number) => void;
-  addAgeType: (roomIndex: number) => void;
+  addAgeType: (roomIndex: number, ageTypeId?: string) => void;
   removeAgeType: (roomIndex: number, ageTypeIndex: number) => void;
   updateAgeTypePrice: (
     roomIndex: number,
     ageTypeIndex: number,
     price: number
   ) => void;
-  updateAgeTypeSelection: (
-    roomIndex: number,
-    ageTypeIndex: number,
-    ageTypeId: string
-  ) => void;
+
   getAgeTypeLabel: (
     ageType: AgeTypeFormData,
     roomPricing: RoomPricing,
@@ -210,7 +206,6 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
   addAgeType,
   removeAgeType,
   updateAgeTypePrice,
-  updateAgeTypeSelection,
   getAgeTypeLabel,
   organizeAgeTypes,
 }) => {
@@ -237,10 +232,9 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
           control={control}
           roomPricing={roomPricing}
           ageTypes={ageTypes}
-          onAdd={() => addAgeType(roomIndex)}
+          onAdd={(ageTypeId) => addAgeType(roomIndex, ageTypeId)}
           onRemove={removeAgeType}
           onUpdatePrice={updateAgeTypePrice}
-          onUpdateSelection={updateAgeTypeSelection}
           getAgeTypeLabel={getAgeTypeLabel}
           showAddButton
           isAdult
@@ -267,7 +261,6 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
           ageTypes={ageTypes}
           onRemove={removeAgeType}
           onUpdatePrice={updateAgeTypePrice}
-          onUpdateSelection={updateAgeTypeSelection}
           getAgeTypeLabel={getAgeTypeLabel}
           showAddButton={false}
           canRemove={canRemove}
@@ -295,7 +288,6 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
             ageTypes={ageTypes}
             onRemove={removeAgeType}
             onUpdatePrice={updateAgeTypePrice}
-            onUpdateSelection={updateAgeTypeSelection}
             getAgeTypeLabel={getAgeTypeLabel}
             canRemove={canRemove}
           />
@@ -370,7 +362,6 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
 
 export default RoomPricingSimple;
 
-// Composant séparé pour une carte de chambre
 interface RoomCardProps {
   room: { id: string; name: string; adults?: number; children?: number };
   roomPricing?: RoomPricing;
@@ -382,7 +373,7 @@ interface RoomCardProps {
   onRemove: (roomId: string) => void;
   updateBasePrice: (roomId: string, price: number) => void;
   updateMinimumPrice: (roomId: string, price: number) => void;
-  addAgeType: (roomIndex: number) => void;
+  addAgeType: (roomIndex: number, ageTypeId?: string) => void;
   removeAgeType: (roomIndex: number, ageTypeIndex: number) => void;
   updateAgeTypePrice: (
     roomIndex: number,
@@ -416,7 +407,6 @@ const RoomCard: React.FC<RoomCardProps> = ({
   addAgeType,
   removeAgeType,
   updateAgeTypePrice,
-  updateAgeTypeSelection,
   getAgeTypeLabel,
   organizeAgeTypes,
 }) => {
@@ -430,6 +420,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
       classNames={{
         title: "text-lg text-white font-bold",
       }}
+      forceCanBeFolded
     >
       <div className="flex justify-between items-start mb-4">
         {isInitialized && roomPricing && (
@@ -444,7 +435,6 @@ const RoomCard: React.FC<RoomCardProps> = ({
             addAgeType={addAgeType}
             removeAgeType={removeAgeType}
             updateAgeTypePrice={updateAgeTypePrice}
-            updateAgeTypeSelection={updateAgeTypeSelection}
             getAgeTypeLabel={getAgeTypeLabel}
             organizeAgeTypes={organizeAgeTypes}
           />

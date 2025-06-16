@@ -1,11 +1,12 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import Image from "next/image";
 import { Controller, Control, FieldValues } from "react-hook-form";
 import { Trash2 } from "lucide-react";
 import Button from "@/components/Button";
 import Input from "@/components/Form/Input";
-import SelectBlock from "@/components/Form/SelectBlock";
 import { AgeTypeFormData, RoomPricing } from "@/types/hostingRestoration";
+import Select from "@/components/Form/Select";
+import LabelBlock from "@/components/Form/LabelBlock";
 
 export interface AgeTypeWithIndex {
   ageTypePrice: {
@@ -29,11 +30,7 @@ interface AgeTypeFieldProps {
     ageTypeIndex: number,
     price: number
   ) => void;
-  onUpdateSelection: (
-    roomIndex: number,
-    ageTypeIndex: number,
-    ageTypeId: string
-  ) => void;
+
   getAgeTypeLabel: (
     ageType: AgeTypeFormData,
     roomPricing: RoomPricing,
@@ -51,7 +48,6 @@ export const AgeTypeField: React.FC<AgeTypeFieldProps> = ({
   ageTypes,
   onRemove,
   onUpdatePrice,
-  onUpdateSelection,
   getAgeTypeLabel,
   canRemove,
 }) => {
@@ -81,48 +77,46 @@ export const AgeTypeField: React.FC<AgeTypeFieldProps> = ({
 
   return (
     <div className="flex items-center gap-2">
-      <div className="flex-1 min-w-0">
-        <SelectBlock
-          value={ageTypePrice.ageTypeId}
-          onChange={(e) => {
-            onUpdateSelection(roomIndex, index, e.target.value);
-          }}
-          options={optionsWithPositions}
-          className={{
-            container: "w-full",
-            select: "bg-transparent [&>option]:text-black-500",
-            label: isOutsideParentRoom
-              ? "bg-orange-600 after:bg-orange-600"
-              : isAdult
-              ? "bg-blue-600 after:bg-blue-600"
-              : undefined,
-          }}
-        >
-          <div className="flex items-center w-full space-x-2">
-            <Controller
-              name={`roomsPricing.${roomIndex}.ageTypePrices.${index}.price`}
-              control={control}
-              render={({ field }) => (
-                <Input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={field.value || 0}
-                  onChange={(e) => {
-                    const value = parseFloat(e.target.value) || 0;
-                    field.onChange(value);
-                    onUpdatePrice(roomIndex, index, value);
-                  }}
-                  className={`w-24 py-2 px-3 outline-none ${
-                    isAdult ? "bg-blue-50" : ""
-                  }`}
-                  placeholder="Prix"
-                />
-              )}
-            />
-          </div>
-        </SelectBlock>
-      </div>
+      <LabelBlock
+        label={
+          optionsWithPositions.find(
+            (opt) => opt.value === ageTypePrice.ageTypeId
+          )?.label || ""
+        }
+        className={{
+          container: "w-full",
+          label: isOutsideParentRoom
+            ? "bg-orange-600 after:bg-orange-600"
+            : isAdult
+            ? "bg-blue-600 after:bg-blue-600"
+            : undefined,
+          content: "p-0",
+        }}
+      >
+        <div className="flex items-center w-full space-x-2">
+          <Controller
+            name={`roomsPricing.${roomIndex}.ageTypePrices.${index}.price`}
+            control={control}
+            render={({ field }) => (
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={field.value || 0}
+                onChange={(e) => {
+                  const value = parseFloat(e.target.value) || 0;
+                  field.onChange(value);
+                  onUpdatePrice(roomIndex, index, value);
+                }}
+                className={`w-24 py-2 px-3 outline-none ${
+                  isAdult ? "bg-blue-50" : ""
+                }`}
+                placeholder="Prix"
+              />
+            )}
+          />
+        </div>
+      </LabelBlock>
 
       {/* Bouton supprimer */}
       {canRemove && (
@@ -141,25 +135,64 @@ export const AgeTypeField: React.FC<AgeTypeFieldProps> = ({
 };
 
 interface AddButtonProps {
-  onAdd: () => void;
+  onAdd: (ageTypeId: string) => void;
+  ageTypes: AgeTypeFormData[];
 }
 
-export const AddButton: React.FC<AddButtonProps> = ({ onAdd }) => (
-  <button
-    type="button"
-    onClick={onAdd}
-    className="flex items-center justify-center w-12 h-12 hover:scale-105 transition-transform duration-200"
-    title="Ajouter un type d'âge"
-  >
-    <Image
-      src="/svgs/icons/plus.svg"
-      alt="Ajouter un type d'âge"
-      width={48}
-      height={48}
-      className="w-12 h-12"
-    />
-  </button>
-);
+export const AddButton: React.FC<AddButtonProps> = ({ onAdd, ageTypes }) => {
+  const [showSelector, setShowSelector] = useState(false);
+
+  const handleSelect = (ageTypeId: string) => {
+    onAdd(ageTypeId);
+    setShowSelector(false);
+  };
+
+  if (showSelector) {
+    return (
+      <div className="flex flex-col space-y-2 p-3 border border-gray-300 rounded-lg bg-white shadow-sm min-w-[200px]">
+        <p className="text-sm font-medium text-gray-700 mb-2">
+          Choisir un type d'âge :
+        </p>
+        <Select
+          options={[
+            { label: "Choisir un type d'age", value: "" },
+            ...ageTypes.map((ageType) => ({
+              value: ageType.id,
+              label: ageType.label,
+            })),
+          ]}
+          onChange={(e) => handleSelect(e.target.value)}
+          value=""
+          className="border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+        <button
+          type="button"
+          onClick={() => setShowSelector(false)}
+          className="px-3 py-1 text-xs text-gray-500 hover:text-gray-700 border-t pt-2"
+        >
+          Annuler
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => setShowSelector(true)}
+      className="flex items-center justify-center w-12 h-12 hover:scale-105 transition-transform duration-200"
+      title="Ajouter un type d'âge"
+    >
+      <Image
+        src="/svgs/icons/plus.svg"
+        alt="Ajouter un type d'âge"
+        width={48}
+        height={48}
+        className="w-12 h-12"
+      />
+    </button>
+  );
+};
 
 interface AgeTypeSectionProps {
   title: string;
@@ -170,18 +203,14 @@ interface AgeTypeSectionProps {
   control: Control<FieldValues>;
   roomPricing: RoomPricing;
   ageTypes: AgeTypeFormData[];
-  onAdd?: () => void;
+  onAdd?: (ageTypeId: string) => void;
   onRemove: (roomIndex: number, ageTypeIndex: number) => void;
   onUpdatePrice: (
     roomIndex: number,
     ageTypeIndex: number,
     price: number
   ) => void;
-  onUpdateSelection: (
-    roomIndex: number,
-    ageTypeIndex: number,
-    ageTypeId: string
-  ) => void;
+
   getAgeTypeLabel: (
     ageType: AgeTypeFormData,
     roomPricing: RoomPricing,
@@ -203,15 +232,10 @@ export const AgeTypeSection: React.FC<AgeTypeSectionProps> = ({
   onAdd,
   onRemove,
   onUpdatePrice,
-  onUpdateSelection,
   getAgeTypeLabel,
   isAdult = false,
   canRemove,
 }) => {
-  const containerClass = isVertical
-    ? "space-y-2"
-    : "flex flex-wrap gap-4 items-start";
-
   const getEmptyMessage = () => {
     if (isAdult) {
       return "Aucun adulte ajouté. Cliquez sur le bouton + pour ajouter un adulte.";
@@ -229,7 +253,7 @@ export const AgeTypeSection: React.FC<AgeTypeSectionProps> = ({
         <h4 className="text-sm font-medium text-gray-900 mb-3">{title}</h4>
       )}
 
-      <div className={containerClass}>
+      <div className="flex flex-wrap gap-4 items-start">
         {items.length > 0 ? (
           items.map((item) => (
             <AgeTypeField
@@ -242,7 +266,6 @@ export const AgeTypeSection: React.FC<AgeTypeSectionProps> = ({
               ageTypes={ageTypes}
               onRemove={onRemove}
               onUpdatePrice={onUpdatePrice}
-              onUpdateSelection={onUpdateSelection}
               getAgeTypeLabel={getAgeTypeLabel}
               canRemove={canRemove}
             />
@@ -253,7 +276,9 @@ export const AgeTypeSection: React.FC<AgeTypeSectionProps> = ({
           </div>
         )}
 
-        {showAddButton && onAdd && !isVertical && <AddButton onAdd={onAdd} />}
+        {showAddButton && onAdd && !isVertical && (
+          <AddButton onAdd={onAdd} ageTypes={ageTypes} />
+        )}
       </div>
     </div>
   );

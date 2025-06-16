@@ -183,14 +183,18 @@ export const useRoomPricing = (
 
   // Ajouter un type d'âge
   const addAgeType = useCallback(
-    (roomIndex: number) => {
+    (roomIndex: number, ageTypeId?: string) => {
       const currentRoom = roomsPricing[roomIndex];
       if (currentRoom && availableAgeTypes.length > 0) {
-        const defaultAgeType = getDefaultAgeType();
-        if (!defaultAgeType) return;
+        // Utiliser l'ageTypeId fourni ou prendre celui par défaut
+        const selectedAgeType = ageTypeId 
+          ? availableAgeTypes.find(at => at.id === ageTypeId)
+          : getDefaultAgeType();
+        
+        if (!selectedAgeType) return;
 
         const newAgeType = {
-          ageTypeId: defaultAgeType.id,
+          ageTypeId: selectedAgeType.id,
           price: 0,
           position: currentRoom.ageTypePrices.length + 1,
         };
