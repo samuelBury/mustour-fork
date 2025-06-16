@@ -9,7 +9,11 @@ import {
   deleteAgeTypeService,
 } from "@/services/age-types/age-type.service";
 import { getAllAgeTypes } from "@/repository/age-types/queries";
-import { AgeTypeFormData, ageTypeSchema } from "@/types/age-types";
+import {
+  AgeTypeFormData,
+  ageTypeSchema,
+  AgeTypeServiceData,
+} from "@/types/age-types";
 import { logger } from "@/utils/logger";
 
 export async function getAgeTypes() {
@@ -40,16 +44,14 @@ export async function createAgeType(formData: AgeTypeFormData) {
     }
 
     try {
-      const ageType = await createAgeTypeService({
-        baseType: validationResult.data.baseType,
-        label: validationResult.data.label,
-        minAge: validationResult.data.minAge,
-        maxAge: validationResult.data.maxAge,
-        includeAgeRange: validationResult.data.includeAgeRange,
-        isActive: validationResult.data.isActive ?? true,
-        iconClass: validationResult.data.iconClass,
-        outsideParentRoom: validationResult.data.outsideParentRoom,
-      });
+      // Map iconPath to iconClass for database compatibility
+      const { iconPath, ...restData } = validationResult.data;
+      const serviceData: AgeTypeServiceData = {
+        ...restData,
+        iconClass: iconPath,
+      };
+
+      const ageType = await createAgeTypeService(serviceData);
 
       return {
         success: true,
@@ -117,7 +119,17 @@ export async function updateAgeType(
       }
     }
 
-    const ageType = await updateAgeTypeService(id, formData);
+    // Map iconPath to iconClass for database compatibility if iconPath is present
+    const { iconPath, ...restData } = formData;
+    const serviceData: Partial<AgeTypeServiceData> = {
+      ...restData,
+    };
+
+    if (iconPath !== undefined) {
+      serviceData.iconClass = iconPath;
+    }
+
+    const ageType = await updateAgeTypeService(id, serviceData);
 
     return {
       success: true,

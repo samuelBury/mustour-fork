@@ -6,7 +6,7 @@ export interface AgeTypeData {
   minAge: number;
   maxAge: number;
   isActive?: boolean;
-  iconClass?: string;
+  iconPath?: string; // Changé de iconClass à iconPath
   outsideParentRoom?: boolean;
 }
 
@@ -19,12 +19,11 @@ export const CLIENT_TYPE_OPTIONS = [
   "autre",
 ] as const;
 
-// Options d'icônes disponibles
+// Options d'icônes disponibles (chemins SVG sans le préfixe public)
 export const ICON_OPTIONS = [
-  { value: "fa-solid fa-user-tie", label: "Adulte" },
-  { value: "fa-solid fa-children", label: "Enfant" },
-  { value: "fa-solid fa-baby", label: "Bébé" },
-  { value: "fa-solid fa-child", label: "Adolescent" },
+  { value: "/svgs/icons/adult.svg", label: "Adulte" },
+  { value: "/svgs/icons/child.svg", label: "Enfant" },
+  { value: "/svgs/icons/baby.svg", label: "Bébé" },
 ] as const;
 
 // Types qui peuvent utiliser l'option "chambre des parents"
@@ -50,7 +49,7 @@ export const ageTypeSchema = z
       .min(0, "L'âge maximum doit être supérieur ou égal à 0"),
     isActive: z.boolean().default(true),
     includeAgeRange: z.boolean().default(false),
-    iconClass: z.string().optional(),
+    iconPath: z.string().optional(), // Changé de iconClass à iconPath
     outsideParentRoom: z.boolean().optional(),
   })
   .refine((data) => data.minAge <= data.maxAge, {
@@ -61,3 +60,7 @@ export const ageTypeSchema = z
 export type AgeTypeFormData = z.infer<typeof ageTypeSchema>;
 
 export type AgeTypeWithDbId = AgeTypeFormData & { dbId: string };
+
+export type AgeTypeServiceData = Omit<AgeTypeFormData, "iconPath"> & {
+  iconClass?: string;
+};

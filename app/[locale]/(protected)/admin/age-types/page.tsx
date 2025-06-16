@@ -23,7 +23,13 @@ export default function AgeTypesPage() {
   const { data, error, mutate } = useSWR("age-types", getAgeTypes);
 
   const handleEditAgeType = (ageType: AgeType) => {
-    setEditingAgeType(ageType);
+    // Map iconClass from DB to iconPath for the form
+    const { iconClass, ...ageTypeData } = ageType;
+    const formData: AgeTypeFormData = {
+      ...ageTypeData,
+      iconPath: iconClass,
+    };
+    setEditingAgeType(formData);
     setIsFormOpen(true);
   };
 

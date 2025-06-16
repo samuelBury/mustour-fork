@@ -1,8 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { iconMapping } from "@/app/fontawesome";
+import Image from "next/image";
 import Button from "@/components/Button";
 import { PriceData } from "@/types/ageTypeCombination";
 import { FrontendCombination } from "@/types/periodMultiRoomPricing";
@@ -133,16 +132,19 @@ export default function CombinationList({
                   </div>
                   <div className="flex flex-wrap mt-1 text-sm text-gray-600">
                     {combination.ageTypes.map((item, idx) => {
-                      const iconClass =
-                        item.ageType.iconClass || "fa-solid fa-child";
+                      const iconPath =
+                        item.ageType.iconClass || "/svgs/icons/child.svg";
                       const prices = pricesByAgeType.get(item.ageTypeId) || [];
 
                       return (
                         <div key={idx} className="mr-3 flex flex-col">
                           <span className="flex items-center">
-                            <FontAwesomeIcon
-                              icon={iconMapping[iconClass]}
-                              className="text-gray-700 w-3 h-3 mr-1"
+                            <Image
+                              src={iconPath}
+                              alt="Icône du type d'âge"
+                              width={12}
+                              height={12}
+                              className="text-gray-700 mr-1"
                             />
                             {item.ageType.label} ({item.count})
                           </span>

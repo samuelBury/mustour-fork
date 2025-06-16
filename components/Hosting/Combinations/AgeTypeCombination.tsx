@@ -9,8 +9,8 @@ import {
 } from "@/hooks/useAgeTypeCombination";
 import AgeTypeCombinationForm from "./AgeTypeCombinationForm";
 import RoomTypeSelectionForm from "./RoomTypeSelectionForm";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { iconMapping } from "@/app/fontawesome";
+import Image from "next/image";
+import { BaseCombinationWithDetails } from "@/types/ageTypeCombination";
 
 type AgeTypeCombinationProps = {
   hostingId: string;
@@ -136,7 +136,7 @@ const AgeTypeCombination = ({ hostingId }: AgeTypeCombinationProps) => {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4">
-              {combinations.map((combination: any) => (
+              {combinations.map((combination: BaseCombinationWithDetails) => (
                 <div key={combination.id} className="p-3 border rounded-md">
                   <div className="flex justify-between items-center">
                     <h3 className="font-semibold text-lg">
@@ -164,18 +164,21 @@ const AgeTypeCombination = ({ hostingId }: AgeTypeCombinationProps) => {
                   <div className="flex flex-wrap gap-2 mt-1 text-base">
                     <div className="flex-1 min-w-0">
                       <span className="font-medium text-gray-600">Types:</span>{" "}
-                      {combination.ageTypes.map((item: any, idx: number) => {
-                        const iconClass =
-                          item.ageType.iconClass || "fa-solid fa-child";
+                      {combination.ageTypes.map((item, idx: number) => {
+                        const iconPath =
+                          item.ageType.iconClass || "/svgs/icons/child.svg";
                         return (
                           <span
                             key={item.ageTypeId}
                             className="inline-flex items-center"
                           >
                             {idx > 0 && ", "}
-                            <FontAwesomeIcon
-                              icon={iconMapping[iconClass]}
-                              className="text-gray-700 w-3 h-3 mr-1"
+                            <Image
+                              src={iconPath}
+                              alt="Icône du type d'âge"
+                              width={12}
+                              height={12}
+                              className="text-gray-700 mr-1"
                             />
                             {item.ageType.label} ({item.count})
                             {item.ageType.outsideParentRoom && (
@@ -189,7 +192,7 @@ const AgeTypeCombination = ({ hostingId }: AgeTypeCombinationProps) => {
                       <span className="font-medium text-gray-600">
                         Chambres:
                       </span>{" "}
-                      {combination.roomTypes.map((item: any, idx: number) => (
+                      {combination.roomTypes.map((item, idx: number) => (
                         <span key={item.roomTypeId}>
                           {idx > 0 && ", "}
                           {item.roomType.name}

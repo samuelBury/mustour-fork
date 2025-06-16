@@ -3,8 +3,7 @@
 import { Switch } from "@headlessui/react";
 import { PencilIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { AgeType } from "@prisma/client";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { iconMapping } from "@/app/fontawesome";
+import Image from "next/image";
 import { PARENT_ROOM_TYPES } from "@/types/age-types";
 
 interface AgeTypesListProps {
@@ -93,7 +92,7 @@ export default function AgeTypesList({
               ? `${ageType.label} (${ageType.minAge}-${ageType.maxAge} ans)`
               : ageType.label;
 
-            const iconClass = ageType.iconClass || "fa-solid fa-child";
+            const iconPath = ageType.iconClass || "/svgs/icons/child.svg";
 
             const canBeOutsideParentRoom = PARENT_ROOM_TYPES.includes(
               ageType.baseType as any
@@ -109,9 +108,12 @@ export default function AgeTypesList({
                     ageType.baseType.slice(1)}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                  <FontAwesomeIcon
-                    icon={iconMapping[iconClass]}
-                    className="text-lg text-gray-700"
+                  <Image
+                    src={iconPath}
+                    alt="Icône du type d'âge"
+                    width={24}
+                    height={24}
+                    className="text-gray-700"
                   />
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">

@@ -7,12 +7,11 @@ import type {
   HostingAgeTypeManagerProps,
   AgeTypeBasic,
 } from "@/types/hosting-age-types";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { iconMapping } from "@/app/fontawesome";
+import Image from "next/image";
 
 // Étendre le type AgeTypeBasic pour s'assurer qu'il a iconClass
 interface AgeTypeWithIcon extends AgeTypeBasic {
-  iconClass?: string;
+  iconClass?: string; // Propriété de DB
 }
 
 export default function HostingAgeTypeManager({
@@ -113,7 +112,7 @@ export default function HostingAgeTypeManager({
               {availableAgeTypes.map((ageType) => {
                 // Caster en AgeTypeWithIcon pour accéder à iconClass
                 const typedAgeType = ageType as AgeTypeWithIcon;
-                const iconClass = typedAgeType.iconClass || "fa-solid fa-child";
+                const iconPath = typedAgeType.iconClass || "/svgs/icons/child.svg";
 
                 return (
                   <li
@@ -121,8 +120,11 @@ export default function HostingAgeTypeManager({
                     className="flex justify-between items-center p-3 bg-gray-50 rounded"
                   >
                     <div className="flex items-center gap-2">
-                      <FontAwesomeIcon
-                        icon={iconMapping[iconClass]}
+                      <Image
+                        src={iconPath}
+                        alt="Icône du type d'âge"
+                        width={20}
+                        height={20}
                         className="text-gray-700"
                       />
                       <div className="flex-1">
@@ -162,7 +164,7 @@ export default function HostingAgeTypeManager({
               {selectedAgeTypes.map((sat, idx) => {
                 // Caster pour accéder à iconClass
                 const typedAgeType = sat.ageType as AgeTypeWithIcon;
-                const iconClass = typedAgeType.iconClass || "fa-solid fa-child";
+                const iconPath = typedAgeType.iconClass || "/svgs/icons/child.svg";
 
                 return (
                   <li
@@ -173,8 +175,11 @@ export default function HostingAgeTypeManager({
                       <div className="bg-teal-200 text-teal-800 rounded-full w-6 h-6 flex items-center justify-center mr-3">
                         {idx + 1}
                       </div>
-                      <FontAwesomeIcon
-                        icon={iconMapping[iconClass]}
+                      <Image
+                        src={iconPath}
+                        alt="Icône du type d'âge"
+                        width={20}
+                        height={20}
                         className="text-gray-700 mr-2"
                       />
                       <div>

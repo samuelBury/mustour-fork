@@ -16,8 +16,7 @@ import { useEffect, useState } from "react";
 import Button from "@/components/Button";
 import Input from "@/components/Form/Input";
 import { logger } from "@/utils/logger";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { iconMapping } from "@/app/fontawesome";
+import Image from "next/image";
 
 interface AgeTypeFormProps {
   initialData: AgeTypeFormData | null;
@@ -48,7 +47,7 @@ export default function AgeTypeForm({
       maxAge: 12,
       isActive: true,
       includeAgeRange: false,
-      iconClass: "fa-solid fa-child",
+      iconPath: "/svgs/icons/child.svg",
       outsideParentRoom: false,
     },
   });
@@ -59,7 +58,7 @@ export default function AgeTypeForm({
   const minAge = watch("minAge");
   const maxAge = watch("maxAge");
   const baseLabel = watch("label");
-  const iconClass = watch("iconClass");
+  const iconPath = watch("iconPath");
   const outsideParentRoom = watch("outsideParentRoom");
 
   // Vérifier si baseType est dans les valeurs prédéfinies
@@ -84,13 +83,13 @@ export default function AgeTypeForm({
 
     // Mettre à jour l'icône en fonction du type
     if (baseType === "adulte") {
-      setValue("iconClass", "solid fa-user-tie");
+      setValue("iconPath", "/svgs/icons/adult.svg");
     } else if (baseType === "enfant") {
-      setValue("iconClass", "fa-solid fa-child");
+      setValue("iconPath", "/svgs/icons/child.svg");
     } else if (baseType === "adolescent") {
-      setValue("iconClass", "fa-solid fa-children");
+      setValue("iconPath", "/svgs/icons/child.svg");
     } else if (baseType === "bébé") {
-      setValue("iconClass", "fa-solid fa-baby");
+      setValue("iconPath", "/svgs/icons/baby.svg");
     }
 
     setValue("outsideParentRoom", false);
@@ -166,11 +165,11 @@ export default function AgeTypeForm({
         </div>
 
         <div>
-          <LabelBlock label="Icône" error={errors.iconClass?.message}>
+          <LabelBlock label="Icône" error={errors.iconPath?.message}>
             <div className="flex items-center space-x-3">
               <select
                 className="w-full p-2 outline-none border-0"
-                {...register("iconClass")}
+                {...register("iconPath")}
               >
                 {ICON_OPTIONS.map((icon) => (
                   <option key={icon.value} value={icon.value}>
@@ -179,12 +178,13 @@ export default function AgeTypeForm({
                 ))}
               </select>
               <div className="flex-shrink-0 w-8 h-8 flex items-center justify-center">
-                {iconClass && (
-                  <FontAwesomeIcon
-                    icon={
-                      iconMapping[iconClass] || iconMapping["fa-solid fa-child"]
-                    }
-                    className="text-gray-700 text-lg"
+                {iconPath && (
+                  <Image
+                    src={iconPath}
+                    alt="Icône sélectionnée"
+                    width={24}
+                    height={24}
+                    className="text-gray-700"
                   />
                 )}
               </div>
@@ -261,11 +261,12 @@ export default function AgeTypeForm({
             Aperçu du libellé final:
           </div>
           <div className="font-medium flex items-center gap-2">
-            {iconClass && (
-              <FontAwesomeIcon
-                icon={
-                  iconMapping[iconClass] || iconMapping["fa-solid fa-child"]
-                }
+            {iconPath && (
+              <Image
+                src={iconPath}
+                alt="Icône"
+                width={20}
+                height={20}
                 className="text-gray-700"
               />
             )}

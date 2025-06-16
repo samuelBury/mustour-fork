@@ -1,26 +1,32 @@
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { iconMapping } from "@/app/fontawesome";
+import Image from "next/image";
 
 interface AgeTypeDisplayProps {
-  iconClass?: string;
+  iconPath?: string; // Changé de iconClass à iconPath
   label: string;
   index?: number;
   outsideParentRoom?: boolean;
 }
 
 export const AgeTypeDisplay: React.FC<AgeTypeDisplayProps> = ({
-  iconClass,
+  iconPath,
   label,
   index,
   outsideParentRoom,
 }) => {
-  const icon = iconMapping[iconClass || ""] || iconMapping["fa-solid fa-child"];
+  // iconPath contient maintenant le chemin du SVG
+  const displayIconPath = iconPath || "/svgs/icons/child.svg";
 
   return (
     <div className="flex flex-col text-sm">
       <div className="flex items-center">
-        {iconClass && (
-          <FontAwesomeIcon icon={icon} className="mr-2 text-gray-700" />
+        {iconPath && (
+          <Image
+            src={displayIconPath}
+            alt="Icône du type d'âge"
+            width={16}
+            height={16}
+            className="mr-2 text-gray-700"
+          />
         )}
         <span className="font-medium">{label}</span>
         {index !== undefined && index > 0 && (
