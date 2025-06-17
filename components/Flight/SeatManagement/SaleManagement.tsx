@@ -18,6 +18,8 @@ import { useSetAtom, useAtomValue } from "jotai";
 import { editModesAtom } from "@/atoms/transport";
 import { store } from "@/providers/JotaiProvider";
 import BaggageModal from "@/components/Flight/BaggageModal";
+import BaggagePolicyModalV2 from "@/components/Flight/Bagages/BaggagePolicyModal";
+
 import LabelBlock from "@/components/Form/LabelBlock";
 import BlockTitle from "@/components/BlockTitle";
 import Select from "@/components/Form/Select";
@@ -28,6 +30,11 @@ interface SaleManagementProps {
   setValue: UseFormSetValue<FlightFormData>;
   getValues: UseFormGetValues<FlightFormData>;
   errors: FieldErrors<FlightFormData>;
+  flightInfo?: {
+    flightNumber: string;
+    airline: string;
+    departureDate: string;
+  };
 }
 
 export const SaleManagement = ({
@@ -35,10 +42,12 @@ export const SaleManagement = ({
   setValue,
   getValues,
   errors,
+  flightInfo,
 }: SaleManagementProps) => {
   const editModes = useAtomValue(editModesAtom, { store });
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
   const [baggageRow, setBaggageRow] = useState<number | null>(null);
+  const [useNewBaggageModal, setUseNewBaggageModal] = useState(true);
   const {
     fields: saleFields,
     append: appendSale,
@@ -47,6 +56,8 @@ export const SaleManagement = ({
     control,
     name: "flightAgencySeats",
   });
+
+  console.log("SaleManagement rendered", saleFields);
 
   // Crée une ligne vierge en mode 'sale'
   const makeNewSaleItem = (order: number): FlightAgencySeatFormData => ({
@@ -171,13 +182,31 @@ export const SaleManagement = ({
         )}
       />
 
-      <BaggageModal
+      <BaggagePolicyModalV2
         isOpen={baggageRow !== null}
         setValue={setValue}
         getValues={getValues}
         baggageFieldPath={`flightAgencySeats.${baggageRow}.baggages`}
         onClose={() => setBaggageRow(null)}
+        passengerInfo={
+          baggageRow !== null && saleFields[baggageRow]
+            ? {
+                type: saleFields[baggageRow].clientType,
+                category: saleFields[baggageRow].category,
+                seatClass: saleFields[baggageRow].seatClass,
+              }
+            : undefined
+        }
+        flightInfo={flightInfo}
       />
+
+      {/* <BaggageModal
+          isOpen={baggageRow !== null}
+          setValue={setValue}
+          getValues={getValues}
+          baggageFieldPath={`flightAgencySeats.${baggageRow}.baggages`}
+          onClose={() => setBaggageRow(null)}
+        /> */}
     </BlockTitle>
   );
 };

@@ -57,6 +57,8 @@ const FlightForm = ({
     },
   });
 
+  console.log("FlightForm rendered", watch());
+
   const {
     fields: optionFields,
     append: appendOption,

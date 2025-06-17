@@ -215,6 +215,7 @@ model SeatBaggage {
   isIncluded  Boolean @default(false)
   price       Float   @default(0) // Prix si non inclus
   customType  String? // Type personnalisé (si baggageType est 'custom')
+  handLuggageIcon String? @default("handLuggae") // Icône pour les bagages à main ('handLuggae' ou 'backpack')
 
   @@index([seatPurchaseId])
   @@index([flightAgencySeatId])
