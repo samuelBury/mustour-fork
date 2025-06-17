@@ -62,38 +62,38 @@ const BaggagePolicyModalV2 = <T extends Record<string, unknown>>({
       onClose={onClose}
       title=""
       classNames={{
-        content: "max-w-7xl",
+        content: "max-w-[95vw]",
       }}
     >
       <BlockTitle
         title="Bagages :"
-        icon={<Luggage className="w-5 h-5 text-white" />}
+        icon={<Luggage className="w-7 h-7 text-white" />}
         color="#4A90B8"
         classNames={{
           container: "bg-white shadow-md rounded-lg",
           content: "space-y-0 p-0 bg-white",
         }}
         rightElementOutside={
-          <div className="flex gap-4 items-center">
+          <div className="flex gap-6 items-center">
             {passengerInfo && (
-              <div className="flex gap-4 items-center">
-                <div className="bg-gray-100 px-3 py-1 rounded border flex items-center gap-2">
-                  <span className="text-sm font-medium">Type :</span>
-                  <span className="bg-white px-2 py-1 rounded text-sm border">
+              <div className="flex gap-6 items-center">
+                <div className="bg-gray-100 px-4 py-2 rounded border flex items-center gap-3">
+                  <span className="text-base font-medium">Type :</span>
+                  <span className="bg-white px-3 py-2 rounded text-base border">
                     {passengerInfo.type === "adult"
                       ? "👤 Adulte"
                       : passengerInfo.type}
                   </span>
                 </div>
-                <div className="bg-gray-100 px-3 py-1 rounded border flex items-center gap-2">
-                  <span className="text-sm font-medium">Classe :</span>
-                  <span className="bg-white px-2 py-1 rounded text-sm border">
+                <div className="bg-gray-100 px-4 py-2 rounded border flex items-center gap-3">
+                  <span className="text-base font-medium">Classe :</span>
+                  <span className="bg-white px-3 py-2 rounded text-base border">
                     ✈️ {passengerInfo.seatClass}
                   </span>
                 </div>
-                <div className="bg-gray-100 px-3 py-1 rounded border flex items-center gap-2">
-                  <span className="text-sm font-medium">Catégorie :</span>
-                  <span className="bg-white px-2 py-1 rounded text-sm border">
+                <div className="bg-gray-100 px-4 py-2 rounded border flex items-center gap-3">
+                  <span className="text-base font-medium">Catégorie :</span>
+                  <span className="bg-white px-3 py-2 rounded text-base border">
                     {passengerInfo.category}
                   </span>
                 </div>
@@ -106,24 +106,24 @@ const BaggagePolicyModalV2 = <T extends Record<string, unknown>>({
           <table className="w-full border-collapse">
             <thead>
               <tr className="bg-[#4A90B8] text-white">
-                <th className="p-4 border-r border-blue-300 text-center font-semibold">
-                  <div className="text-white">Bagages à mains</div>
-                  <div className="text-sm text-blue-100">Nombre de kg</div>
+                <th className="p-6 border-r border-blue-300 text-center font-semibold">
+                  <div className="text-white text-lg">Bagages à mains</div>
+                  <div className="text-base text-blue-100">Nombre de kg</div>
                 </th>
-                <th className="p-4 border-r border-blue-300 text-center font-semibold">
-                  <div className="text-white">Prix Bagages</div>
-                  <div className="text-sm text-blue-100">à mains</div>
+                <th className="p-6 border-r border-blue-300 text-center font-semibold">
+                  <div className="text-white text-lg">Prix Bagages</div>
+                  <div className="text-base text-blue-100">à mains</div>
                 </th>
-                <th className="p-4 border-r border-blue-300 text-center font-semibold">
-                  <div className="text-white">Bagages en Soute</div>
-                  <div className="text-sm text-blue-100">Nombre de kg</div>
+                <th className="p-6 border-r border-blue-300 text-center font-semibold">
+                  <div className="text-white text-lg">Bagages en Soute</div>
+                  <div className="text-base text-blue-100">Nombre de kg</div>
                 </th>
-                <th className="p-4 border-r border-blue-300 text-center font-semibold">
-                  <div className="text-white">Prix Bagages</div>
-                  <div className="text-sm text-blue-100">en Soute</div>
+                <th className="p-6 border-r border-blue-300 text-center font-semibold">
+                  <div className="text-white text-lg">Prix Bagages</div>
+                  <div className="text-base text-blue-100">en Soute</div>
                 </th>
-                <th className="p-4 text-center font-semibold">
-                  <div className="text-white">Actions</div>
+                <th className="p-6 text-center font-semibold">
+                  <div className="text-white text-lg">Actions</div>
                 </th>
               </tr>
             </thead>
@@ -158,16 +158,16 @@ const BaggagePolicyModalV2 = <T extends Record<string, unknown>>({
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="p-6 text-center">
-                    <div className="space-y-3">
-                      <p className="text-gray-500">
+                  <td colSpan={5} className="p-8 text-center">
+                    <div className="space-y-4">
+                      <p className="text-gray-500 text-lg">
                         Aucune ligne de bagages ajoutée
                       </p>
                       <Button
                         icon={Plus}
                         onClick={addStandardLine}
                         variant="primary"
-                        className="bg-[#4A90B8] hover:bg-[#3A7FA8] text-white px-4 py-2"
+                        className="bg-[#4A90B8] hover:bg-[#3A7FA8] text-white px-6 py-3 text-base"
                       >
                         Ajouter une ligne de bagages
                       </Button>
@@ -179,8 +179,8 @@ const BaggagePolicyModalV2 = <T extends Record<string, unknown>>({
           </table>
 
           {/* Section autres bagages */}
-          <div className="mt-4">
-            <div className="bg-[#4A90B8] text-white p-2 text-center font-semibold">
+          <div className="mt-6">
+            <div className="bg-[#4A90B8] text-white p-3 text-center font-semibold text-lg">
               Options : Autres Bagages
             </div>
             {otherLines.length > 0 ? (
@@ -215,16 +215,16 @@ const BaggagePolicyModalV2 = <T extends Record<string, unknown>>({
                 </tbody>
               </table>
             ) : (
-              <div className="bg-white border border-t-0 p-6 text-center">
-                <div className="space-y-3">
-                  <p className="text-gray-500">
+              <div className="bg-white border border-t-0 p-8 text-center">
+                <div className="space-y-4">
+                  <p className="text-gray-500 text-lg">
                     Aucune ligne d'autres bagages ajoutée
                   </p>
                   <Button
                     icon={Plus}
                     onClick={addOtherLine}
                     variant="primary"
-                    className="bg-[#4A90B8] hover:bg-[#3A7FA8] text-white px-4 py-2"
+                    className="bg-[#4A90B8] hover:bg-[#3A7FA8] text-white px-6 py-3 text-base"
                   >
                     Ajouter une ligne d'autres bagages
                   </Button>
@@ -234,14 +234,18 @@ const BaggagePolicyModalV2 = <T extends Record<string, unknown>>({
           </div>
         </div>
 
-        <div className="bg-gray-50 flex justify-end gap-4 p-4 border-t">
-          <Button onClick={onClose} variant="secondary" className="px-6 py-2">
+        <div className="bg-gray-50 flex justify-end gap-6 p-6 border-t">
+          <Button
+            onClick={onClose}
+            variant="secondary"
+            className="px-8 py-3 text-base"
+          >
             Annuler
           </Button>
           <Button
             onClick={handleSave}
             variant="primary"
-            className="px-6 py-2 bg-[#4A90B8] hover:bg-[#3A7FA8] text-white"
+            className="px-8 py-3 bg-[#4A90B8] hover:bg-[#3A7FA8] text-white text-base"
           >
             Valider
           </Button>
