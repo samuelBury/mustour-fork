@@ -17,7 +17,7 @@ type PriceData = {
   ageType?: {
     id?: string;
     label: string;
-    iconClass?: string;
+    iconPath?: string;
     outsideParentRoom?: boolean;
   };
 };

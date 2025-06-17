@@ -138,7 +138,7 @@ export interface AgeTypeFormData {
   minAge: number;
   maxAge: number;
   isActive: boolean;
-  iconClass?: string;
+  iconPath?: string;
   baseType: string;
   outsideParentRoom?: boolean;
 }

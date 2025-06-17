@@ -5,9 +5,7 @@ import {
   toggleAgeTypeStatus,
   deleteAgeType,
 } from "@/repository/age-types/mutations";
-import { AgeTypeFormData, AgeTypeServiceData } from "@/types/age-types";
-
-// Type pour les données du service (avec iconClass au lieu d'iconPath)
+import { AgeTypeFormData } from "@/types/age-types";
 
 export class AgeTypeInvalidRangeError extends Error {
   constructor(message: string) {
@@ -31,14 +29,14 @@ export const validateAgeTypeRange = (minAge: number, maxAge: number) => {
   }
 };
 
-export const getFinalLabel = (data: AgeTypeServiceData | AgeTypeFormData) => {
+export const getFinalLabel = (data: AgeTypeFormData) => {
   if (data.includeAgeRange) {
     return `${data.label} (${data.minAge}-${data.maxAge} ans)`;
   }
   return data.label;
 };
 
-export const createAgeTypeService = async (data: AgeTypeServiceData) => {
+export const createAgeTypeService = async (data: AgeTypeFormData) => {
   // Valider la plage d'âge
   validateAgeTypeRange(data.minAge, data.maxAge);
 
@@ -52,14 +50,14 @@ export const createAgeTypeService = async (data: AgeTypeServiceData) => {
     maxAge: data.maxAge,
     includeAgeRange: data.includeAgeRange,
     isActive: data.isActive ?? true,
-    iconClass: data.iconClass,
+    iconPath: data.iconPath,
     outsideParentRoom: data.outsideParentRoom,
   });
 };
 
 export const updateAgeTypeService = async (
   id: string,
-  data: Partial<AgeTypeServiceData>
+  data: Partial<AgeTypeFormData>
 ) => {
   // Récupérer le type d'âge actuel pour avoir les valeurs complètes
   const currentAgeType = await getAgeTypeById(id);

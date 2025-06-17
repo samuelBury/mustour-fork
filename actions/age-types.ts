@@ -12,7 +12,6 @@ import { getAllAgeTypes } from "@/repository/age-types/queries";
 import {
   AgeTypeFormData,
   ageTypeSchema,
-  AgeTypeServiceData,
 } from "@/types/age-types";
 import { logger } from "@/utils/logger";
 
@@ -44,14 +43,7 @@ export async function createAgeType(formData: AgeTypeFormData) {
     }
 
     try {
-      // Map iconPath to iconClass for database compatibility
-      const { iconPath, ...restData } = validationResult.data;
-      const serviceData: AgeTypeServiceData = {
-        ...restData,
-        iconClass: iconPath,
-      };
-
-      const ageType = await createAgeTypeService(serviceData);
+      const ageType = await createAgeTypeService(validationResult.data);
 
       return {
         success: true,
@@ -117,19 +109,7 @@ export async function updateAgeType(
           validationErrors: validationResult.error.format(),
         };
       }
-    }
-
-    // Map iconPath to iconClass for database compatibility if iconPath is present
-    const { iconPath, ...restData } = formData;
-    const serviceData: Partial<AgeTypeServiceData> = {
-      ...restData,
-    };
-
-    if (iconPath !== undefined) {
-      serviceData.iconClass = iconPath;
-    }
-
-    const ageType = await updateAgeTypeService(id, serviceData);
+    }    const ageType = await updateAgeTypeService(id, formData);
 
     return {
       success: true,

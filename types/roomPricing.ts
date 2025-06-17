@@ -28,7 +28,7 @@ export interface RoomPriceWithDetails extends RoomPrice {
     label: string;
     minAge: number;
     maxAge: number;
-    iconClass?: string;
+    iconPath?: string;
   };
   ageTypeCombination?: {
     id: string;
@@ -48,7 +48,7 @@ export interface AgeTypeCombinationForPricing {
       label: string;
       minAge: number;
       maxAge: number;
-      iconClass?: string;
+      iconPath?: string;
     };
   }>;
 }

@@ -9,11 +9,6 @@ import type {
 } from "@/types/hosting-age-types";
 import Image from "next/image";
 
-// Étendre le type AgeTypeBasic pour s'assurer qu'il a iconClass
-interface AgeTypeWithIcon extends AgeTypeBasic {
-  iconClass?: string; // Propriété de DB
-}
-
 export default function HostingAgeTypeManager({
   hostingId,
   onSuccess,
@@ -60,17 +55,27 @@ export default function HostingAgeTypeManager({
         <div className="mt-3 p-3 bg-blue-50 border-l-4 border-blue-500 rounded">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <svg className="h-5 w-5 text-blue-500" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+              <svg
+                className="h-5 w-5 text-blue-500"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                  clipRule="evenodd"
+                />
               </svg>
             </div>
             <div className="ml-3">
               <p className="text-sm text-blue-700">
-                <span className="font-medium">Info :</span> Les types d'âge marqués 
+                <span className="font-medium">Info :</span> Les types d'âge
+                marqués
                 <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800 mx-1">
                   Hors chambre parent
                 </span>
-                peuvent être associés même si leurs tranches d'âge se chevauchent avec d'autres types.
+                peuvent être associés même si leurs tranches d'âge se
+                chevauchent avec d'autres types.
               </p>
             </div>
           </div>
@@ -110,9 +115,10 @@ export default function HostingAgeTypeManager({
           ) : (
             <ul className="space-y-2">
               {availableAgeTypes.map((ageType) => {
-                // Caster en AgeTypeWithIcon pour accéder à iconClass
-                const typedAgeType = ageType as AgeTypeWithIcon;
-                const iconPath = typedAgeType.iconClass || "/svgs/icons/child.svg";
+                // Caster en AgeTypeWithIcon pour accéder à iconPath
+                const typedAgeType = ageType;
+                const iconPath =
+                  typedAgeType.iconPath || "/svgs/icons/child.svg";
 
                 return (
                   <li
@@ -162,9 +168,10 @@ export default function HostingAgeTypeManager({
           ) : (
             <ul className="space-y-2">
               {selectedAgeTypes.map((sat, idx) => {
-                // Caster pour accéder à iconClass
-                const typedAgeType = sat.ageType as AgeTypeWithIcon;
-                const iconPath = typedAgeType.iconClass || "/svgs/icons/child.svg";
+                // Caster pour accéder à iconPath
+                const typedAgeType = sat.ageType;
+                const iconPath =
+                  typedAgeType.iconPath || "/svgs/icons/child.svg";
 
                 return (
                   <li

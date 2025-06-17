@@ -92,7 +92,7 @@ export default function AgeTypesList({
               ? `${ageType.label} (${ageType.minAge}-${ageType.maxAge} ans)`
               : ageType.label;
 
-            const iconPath = ageType.iconClass || "/svgs/icons/child.svg";
+            const iconPath = ageType.iconPath || "/svgs/icons/child.svg";
 
             const canBeOutsideParentRoom = PARENT_ROOM_TYPES.includes(
               ageType.baseType as any

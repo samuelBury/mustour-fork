@@ -133,7 +133,7 @@ export default function CombinationList({
                   <div className="flex flex-wrap mt-1 text-sm text-gray-600">
                     {combination.ageTypes.map((item, idx) => {
                       const iconPath =
-                        item.ageType.iconClass || "/svgs/icons/child.svg";
+                        item.ageType.iconPath || "/svgs/icons/child.svg";
                       const prices = pricesByAgeType.get(item.ageTypeId) || [];
 
                       return (

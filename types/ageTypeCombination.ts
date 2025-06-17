@@ -79,7 +79,7 @@ export interface PriceData {
   ageType?: {
     id?: string;
     label: string;
-    iconClass?: string;
+    iconPath?: string;
     outsideParentRoom?: boolean;
   };
 }

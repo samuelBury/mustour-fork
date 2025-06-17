@@ -29,7 +29,7 @@ export type HostingAgeTypeWithAgeType = {
     minAge: number;
     maxAge: number;
     isActive: boolean;
-    iconClass?: string;
+    iconPath?: string;
     outsideParentRoom?: boolean;
   };
 };
@@ -40,7 +40,7 @@ export type AgeTypeBasic = {
   minAge: number;
   maxAge: number;
   isActive: boolean;
-  iconClass?: string;
+  iconPath?: string;
   outsideParentRoom?: boolean;
 };
 

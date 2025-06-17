@@ -60,7 +60,3 @@ export const ageTypeSchema = z
 export type AgeTypeFormData = z.infer<typeof ageTypeSchema>;
 
 export type AgeTypeWithDbId = AgeTypeFormData & { dbId: string };
-
-export type AgeTypeServiceData = Omit<AgeTypeFormData, "iconPath"> & {
-  iconClass?: string;
-};

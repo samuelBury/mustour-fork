@@ -166,7 +166,7 @@ const AgeTypeCombination = ({ hostingId }: AgeTypeCombinationProps) => {
                       <span className="font-medium text-gray-600">Types:</span>{" "}
                       {combination.ageTypes.map((item, idx: number) => {
                         const iconPath =
-                          item.ageType.iconClass || "/svgs/icons/child.svg";
+                          item.ageType.iconPath || "/svgs/icons/child.svg";
                         return (
                           <span
                             key={item.ageTypeId}

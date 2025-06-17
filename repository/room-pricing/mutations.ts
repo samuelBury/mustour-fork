@@ -91,7 +91,7 @@ export const savePrices = async (input: SavePricesInput) => {
           ageType: {
             select: {
               label: true,
-              iconClass: true,
+              iconPath: true,
               outsideParentRoom: true,
             },
           },
@@ -108,14 +108,14 @@ export const savePrices = async (input: SavePricesInput) => {
         // Pour éviter l'erreur si ageType ou ageTypeCombination est null (ne devrait pas arriver avec l'include)
         const ageTypeData = rp.ageType || {
           label: "",
-          iconClass: "",
+          iconPath: "",
           outsideParentRoom: false,
         };
         const combinationData = rp.ageTypeCombination || { name: "" };
         return {
           ...rp,
           ageTypeLabel: ageTypeData.label,
-          ageTypeIconClass: ageTypeData.iconClass,
+          ageTypeIconPath: ageTypeData.iconPath,
           ageTypeOutsideParentRoom: ageTypeData.outsideParentRoom,
           combinationName: combinationData.name,
         };

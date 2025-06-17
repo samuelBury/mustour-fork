@@ -12,7 +12,7 @@ export interface RoomTypeFields {
 export interface AgeTypeFields {
   id: string;
   label: string;
-  iconClass?: string | null;
+  iconPath?: string | null;
   outsideParentRoom?: boolean | null;
 }
 
@@ -52,7 +52,7 @@ export type PriceItem = {
     // Denormalized data for display
     id?: string;
     label: string;
-    iconClass?: string;
+    iconPath?: string;
     outsideParentRoom?: boolean;
   };
 };
@@ -63,7 +63,7 @@ export interface FrontendPricedAgeType {
   count: number;
   determinedPurchasePrice: number | null;
   determinedSellingPrice: number | null;
-  ageType: { id: string; label: string; iconClass?: string };
+  ageType: { id: string; label: string; iconPath?: string };
 }
 
 export interface FrontendCombination {
@@ -71,7 +71,7 @@ export interface FrontendCombination {
   name: string;
   ageTypes: FrontendPricedAgeType[];
   roomTypes: { roomTypeId: string }[];
-  iconClass?: string;
+  iconPath?: string;
 }
 
 // types/dtos/pricing.dto.ts

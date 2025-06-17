@@ -61,15 +61,15 @@ model Organization {
 }
 
 model Settings {
-  id                    String                                @id @default(uuid())
-  organizationId        String
-  key                   String
-  reference             SettingValue_Reference?
-  roomType              SettingValue_roomType[]
-  variousInfosHosting   SettingValue_variousInfosHosting[]
-  personnelJobTypes     SettingValue_personnelJobTypes[]
-  organization          Organization                          @relation(fields: [organizationId], references: [id])
-  clientRelationTypes   ClientRelationType[]
+  id                  String                             @id @default(uuid())
+  organizationId      String
+  key                 String
+  reference           SettingValue_Reference?
+  roomType            SettingValue_roomType[]
+  variousInfosHosting SettingValue_variousInfosHosting[]
+  personnelJobTypes   SettingValue_personnelJobTypes[]
+  organization        Organization                       @relation(fields: [organizationId], references: [id])
+  clientRelationTypes ClientRelationType[]
 
   @@unique([organizationId, key])
 }
@@ -151,7 +151,7 @@ model AgeType {
   createdAt                 DateTime                    @default(now())
   updatedAt                 DateTime                    @updatedAt
   organizationId            String
-  iconClass                 String?
+  iconPath                  String?
   roomTypeId                String?
   outsideParentRoom         Boolean?                    @default(false)
   organization              Organization                @relation(fields: [organizationId], references: [id])

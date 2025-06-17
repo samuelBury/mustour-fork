@@ -164,7 +164,7 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
                     <tr key={ageType.id} className="bg-blue-50">
                       <td className="px-4 py-3 font-semibold border border-white">
                         <AgeTypeDisplay
-                          iconClass={ageType.iconClass}
+                          iconPath={ageType.iconPath}
                           label={ageType.label}
                           outsideParentRoom={ageType.outsideParentRoom}
                         />

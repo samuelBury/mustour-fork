@@ -18,7 +18,7 @@ type PriceItem = {
   ageType?: {
     id?: string;
     label: string;
-    iconClass?: string;
+    iconPath?: string;
     outsideParentRoom?: boolean;
   };
 };
@@ -59,7 +59,7 @@ export default function PricingForm({
     string,
     {
       label: string;
-      iconClass?: string;
+      iconPath?: string;
       outsideParentRoom?: boolean;
       items: GroupedPriceItem[];
     }
@@ -74,11 +74,11 @@ export default function PricingForm({
       if (!acc[ageTypeId]) {
         // Trouver le premier item avec cet ageTypeId pour récupérer les informations
         const ageTypeLabel = price.ageType?.label || "Type inconnu";
-        const ageTypeIconClass = price.ageType?.iconClass;
+        const ageTypeIconPath = price.ageType?.iconPath;
 
         acc[ageTypeId] = {
           label: ageTypeLabel,
-          iconClass: ageTypeIconClass,
+          iconPath: ageTypeIconPath,
           outsideParentRoom,
           items: [],
         };
@@ -129,7 +129,7 @@ export default function PricingForm({
                     <div className="flex flex-col">
                       <div className="flex items-center">
                         <AgeTypeDisplay
-                          iconClass={group.iconClass}
+                          iconPath={group.iconPath}
                           label={group.label}
                           outsideParentRoom={group.outsideParentRoom}
                         />
