@@ -255,57 +255,61 @@ const Hebergement = ({
         icon={<Building className="w-5 h-5" />}
         color="#C7B198"
         rightElement={
-          <div className="flex gap-2 justify-around w-full items-center border border-black-500 rounded-md">
-            <Rating
-              name="rating"
-              value={Number(ratingValue)}
-              className={{
-                root: "ml-2",
-              }}
-            />
-            <LabelBlock
-              className={{
-                label: formColor,
-              }}
-              label="Responsable"
-              error={errors.responsible?.message}
-              icon={User}
-            >
-              <Controller
-                control={control}
-                name="responsible"
-                render={({ field }) => (
-                  <Select
-                    {...field}
-                    className="w-full p-2 outline-none bg-white"
-                    options={[
-                      { value: "", label: "Sélectionner un responsable" },
-                      ...(
-                        values.personnel?.filter(
-                          (p) => !p.toDelete && p.name
-                        ) || []
-                      ).map((person) => ({
-                        value: person.name,
-                        label: `${person.name} - ${person.role}`,
-                      })),
-                    ]}
-                  />
-                )}
+          <div className="flex flex-col w-full border border-black-500 rounded-md p-4">
+            <div className="flex justify-start">
+              <Rating
+                name="rating"
+                value={Number(ratingValue)}
+                className={{
+                  root: "ml-2",
+                }}
               />
-            </LabelBlock>
+            </div>
+            <div className="flex gap-4 items-center">
+              <LabelBlock
+                className={{
+                  label: formColor,
+                }}
+                label="Responsable"
+                error={errors.responsible?.message}
+                icon={User}
+              >
+                <Controller
+                  control={control}
+                  name="responsible"
+                  render={({ field }) => (
+                    <Select
+                      {...field}
+                      className="w-full p-2 outline-none bg-white"
+                      options={[
+                        { value: "", label: "Sélectionner un responsable" },
+                        ...(
+                          values.personnel?.filter(
+                            (p) => !p.toDelete && p.name
+                          ) || []
+                        ).map((person) => ({
+                          value: person.name,
+                          label: `${person.name} - ${person.role}`,
+                        })),
+                      ]}
+                    />
+                  )}
+                />
+              </LabelBlock>
 
-            <PersonnelFields
-              control={control}
-              register={register}
-              errors={errors}
-              name="personnel"
-            />
-            <div className="p-2">
-              <TabButtons
-                currentTab={tab || "global"}
-                buttons={tabButtons}
-                onTabChange={handleTabChange}
+              <PersonnelFields
+                control={control}
+                register={register}
+                errors={errors}
+                name="personnel"
               />
+              <div className="p-2">
+                <TabButtons
+                  currentTab={tab || "global"}
+                  buttons={tabButtons}
+                  onTabChange={handleTabChange}
+                />
+              </div>
             </div>
           </div>
         }

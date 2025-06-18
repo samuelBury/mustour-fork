@@ -8,7 +8,8 @@ import {
   Edit,
   Plus,
   ChevronRight,
-  Users, // Nouvelle icône
+  Users,
+  UtensilsCrossed, // Nouvelle icône pour la restauration
 } from "lucide-react";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
@@ -72,6 +73,10 @@ export default function PricingPeriodForm({
     useState<string | null>(null);
 
   const [roomPricingModalPeriodId, setRoomPricingModalPeriodId] = useState<
+    string | null
+  >(null);
+
+  const [restaurationModalPeriodId, setRestorationModalPeriodId] = useState<
     string | null
   >(null);
 
@@ -199,6 +204,15 @@ export default function PricingPeriodForm({
                       <Button
                         type="button"
                         variant="outline"
+                        onClick={() => setRestorationModalPeriodId(period.id)}
+                        title="Gérer la restauration"
+                      >
+                        <UtensilsCrossed className="w-4 h-4" />
+                        Restauration
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
                         onClick={() => setRoomPricingModalPeriodId(period.id)}
                         title="Configurer les tarifs des chambres"
                       >
@@ -266,16 +280,21 @@ export default function PricingPeriodForm({
                       </div>
                     )}
 
+                  <Modal
+                    isOpen={restaurationModalPeriodId === period.id}
+                    onClose={() => setRestorationModalPeriodId(null)}
+                    title={`Configuration de la restauration - ${period.name}`}
+                    classNames={{
+                      content: "max-w-7xl",
+                    }}
+                  >
+                    <RestorationForm ageTypes={ageTypes} periodId={period.id} />
+                  </Modal>
+
                   {selectedPeriodForSubPeriods?.id === period.id &&
                     editingMultiRoomPricingForPeriodId !== period.id &&
                     showingPriceDetailsForPeriodId !== period.id && (
                       <div className="border-t p-4 bg-gray-50">
-                        <div className="mb-6">
-                          <RestorationForm
-                            ageTypes={ageTypes} // Assurez-vous que ageTypes est bien récupéré et passé
-                            periodId={period.id}
-                          />
-                        </div>
                         <SubPricingPeriodForm
                           pricingPeriodId={period.id as string}
                           parentStartDate={period.startDate}
@@ -291,11 +310,6 @@ export default function PricingPeriodForm({
                             )
                           }
                           hostingId={hostingId}
-                          // subPeriod prop n'existe pas sur SubPricingPeriodForm, vérifier si c'est une erreur
-                          // S'il s'agit des données de la sous-période sélectionnée pour édition, cela doit être géré différemment.
-                          // Pour l'instant, je suppose que SubPricingPeriodForm gère ses propres sous-périodes.
-                          roomTypes={roomTypes} // Transmis pour RoomTypeList dans SubPricingPeriodForm
-                          isLoadingRoomTypes={isLoadingRoomTypes}
                         />
                       </div>
                     )}

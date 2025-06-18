@@ -1,7 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { Calendar, Edit, Plus, Trash2, Filter, DollarSign } from "lucide-react";
+import {
+  Calendar,
+  Edit,
+  Plus,
+  Trash2,
+  Filter,
+  DollarSign,
+  UtensilsCrossed,
+} from "lucide-react";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -12,21 +20,9 @@ import {
   periodTypeOptions,
 } from "@/types/hostingPricingPeriod";
 import { useSubPricingPeriod } from "@/hooks/useSubPricingPeriod";
-import RoomTypeList from "./RoomTypeList";
 import { RestorationForm } from "../restauration/RestaurationForm";
 import RoomPricingSimple from "@/components/Pricing/RoomPricingSimple";
 import { Modal } from "@/components/ui/Modal";
-
-interface RoomType {
-  id: string;
-  name: string;
-  type?: string;
-  capacity?: number;
-  adults?: number;
-  children?: number;
-  photo?: string;
-  price?: number;
-}
 
 interface SubPricingPeriodFormProps {
   pricingPeriodId: string;
@@ -37,8 +33,6 @@ interface SubPricingPeriodFormProps {
   cachedSubPeriods?: PricingSubPeriodFormData[];
   onUpdateCache?: (subPeriods: PricingSubPeriodFormData[]) => void;
   hostingId?: string;
-  roomTypes?: RoomType[];
-  isLoadingRoomTypes?: boolean;
 }
 
 export default function SubPricingPeriodForm({
@@ -50,10 +44,11 @@ export default function SubPricingPeriodForm({
   cachedSubPeriods,
   onUpdateCache,
   hostingId,
-  roomTypes = [],
-  isLoadingRoomTypes = false,
 }: SubPricingPeriodFormProps) {
   const [roomPricingModalSubPeriodId, setRoomPricingModalSubPeriodId] =
+    useState<string | null>(null);
+
+  const [restaurationModalSubPeriodId, setRestorationModalSubPeriodId] =
     useState<string | null>(null);
 
   const {
@@ -135,12 +130,6 @@ export default function SubPricingPeriodForm({
                 key={period.id}
                 className="border rounded-md bg-white shadow-sm overflow-hidden"
               >
-                <RestorationForm
-                  ageTypes={ageTypes}
-                  periodId={pricingPeriodId}
-                  subPeriodId={period.id}
-                />
-
                 <div className="p-4 flex justify-between items-center border-b">
                   <div>
                     <h3 className="font-semibold text-lg">
@@ -174,6 +163,15 @@ export default function SubPricingPeriodForm({
                     <Button
                       type="button"
                       variant="outline"
+                      onClick={() => setRestorationModalSubPeriodId(period.id)}
+                      title="Gérer la restauration de cette sous-période"
+                    >
+                      <UtensilsCrossed className="w-4 h-4" />
+                      Restauration
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
                       className="text-red-500 hover:text-red-600 border-red-500 hover:border-red-600"
                       onClick={() => handleDeleteSubPeriod(period.id as string)}
                     >
@@ -203,16 +201,23 @@ export default function SubPricingPeriodForm({
                   />
                 </Modal>
 
-                {/* Liste des types de chambre pour cette sous-période */}
-                {/* <div className="p-4 bg-gray-50">
-                  {hostingId && (
-                    <RoomTypeList
-                      subPeriod={period}
-                      roomTypes={roomTypes}
-                      isLoading={isLoadingRoomTypes}
-                    />
-                  )}
-                </div> */}
+                {/* Modal pour la restauration de la sous-période */}
+                <Modal
+                  isOpen={restaurationModalSubPeriodId === period.id}
+                  onClose={() => setRestorationModalSubPeriodId(null)}
+                  title={`Configuration de la restauration - ${formatPeriodType(
+                    period.periodType
+                  )}`}
+                  classNames={{
+                    content: "max-w-7xl",
+                  }}
+                >
+                  <RestorationForm
+                    ageTypes={ageTypes}
+                    periodId={pricingPeriodId}
+                    subPeriodId={period.id}
+                  />
+                </Modal>
               </div>
             ))}
           </div>

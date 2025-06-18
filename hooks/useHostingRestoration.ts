@@ -79,7 +79,7 @@ export function useHostingRestoration({
   const [customMealNames, setCustomMealNames] = useState<
     Record<string, string>
   >({});
-  const [isEditing, setIsEditing] = useState<boolean>(false);
+  const [isEditing, setIsEditing] = useState<boolean>(true);
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
   // Form pour l'édition temporaire
@@ -451,7 +451,6 @@ export function useHostingRestoration({
       });
 
       mutate();
-      setIsEditing(false);
     } catch (error) {
       toast({
         title: "Erreur",
