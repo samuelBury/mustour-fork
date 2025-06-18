@@ -32,8 +32,9 @@ export const seatBaggageSchema = z.object({
     .number()
     .min(0, "Le prix ne peut pas être négatif")
     .default(0),
-  customType: z.string().optional(),
-  handLuggageIcon: z.string().default("handLuggae").optional(),
+  customType: z.string().optional().nullable(),
+  handLuggageIcon: z.string().optional().nullable(), // Icône pour le bagage à main
+  info: z.string().optional().nullable(), // Informations supplémentaires sur le bagage
 });
 
 // Schéma pour un achat de siège

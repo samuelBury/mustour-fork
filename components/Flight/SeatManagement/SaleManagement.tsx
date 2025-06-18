@@ -17,8 +17,7 @@ import { saleColumns } from "@/components/Flight/utils";
 import { useSetAtom, useAtomValue } from "jotai";
 import { editModesAtom } from "@/atoms/transport";
 import { store } from "@/providers/JotaiProvider";
-import BaggageModal from "@/components/Flight/BaggageModal";
-import BaggagePolicyModalV2 from "@/components/Flight/Bagages/BaggagePolicyModal";
+import BaggagePolicyModal from "@/components/Flight/Bagages/BaggagePolicyModal";
 
 import LabelBlock from "@/components/Form/LabelBlock";
 import BlockTitle from "@/components/BlockTitle";
@@ -56,8 +55,6 @@ export const SaleManagement = ({
     control,
     name: "flightAgencySeats",
   });
-
-  console.log("SaleManagement rendered", saleFields);
 
   // Crée une ligne vierge en mode 'sale'
   const makeNewSaleItem = (order: number): FlightAgencySeatFormData => ({
@@ -182,7 +179,7 @@ export const SaleManagement = ({
         )}
       />
 
-      <BaggagePolicyModalV2
+      <BaggagePolicyModal
         isOpen={baggageRow !== null}
         setValue={setValue}
         getValues={getValues}
@@ -199,14 +196,6 @@ export const SaleManagement = ({
         }
         flightInfo={flightInfo}
       />
-
-      {/* <BaggageModal
-          isOpen={baggageRow !== null}
-          setValue={setValue}
-          getValues={getValues}
-          baggageFieldPath={`flightAgencySeats.${baggageRow}.baggages`}
-          onClose={() => setBaggageRow(null)}
-        /> */}
     </BlockTitle>
   );
 };

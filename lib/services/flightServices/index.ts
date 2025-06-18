@@ -562,6 +562,7 @@ export const flightService = {
     }
 
     for (const baggage of baggageOps.toUpdate) {
+      console.log("baggage", JSON.stringify(baggage, null, 2));
       await prisma.seatBaggage.update({
         where: { id: baggage.id },
         data: {
@@ -570,6 +571,8 @@ export const flightService = {
           isIncluded: baggage.isIncluded,
           price: baggage.price,
           customType: baggage.customType || null,
+          info: baggage.info || null,
+          handLuggageIcon: baggage.handLuggageIcon || null,
         },
       });
     }
@@ -604,6 +607,8 @@ export const flightService = {
           isIncluded: baggage.isIncluded,
           price: baggage.price,
           customType: baggage.customType || null,
+          info: baggage.info || null,
+          handLuggageIcon: baggage.handLuggageIcon || null,
         },
       });
     }
@@ -883,6 +888,7 @@ export const flightService = {
           weight: baggage.weight,
           isIncluded: baggage.isIncluded,
           price: baggage.price,
+          handLuggageIcon: baggage.handLuggageIcon,
           customType: baggage.customType || null,
         },
       });

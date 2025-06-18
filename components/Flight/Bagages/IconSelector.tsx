@@ -9,7 +9,7 @@ interface IconSelectorProps {
 }
 
 export const IconSelector: React.FC<IconSelectorProps> = ({
-  selectedIcon = "handLuggae",
+  selectedIcon,
   onIconChange,
   disabled = false,
 }) => {
@@ -31,7 +31,7 @@ export const IconSelector: React.FC<IconSelectorProps> = ({
           <ImageIcon
             src={option.icon}
             alt={option.label}
-            className={`w-6 h-6 ${
+            className={`w-8 h-8 ${
               selectedIcon === option.value ? "opacity-100" : "opacity-70"
             }`}
           />

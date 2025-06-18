@@ -18,7 +18,7 @@ export const BaggageSection = ({
   <div className="flex gap-4 items-center">
     <div className="flex flex-col items-center">
       <ImageIcon
-        src="/svgs/icons/handLuggae.svg"
+        src="/svgs/icons/handLuggage.svg"
         alt="Bagage à main"
         className={classNames?.handLuggageIcon}
       />

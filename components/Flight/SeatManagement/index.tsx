@@ -11,7 +11,8 @@ import {
 import { FlightFormData, flightSchema } from "@/types/flight";
 import { SeatPurchaseItem } from "@/types/seatPurchase";
 import { TableForm } from "@/components/Form/TableForm";
-import BaggageModal from "@/components/Flight/BaggageModal";
+import BaggagePolicyModal from "@/components/Flight/Bagages/BaggagePolicyModal";
+
 import Button from "@/components/Button";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { seatColumns } from "@/components/Flight/utils";
@@ -137,8 +138,8 @@ const SeatManagement = ({
 
     setValidationErrors([]);
     const formData = getValues();
-
     const validationResult = flightSchema.safeParse(formData);
+
     if (!validationResult.success) {
       const seatErrors = validationResult.error.issues
         .filter(
@@ -146,7 +147,10 @@ const SeatManagement = ({
             issue.path.includes("seatPurchases") ||
             issue.path.includes("flightAgencySeats")
         )
-        .map((issue) => issue.message);
+        .map((issue) => {
+          const path = issue.path.join(".");
+          return `${path}: ${issue.message}`;
+        });
 
       if (seatErrors.length > 0) {
         setValidationErrors(seatErrors);
@@ -338,12 +342,22 @@ const SeatManagement = ({
         </button>
       </div>
 
-      <BaggageModal
+      <BaggagePolicyModal
         isOpen={baggageRow !== null}
         setValue={setValue}
         getValues={getValues}
         baggageFieldPath={`seatPurchases.${baggageRow}.seatBaggages`}
         onClose={() => setBaggageRow(null)}
+        passengerInfo={
+          baggageRow !== null && seatPurchasesFields[baggageRow]
+            ? {
+                type: seatPurchasesFields[baggageRow].clientType,
+                category: seatPurchasesFields[baggageRow].category,
+                seatClass: seatPurchasesFields[baggageRow].seatClass,
+              }
+            : undefined
+        }
+        flightInfo={flightInfo}
       />
     </div>
   );

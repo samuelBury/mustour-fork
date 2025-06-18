@@ -158,13 +158,7 @@ export const formatFlightData = (
         airportTax: fs.airportTax,
         sellingPrice: fs.sellingPrice,
         quantity: fs.quantity,
-        baggages: fs.seatBaggages?.map((sb) => ({
-          id: sb.id,
-          baggageType: sb.baggageType as BaggageType,
-          weight: sb.weight,
-          isIncluded: sb.isIncluded,
-          price: sb.price,
-        })),
+        baggages: fs.seatBaggages,
       })) || [],
     seatPurchases:
       flightData.seatPurchases?.map((sp) => ({
@@ -177,15 +171,7 @@ export const formatFlightData = (
         quantity: sp.quantity,
         date: sp.date ? formatDateToISO(sp.date) : undefined,
         baggage: sp.baggage ? (sp.baggage as any) : [],
-        seatBaggages:
-          sp.seatBaggages?.map((sb) => ({
-            id: sb.id,
-            baggageType: sb.baggageType as BaggageType,
-            weight: sb.weight,
-            isIncluded: sb.isIncluded,
-            price: sb.price,
-            customType: sb.customType || undefined,
-          })) || [],
+        seatBaggages: sp.seatBaggages,
         commissions: sp.commissions ? (sp.commissions as any) : [],
       })) || [],
   };

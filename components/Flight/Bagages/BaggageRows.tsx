@@ -48,7 +48,7 @@ export const StandardBaggageRow: React.FC<StandardBaggageRowProps> = ({
   canRemove,
 }) => {
   const selectedIconOption = handLuggageIconOptions.find(
-    (option) => option.value === (line.handLuggageIcon || "handLuggae")
+    (option) => option.value === line.handLuggageIcon
   );
 
   return (
@@ -77,7 +77,7 @@ export const StandardBaggageRow: React.FC<StandardBaggageRowProps> = ({
                 <ImageIcon
                   src={selectedIconOption.icon}
                   alt={selectedIconOption.label}
-                  className="w-5 h-5"
+                  className="w-8 h-8"
                 />
               ) : (
                 <Luggage size={20} className="text-gray-400" />

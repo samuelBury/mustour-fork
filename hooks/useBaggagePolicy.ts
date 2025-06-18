@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { UseFormSetValue, FieldPath } from "react-hook-form";
+import { useState, useEffect } from "react";
+import { UseFormSetValue, UseFormGetValues, FieldPath } from "react-hook-form";
 import { SeatBaggage } from "@/types/seatPurchase";
 
 export interface BaggagePolicyLine {
@@ -39,21 +39,23 @@ export const otherBaggageOptions = [
 
 export const handLuggageIconOptions = [
   {
-    value: "handLuggae",
+    value: "handLuggage",
     label: "Valise à main",
-    icon: "/svgs/icons/handLuggae.svg",
+    icon: "/svgs/icons/handLuggage.svg",
   },
   { value: "backpack", label: "Sac à dos", icon: "/svgs/icons/backpack.svg" },
 ];
 
 interface UseBaggagePolicyProps<T extends Record<string, unknown>> {
   setValue: UseFormSetValue<T>;
+  getValues: UseFormGetValues<T>;
   baggageFieldPath: FieldPath<T>;
   onClose: () => void;
 }
 
 export const useBaggagePolicy = <T extends Record<string, unknown>>({
   setValue,
+  getValues,
   baggageFieldPath,
   onClose,
 }: UseBaggagePolicyProps<T>) => {
@@ -62,6 +64,96 @@ export const useBaggagePolicy = <T extends Record<string, unknown>>({
   const [otherLines, setOtherLines] = useState<BaggagePolicyLine[]>([]);
 
   const [editMode, setEditMode] = useState<Record<string, boolean>>({});
+
+  // Fonction pour convertir les SeatBaggage existants en BaggagePolicyLine
+  const convertSeatBaggagesToLines = (baggages: SeatBaggage[]) => {
+    const standardLinesTemp: BaggagePolicyLine[] = [];
+    const otherLinesTemp: BaggagePolicyLine[] = [];
+
+    // Grouper les bagages par paires handLuggage/holdLuggage
+    const baggageGroups = new Map<
+      string,
+      { handLuggage?: SeatBaggage; holdLuggage?: SeatBaggage }
+    >();
+    const customBaggages: SeatBaggage[] = [];
+
+    baggages.forEach((baggage) => {
+      if (
+        baggage.baggageType === "handLuggage" ||
+        baggage.baggageType === "holdLuggage"
+      ) {
+        const groupKey = baggage.handLuggageIcon;
+
+        if (!baggageGroups.has(groupKey)) {
+          baggageGroups.set(groupKey, {});
+        }
+
+        const group = baggageGroups.get(groupKey)!;
+        group[baggage.baggageType] = baggage;
+      } else if (baggage.baggageType === "custom") {
+        customBaggages.push(baggage);
+      }
+    });
+
+    // Créer les lignes standard
+    baggageGroups.forEach((group, key) => {
+      const line: BaggagePolicyLine = {
+        id: `standard-${key}-${Date.now()}-${Math.random()}`,
+        baggageType: "standard",
+        handLuggageIcon: key,
+        handLuggage: {
+          weight: group.handLuggage?.weight || 0,
+          isIncluded: group.handLuggage?.isIncluded || false,
+          price: group.handLuggage?.price || 0,
+          info: group.handLuggage?.info || "",
+        },
+        holdLuggage: {
+          weight: group.holdLuggage?.weight || 0,
+          isIncluded: group.holdLuggage?.isIncluded || false,
+          price: group.holdLuggage?.price || 0,
+          info: group.holdLuggage?.info || "",
+        },
+      };
+      standardLinesTemp.push(line);
+    });
+
+    // Créer les lignes pour les bagages personnalisés
+    customBaggages.forEach((baggage) => {
+      const customType = baggage.customType || "sport";
+      const otherType =
+        otherBaggageOptions.find((opt) => opt.label === customType)?.value ||
+        "sport";
+
+      const line: BaggagePolicyLine = {
+        id: `other-${Date.now()}-${Math.random()}`,
+        baggageType: otherType,
+        handLuggageIcon: baggage.handLuggageIcon,
+        handLuggage: { weight: 0, isIncluded: false, price: 0, info: "" },
+        holdLuggage: { weight: 0, isIncluded: false, price: 0, info: "" },
+        otherBaggage: {
+          weight: baggage.weight,
+          price: baggage.price,
+          info: baggage.info || "",
+        },
+      };
+      otherLinesTemp.push(line);
+    });
+
+    setStandardLines(standardLinesTemp);
+    setOtherLines(otherLinesTemp);
+  };
+
+  // Charger les données existantes au montage du composant
+  useEffect(() => {
+    const existingBaggages = getValues(baggageFieldPath) as
+      | SeatBaggage[]
+      | undefined;
+    console.log("Chargement des bagages existants:", existingBaggages);
+
+    if (existingBaggages && existingBaggages.length > 0) {
+      convertSeatBaggagesToLines(existingBaggages);
+    }
+  }, [getValues, baggageFieldPath]);
 
   const convertToSeatBaggages = (): SeatBaggage[] => {
     const baggages: SeatBaggage[] = [];
@@ -73,7 +165,8 @@ export const useBaggagePolicy = <T extends Record<string, unknown>>({
           weight: line.handLuggage.weight,
           isIncluded: line.handLuggage.isIncluded,
           price: line.handLuggage.isIncluded ? 0 : line.handLuggage.price,
-          handLuggageIcon: line.handLuggageIcon || "handLuggae",
+          handLuggageIcon: line.handLuggageIcon,
+          info: line.handLuggage.info,
         });
       }
       if (line.holdLuggage.weight > 0) {
@@ -82,7 +175,8 @@ export const useBaggagePolicy = <T extends Record<string, unknown>>({
           weight: line.holdLuggage.weight,
           isIncluded: line.holdLuggage.isIncluded,
           price: line.holdLuggage.isIncluded ? 0 : line.holdLuggage.price,
-          handLuggageIcon: line.handLuggageIcon || "handLuggae",
+          handLuggageIcon: line.handLuggageIcon,
+          info: line.holdLuggage.info,
         });
       }
     });
@@ -90,14 +184,15 @@ export const useBaggagePolicy = <T extends Record<string, unknown>>({
     otherLines.forEach((line) => {
       if (line.otherBaggage && line.otherBaggage.weight > 0) {
         baggages.push({
-          baggageType: "custom" as any,
+          baggageType: "custom",
           weight: line.otherBaggage.weight,
           isIncluded: false,
           price: line.otherBaggage.price,
-          handLuggageIcon: line.handLuggageIcon || "handLuggae",
+          handLuggageIcon: line.handLuggageIcon,
           customType: otherBaggageOptions.find(
             (opt) => opt.value === line.baggageType
           )?.label,
+          info: line.otherBaggage.info,
         });
       }
     });
@@ -107,7 +202,7 @@ export const useBaggagePolicy = <T extends Record<string, unknown>>({
 
   const handleSave = () => {
     const baggages = convertToSeatBaggages();
-    setValue(baggageFieldPath, baggages as never);
+    setValue(baggageFieldPath, baggages as any);
     onClose();
   };
 
@@ -115,7 +210,7 @@ export const useBaggagePolicy = <T extends Record<string, unknown>>({
     const newLine: BaggagePolicyLine = {
       id: Date.now().toString(),
       baggageType: "standard",
-      handLuggageIcon: "handLuggae", // Par défaut handLuggage
+      handLuggageIcon: "handLuggage", // Par défaut handLuggage
       handLuggage: { weight: 10, isIncluded: true, price: 0, info: "" },
       holdLuggage: { weight: 20, isIncluded: true, price: 0, info: "" },
     };
@@ -126,7 +221,7 @@ export const useBaggagePolicy = <T extends Record<string, unknown>>({
     const newLine: BaggagePolicyLine = {
       id: `other${Date.now()}`,
       baggageType: "sport",
-      handLuggageIcon: "handLuggae", // Par défaut handLuggage
+      handLuggageIcon: "handLuggage", // Par défaut handLuggage
       otherBaggage: { weight: 20, price: 50, info: "" },
       handLuggage: { weight: 0, isIncluded: false, price: 0, info: "" },
       holdLuggage: { weight: 0, isIncluded: false, price: 0, info: "" },

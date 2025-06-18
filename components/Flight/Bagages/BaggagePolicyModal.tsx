@@ -25,7 +25,7 @@ interface BaggagePolicyModalV2Props<T extends Record<string, unknown>> {
   };
 }
 
-const BaggagePolicyModalV2 = <T extends Record<string, unknown>>({
+const BaggagePolicyModal = <T extends Record<string, unknown>>({
   isOpen,
   onClose,
   setValue,
@@ -52,6 +52,7 @@ const BaggagePolicyModalV2 = <T extends Record<string, unknown>>({
     updateHandLuggageIcon,
   } = useBaggagePolicy({
     setValue,
+    getValues,
     baggageFieldPath,
     onClose,
   });
@@ -62,7 +63,7 @@ const BaggagePolicyModalV2 = <T extends Record<string, unknown>>({
       onClose={onClose}
       title=""
       classNames={{
-        content: "max-w-[95vw]",
+        content: "max-w-[85vw]",
       }}
     >
       <BlockTitle
@@ -105,7 +106,7 @@ const BaggagePolicyModalV2 = <T extends Record<string, unknown>>({
         <div className="bg-white">
           <table className="w-full border-collapse">
             <thead>
-              <tr className="bg-[#4A90B8] text-white">
+              <tr className="bg-primary-950 text-white">
                 <th className="p-6 border-r border-blue-300 text-center font-semibold">
                   <div className="text-white text-lg">Bagages à mains</div>
                   <div className="text-base text-blue-100">Nombre de kg</div>
@@ -167,7 +168,7 @@ const BaggagePolicyModalV2 = <T extends Record<string, unknown>>({
                         icon={Plus}
                         onClick={addStandardLine}
                         variant="primary"
-                        className="bg-[#4A90B8] hover:bg-[#3A7FA8] text-white px-6 py-3 text-base"
+                        className="bg-primary-950 hover:bg-[#3A7FA8] text-white px-6 py-3 text-base"
                       >
                         Ajouter une ligne de bagages
                       </Button>
@@ -180,7 +181,7 @@ const BaggagePolicyModalV2 = <T extends Record<string, unknown>>({
 
           {/* Section autres bagages */}
           <div className="mt-6">
-            <div className="bg-[#4A90B8] text-white p-3 text-center font-semibold text-lg">
+            <div className="bg-primary-950 text-white p-3 text-center font-semibold text-lg">
               Options : Autres Bagages
             </div>
             {otherLines.length > 0 ? (
@@ -255,4 +256,4 @@ const BaggagePolicyModalV2 = <T extends Record<string, unknown>>({
   );
 };
 
-export default BaggagePolicyModalV2;
+export default BaggagePolicyModal;

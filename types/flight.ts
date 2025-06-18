@@ -93,6 +93,7 @@ export const flightAgencySeatSchema = z.object({
   quotaMode: z.enum(["base", "max"]).default("base"),
   seatPurchaseId: z.string().optional(),
   baggages: z.array(seatBaggageSchema).default([]),
+  handLuggageIcon: z.string().optional(),
   date: z.string().optional(),
 });
 
