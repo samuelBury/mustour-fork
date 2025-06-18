@@ -256,7 +256,7 @@ const Hebergement = ({
         color="#C7B198"
         rightElement={
           <div className="flex flex-col w-full border border-black-500 rounded-md p-4">
-            <div className="flex justify-start">
+            <div className="flex justify-center gap-4 items-center">
               <Rating
                 name="rating"
                 value={Number(ratingValue)}
@@ -264,6 +264,20 @@ const Hebergement = ({
                   root: "ml-2",
                 }}
               />
+              <div className="flex gap-6 text-sm text-gray-600">
+                {values.title && (
+                  <span className="font-xl font-bold">{values.title}</span>
+                )}
+                {values.city && (
+                  <span className="font-xl font-bold">{values.city}</span>
+                )}
+                {values.address && (
+                  <span className="font-xl font-bold">{values.address}</span>
+                )}
+                {values.postalCode && (
+                  <span className="font-xl font-bold">{values.postalCode}</span>
+                )}
+              </div>
             </div>
             <div className="flex gap-4 items-center">
               <LabelBlock
@@ -398,7 +412,7 @@ const tabButtons: TabButtonConfig[] = [
   },
   {
     value: "pricing",
-    label: "Tarification",
+    label: "Périodes tarifaires",
     icon: <DollarSign className="w-4 h-4" />,
   },
 ];

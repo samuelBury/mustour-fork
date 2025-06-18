@@ -30,8 +30,7 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
     currentEditingType,
     currentMeals,
     customMealNames,
-    currentTotals,
-    grandTotals,
+    ageTypeTotals,
     isEditing,
     methods,
     register,
@@ -174,6 +173,15 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
                           label={ageType.label}
                           outsideParentRoom={ageType.outsideParentRoom}
                         />
+                        <div className="text-xs text-gray-600 mt-1">
+                          Total:{" "}
+                          {ageTypeTotals[ageType.id]?.buying.toFixed(2) ||
+                            "0.00"}
+                          € /{" "}
+                          {ageTypeTotals[ageType.id]?.selling.toFixed(2) ||
+                            "0.00"}
+                          €
+                        </div>
                       </td>
                       {currentMeals.map((meal) => (
                         <td
@@ -214,11 +222,7 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
               </table>
 
               {/* Totaux et validation */}
-              <div className="flex justify-between items-center bg-blue-100 p-3 rounded">
-                <div className="text-sm font-medium">
-                  Achat: {currentTotals.buying.toFixed(2)}€ | Vente:{" "}
-                  {currentTotals.selling.toFixed(2)}€
-                </div>
+              <div className="flex justify-end items-center bg-blue-100 p-3 rounded">
                 <Button
                   onClick={validateCurrentEdit}
                   className="bg-blue-600 text-white"
@@ -282,17 +286,6 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
             </div>
           )}
 
-          {/* Totaux généraux */}
-          {restorationLines.length > 0 && (
-            <div className="mb-6 bg-gray-100 p-4 rounded-lg">
-              <h4 className="font-semibold mb-2">Totaux généraux</h4>
-              <div className="text-lg">
-                Achat: {grandTotals.buying.toFixed(2)}€ | Vente:{" "}
-                {grandTotals.selling.toFixed(2)}€
-              </div>
-            </div>
-          )}
-
           {/* Actions */}
           <div className="flex gap-2 justify-end">
             <Button variant="secondary" onClick={() => setIsEditing(false)}>
@@ -312,11 +305,21 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
           <div className="flex-1">
             <div className="flex flex-col gap-1">
               <p>{summary}</p>
-              {grandTotals.buying > 0 && (
-                <p className="text-sm text-gray-600">
-                  Achat: {grandTotals.buying.toFixed(2)}€ | Vente:{" "}
-                  {grandTotals.selling.toFixed(2)}€
-                </p>
+              {restorationLines.length > 0 && (
+                <div className="text-sm text-gray-600">
+                  <div className="flex flex-wrap gap-4">
+                    {ageTypes.map((ageType) => (
+                      <span key={ageType.id}>
+                        {ageType.label}:{" "}
+                        {ageTypeTotals[ageType.id]?.buying.toFixed(2) || "0.00"}
+                        € /{" "}
+                        {ageTypeTotals[ageType.id]?.selling.toFixed(2) ||
+                          "0.00"}
+                        €
+                      </span>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           </div>

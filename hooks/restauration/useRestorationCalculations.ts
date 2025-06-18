@@ -15,39 +15,50 @@ export function useRestorationCalculations({
   tempData,
   ageTypes,
 }: CalculationProps) {
-  const currentTotals = useMemo(() => {
-    return currentMeals.reduce(
-      (acc, meal) => {
-        ageTypes.forEach((ageType) => {
-          const mealData = tempData[ageType.id]?.[meal];
-          if (mealData) {
-            acc.buying += mealData.buyingPrice || 0;
-            acc.selling += mealData.sellingPrice || 0;
-          }
-        });
-        return acc;
-      },
-      { buying: 0, selling: 0 }
-    );
-  }, [currentMeals, tempData, ageTypes]);
+  // Totaux combinés par type d'âge (lignes validées + données temporaires)
+  const ageTypeTotals = useMemo(() => {
+    const totals: Record<string, { buying: number; selling: number }> = {};
+
+    ageTypes.forEach((ageType) => {
+      totals[ageType.id] = { buying: 0, selling: 0 };
+
+      // Lignes validées
+      restorationLines.forEach((line) => {
+        const ageTypeData = line.meals[ageType.id];
+        if (ageTypeData) {
+          Object.values(ageTypeData).forEach((mealData) => {
+            totals[ageType.id].buying += mealData.buyingPrice || 0;
+            totals[ageType.id].selling += mealData.sellingPrice || 0;
+          });
+        }
+      });
+
+      // Données temporaires en cours de saisie
+      currentMeals.forEach((meal) => {
+        const mealData = tempData[ageType.id]?.[meal];
+        if (mealData) {
+          totals[ageType.id].buying += mealData.buyingPrice || 0;
+          totals[ageType.id].selling += mealData.sellingPrice || 0;
+        }
+      });
+    });
+
+    return totals;
+  }, [restorationLines, currentMeals, tempData, ageTypes]);
 
   const grandTotals = useMemo(() => {
-    return restorationLines.reduce(
-      (acc, line) => {
-        Object.values(line.meals).forEach((ageTypeData) => {
-          Object.values(ageTypeData).forEach((mealData) => {
-            acc.buying += mealData.buyingPrice || 0;
-            acc.selling += mealData.sellingPrice || 0;
-          });
-        });
+    return Object.values(ageTypeTotals).reduce(
+      (acc, ageTypeTotal) => {
+        acc.buying += ageTypeTotal.buying;
+        acc.selling += ageTypeTotal.selling;
         return acc;
       },
       { buying: 0, selling: 0 }
     );
-  }, [restorationLines]);
+  }, [ageTypeTotals]);
 
   return {
-    currentTotals,
+    ageTypeTotals,
     grandTotals,
   };
 }
