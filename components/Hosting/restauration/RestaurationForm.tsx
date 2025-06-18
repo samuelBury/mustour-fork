@@ -6,10 +6,9 @@ import Button from "@/components/Button";
 import { Edit3, Trash2 } from "lucide-react";
 import { AgeType } from "@prisma/client";
 import { AgeTypeDisplay } from "@/components/AgeType";
-import {
-  useHostingRestoration,
-  MEAL_OPTIONS,
-} from "@/hooks/useHostingRestoration";
+import { Modal } from "@/components/ui/Modal";
+import { useHostingRestoration } from "@/hooks/useHostingRestoration";
+import { MEAL_OPTIONS } from "@/types/restoration";
 
 type Props = {
   ageTypes: AgeType[];
@@ -37,11 +36,18 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
     methods,
     register,
     isSaving,
+    showMealModal,
+    customMealName,
     getUsedMealTypes,
     selectRestorationTypeForEdit,
     editExistingLine,
     removeCurrentMeal,
     addCustomMeal,
+    getAvailableStandardMeals,
+    handleStandardMealSelection,
+    handleCustomMealSubmit,
+    closeMealModal,
+    setCustomMealName,
     validateCurrentEdit,
     removeRestorationLine,
     cancelCurrentEdit,
@@ -319,6 +325,54 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
           </Button>
         </div>
       )}
+
+      <Modal
+        isOpen={showMealModal}
+        onClose={closeMealModal}
+        title="Ajouter un repas"
+        classNames={{
+          content: "max-w-lg",
+        }}
+      >
+        <div className="space-y-4">
+          <div>
+            <h4 className="font-medium mb-3">Repas disponibles</h4>
+            <div className="space-y-2">
+              {getAvailableStandardMeals().map((meal) => (
+                <button
+                  key={meal.key}
+                  onClick={() =>
+                    handleStandardMealSelection(meal.key, meal.label)
+                  }
+                  className="w-full text-left p-3 border rounded-lg hover:bg-blue-50 hover:border-blue-300 transition-colors"
+                >
+                  <div className="font-medium">{meal.label}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="border-t pt-4">
+            <h4 className="font-medium mb-3">Repas personnalisé</h4>
+            <div className="space-y-3">
+              <Input
+                type="text"
+                value={customMealName}
+                onChange={(e) => setCustomMealName(e.target.value)}
+                placeholder="Nom du repas personnalisé"
+                className="w-full"
+              />
+              <Button
+                onClick={handleCustomMealSubmit}
+                disabled={!customMealName.trim()}
+                className="w-full bg-blue-600 text-white"
+              >
+                Ajouter le repas personnalisé
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Modal>
     </FormProvider>
   );
 }

@@ -1,18 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "@/components/ui/use-toast";
 import { AgeType } from "@prisma/client";
-import useSWR from "swr";
-
-// Fetcher pour SWR
-const fetcher = (url: string) =>
-  fetch(url).then(async (res) => {
-    if (!res.ok) {
-      const errorText = await res.text();
-      throw new Error(`Erreur ${res.status}: ${errorText}`);
-    }
-    return res.json();
-  });
+import { MEAL_OPTIONS, MealData } from "@/types/restoration";
+import { useHostingRestorationData } from "./restauration/useHostingRestorationData";
+import { useRestorationReducer } from "./restauration/useRestorationReducer";
+import { useMealModal } from "./restauration/useMealModal";
+import { useRestorationCalculations } from "./restauration/useRestorationCalculations";
+import { RestorationService } from "@/services/hosting/restoration.service";
 
 interface UseHostingRestorationProps {
   ageTypes: AgeType[];
@@ -20,64 +15,23 @@ interface UseHostingRestorationProps {
   subPeriodId?: string;
 }
 
-interface MealData {
-  included: boolean;
-  buyingPrice?: number | null;
-  sellingPrice?: number | null;
-}
-
-// Types de restauration disponibles
-export const MEAL_OPTIONS = {
-  breakfast: {
-    value: "breakfast",
-    label: "Petit-déjeuner",
-    meals: ["petit-dejeuner"],
-  },
-  halfBoard: {
-    value: "demi-pension",
-    label: "Demi-pension",
-    meals: ["petit-dejeuner", "dejeuner", "diner"],
-  },
-  fullBoard: {
-    value: "pension-complete",
-    label: "Pension complète",
-    meals: ["petit-dejeuner", "dejeuner", "diner"],
-  },
-  allInclusive: {
-    value: "all-inclusive",
-    label: "All inclusive",
-    meals: ["petit-dejeuner", "dejeuner", "diner", "all"],
-  },
-} as const;
-
-interface RestorationLine {
-  id: string;
-  type: string;
-  label: string;
-  meals: Record<string, Record<string, MealData>>;
-}
-
 export function useHostingRestoration({
   ageTypes,
   periodId,
   subPeriodId,
 }: UseHostingRestorationProps) {
-  const [restorationLines, setRestorationLines] = useState<RestorationLine[]>(
-    []
-  );
-  const [selectedMealOption, setSelectedMealOption] = useState<string>("");
-  const [currentEditingType, setCurrentEditingType] = useState<string>("");
-  const [currentEditingLineId, setCurrentEditingLineId] = useState<
-    string | null
-  >(null);
-  const [currentMeals, setCurrentMeals] = useState<string[]>([]);
-  const [customMealNames, setCustomMealNames] = useState<
-    Record<string, string>
-  >({});
-  const [isEditing, setIsEditing] = useState<boolean>(true);
-  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [isEditing, setIsEditing] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
 
-  // Form pour l'édition temporaire
+  // Hooks modulaires
+  const { restorationLines, isLoading, error, mutate } = useHostingRestorationData({
+    periodId,
+    subPeriodId,
+  });
+  
+  const { state, dispatch } = useRestorationReducer(restorationLines);
+  const modalProps = useMealModal();
+  
   const methods = useForm<{
     tempData: Record<string, Record<string, MealData>>;
   }>({
@@ -85,191 +39,76 @@ export function useHostingRestoration({
   });
 
   const { register, watch, setValue, reset: resetTemp } = methods;
-
-  // Récupération des données
-  const url = subPeriodId
-    ? `/api/meals/subPeriod?subPeriodId=${subPeriodId}`
-    : periodId
-    ? `/api/meals?periodId=${periodId}`
-    : null;
-
-  const { data, error, mutate } = useSWR(url, fetcher, {
-    revalidateOnFocus: false,
-    onSuccess: (res) => {
-      if (res.data?.restorationLines) {
-        setRestorationLines(res.data.restorationLines);
-      }
-    },
-  });
-
   const watchTempData = watch("tempData") || {};
 
-  // Calculer les totaux en temps réel
-  const currentTotals = currentMeals.reduce(
-    (acc, meal) => {
-      ageTypes.forEach((ageType) => {
-        const mealData = watchTempData[ageType.id]?.[meal];
-        if (mealData) {
-          acc.buying += mealData.buyingPrice || 0;
-          acc.selling += mealData.sellingPrice || 0;
-        }
-      });
-      return acc;
-    },
-    { buying: 0, selling: 0 }
-  );
+  // Calculs
+  const calculations = useRestorationCalculations({
+    restorationLines: state.restorationLines,
+    currentMeals: state.currentMeals,
+    tempData: watchTempData,
+    ageTypes,
+  });
 
-  // Calculer les totaux généraux
-  const grandTotals = restorationLines.reduce(
-    (acc, line) => {
-      Object.values(line.meals).forEach((ageTypeData) => {
-        Object.values(ageTypeData).forEach((mealData) => {
-          acc.buying += mealData.buyingPrice || 0;
-          acc.selling += mealData.sellingPrice || 0;
-        });
-      });
-      return acc;
-    },
-    { buying: 0, selling: 0 }
-  );
+  // Synchroniser les données chargées
+  useEffect(() => {
+    if (restorationLines.length > 0) {
+      dispatch({ type: "SET_RESTORATION_LINES", payload: restorationLines });
+    }
+  }, [restorationLines, dispatch]);
 
-  // Récupérer tous les repas déjà utilisés pour éviter les doublons
-  const getUsedMealTypes = (): string[] => {
-    const used = new Set<string>();
-    restorationLines.forEach((line) => {
-      // Ignorer la ligne en cours d'édition
-      if (currentEditingLineId && line.id === currentEditingLineId) {
-        return;
-      }
-      used.add(line.type);
-    });
-    return Array.from(used);
-  };
-
-  // Sélectionner un type de restauration
+  // Actions
   const selectRestorationTypeForEdit = () => {
-    if (!selectedMealOption) return;
+    if (!state.selectedMealOption) return;
 
     let meals: string[] = [];
-    let editingType = selectedMealOption;
+    let editingType = state.selectedMealOption;
 
-    if (selectedMealOption === "special") {
+    if (state.selectedMealOption === "special") {
       const customMeal = prompt("Entrez le nom du repas spécial :");
       if (!customMeal) return;
       meals = [customMeal];
       editingType = `special-${customMeal}`;
     } else {
       const option = Object.values(MEAL_OPTIONS).find(
-        (opt) => opt.value === selectedMealOption
+        (opt) => opt.value === state.selectedMealOption
       );
       if (option) {
         meals = [...option.meals];
       }
     }
 
-    setCurrentEditingType(editingType);
-    setCurrentMeals(meals);
+    dispatch({ type: "SET_CURRENT_EDITING_TYPE", payload: editingType });
+    dispatch({ type: "SET_CURRENT_MEALS", payload: meals });
 
-    // Initialiser les données temporaires
-    const tempData: Record<string, Record<string, MealData>> = {};
-    ageTypes.forEach((ageType) => {
-      tempData[ageType.id] = {};
-      meals.forEach((meal) => {
-        tempData[ageType.id][meal] = {
-          included: true,
-          buyingPrice: null,
-          sellingPrice: null,
-        };
-      });
-    });
-
+    const tempData = RestorationService.initializeTempData(ageTypes, meals);
     resetTemp({ tempData });
   };
 
-  // Supprimer un repas individuel
-  const removeCurrentMeal = (mealToRemove: string) => {
-    const newMeals = currentMeals.filter((meal) => meal !== mealToRemove);
-    setCurrentMeals(newMeals);
+  const editExistingLine = (lineId: string) => {
+    const line = state.restorationLines.find((l) => l.id === lineId);
+    if (!line) return;
 
-    ageTypes.forEach((ageType) => {
-      setValue(`tempData.${ageType.id}.${mealToRemove}`, undefined);
+    const option = Object.values(MEAL_OPTIONS).find(
+      (opt) => opt.value === line.type
+    );
+    
+    dispatch({ 
+      type: "SET_SELECTED_MEAL_OPTION", 
+      payload: option ? option.value : "special" 
     });
+    dispatch({ type: "SET_CURRENT_EDITING_TYPE", payload: line.type });
+    dispatch({ type: "SET_CURRENT_EDITING_LINE_ID", payload: lineId });
+    dispatch({ type: "SET_CURRENT_MEALS", payload: Object.keys(line.meals) });
+
+    const customNames = RestorationService.detectCustomMealNames(line.meals);
+    dispatch({ type: "SET_CUSTOM_MEAL_NAMES", payload: customNames });
+
+    const tempData = RestorationService.loadLineDataIntoTemp(line);
+    resetTemp({ tempData });
   };
 
-  // Ajouter un repas à la configuration actuelle
-  const addCustomMeal = () => {
-    const standardMeals = [
-      { key: "petit-dejeuner", label: "Petit-déjeuner" },
-      { key: "dejeuner", label: "Déjeuner" },
-      { key: "diner", label: "Dîner" },
-      { key: "all", label: "All" },
-    ];
-
-    // Filtrer les repas standards qui ne sont pas déjà présents
-    const availableStandardMeals = standardMeals.filter(
-      (meal) => !currentMeals.includes(meal.key)
-    );
-
-    let options = "";
-    let optionsList: { key: string; label: string; isCustom: boolean }[] = [];
-
-    // Ajouter les repas standards disponibles
-    availableStandardMeals.forEach((meal, index) => {
-      options += `${index + 1}. ${meal.label}\n`;
-      optionsList.push({ ...meal, isCustom: false });
-    });
-
-    // Ajouter l'option pour un repas personnalisé
-    if (availableStandardMeals.length > 0) {
-      options += `${availableStandardMeals.length + 1}. Repas personnalisé\n`;
-      optionsList.push({
-        key: "custom",
-        label: "Repas personnalisé",
-        isCustom: true,
-      });
-    } else {
-      options += "1. Repas personnalisé\n";
-      optionsList.push({
-        key: "custom",
-        label: "Repas personnalisé",
-        isCustom: true,
-      });
-    }
-
-    const choice = prompt(
-      `Choisissez le type de repas à ajouter :\n${options}\nEntrez le numéro :`
-    );
-    if (!choice || !choice.trim()) return;
-
-    const choiceIndex = parseInt(choice.trim()) - 1;
-    if (choiceIndex < 0 || choiceIndex >= optionsList.length) {
-      toast({
-        title: "Erreur",
-        description: "Choix invalide",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const selectedOption = optionsList[choiceIndex];
-    let mealKey: string;
-    let mealLabel: string;
-
-    if (selectedOption.isCustom) {
-      // Repas personnalisé
-      const customMealName = prompt("Entrez le nom du repas personnalisé :");
-      if (!customMealName || !customMealName.trim()) return;
-
-      mealKey = customMealName.toLowerCase().replace(/\s+/g, "-");
-      mealLabel = customMealName.trim();
-    } else {
-      // Repas standard
-      mealKey = selectedOption.key;
-      mealLabel = selectedOption.label;
-    }
-
-    // Vérifier si le repas n'existe pas déjà
-    if (currentMeals.includes(mealKey)) {
+  const handleStandardMealSelection = (mealKey: string, mealLabel: string) => {
+    if (state.currentMeals.includes(mealKey)) {
       toast({
         title: "Erreur",
         description: "Ce repas existe déjà dans la configuration",
@@ -278,18 +117,8 @@ export function useHostingRestoration({
       return;
     }
 
-    const newMeals = [...currentMeals, mealKey];
-    setCurrentMeals(newMeals);
-
-    // Sauvegarder le nom personnalisé seulement si c'est un repas personnalisé
-    if (selectedOption.isCustom) {
-      setCustomMealNames((prev) => ({
-        ...prev,
-        [mealKey]: mealLabel,
-      }));
-    }
-
-    // Initialiser les données pour ce nouveau repas
+    dispatch({ type: "SET_CURRENT_MEALS", payload: [...state.currentMeals, mealKey] });
+    
     ageTypes.forEach((ageType) => {
       setValue(`tempData.${ageType.id}.${mealKey}`, {
         included: true,
@@ -297,119 +126,94 @@ export function useHostingRestoration({
         sellingPrice: null,
       });
     });
+
+    modalProps.closeMealModal();
   };
 
-  // Éditer une ligne existante
-  const editExistingLine = (lineId: string) => {
-    const line = restorationLines.find((l) => l.id === lineId);
-    if (!line) return;
+  const handleCustomMealSubmit = () => {
+    const validated = modalProps.validateCustomMealName();
+    if (!validated) return;
 
-    const option = Object.values(MEAL_OPTIONS).find(
-      (opt) => opt.value === line.type
-    );
-    if (option) {
-      setSelectedMealOption(option.value);
-    } else {
-      setSelectedMealOption("special");
+    const { mealKey, mealLabel } = validated;
+
+    if (state.currentMeals.includes(mealKey)) {
+      toast({
+        title: "Erreur",
+        description: "Ce repas existe déjà dans la configuration",
+        variant: "destructive",
+      });
+      return;
     }
 
-    setCurrentEditingType(line.type);
-    setCurrentEditingLineId(lineId);
-    setCurrentMeals(Object.keys(line.meals));
+    dispatch({ type: "SET_CURRENT_MEALS", payload: [...state.currentMeals, mealKey] });
+    dispatch({ type: "ADD_CUSTOM_MEAL_NAME", payload: { key: mealKey, name: mealLabel } });
 
-    // Détecter les repas personnalisés (repas qui ne sont pas dans mealLabels standards)
-    const customNames: Record<string, string> = {};
-    Object.keys(line.meals).forEach((mealName) => {
-      const standardMealLabels = ["petit-dejeuner", "dejeuner", "diner", "all"];
-      if (!standardMealLabels.includes(mealName)) {
-        // C'est un repas personnalisé, utiliser la première lettre en majuscule comme nom d'affichage
-        customNames[mealName] = mealName
-          .split("-")
-          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-          .join(" ");
-      }
-    });
-    setCustomMealNames(customNames);
-
-    // Charger les données dans le formulaire
-    const tempData: Record<string, Record<string, MealData>> = {};
-    Object.entries(line.meals).forEach(([mealName, ageTypeData]) => {
-      Object.entries(ageTypeData).forEach(([ageTypeId, mealData]) => {
-        if (!tempData[ageTypeId]) {
-          tempData[ageTypeId] = {};
-        }
-        tempData[ageTypeId][mealName] = mealData;
+    ageTypes.forEach((ageType) => {
+      setValue(`tempData.${ageType.id}.${mealKey}`, {
+        included: true,
+        buyingPrice: null,
+        sellingPrice: null,
       });
     });
 
-    resetTemp({ tempData });
+    modalProps.closeMealModal();
   };
 
-  // Valider la configuration
+  const removeCurrentMeal = (mealToRemove: string) => {
+    dispatch({ type: "REMOVE_CURRENT_MEAL", payload: mealToRemove });
+    ageTypes.forEach((ageType) => {
+      setValue(`tempData.${ageType.id}.${mealToRemove}`, undefined);
+    });
+  };
+
   const validateCurrentEdit = () => {
-    if (!currentEditingType || currentMeals.length === 0) return;
+    if (!state.currentEditingType || state.currentMeals.length === 0) return;
 
-    const option = Object.values(MEAL_OPTIONS).find(
-      (opt) => opt.value === selectedMealOption
+    const label = RestorationService.getMealOptionLabel(
+      state.selectedMealOption, 
+      state.currentMeals
     );
-    const label = option ? option.label : currentMeals[0];
+    
+    const meals = RestorationService.restructureTempDataByMeals(
+      state.currentMeals,
+      watchTempData,
+      ageTypes
+    );
 
-    // Restructurer les données par repas
-    const mealsByName: Record<string, Record<string, MealData>> = {};
-    currentMeals.forEach((meal) => {
-      mealsByName[meal] = {};
-      ageTypes.forEach((ageType) => {
-        const mealData = watchTempData[ageType.id]?.[meal];
-        if (mealData) {
-          mealsByName[meal][ageType.id] = mealData;
-        }
-      });
-    });
-
-    if (currentEditingLineId) {
-      // Modifier
-      setRestorationLines((prev) =>
-        prev.map((line) =>
-          line.id === currentEditingLineId
-            ? { ...line, label, meals: mealsByName }
-            : line
-        )
-      );
-    } else {
-      // Créer
-      const newLine: RestorationLine = {
-        id: Date.now().toString(),
-        type: currentEditingType,
+    if (state.currentEditingLineId) {
+      const updatedLine = RestorationService.createRestorationLine(
+        state.currentEditingLineId,
+        state.currentEditingType,
         label,
-        meals: mealsByName,
-      };
-      setRestorationLines((prev) => [...prev, newLine]);
+        meals
+      );
+      dispatch({ 
+        type: "UPDATE_RESTORATION_LINE", 
+        payload: { id: state.currentEditingLineId, line: updatedLine } 
+      });
+    } else {
+      const newLine = RestorationService.createRestorationLine(
+        Date.now().toString(),
+        state.currentEditingType,
+        label,
+        meals
+      );
+      dispatch({ type: "ADD_RESTORATION_LINE", payload: newLine });
     }
 
-    // Reset
-    setCurrentEditingType("");
-    setCurrentEditingLineId(null);
-    setCurrentMeals([]);
-    setCustomMealNames({});
+    dispatch({ type: "RESET_EDITING" });
     resetTemp({ tempData: {} });
   };
 
-  // Supprimer une ligne
-  const removeRestorationLine = (id: string) => {
-    setRestorationLines((prev) => prev.filter((line) => line.id !== id));
-  };
-
-  // Annuler l'édition
   const cancelCurrentEdit = () => {
-    setCurrentEditingType("");
-    setCurrentEditingLineId(null);
-    setCurrentMeals([]);
-    setCustomMealNames({});
-    setSelectedMealOption("");
+    dispatch({ type: "RESET_EDITING" });
     resetTemp({ tempData: {} });
   };
 
-  // Sauvegarder
+  const removeRestorationLine = (id: string) => {
+    dispatch({ type: "REMOVE_RESTORATION_LINE", payload: id });
+  };
+
   const onSave = async () => {
     if (!periodId && !subPeriodId) {
       toast({
@@ -426,19 +230,12 @@ export function useHostingRestoration({
 
     try {
       setIsSaving(true);
-      const response = await fetch(saveUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          periodId,
-          subPeriodId,
-          restorationLines,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Erreur lors de l'enregistrement");
-      }
+      await RestorationService.saveRestoration(
+        saveUrl,
+        periodId,
+        subPeriodId,
+        state.restorationLines
+      );
 
       toast({
         title: "Succès",
@@ -458,30 +255,41 @@ export function useHostingRestoration({
   };
 
   return {
-    restorationLines,
-    selectedMealOption,
-    currentEditingType,
-    currentEditingLineId,
-    currentMeals,
-    customMealNames,
-    currentTotals,
-    grandTotals,
+    // État
+    restorationLines: state.restorationLines,
+    selectedMealOption: state.selectedMealOption,
+    currentEditingType: state.currentEditingType,
+    currentEditingLineId: state.currentEditingLineId,
+    currentMeals: state.currentMeals,
+    customMealNames: state.customMealNames,
+    ...calculations,
     isEditing,
+    isSaving,
+    isLoading,
+    error,
     methods,
     register,
-    isSaving,
-    getUsedMealTypes,
+    
+    // Modal
+    ...modalProps,
+
+    // Actions
+    setSelectedMealOption: (value: string) => 
+      dispatch({ type: "SET_SELECTED_MEAL_OPTION", payload: value }),
+    setIsEditing,
+    getUsedMealTypes: () => 
+      RestorationService.getUsedMealTypes(state.restorationLines, state.currentEditingLineId),
+    getAvailableStandardMeals: () => 
+      RestorationService.getAvailableStandardMeals(state.currentMeals),
     selectRestorationTypeForEdit,
     editExistingLine,
     removeCurrentMeal,
-    addCustomMeal,
+    addCustomMeal: modalProps.openMealModal,
+    handleStandardMealSelection,
+    handleCustomMealSubmit,
     validateCurrentEdit,
-    removeRestorationLine,
     cancelCurrentEdit,
+    removeRestorationLine,
     onSave,
-    setIsEditing,
-    setSelectedMealOption,
-    isLoading: !data && !error && periodId !== undefined,
-    error,
   };
 }
