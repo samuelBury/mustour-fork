@@ -48,11 +48,6 @@ export const MEAL_OPTIONS = {
     label: "All inclusive",
     meals: ["petit-dejeuner", "dejeuner", "diner", "all"],
   },
-  special: {
-    value: "special",
-    label: "Repas spécial",
-    meals: [],
-  },
 } as const;
 
 interface RestorationLine {

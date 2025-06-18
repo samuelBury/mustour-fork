@@ -79,27 +79,6 @@ export default function PricingPeriodForm({
     string | null
   >(null);
 
-  // components/Hosting/PricingPeriodForm.tsx
-  const toggleMultiRoomPricingEditor = (periodId: string) => {
-    setEditingMultiRoomPricingForPeriodId((currentId) => {
-      const newId = currentId === periodId ? null : periodId;
-      if (newId) {
-        setShowingPriceDetailsForPeriodId(null);
-      }
-      return newId;
-    });
-  };
-
-  const togglePriceDetails = (periodId: string) => {
-    setShowingPriceDetailsForPeriodId((currentId) => {
-      const newId = currentId === periodId ? null : periodId;
-      if (newId) {
-        setEditingMultiRoomPricingForPeriodId(null);
-      }
-      return newId;
-    });
-  };
-
   const handleShowSubPeriodsClick = (period: PricingPeriodFormData) => {
     if (selectedPeriodForSubPeriods?.id !== period.id) {
       setEditingMultiRoomPricingForPeriodId(null);
