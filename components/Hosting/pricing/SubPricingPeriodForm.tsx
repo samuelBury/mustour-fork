@@ -23,6 +23,7 @@ import { useSubPricingPeriod } from "@/hooks/useSubPricingPeriod";
 import { RestorationForm } from "../restauration/RestaurationForm";
 import RoomPricingSimple from "@/components/Pricing/RoomPricingSimple";
 import { Modal } from "@/components/ui/Modal";
+import RestaurantSummary from "@/components/Hosting/RestaurationSummary";
 
 interface SubPricingPeriodFormProps {
   pricingPeriodId: string;
@@ -124,59 +125,106 @@ export default function SubPricingPeriodForm({
             </Button>
           </div>
         ) : (
-          <div className="grid gap-6">
+          <div className="grid gap-5">
             {subPeriods.map((period) => (
               <div
                 key={period.id}
-                className="border rounded-md bg-white shadow-sm overflow-hidden"
+                className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden hover:shadow-xl transition-shadow duration-300"
               >
-                <div className="p-4 flex justify-between items-center border-b">
-                  <div>
-                    <h3 className="font-semibold text-lg">
-                      {formatPeriodType(period.periodType)}
-                    </h3>
-                    <div className="mt-1 text-sm text-gray-600">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4" />
-                        Du {formatDate(period.startDate)} au{" "}
-                        {formatDate(period.endDate)}
+                <div className="flex items-stretch min-h-[120px]">
+                  {/* Icône de sous-période - style maquette plus petite */}
+                  <div className="flex-shrink-0 w-24 bg-gradient-to-br from-indigo-500 via-blue-500 to-cyan-600 flex items-center justify-center relative overflow-hidden">
+                    <div className="absolute inset-0 bg-black/10"></div>
+                    <div className="relative z-10 text-center">
+                      <Filter className="w-6 h-6 text-white mx-auto" />
+                    </div>
+                    {/* Effet de design */}
+                    <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-white/10 rounded-full"></div>
+                    <div className="absolute -top-2 -left-2 w-12 h-12 bg-white/5 rounded-full"></div>
+                  </div>
+
+                  {/* Contenu principal */}
+                  <div className="flex-1 p-6 flex flex-col justify-between">
+                    <div>
+                      {/* Titre principal */}
+                      <h4 className="text-xl font-bold text-gray-800 mb-3">
+                        {formatPeriodType(period.periodType)}
+                      </h4>
+
+                      {/* Informations */}
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center">
+                          <Calendar className="w-4 h-4 text-indigo-600" />
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium text-gray-500">
+                            Période
+                          </div>
+                          <div className="text-base font-semibold text-gray-900">
+                            Du {formatDate(period.startDate)} au{" "}
+                            {formatDate(period.endDate)}
+                          </div>
+                        </div>
                       </div>
+
+                      {/* Informations de restauration */}
+                      <RestaurantSummary subPeriodId={period.id} />
                     </div>
                   </div>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => handleEditSubPeriod(period)}
-                    >
-                      <Edit className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setRoomPricingModalSubPeriodId(period.id)}
-                      title="Configurer les tarifs des chambres pour cette sous-période"
-                    >
-                      <DollarSign className="w-4 h-4" />
-                      Tarifs chambres
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setRestorationModalSubPeriodId(period.id)}
-                      title="Gérer la restauration de cette sous-période"
-                    >
-                      <UtensilsCrossed className="w-4 h-4" />
-                      Restauration
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="text-red-500 hover:text-red-600 border-red-500 hover:border-red-600"
-                      onClick={() => handleDeleteSubPeriod(period.id as string)}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+
+                  {/* Boutons d'action - style maquette droite */}
+                  <div className="flex flex-col justify-center p-3 bg-gray-50 border-l border-gray-200">
+                    <div className="space-y-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleEditSubPeriod(period)}
+                        title="Modifier la sous-période"
+                        className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 p-1.5"
+                      >
+                        <Edit className="w-3 h-3" />
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setRoomPricingModalSubPeriodId(period.id)
+                        }
+                        title="Configurer les tarifs des chambres"
+                        className="bg-green-50 text-green-700 border-green-200 hover:bg-green-100 p-1.5"
+                      >
+                        <DollarSign className="w-3 h-3" />
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setRestorationModalSubPeriodId(period.id)
+                        }
+                        title="Gérer la restauration"
+                        className="bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100 p-1.5"
+                      >
+                        <UtensilsCrossed className="w-3 h-3" />
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          handleDeleteSubPeriod(period.id as string)
+                        }
+                        title="Supprimer la sous-période"
+                        className="bg-red-50 text-red-700 border-red-200 hover:bg-red-100 p-1.5"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
 
