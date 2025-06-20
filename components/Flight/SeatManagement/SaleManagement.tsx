@@ -46,7 +46,6 @@ export const SaleManagement = ({
   const editModes = useAtomValue(editModesAtom, { store });
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
   const [baggageRow, setBaggageRow] = useState<number | null>(null);
-  const [useNewBaggageModal, setUseNewBaggageModal] = useState(true);
   const {
     fields: saleFields,
     append: appendSale,

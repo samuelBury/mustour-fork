@@ -20,6 +20,7 @@ import { useSetAtom, useAtomValue } from "jotai";
 import { editModesAtom } from "@/atoms/transport";
 import { store } from "@/providers/JotaiProvider";
 import SaleManagement from "./SaleManagement";
+import AllotmentManagement from "./AllotmentManagement";
 import FlightInfo from "@/components/Flight/FlightInfo";
 import SeatsInfos from "@/components/Flight/SeatInfos";
 import { updateFlightSeats } from "@/actions/flight.actions";
@@ -145,15 +146,24 @@ const SeatManagement = ({
         .filter(
           (issue) =>
             issue.path.includes("seatPurchases") ||
-            issue.path.includes("flightAgencySeats")
+            issue.path.includes("flightAgencySeats") ||
+            issue.path.includes("flightAgencySeatsAllotment")
         )
         .map((issue) => {
-          const path = issue.path.join(".");
-          return `${path}: ${issue.message}`;
+          let translatedPath = issue.path.join(".");
+
+          // Traduire les chemins en français
+          translatedPath = translatedPath
+            .replace(/seatPurchases/g, "Achats de sièges")
+            .replace(/flightAgencySeats(?!Allotment)/g, "Sièges en vente")
+            .replace(/flightAgencySeatsAllotment/g, "Sièges d'allotement");
+
+          return `${translatedPath}: ${issue.message}`;
         });
 
       if (seatErrors.length > 0) {
         setValidationErrors(seatErrors);
+        console.log(validationResult.error.issues);
         toast({
           title: "Erreur de validation",
           description: "Veuillez corriger les erreurs ci-dessous",
@@ -168,6 +178,7 @@ const SeatManagement = ({
       const result = await updateFlightSeats(flightId, {
         seatPurchases: formData.seatPurchases || [],
         flightAgencySeats: formData.flightAgencySeats || [],
+        flightAgencySeatsAllotment: formData.flightAgencySeatsAllotment || [],
       });
 
       if (!result.success) {
@@ -237,6 +248,7 @@ const SeatManagement = ({
           {tabs.map((tab) => (
             <Button
               key={tab.id}
+              type="button"
               variant="transparent"
               onClick={() => setActiveTab(tab.id)}
               className={`py-2 px-1 border-b-2 font-medium text-sm ${
@@ -276,6 +288,7 @@ const SeatManagement = ({
             actions={(item, i) => (
               <div className="flex gap-2">
                 <Button
+                  type="button"
                   variant="transparent"
                   onClick={() => removeSeatPurchase(i)}
                   className="p-1 text-red-600"
@@ -283,6 +296,7 @@ const SeatManagement = ({
                   <Trash2 size={16} />
                 </Button>
                 <Button
+                  type="button"
                   variant="transparent"
                   onClick={() =>
                     setEditModesAtom((m) => ({
@@ -295,6 +309,7 @@ const SeatManagement = ({
                   <Pencil size={16} />
                 </Button>
                 <Button
+                  type="button"
                   variant="transparent"
                   onClick={() =>
                     insertSeatPurchase?.(i + 1, makeNewItem(i + 2))
@@ -327,7 +342,13 @@ const SeatManagement = ({
         )}
 
         {activeTab === "allotment" && (
-          <div className="p-8 text-center text-gray-500">Allotement</div>
+          <AllotmentManagement
+            errors={errors}
+            control={control}
+            setValue={setValue}
+            getValues={getValues}
+            flightInfo={flightInfo}
+          />
         )}
       </div>
 

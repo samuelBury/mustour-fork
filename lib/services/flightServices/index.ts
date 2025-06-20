@@ -280,11 +280,70 @@ export const flightService = {
       ),
     });
 
+    // Reconstruct allotment blocks from flightAgencySeats
+    const allotmentBlocks = [];
+    const allotmentSeats = flight.flightAgencySeats.filter(
+      (seat) => seat.allocationType === "ALLOTMENT"
+    );
+
+    // Group seats by groupName
+    const seatsByGroup = allotmentSeats.reduce((acc, seat) => {
+      const groupName = seat.groupName || "default";
+      if (!acc[groupName]) acc[groupName] = [];
+      acc[groupName].push({
+        id: seat.id,
+        clientType: seat.clientType as any,
+        seatClass: seat.seatClass as any,
+        category: seat.category as any,
+        basePrice: seat.basePrice,
+        airportTax: seat.airportTax,
+        sellingPrice: seat.sellingPrice,
+        quantity: seat.quantity,
+        quotaMode: seat.quotaMode as any,
+        baggages: seat.seatBaggages.map((sb) => ({
+          id: sb.id,
+          baggageType: sb.baggageType as any,
+          weight: sb.weight,
+          isIncluded: sb.isIncluded,
+          price: sb.price,
+          customType: sb.customType,
+          info: sb.info,
+          handLuggageIcon: sb.handLuggageIcon,
+        })),
+      });
+      return acc;
+    }, {} as Record<string, any[]>);
+
+    // Create blocks from grouped seats
+    Object.entries(seatsByGroup).forEach(([groupName, seats], index) => {
+      // Try to parse agency info from groupName if it contains JSON
+      let agencyType = "";
+      let agencyName = groupName;
+      
+      if (groupName.startsWith("{") && groupName.endsWith("}")) {
+        try {
+          const parsed = JSON.parse(groupName);
+          agencyType = parsed.agencyType || "";
+          agencyName = parsed.agencyName || groupName;
+        } catch (e) {
+          // If parsing fails, use groupName as is
+        }
+      }
+      
+      allotmentBlocks.push({
+        id: `block_${index}`,
+        agencyType,
+        agencyName,
+        seats,
+      });
+    });
+
     return {
       ...formattedFlight,
       maxHandLuggageWeight,
       maxHoldLuggageWeight,
       totalAllocatedSeats,
+      allotmentBlocks: allotmentBlocks.length > 0 ? allotmentBlocks : undefined,
     };
   },
 
@@ -772,32 +831,56 @@ export const flightService = {
     prisma: typeof db,
     flightId: string,
     existingFlight: FlightWithIncludes,
-    flightAgencySeats: FlightAgencySeatFormData[]
+    flightAgencySeats: FlightAgencySeatFormData[],
+    allocationType: "sale" | "allotment" = "sale"
   ) {
+    const allocationTypeUpper =
+      allocationType.toUpperCase() as FlightAgencySeatAllocationType;
+
+    // Filter existing seats by allocation type
+    const existingSeatsOfType = existingFlight.flightAgencySeats.filter(
+      (seat) => seat.allocationType === allocationTypeUpper
+    );
+
     const agencySeatOps = computeCrudOperations({
-      existingItems: existingFlight.flightAgencySeats,
+      existingItems: existingSeatsOfType,
       newItems: flightAgencySeats,
     });
 
     if (agencySeatOps.idsToDelete.length) {
       await prisma.flightAgencySeat.deleteMany({
-        where: { id: { in: agencySeatOps.idsToDelete }, flightId },
+        where: {
+          id: { in: agencySeatOps.idsToDelete },
+          flightId,
+          allocationType: allocationTypeUpper,
+        },
       });
     }
 
     for (const seat of agencySeatOps.toUpdate) {
-      await this.updateFlightAgencySeat(prisma, existingFlight, seat);
+      await this.updateFlightAgencySeat(
+        prisma,
+        existingFlight,
+        seat,
+        allocationTypeUpper
+      );
     }
 
     for (const seat of agencySeatOps.toCreate) {
-      await this.createFlightAgencySeat(prisma, flightId, seat, "SALE");
+      await this.createFlightAgencySeat(
+        prisma,
+        flightId,
+        seat,
+        allocationTypeUpper
+      );
     }
   },
 
   async updateFlightAgencySeat(
     prisma: typeof db,
     existingFlight: FlightWithIncludes,
-    seat: FlightAgencySeatFormData
+    seat: FlightAgencySeatFormData,
+    allocationType: FlightAgencySeatAllocationType
   ) {
     await prisma.flightAgencySeat.update({
       where: { id: seat.id },
@@ -809,7 +892,7 @@ export const flightService = {
         airportTax: seat.airportTax,
         sellingPrice: seat.sellingPrice,
         quantity: seat.quantity,
-        allocationType: "SALE",
+        allocationType: allocationType,
         quotaMode: seat.quotaMode,
         seatPurchaseId: seat.seatPurchaseId,
       },
@@ -909,6 +992,8 @@ export const flightService = {
     data: {
       seatPurchases: FlightFormData["seatPurchases"];
       flightAgencySeats: FlightFormData["flightAgencySeats"];
+      flightAgencySeatsAllotment?: FlightFormData["flightAgencySeatsAllotment"];
+      allotmentBlocks?: FlightFormData["allotmentBlocks"];
     }
   ) {
     const user = await getCurrentUser();
@@ -936,7 +1021,41 @@ export const flightService = {
           prisma,
           flightId,
           existingFlight,
-          data.flightAgencySeats
+          data.flightAgencySeats,
+          "sale"
+        );
+      }
+
+      // Handle new allotmentBlocks format
+      if (data.allotmentBlocks && data.allotmentBlocks.length > 0) {
+        // Flatten all seats from all blocks into a single array
+        const allAllotmentSeats = data.allotmentBlocks.flatMap(
+          (block, blockIndex) =>
+            block.seats.map((seat, seatIndex) => ({
+              ...seat,
+              // Store agency info as JSON in groupName
+              groupName: JSON.stringify({
+                agencyType: block.agencyType,
+                agencyName: block.agencyName,
+              }),
+            }))
+        );
+
+        await this.updateFlightAgencySeats(
+          prisma,
+          flightId,
+          existingFlight,
+          allAllotmentSeats,
+          "allotment"
+        );
+      } else if (data.flightAgencySeatsAllotment) {
+        // Handle legacy format
+        await this.updateFlightAgencySeats(
+          prisma,
+          flightId,
+          existingFlight,
+          data.flightAgencySeatsAllotment,
+          "allotment"
         );
       }
     });

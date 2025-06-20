@@ -215,7 +215,22 @@ export const flightRaw = z.object({
   // Escales
   stopovers: z.array(flightStopoverSchema).optional().default([]),
   flightAgencySeats: z.array(flightAgencySeatSchema).optional().default([]),
+  flightAgencySeatsAllotment: z
+    .array(flightAgencySeatSchema)
+    .optional()
+    .default([]),
   responsibleAndNames: z.array(keyValueSchema).optional().default([]),
+  allotmentBlocks: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        agencyType: z.string().optional(),
+        agencyName: z.string().optional(),
+        seats: z.array(flightAgencySeatSchema).default([]),
+      })
+    )
+    .optional()
+    .default([]),
 
   // Agences de voyage
   // flightAgencies: z.array(flightAgencySchema).optional(),
@@ -291,49 +306,53 @@ export const flightSchema = flightRaw
         0
       ) || 0;
 
+    // Calculer les sièges de vente
+    const saleBaseSeats =
+      data.flightAgencySeats
+        ?.filter((seat) => seat.quotaMode === "base")
+        .reduce((sum, seat) => sum + Number(seat.quantity || 0), 0) || 0;
+
+    const saleMaxSeats =
+      data.flightAgencySeats
+        ?.filter((seat) => seat.quotaMode === "max")
+        .reduce((sum, seat) => sum + Number(seat.quantity || 0), 0) || 0;
+
+    // Calculer les sièges d'allotement
+    const allotmentBaseSeats =
+      data.flightAgencySeatsAllotment
+        ?.filter((seat) => seat.quotaMode === "base")
+        .reduce((sum, seat) => sum + Number(seat.quantity || 0), 0) || 0;
+
+    const allotmentMaxSeats =
+      data.flightAgencySeatsAllotment
+        ?.filter((seat) => seat.quotaMode === "max")
+        .reduce((sum, seat) => sum + Number(seat.quantity || 0), 0) || 0;
+
+    // Total des sièges alloués (vente + allotement)
+    const totalBaseSeats = saleBaseSeats + allotmentBaseSeats;
+    const totalMaxSeats = saleMaxSeats + allotmentMaxSeats;
+    const totalAllocatedSeats = totalBaseSeats + totalMaxSeats;
+
+    // Vérifier que le total ne dépasse pas les sièges achetés
+    if (totalAllocatedSeats > totalPurchasedSeats) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Le nombre de sièges alloués et en vente (${totalBaseSeats}) dépasse le nombre de sièges achetés (${totalPurchasedSeats}). Détail: vente ${saleBaseSeats}, allotement ${allotmentBaseSeats}`,
+        path: ["flightAgencySeats"],
+      });
+    }
+
+    // Vérifier la capacité totale du vol
+    if (totalPurchasedSeats > data.totalSeats) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Le nombre de sièges achetés dépasse la capacité du vol`,
+        path: ["seatPurchases"],
+      });
+    }
+
+    // Vérifier individuellement chaque seat de vente pour les erreurs de quantité
     if (data.flightAgencySeats && data.flightAgencySeats.length > 0) {
-      const baseSeats = data.flightAgencySeats
-        .filter((seat) => seat.quotaMode === "base")
-        .reduce((sum, seat) => sum + Number(seat.quantity || 0), 0);
-
-      const maxSeats = data.flightAgencySeats
-        .filter((seat) => seat.quotaMode === "max")
-        .reduce((sum, seat) => sum + Number(seat.quantity || 0), 0);
-
-      // Vérifier d'abord la capacité totale (problème le plus critique)
-      const totalAllocatedSeats = baseSeats + maxSeats;
-      if (totalAllocatedSeats > data.totalSeats) {
-        const problematicIndex = data.flightAgencySeats.findIndex(
-          (seat, index) => {
-            const runningTotal = data.flightAgencySeats
-              .slice(0, index + 1)
-              .reduce((sum, s) => sum + Number(s.quantity || 0), 0);
-            return runningTotal > data.totalSeats;
-          }
-        );
-
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: `Le total des sièges alloués (${totalAllocatedSeats}) dépasse la capacité du vol (${data.totalSeats}). Places garanties: ${baseSeats}, Places maximum: ${maxSeats}`,
-          path: [
-            "flightAgencySeats",
-            problematicIndex >= 0 ? problematicIndex : 0,
-            "quantity",
-          ],
-        });
-        return; // Arrêter ici, pas besoin de vérifier les achats
-      }
-
-      // Ensuite vérifier que les places base sont couvertes par les achats
-      if (baseSeats > totalPurchasedSeats) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: `Les places garanties (${baseSeats}) dépassent les places achetées (${totalPurchasedSeats}). Il faut acheter au minimum ${baseSeats} places pour couvrir les quotas garantis.`,
-          path: ["seatPurchases"],
-        });
-      }
-
-      // Vérifier individuellement chaque seat pour les erreurs de quantité
       data.flightAgencySeats.forEach((seat, index) => {
         const quantity = Number(seat.quantity);
         if (isNaN(quantity) || quantity < 0) {
@@ -341,6 +360,23 @@ export const flightSchema = flightRaw
             code: z.ZodIssueCode.custom,
             message: "Le nombre de sièges doit être un nombre positif",
             path: ["flightAgencySeats", index, "quantity"],
+          });
+        }
+      });
+    }
+
+    // Vérifier individuellement chaque seat d'allotement pour les erreurs de quantité
+    if (
+      data.flightAgencySeatsAllotment &&
+      data.flightAgencySeatsAllotment.length > 0
+    ) {
+      data.flightAgencySeatsAllotment.forEach((seat, index) => {
+        const quantity = Number(seat.quantity);
+        if (isNaN(quantity) || quantity < 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Le nombre de sièges doit être un nombre positif",
+            path: ["flightAgencySeatsAllotment", index, "quantity"],
           });
         }
       });
@@ -373,6 +409,13 @@ export type FlightStopoverFormData = z.infer<typeof flightStopoverSchema>;
 export type FlightAgencyFormData = z.infer<typeof flightAgencySchema>;
 export type FlightAgencySeatFormData = z.infer<typeof flightAgencySeatSchema>;
 export type FlightClientFormData = z.infer<typeof flightClientSchema>;
+
+export type AllotmentBlock = {
+  id?: string;
+  agencyType?: string;
+  agencyName?: string;
+  seats: FlightAgencySeatFormData[];
+};
 
 export type FlightWithMaxBaggageWeight = FlightRawData & {
   flightAgencies: FlightAgencyFormData[];

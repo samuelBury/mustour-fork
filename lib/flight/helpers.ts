@@ -146,7 +146,22 @@ export const formatFlightData = (
         departureAirportIATA: stopover.departureAirportIATA || "",
       })) || [],
     flightAgencySeats:
-      flightData.flightAgencySeats?.map((fs) => ({
+      flightData.flightAgencySeats?.filter(fs => fs.allocationType === 'SALE').map((fs) => ({
+        id: fs.id,
+        flightAgencyId: fs.flightAgencyId,
+        clientType: fs.clientType as ClientType,
+        seatClass: fs.seatClass as SeatClass,
+        category: fs.category as SeatCategory,
+        groupName: fs.groupName,
+        quotaMode: fs.quotaMode as "base" | "max",
+        basePrice: fs.basePrice,
+        airportTax: fs.airportTax,
+        sellingPrice: fs.sellingPrice,
+        quantity: fs.quantity,
+        baggages: fs.seatBaggages,
+      })) || [],
+    flightAgencySeatsAllotment:
+      flightData.flightAgencySeats?.filter(fs => fs.allocationType === 'ALLOTMENT').map((fs) => ({
         id: fs.id,
         flightAgencyId: fs.flightAgencyId,
         clientType: fs.clientType as ClientType,
