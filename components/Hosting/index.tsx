@@ -28,6 +28,7 @@ import RoomTypeListing from "./RoomTypeListing";
 import TabButtons, { TabButtonConfig } from "../Buttons/TabButton";
 import PricingPeriodForm from "./pricing/PricingPeriodForm";
 import Select from "@/components/Form/Select";
+import { COUNTRIES } from "@/app/constants/country";
 const formColor = "bg-secondary after:bg-secondary";
 
 const Hebergement = ({
@@ -256,27 +257,45 @@ const Hebergement = ({
         color="#C7B198"
         rightElement={
           <div className="flex flex-col w-full border border-black-500 rounded-md p-4">
-            <div className="flex justify-center gap-4 items-center">
-              <Rating
-                name="rating"
-                value={Number(ratingValue)}
-                className={{
-                  root: "ml-2",
-                }}
-              />
-              <div className="flex gap-6 text-sm text-gray-600">
-                {values.title && (
-                  <span className="font-xl font-bold">{values.title}</span>
-                )}
-                {values.city && (
-                  <span className="font-xl font-bold">{values.city}</span>
-                )}
-                {values.address && (
-                  <span className="font-xl font-bold">{values.address}</span>
-                )}
-                {values.postalCode && (
-                  <span className="font-xl font-bold">{values.postalCode}</span>
-                )}
+            <div className="flex justify-between items-center">
+              {values.title && (
+                <span className="text-2xl font-bold">{values.title}</span>
+              )}
+              <div className="flex gap-4 items-center justify-center flex-1">
+                <Rating
+                  name="rating"
+                  value={Number(ratingValue)}
+                  className={{
+                    root: "ml-2",
+                  }}
+                />
+                <div className="flex gap-6 text-sm text-gray-600">
+                  {values.address && (
+                    <span className="font-xl font-bold">
+                      <span className="text-gray-500">Adresse : </span>{" "}
+                      {values.address}
+                    </span>
+                  )}
+                  {values.city && (
+                    <span className="font-xl font-bold">
+                      <span className="text-gray-500">Ville : </span>{" "}
+                      {values.city}
+                    </span>
+                  )}
+                  {values.postalCode && (
+                    <span className="font-xl font-bold">
+                      <span className="text-gray-500">Code postal : </span>{" "}
+                      {values.postalCode}
+                    </span>
+                  )}
+                  {values.country && (
+                    <span className="font-xl font-bold">
+                      <span className="text-gray-500">Pays : </span>{" "}
+                      {COUNTRIES.find((c) => c.value === values.country)
+                        ?.name || values.country}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
             <div className="flex gap-4 items-center">
