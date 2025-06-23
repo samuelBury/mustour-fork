@@ -237,7 +237,7 @@ export function usePricingPeriodForm({
   function formatDateRange(start: string | Date, end: string | Date) {
     const d1 = new Date(start);
     const d2 = new Date(end);
-    return `${d1.toLocaleDateString()} - ${d2.toLocaleDateString()}`;
+    return `Du ${d1.toLocaleDateString()} au ${d2.toLocaleDateString()}`;
   }
 
   return {

@@ -93,7 +93,7 @@ const GlobalInfo = ({
             content: "grid grid-cols-2 gap-2",
             containerOuter: "w-full max-w-none",
           }}
-          error={errors.stars?.message}
+          error={errors.stars?.message || errors.typeOfPlace?.message}
           label="Catégorie"
           icon={Building}
         >

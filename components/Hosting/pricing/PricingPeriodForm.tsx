@@ -230,11 +230,14 @@ export default function PricingPeriodForm({
                   className="bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden hover:shadow-2xl transition-shadow duration-300"
                 >
                   <div className="flex items-stretch ">
-                    {/* Image/Icône de période - style maquette */}
-                    <div className="flex-shrink-0 w-32 bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-700 flex items-center justify-center relative overflow-hidden">
+                    {/* Section gauche avec nom de la période */}
+                    <div className="flex-shrink-0 w-64 bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-700 flex flex-col items-center justify-center relative overflow-hidden p-4">
                       <div className="absolute inset-0 bg-black/10"></div>
                       <div className="relative z-10 text-center">
-                        <Calendar className="w-8 h-8 text-white mx-auto" />
+                        <Calendar className="w-6 h-6 text-white mx-auto mb-3" />
+                        <h3 className="text-lg font-bold text-white leading-tight">
+                          {period.name}
+                        </h3>
                       </div>
                       {/* Effet de design */}
                       <div className="absolute -bottom-2 -right-2 w-12 h-12 bg-white/10 rounded-full"></div>
@@ -242,15 +245,10 @@ export default function PricingPeriodForm({
                     </div>
 
                     {/* Contenu principal */}
-                    <div className="flex-1 p-4 flex flex-col justify-between">
+                    <div className="flex-1 p-4 flex flex-col justify-center">
                       <div>
-                        {/* Titre principal */}
-                        <h3 className="text-2xl font-bold text-gray-900 mb-4">
-                          {period.name}
-                        </h3>
-
                         {/* Informations en grille */}
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
                               <Calendar className="w-5 h-5 text-blue-600" />
@@ -274,7 +272,7 @@ export default function PricingPeriodForm({
                             </div>
                             <div>
                               <div className="text-sm font-medium text-gray-500">
-                                Durée de séjour
+                                Nombre de nuitées
                               </div>
                               <div className="text-base font-semibold text-gray-900">
                                 {period.minStay} à {period.maxStay} nuits
@@ -283,9 +281,6 @@ export default function PricingPeriodForm({
                           </div>
 
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center">
-                              <DollarSign className="w-5 h-5 text-yellow-600" />
-                            </div>
                             <div>
                               <div className="text-sm font-medium text-gray-500">
                                 Devise

@@ -37,9 +37,7 @@ export default function RestaurantSummary({
         <div className="w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center">
           <UtensilsCrossed className="w-4 h-4 text-orange-600" />
         </div>
-        <span className="text-base font-bold text-gray-800">
-          Restauration configurée
-        </span>
+        <span className="text-base font-bold text-gray-800">Restauration</span>
       </div>
       <div className="inline-flex items-center gap-2 bg-gradient-to-r from-orange-100 to-red-100 text-orange-800 px-4 py-2 rounded-xl text-sm font-semibold border-2 border-orange-200 shadow-sm hover:shadow-md transition-shadow">
         {summary.map((item, index) => (
