@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createOptionalNumberFromString } from ".";
+import { PricingType } from "@prisma/client";
 
 export const hostingTypeOptions = [
   "HOTEL",
@@ -476,3 +477,126 @@ export interface AddressData {
   establishmentName?: string;
   region?: string;
 }
+
+// Room Availability Types
+export const roomAvailabilitySchema = z.object({
+  id: z.string().optional(),
+  periodId: z.string().nullable().optional(),
+  subPeriodId: z.string().nullable().optional(),
+  roomTypeId: z.string(),
+  quantity: z.number().min(0, "La quantité doit être positive"),
+  pricingType: z.nativeEnum(PricingType),
+});
+
+export const roomAvailabilityFormSchema = z
+  .object({
+    pricingType: z.nativeEnum(PricingType),
+    availabilities: z
+      .array(
+        z.object({
+          roomTypeId: z.string(),
+          roomTypeName: z.string().optional(),
+          quantity: z.number().min(0, "La quantité doit être positive"),
+          selected: z.boolean(),
+          dbId: z.string().optional(),
+          totalRooms: z.number().optional(),
+        })
+      )
+      .superRefine((availabilities, ctx) => {
+        availabilities.forEach((availability, index) => {
+          if (
+            availability.totalRooms &&
+            availability.quantity > availability.totalRooms
+          ) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: `La quantité ne peut pas dépasser ${availability.totalRooms} chambres`,
+              path: [index, "quantity"],
+            });
+          }
+        });
+      }),
+    existingAvailabilities: z
+      .array(
+        z.object({
+          roomTypeId: z.string(),
+          quantity: z.number(),
+          pricingType: z.nativeEnum(PricingType),
+        })
+      )
+      .optional()
+      .default([]),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.pricingType === PricingType.SALE ||
+      data.pricingType === PricingType.ALLOTMENT
+    ) {
+      data.availabilities.forEach((availability, index) => {
+        if (!availability.selected || !availability.totalRooms) return;
+
+        const otherPricingType =
+          data.pricingType === PricingType.SALE
+            ? PricingType.ALLOTMENT
+            : PricingType.SALE;
+        const existingOtherType = data.existingAvailabilities.find(
+          (existing) =>
+            existing.roomTypeId === availability.roomTypeId &&
+            existing.pricingType === otherPricingType
+        );
+
+        if (existingOtherType) {
+          const totalUsed = availability.quantity + existingOtherType.quantity;
+          if (totalUsed > availability.totalRooms) {
+            const available =
+              availability.totalRooms - existingOtherType.quantity;
+            const otherTypeLabel =
+              otherPricingType === PricingType.SALE ? "vente" : "allotement";
+
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: `Seulement ${available} chambres disponibles (${existingOtherType.quantity} déjà en ${otherTypeLabel})`,
+              path: ["availabilities", index, "quantity"],
+            });
+          }
+        }
+      });
+    }
+  });
+
+export const roomAvailabilityBulkSchema = z.object({
+  periodId: z.string().optional(),
+  subPeriodId: z.string().optional(),
+  pricingType: z.nativeEnum(PricingType),
+  availabilities: z.array(roomAvailabilitySchema),
+});
+
+export type RoomAvailability = z.infer<typeof roomAvailabilitySchema>;
+export type RoomAvailabilityFormData = z.infer<
+  typeof roomAvailabilityFormSchema
+>;
+export type RoomAvailabilityBulkData = z.infer<
+  typeof roomAvailabilityBulkSchema
+>;
+
+export interface RoomAvailabilityWithRoom extends RoomAvailability {
+  roomType: {
+    id: string;
+    name: string | null;
+    adults: number | null;
+    children: number | null;
+    maxOccupancy: number | null;
+  };
+}
+
+export const pricingTypeOptions = [
+  { value: PricingType.PURCHASE, label: "Achat" },
+  { value: PricingType.SALE, label: "Vente" },
+  { value: PricingType.ALLOTMENT, label: "Allotement" },
+] as const;
+
+export const pricingTypeLabels: Record<PricingType, string> = {
+  [PricingType.PURCHASE]: "Achat",
+  [PricingType.SALE]: "Vente",
+  [PricingType.ALLOTMENT]: "Allotement",
+};

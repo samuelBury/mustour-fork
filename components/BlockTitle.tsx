@@ -86,16 +86,7 @@ const BlockTitle = ({
                 {rightElement}
               </div>
             )}
-            {rightElementOutside && (
-              <div
-                className={twMerge(
-                  "flex items-start justify-start ",
-                  classNames?.rightElementOutside
-                )}
-              >
-                {rightElementOutside}
-              </div>
-            )}
+
             {canBeFolded && (
               <Button
                 variant="transparent"
@@ -110,6 +101,16 @@ const BlockTitle = ({
                   <ChevronDown className="w-5 h-5 fill-primary" />
                 )}
               </Button>
+            )}
+            {rightElementOutside && (
+              <div
+                className={twMerge(
+                  "flex items-start justify-start ",
+                  classNames?.rightElementOutside
+                )}
+              >
+                {rightElementOutside}
+              </div>
             )}
           </div>
           <hr

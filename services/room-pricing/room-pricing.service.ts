@@ -17,7 +17,7 @@ import {
   RoomPricingMutationsRepository,
   RoomPriceMutationData,
 } from "@/repository/room-pricing/mutations";
-import { RoomPricing, RoomPricingFormData } from "@/types/hostingRestoration";
+import { RoomPricingFormData, RoomPricing } from "@/types/hostingPricing";
 import { RoomPrice } from "@prisma/client";
 
 export class RoomPricingService {
@@ -181,7 +181,8 @@ export class RoomPricingService {
   async getRoomPricingData(
     hostingId: string,
     periodId?: string,
-    subPeriodId?: string
+    subPeriodId?: string,
+    pricingType: "PURCHASE" | "SALE" | "ALLOTMENT" = "SALE"
   ) {
     // Récupérer les chambres
     const rooms = await this.queriesRepo.getRoomTypes(hostingId);
@@ -194,7 +195,8 @@ export class RoomPricingService {
     const existingPrices = await this.queriesRepo.getRoomPricesForMultipleRooms(
       roomTypeIds,
       periodId,
-      subPeriodId
+      subPeriodId,
+      pricingType
     );
 
     // Organiser les données - ne retourner que les chambres qui ont des prix
@@ -235,7 +237,8 @@ export class RoomPricingService {
   }
 
   async saveRoomPricing(data: RoomPricingFormData): Promise<void> {
-    const { hostingId, periodId, subPeriodId, roomsPricing } = data;
+    const { hostingId, periodId, subPeriodId, pricingType, roomsPricing } =
+      data;
 
     // Validation des données
     if (!hostingId || roomsPricing.length === 0) {
@@ -247,7 +250,8 @@ export class RoomPricingService {
     const existingPrices = await this.queriesRepo.getRoomPricesForMultipleRooms(
       roomTypeIds,
       periodId,
-      subPeriodId
+      subPeriodId,
+      pricingType
     );
 
     // Convertir les données du frontend vers le format repository
@@ -265,6 +269,7 @@ export class RoomPricingService {
           minPrice: roomPricing.minimumPrice,
           periodId,
           subPeriodId,
+          pricingType,
         });
       }
     }
@@ -275,7 +280,12 @@ export class RoomPricingService {
 
     // Exécuter les opérations séparément
     await this.deleteRoomPrices(priceIdsToDelete);
-    await this.createRoomPrices(pricesToCreate, periodId, subPeriodId);
+    await this.createRoomPrices(
+      pricesToCreate,
+      periodId,
+      subPeriodId,
+      pricingType
+    );
     await this.updateRoomPrices(pricesToUpdate);
   }
 
@@ -341,13 +351,15 @@ export class RoomPricingService {
   private async createRoomPrices(
     roomPrices: RoomPriceMutationData[],
     periodId?: string,
-    subPeriodId?: string
+    subPeriodId?: string,
+    pricingType?: "PURCHASE" | "SALE" | "ALLOTMENT"
   ): Promise<void> {
     if (roomPrices.length > 0) {
       await this.mutationsRepo.createRoomPrices(
         roomPrices,
         periodId,
-        subPeriodId
+        subPeriodId,
+        pricingType
       );
     }
   }
@@ -374,7 +386,8 @@ export class RoomPricingService {
   async deleteRoomPricing(
     roomId: string,
     periodId?: string,
-    subPeriodId?: string
+    subPeriodId?: string,
+    pricingType: "PURCHASE" | "SALE" | "ALLOTMENT" = "SALE"
   ): Promise<void> {
     try {
       // Vérifier que le type de chambre appartient à l'organisation
@@ -384,7 +397,12 @@ export class RoomPricingService {
         throw new Error("Type de chambre non trouvé ou non autorisé");
       }
 
-      await this.mutationsRepo.deleteRoomPrices(roomId, periodId, subPeriodId);
+      await this.mutationsRepo.deleteRoomPrices(
+        roomId,
+        periodId,
+        subPeriodId,
+        pricingType
+      );
     } catch (error) {
       logger({
         message: "Erreur lors de la suppression des prix de la chambre",

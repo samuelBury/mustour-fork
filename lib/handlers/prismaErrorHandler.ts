@@ -70,10 +70,7 @@ export function handlePrismaError(error: unknown) {
 
   // PrismaClientValidationError (ex: mauvaise forme des données envoyées)
   if (error instanceof Prisma.PrismaClientValidationError) {
-    logger({
-      message: "Erreur de validation Prisma",
-      context: error,
-    }).warn();
+    console.log("error", JSON.stringify(error, null, 2));
 
     return {
       error: "Données invalides envoyées à la base de données.",

@@ -18,7 +18,12 @@ export function withErrorHandling(
     } catch (error) {
       const errorHandler = handlePrismaError(error);
 
-      console.log("error", JSON.stringify(error, null, 2));
+      // ✅ Logging plus sûr
+      console.error("Error caught by withErrorHandling:", {
+        message: error instanceof Error ? error.message : "Unknown error",
+        name: error instanceof Error ? error.name : "UnknownError",
+        stack: error instanceof Error ? error.stack : undefined,
+      });
 
       // for debug
       console.log(

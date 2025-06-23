@@ -25,8 +25,9 @@ import SubPricingPeriodForm from "./SubPricingPeriodForm";
 import { RestorationForm } from "@/components/Hosting/restauration/RestaurationForm";
 import PeriodMultiRoomPricing from "./PeriodMultiRoomPricing";
 import PeriodRoomPricingDetails from "./PeriodRoomPricingDetails";
-import { useState } from "react";
-import RoomPricingSimple from "@/components/Pricing/RoomPricingSimple";
+import { useState, useEffect, useRef } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import RoomPricingWithTabs from "@/components/Pricing/RoomPricingWithTabs";
 import { Modal } from "@/components/ui/Modal";
 import RestaurantSummary from "@/components/Hosting/RestaurationSummary";
 
@@ -78,6 +79,45 @@ export default function PricingPeriodForm({
   const [restaurationModalPeriodId, setRestorationModalPeriodId] = useState<
     string | null
   >(null);
+
+  // Ref pour la modal de pricing
+  const roomPricingModalRef = useRef<HTMLDivElement>(null);
+
+  // URL params management
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Get modal state from URL
+  const roomPricingModalPeriodIdFromUrl = searchParams.get("pricingModal");
+
+  // Update roomPricingModalPeriodId when URL changes
+  useEffect(() => {
+    setRoomPricingModalPeriodId(roomPricingModalPeriodIdFromUrl);
+  }, [roomPricingModalPeriodIdFromUrl]);
+
+  // Function to update URL when opening/closing modal
+  const handleRoomPricingModalToggle = (periodId: string | null) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (periodId) {
+      params.set("pricingModal", periodId);
+    } else {
+      params.delete("pricingModal");
+    }
+    router.push(`?${params.toString()}`);
+  };
+
+  // Function to scroll to top in the room pricing modal
+  const handleScrollToTop = () => {
+    const container = roomPricingModalRef.current;
+    if (!container) {
+      console.error("⚠️ Pas de ref sur #modalTop !");
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      container.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  };
 
   const handleShowSubPeriodsClick = (period: PricingPeriodFormData) => {
     if (selectedPeriodForSubPeriods?.id !== period.id) {
@@ -229,7 +269,7 @@ export default function PricingPeriodForm({
                   key={period.id}
                   className="bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden hover:shadow-2xl transition-shadow duration-300"
                 >
-                  <div className="flex items-stretch ">
+                  <div className="flex items-stretch">
                     {/* Section gauche avec nom de la période */}
                     <div className="flex-shrink-0 w-64 bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-700 flex flex-col items-center justify-center relative overflow-hidden p-4">
                       <div className="absolute inset-0 bg-black/10"></div>
@@ -328,7 +368,9 @@ export default function PricingPeriodForm({
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => setRoomPricingModalPeriodId(period.id)}
+                          onClick={() =>
+                            handleRoomPricingModalToggle(period.id)
+                          }
                           title="Configurer les tarifs des chambres"
                           className="bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 p-2"
                         >
@@ -360,17 +402,19 @@ export default function PricingPeriodForm({
 
                   {/* Modals */}
                   <Modal
+                    ref={roomPricingModalRef}
                     isOpen={roomPricingModalPeriodId === period.id}
-                    onClose={() => setRoomPricingModalPeriodId(null)}
+                    onClose={() => handleRoomPricingModalToggle(null)}
                     title="Configuration des tarifs des chambres"
                     classNames={{
                       content: "max-w-7xl",
                     }}
                   >
-                    <RoomPricingSimple
+                    <RoomPricingWithTabs
                       periodName={period.name}
                       periodId={period.id}
                       hostingId={hostingId}
+                      onScrollToTop={handleScrollToTop}
                     />
                   </Modal>
 

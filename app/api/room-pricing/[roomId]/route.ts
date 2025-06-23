@@ -16,11 +16,11 @@ async function handleDELETE(
   }
 
   const body = await request.json();
-  const { periodId, subPeriodId } = body;
+  const { periodId, subPeriodId, pricingType = "SALE" } = body;
 
   const roomPricingService = new RoomPricingService();
 
-  await roomPricingService.deleteRoomPricing(roomId, periodId, subPeriodId);
+  await roomPricingService.deleteRoomPricing(roomId, periodId, subPeriodId, pricingType);
 
   return NextResponse.json(
     { message: "Pricing de la chambre supprimé avec succès" },

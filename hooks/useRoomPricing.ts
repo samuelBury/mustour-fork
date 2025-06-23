@@ -1,3 +1,5 @@
+"use client";
+
 import { useCallback, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,25 +11,26 @@ import {
   RoomPricingApiResponse,
   OrganizedAgeTypes,
   AgeTypeWithIndex,
-} from "@/types/hostingRestoration";
+} from "@/types/hostingPricing";
 import useSWR from "swr";
 import { fetcher } from "@/utils/request";
 
 export const useRoomPricing = (
   hostingId: string,
   periodId?: string,
-  subPeriodId?: string
+  subPeriodId?: string,
+  pricingType: "PURCHASE" | "SALE" | "ALLOTMENT" = "SALE"
 ) => {
   // URLs pour les deux requêtes possibles
   const subPeriodUrl = useMemo(() => {
     if (!hostingId || !subPeriodId || !periodId) return null;
-    return `/api/room-pricing?hostingId=${hostingId}&periodId=${periodId}&subPeriodId=${subPeriodId}`;
-  }, [hostingId, periodId, subPeriodId]);
+    return `/api/room-pricing?hostingId=${hostingId}&periodId=${periodId}&subPeriodId=${subPeriodId}&pricingType=${pricingType}`;
+  }, [hostingId, periodId, subPeriodId, pricingType]);
 
   const periodUrl = useMemo(() => {
     if (!hostingId || !periodId) return null;
-    return `/api/room-pricing?hostingId=${hostingId}&periodId=${periodId}`;
-  }, [hostingId, periodId]);
+    return `/api/room-pricing?hostingId=${hostingId}&periodId=${periodId}&pricingType=${pricingType}`;
+  }, [hostingId, periodId, pricingType]);
 
   // Charger les données de la sous-période si elle existe
   const {
@@ -176,17 +179,19 @@ export const useRoomPricing = (
       hostingId,
       periodId,
       subPeriodId,
+      pricingType,
       roomsPricing: [],
     },
     values: {
       hostingId,
       periodId,
       subPeriodId,
+      pricingType,
       roomsPricing: defaultRoomsPricing,
     },
   });
 
-  const { control, watch, setValue, handleSubmit } = form;
+  const { control, watch, setValue, getValues, handleSubmit } = form;
 
   const roomsPricing = watch("roomsPricing");
 
@@ -326,6 +331,7 @@ export const useRoomPricing = (
           body: JSON.stringify({
             periodId,
             subPeriodId,
+            pricingType,
           }),
         });
 
@@ -448,6 +454,8 @@ export const useRoomPricing = (
     // Form RHF - uniquement le nécessaire
     control,
     handleSubmit,
+    setValue,
+    getValues,
 
     // Actions
     initializeRoomPricing,

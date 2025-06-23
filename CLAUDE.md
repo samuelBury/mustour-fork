@@ -128,6 +128,11 @@ This project follows a strict 3-layer architecture aligned with the existing cod
 ### UI/UX Component System
 - **Component Reusability**: Always search existing components before creating new ones
 - **Design System**: Use consistent component patterns across the application
+- **Component Architecture**: 
+  - Keep components simple and focused on presentation
+  - Extract business logic into custom hooks or container components
+  - Use container pattern: `ComponentContainer` handles logic, `Component` handles UI
+  - Props should be minimal and focused on what the component needs to render
 - **Toast System**: 
   ```typescript
   import { toast } from "@/components/ui/use-toast";

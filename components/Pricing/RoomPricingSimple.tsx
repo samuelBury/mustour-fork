@@ -7,12 +7,11 @@ import Input from "@/components/Form/Input";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { useRoomPricing } from "@/hooks/useRoomPricing";
 import {
-  RoomPricing,
   RoomPricingFormData,
   RoomPricingSimpleProps,
   RoomPricingCardProps,
   RoomCardProps,
-} from "@/types/hostingRestoration";
+} from "@/types/hostingPricing";
 import { AgeTypeSection, MessageDisplay } from "./RoomPricingComponents";
 
 const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({

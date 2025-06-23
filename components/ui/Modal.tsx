@@ -1,4 +1,5 @@
 "use client";
+import React, { forwardRef } from "react";
 import { createPortal } from "react-dom";
 import { twMerge } from "tailwind-merge";
 
@@ -12,46 +13,40 @@ interface ModalProps {
     title?: string;
     closeButton?: string;
     content?: string;
-    input?: string;
-    select?: string;
-    textarea?: string;
     overlay?: string;
   };
 }
 
-export function Modal({
-  isOpen,
-  onClose,
-  classNames,
-  title,
-  children,
-}: ModalProps) {
+export const Modal = forwardRef<HTMLDivElement, ModalProps>(function Modal(
+  { isOpen, onClose, classNames, title, children },
+  ref
+) {
   if (!isOpen) return null;
 
   return createPortal(
-    <div
-      className={twMerge(
-        "fixed inset-0 z-50 overflow-y-auto",
-        classNames?.modal
-      )}
-    >
+    <div className={twMerge("fixed inset-0 z-50", classNames?.modal)}>
+      {/* Overlay */}
       <div
         className={twMerge("fixed inset-0 bg-black/60", classNames?.overlay)}
-        onClick={onClose}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose();
+        }}
         aria-hidden="true"
       />
 
-      <div
-        className="relative min-h-screen flex items-center justify-center p-4"
-        onClick={onClose}
-      >
+      {/* Wrapper flex+paddings + scroll si contenu trop grand */}
+      <div className="fixed inset-0 flex items-center justify-center p-4 pointer-events-none">
         <div
+          ref={ref}
+          id="modalTop"
           className={twMerge(
-            "relative bg-white rounded-lg shadow-xl w-full",
+            "relative bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto pointer-events-auto",
             classNames?.content
           )}
           onClick={(e) => e.stopPropagation()}
         >
+          {/* Header */}
           <div className="flex items-center justify-between p-4 border-b">
             <h3
               className={twMerge(
@@ -72,6 +67,7 @@ export function Modal({
             </button>
           </div>
 
+          {/* Contenu */}
           <div className="p-6 [&_input]:text-black [&_input]:caret-black [&_select]:text-black [&_textarea]:text-black [&_option]:text-black">
             {children}
           </div>
@@ -80,19 +76,4 @@ export function Modal({
     </div>,
     document.body
   );
-}
-
-<style jsx global>{`
-  @keyframes fadeOut {
-    from {
-      opacity: 1;
-    }
-    to {
-      opacity: 0;
-    }
-  }
-
-  .animate-fade-out {
-    animation: fadeOut 2s ease-out forwards;
-  }
-`}</style>;
+});

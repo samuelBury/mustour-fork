@@ -3,6 +3,17 @@ import {
   isBefore as dfIsBefore,
   format,
 } from "date-fns";
+import { isWithinInterval, startOfDay, endOfDay } from "date-fns";
+
+export function isDateInInterval(
+  date: Date,
+  interval: { start: Date; end: Date }
+): boolean {
+  return isWithinInterval(date, {
+    start: startOfDay(interval.start),
+    end: endOfDay(interval.end),
+  });
+}
 
 export function addMonths(date: Date, months: number): Date {
   return dfAddMonths(date, months);

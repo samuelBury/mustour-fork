@@ -164,7 +164,8 @@ export class RoomPricingQueriesRepository {
   async getRoomPrices(
     roomTypeId: string,
     periodId?: string,
-    subPeriodId?: string
+    subPeriodId?: string,
+    pricingType: "PURCHASE" | "SALE" | "ALLOTMENT" = "SALE"
   ): Promise<RoomPrice[]> {
     return await db.roomPrice.findMany({
       where: {
@@ -172,6 +173,7 @@ export class RoomPricingQueriesRepository {
         periodId: periodId || null,
         subPeriodId: subPeriodId || null,
         ageTypeCombinationId: null, // on n'utilise pas pour l'instant
+        pricingType,
       },
       include: {
         ageType: true,
@@ -183,7 +185,8 @@ export class RoomPricingQueriesRepository {
   async getRoomPricesForMultipleRooms(
     roomTypeIds: string[],
     periodId?: string,
-    subPeriodId?: string
+    subPeriodId?: string,
+    pricingType: "PURCHASE" | "SALE" | "ALLOTMENT" = "SALE"
   ): Promise<RoomPrice[]> {
     // Si aucun roomTypeId fourni, retourner un tableau vide
     if (!roomTypeIds || roomTypeIds.length === 0) {
@@ -196,6 +199,7 @@ export class RoomPricingQueriesRepository {
         periodId: periodId || null,
         subPeriodId: subPeriodId || null,
         ageTypeCombinationId: null,
+        pricingType,
       },
       include: {
         ageType: true,

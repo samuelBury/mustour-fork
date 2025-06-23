@@ -2,6 +2,7 @@ import {
   AgeTypeCombinationAndDetails,
   PriceWithAgeType,
 } from "@/types/ageTypeCombination";
+import { PricingType } from "@prisma/client";
 
 export function buildPricesByCombination(
   combos: AgeTypeCombinationAndDetails[],
@@ -34,7 +35,6 @@ export function buildPricesByCombination(
             periodId: null,
             ageTypeCombinationId: combo.id,
             ageTypeId,
-
             position: pos,
             purchasePrice: 0,
             sellingPrice: 0,
@@ -43,6 +43,8 @@ export function buildPricesByCombination(
             ageType,
             basePrice: 0,
             minPrice: 0,
+            pricingType: PricingType.SALE,
+            price: 0,
           });
         }
       }

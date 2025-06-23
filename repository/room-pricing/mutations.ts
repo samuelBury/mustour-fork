@@ -143,6 +143,7 @@ export interface RoomPriceMutationData {
   minPrice?: number;
   periodId?: string;
   subPeriodId?: string;
+  pricingType?: "PURCHASE" | "SALE" | "ALLOTMENT";
 }
 
 export interface RoomBasePricingData {
@@ -161,7 +162,8 @@ export class RoomPricingMutationsRepository {
   async createRoomPrices(
     roomPrices: RoomPriceMutationData[],
     periodId?: string,
-    subPeriodId?: string
+    subPeriodId?: string,
+    pricingType: "PURCHASE" | "SALE" | "ALLOTMENT" = "SALE"
   ): Promise<void> {
     if (roomPrices.length === 0) return;
 
@@ -179,6 +181,7 @@ export class RoomPricingMutationsRepository {
             periodId: periodId || null,
             subPeriodId: subPeriodId || null,
             ageTypeCombinationId: null,
+            pricingType: price.pricingType || pricingType,
           },
         })
       );
@@ -229,7 +232,8 @@ export class RoomPricingMutationsRepository {
     newRoomPrices: RoomPriceMutationData[],
     existingRoomPrices: RoomPrice[],
     periodId?: string,
-    subPeriodId?: string
+    subPeriodId?: string,
+    pricingType?: "PURCHASE" | "SALE" | "ALLOTMENT"
   ): Promise<void> {
     // Créer un map des prix existants pour comparaison
     const existingMap = new Map(
@@ -285,14 +289,15 @@ export class RoomPricingMutationsRepository {
 
     // Exécuter les opérations
     await this.deleteRoomPricesByIds(priceIdsToDelete);
-    await this.createRoomPrices(pricesToCreate, periodId, subPeriodId);
+    await this.createRoomPrices(pricesToCreate, periodId, subPeriodId, pricingType || "SALE");
     await this.updateRoomPrices(pricesToUpdate);
   }
 
   async deleteRoomPrices(
     roomTypeId: string,
     periodId?: string,
-    subPeriodId?: string
+    subPeriodId?: string,
+    pricingType: "PURCHASE" | "SALE" | "ALLOTMENT" = "SALE"
   ): Promise<void> {
     await db.roomPrice.deleteMany({
       where: {
@@ -300,6 +305,7 @@ export class RoomPricingMutationsRepository {
         periodId: periodId || null,
         subPeriodId: subPeriodId || null,
         ageTypeCombinationId: null,
+        pricingType,
       },
     });
   }

@@ -5,14 +5,11 @@ import { Trash2 } from "lucide-react";
 import Button from "@/components/Button";
 import Input from "@/components/Form/Input";
 import {
-  AgeTypeFormData,
-  RoomPricing,
-  AgeTypeWithIndex,
   AgeTypeFieldProps,
   AddButtonProps,
   AgeTypeSectionProps,
   MessageDisplayProps,
-} from "@/types/hostingRestoration";
+} from "@/types/hostingPricing";
 import Select from "@/components/Form/Select";
 import LabelBlock from "@/components/Form/LabelBlock";
 
@@ -234,11 +231,15 @@ export const AgeTypeSection: React.FC<AgeTypeSectionProps> = ({
   );
 };
 
-export const MessageDisplay: React.FC<MessageDisplayProps> = ({ message }) => {
+export const MessageDisplay = React.forwardRef<
+  HTMLDivElement,
+  MessageDisplayProps
+>(({ message }, ref) => {
   if (!message) return null;
 
   return (
     <div
+      ref={ref}
       className={`border px-4 py-3 rounded ${
         message.type === "error"
           ? "bg-red-50 border-red-200 text-red-700"
@@ -248,4 +249,6 @@ export const MessageDisplay: React.FC<MessageDisplayProps> = ({ message }) => {
       {message.text}
     </div>
   );
-};
+});
+
+MessageDisplay.displayName = "MessageDisplay";

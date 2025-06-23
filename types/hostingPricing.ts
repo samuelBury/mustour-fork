@@ -1,0 +1,369 @@
+import { z } from "zod";
+import { Control } from "react-hook-form";
+
+export interface AgeTypeFormData {
+  id: string;
+  label: string;
+  minAge: number;
+  maxAge: number;
+  isActive: boolean;
+  iconPath?: string;
+  baseType: string;
+  outsideParentRoom?: boolean;
+}
+
+export interface RoomType {
+  totalRooms: number;
+  id: string;
+  name: string;
+  type?: string;
+  capacity?: number;
+  maxOccupancy?: number;
+  adults?: number;
+  children?: number;
+}
+
+// Schéma Zod pour validation des prix par type d'âge
+export const ageTypePriceSchema = z.object({
+  ageTypeId: z.string().min(1, "Type d'âge requis"),
+  price: z.number().min(0, "Le prix ne peut pas être négatif").default(0),
+  position: z.number().min(1).default(1),
+});
+
+// Schéma Zod pour validation du pricing d'une chambre
+export const roomPricingSchema = z.object({
+  roomId: z.string().min(1, "ID de chambre requis"),
+  basePrice: z
+    .number()
+    .min(0, "Le prix de base ne peut pas être négatif")
+    .default(0),
+  minimumPrice: z
+    .number()
+    .min(0, "Le prix minimum ne peut pas être négatif")
+    .default(0),
+  ageTypePrices: z
+    .array(ageTypePriceSchema)
+    .min(1, "Au moins un type d'âge est requis"),
+});
+
+// Schéma principal pour le formulaire de pricing des chambres
+export const roomsPricingFormSchema = z.object({
+  hostingId: z.string().min(1),
+  periodId: z.string().optional().nullable(),
+  subPeriodId: z.string().optional().nullable(),
+  pricingType: z.enum(["PURCHASE", "SALE", "ALLOTMENT"]),
+  roomsPricing: z.array(roomPricingSchema),
+});
+
+export type RoomPricingFormData = z.infer<typeof roomsPricingFormSchema>;
+export type RoomPricing = z.infer<typeof roomPricingSchema>;
+export type AgeTypePrice = z.infer<typeof ageTypePriceSchema>;
+
+export interface RoomPricingApiResponse {
+  rooms: RoomType[];
+  ageTypes: AgeTypeFormData[];
+  roomsPricing: RoomPricing[];
+}
+
+export interface RoomPricingApiRequest {
+  hostingId: string;
+  periodId?: string;
+  subPeriodId?: string;
+  pricingType: "PURCHASE" | "SALE" | "ALLOTMENT";
+  roomsPricing: RoomPricing[];
+}
+
+// Types centralisés pour RoomPricing Components
+export interface AgeTypeWithIndex {
+  ageTypePrice: AgeTypePrice;
+  index: number;
+  ageType?: AgeTypeFormData;
+}
+
+export interface OrganizedAgeTypes {
+  adultTypes: AgeTypeWithIndex[];
+  regularTypes: AgeTypeWithIndex[];
+  outsideParentRoomTypes: AgeTypeWithIndex[];
+}
+
+// Types de fonctions callback centralisés
+export type OnRemoveCallback = (
+  roomIndex: number,
+  ageTypeIndex: number
+) => void;
+export type OnUpdatePriceCallback = (
+  roomIndex: number,
+  ageTypeIndex: number,
+  price: number
+) => void;
+export type OnAddAgeTypeCallback = (ageTypeId: string) => void;
+export type GetAgeTypeLabelCallback = (
+  ageType: AgeTypeFormData,
+  roomPricing: RoomPricing,
+  currentIndex: number
+) => string | null;
+
+// Props interfaces centralisées
+export interface AgeTypeFieldProps {
+  item: AgeTypeWithIndex;
+  isAdult?: boolean;
+  roomIndex: number;
+  control: Control<RoomPricingFormData>;
+  roomPricing: RoomPricing;
+  ageTypes: AgeTypeFormData[];
+  onRemove: OnRemoveCallback;
+  onUpdatePrice: OnUpdatePriceCallback;
+  getAgeTypeLabel: GetAgeTypeLabelCallback;
+  canRemove: boolean;
+}
+
+export interface AddButtonProps {
+  onAdd: OnAddAgeTypeCallback;
+  ageTypes: AgeTypeFormData[];
+}
+
+export interface AgeTypeSectionProps {
+  title: string;
+  items: AgeTypeWithIndex[];
+  isVertical?: boolean;
+  showAddButton?: boolean;
+  roomIndex: number;
+  control: Control<RoomPricingFormData>;
+  roomPricing: RoomPricing;
+  ageTypes: AgeTypeFormData[];
+  onAdd?: OnAddAgeTypeCallback;
+  onRemove: OnRemoveCallback;
+  onUpdatePrice: OnUpdatePriceCallback;
+  getAgeTypeLabel: GetAgeTypeLabelCallback;
+  isAdult?: boolean;
+  canRemove: boolean;
+}
+
+export interface MessageDisplayProps {
+  message: { type: "error" | "success"; text: string } | null;
+}
+
+export interface RoomPricingCardProps {
+  room: { id: string; name: string };
+  roomPricing: RoomPricing;
+  ageTypes: AgeTypeFormData[];
+  control: Control<RoomPricingFormData>;
+  roomsPricing: RoomPricing[];
+  updateBasePrice: (roomId: string, price: number) => void;
+  updateMinimumPrice: (roomId: string, price: number) => void;
+  addAgeType: (roomIndex: number, ageTypeId?: string) => void;
+  removeAgeType: OnRemoveCallback;
+  updateAgeTypePrice: OnUpdatePriceCallback;
+  getAgeTypeLabel: GetAgeTypeLabelCallback;
+  organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
+}
+
+export interface RoomCardProps {
+  room: { id: string; name: string; adults?: number; children?: number };
+  roomPricing?: RoomPricing;
+  isInitialized: boolean;
+  ageTypes: AgeTypeFormData[];
+  control: Control<RoomPricingFormData>;
+  roomsPricing: RoomPricing[];
+  onInitialize: (roomId: string) => void;
+  onRemove: (roomId: string) => void;
+  onSelect?: (roomId: string) => void;
+  updateBasePrice: (roomId: string, price: number) => void;
+  updateMinimumPrice: (roomId: string, price: number) => void;
+  addAgeType: (roomIndex: number, ageTypeId?: string) => void;
+  removeAgeType: OnRemoveCallback;
+  updateAgeTypePrice: OnUpdatePriceCallback;
+  updateAgeTypeSelection: (
+    roomIndex: number,
+    ageTypeIndex: number,
+    ageTypeId: string
+  ) => void;
+  getAgeTypeLabel: GetAgeTypeLabelCallback;
+  organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
+}
+
+export interface RoomPricingSimpleProps {
+  hostingId: string;
+  periodId?: string;
+  subPeriodId?: string;
+  periodName?: string;
+}
+
+// Interface pour les allotements de chambres
+export interface AllotmentSubPeriod {
+  startDate: Date;
+  endDate: Date;
+  selectedRoomIds: string[];
+  rooms: {
+    roomTypeId: string;
+    quantity: number;
+    price: number;
+  }[];
+}
+
+export interface AllotmentData {
+  id?: string;
+  companyName: string;
+  companyId?: string;
+  subPeriods: AllotmentSubPeriod[];
+  // Erreurs de validation
+  companyNameError?: string;
+}
+
+// Schéma Zod pour validation des allotments
+export const allotmentRoomSchema = z.object({
+  roomTypeId: z.string().min(1, "ID de type de chambre requis"),
+  quantity: z.number().min(0, "La quantité doit être positive"),
+  price: z.number().min(0, "Le prix doit être positif"),
+});
+
+export const allotmentSubPeriodSchema = z
+  .object({
+    startDate: z.union([
+      z.string().transform((str) => new Date(str)),
+      z.date(),
+    ]),
+    endDate: z.union([z.string().transform((str) => new Date(str)), z.date()]),
+    selectedRoomIds: z.array(z.string()),
+    rooms: z.array(allotmentRoomSchema),
+  })
+  .refine((data) => data.endDate >= data.startDate, {
+    message: "La date de fin doit être supérieure ou égale à la date de début",
+    path: ["endDate"],
+  });
+
+export const allotmentSchema = z.object({
+  id: z.string().optional(),
+  companyName: z.string().min(1, "Le nom de la compagnie est requis"),
+  companyId: z.string().optional().nullable(),
+  subPeriods: z.array(allotmentSubPeriodSchema),
+});
+
+export const allotmentsArraySchema = z
+  .object({
+    allotments: z.array(allotmentSchema),
+    // Données existantes pour validation croisée
+    existingAvailabilities: z
+      .array(
+        z.object({
+          roomTypeId: z.string(),
+          quantity: z.number(),
+          pricingType: z.enum(["PURCHASE", "SALE", "ALLOTMENT"]),
+          allotmentId: z.string().optional(),
+        })
+      )
+      .optional()
+      .default([]),
+    availableRooms: z
+      .array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          maxQuantity: z.number(),
+          totalRooms: z.number().optional(),
+        })
+      )
+      .optional()
+      .default([]),
+  })
+  .superRefine((data, ctx) => {
+    // Validation du double booking entre SALE et ALLOTMENT
+    data.allotments.forEach((allotment, allotmentIndex) => {
+      allotment.subPeriods.forEach((subPeriod, subPeriodIndex) => {
+        subPeriod.rooms.forEach((room, roomIndex) => {
+          // Trouver les disponibilités existantes en SALE pour cette chambre
+          const existingSale = data.existingAvailabilities.find(
+            (existing) =>
+              existing.roomTypeId === room.roomTypeId &&
+              existing.pricingType === "SALE"
+          );
+
+          // Calculer les allotments existants AUTRES que celui en cours de validation
+          const otherAllotments = data.existingAvailabilities.filter(
+            (existing) =>
+              existing.roomTypeId === room.roomTypeId &&
+              existing.pricingType === "ALLOTMENT" &&
+              existing.allotmentId !== allotment.id
+          );
+
+          // Calculer aussi les autres allotments dans le formulaire courant
+          // (seulement les nouveaux, pas ceux qui existent déjà en base)
+          const otherCurrentAllotments = data.allotments
+            .filter((_, index) => index !== allotmentIndex)
+            .filter((otherAllotment) => !otherAllotment.id) // Exclure les allotments existants
+            .flatMap((otherAllotment) =>
+              otherAllotment.subPeriods.flatMap((otherSubPeriod) =>
+                otherSubPeriod.rooms.filter(
+                  (otherRoom) => otherRoom.roomTypeId === room.roomTypeId
+                )
+              )
+            );
+
+
+          // Trouver les infos de la chambre disponible
+          const roomInfo = data.availableRooms.find(
+            (r) => r.id === room.roomTypeId
+          );
+          const totalRooms = roomInfo?.totalRooms || 0;
+
+          if (totalRooms > 0) {
+            const saleQuantity = existingSale?.quantity || 0;
+            const otherAllotmentsQuantity = otherAllotments.reduce(
+              (sum, existing) => sum + existing.quantity,
+              0
+            );
+            const otherCurrentAllotmentsQuantity =
+              otherCurrentAllotments.reduce(
+                (sum, otherRoom) => sum + otherRoom.quantity,
+                0
+              );
+
+            const totalUsed =
+              room.quantity +
+              saleQuantity +
+              otherAllotmentsQuantity +
+              otherCurrentAllotmentsQuantity;
+
+            if (totalUsed > totalRooms) {
+              const currentlyUsed =
+                saleQuantity +
+                otherAllotmentsQuantity +
+                otherCurrentAllotmentsQuantity;
+              const available = totalRooms - currentlyUsed;
+
+              let message = `Quantité invalide : ${available} chambre${available !== 1 ? 's' : ''} disponible${available !== 1 ? 's' : ''}`;
+              if (saleQuantity > 0 || otherAllotmentsQuantity + otherCurrentAllotmentsQuantity > 0) {
+                message += ` sur ${totalRooms} (`;
+                const parts = [];
+                if (saleQuantity > 0) {
+                  parts.push(`${saleQuantity} en vente`);
+                }
+                if (otherAllotmentsQuantity + otherCurrentAllotmentsQuantity > 0) {
+                  parts.push(`${otherAllotmentsQuantity + otherCurrentAllotmentsQuantity} en allotement`);
+                }
+                message += parts.join(", ") + ")";
+              }
+
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message,
+                path: [
+                  "allotments",
+                  allotmentIndex,
+                  "subPeriods",
+                  subPeriodIndex,
+                  "rooms",
+                  roomIndex,
+                  "quantity",
+                ],
+              });
+            }
+          }
+        });
+      });
+    });
+  });
+
+export type AllotmentRoomData = z.infer<typeof allotmentRoomSchema>;
+export type AllotmentSubPeriodData = z.infer<typeof allotmentSubPeriodSchema>;
+export type AllotmentValidationData = z.infer<typeof allotmentsArraySchema>;

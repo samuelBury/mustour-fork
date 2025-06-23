@@ -1,0 +1,172 @@
+import { db } from "@/lib/database/db";
+import { PricingType } from "@prisma/client";
+
+export const getRoomAvailabilitiesByPeriod = async (
+  periodId: string,
+  pricingType?: PricingType
+) => {
+  return await db.roomAvailability.findMany({
+    where: {
+      periodId,
+      subPeriodId: null,
+      ...(pricingType && { pricingType }),
+    },
+    include: {
+      roomType: {
+        select: {
+          id: true,
+          name: true,
+          adults: true,
+          children: true,
+          maxOccupancy: true,
+          photo: true,
+        },
+      },
+    },
+    orderBy: {
+      roomType: {
+        name: "asc",
+      },
+    },
+  });
+};
+
+export const getRoomAvailabilitiesBySubPeriod = async (
+  subPeriodId: string,
+  pricingType?: PricingType
+) => {
+  return await db.roomAvailability.findMany({
+    where: {
+      subPeriodId,
+      ...(pricingType && { pricingType }),
+    },
+    include: {
+      roomType: {
+        select: {
+          id: true,
+          name: true,
+          adults: true,
+          children: true,
+          maxOccupancy: true,
+          photo: true,
+        },
+      },
+    },
+    orderBy: {
+      roomType: {
+        name: "asc",
+      },
+    },
+  });
+};
+
+export const getRoomAvailabilitiesByPeriodAndType = async (
+  periodId: string | null,
+  subPeriodId: string | null,
+  pricingTypes: PricingType[]
+) => {
+  return await db.roomAvailability.findMany({
+    where: {
+      periodId,
+      subPeriodId,
+      pricingType: {
+        in: pricingTypes,
+      },
+    },
+    include: {
+      roomType: {
+        select: {
+          id: true,
+          name: true,
+          adults: true,
+          children: true,
+          maxOccupancy: true,
+          photo: true,
+          totalRooms: true,
+        },
+      },
+    },
+    orderBy: {
+      roomType: {
+        name: "asc",
+      },
+    },
+  });
+};
+
+export const getRoomAvailability = async (
+  periodId: string | null,
+  subPeriodId: string | null,
+  roomTypeId: string,
+  pricingType: PricingType
+) => {
+  return await db.roomAvailability.findUnique({
+    where: {
+      periodId_subPeriodId_roomTypeId_pricingType_allotmentCompanyId: {
+        periodId: periodId || null,
+        subPeriodId: subPeriodId || null,
+        roomTypeId,
+        pricingType,
+        allotmentCompanyId: null,
+      },
+    },
+  });
+};
+
+export const checkRoomAvailabilityExists = async (
+  periodId: string | null,
+  subPeriodId: string | null,
+  pricingType: PricingType
+) => {
+  const count = await db.roomAvailability.count({
+    where: {
+      periodId,
+      subPeriodId,
+      pricingType,
+    },
+  });
+  return count > 0;
+};
+
+export const getAvailableRoomTypesByHosting = async (
+  hostingId: string,
+  periodId: string | null,
+  subPeriodId: string | null,
+  pricingType: PricingType
+) => {
+  const roomTypes = await db.roomType.findMany({
+    where: {
+      hostingId,
+    },
+    select: {
+      id: true,
+      name: true,
+      adults: true,
+      children: true,
+      maxOccupancy: true,
+      totalRooms: true,
+      photo: true,
+      RoomAvailability: {
+        where: {
+          periodId,
+          subPeriodId,
+          pricingType,
+        },
+      },
+    },
+    orderBy: {
+      name: "asc",
+    },
+  });
+
+  return roomTypes.map((roomType) => ({
+    id: roomType.id,
+    name: roomType.name,
+    adults: roomType.adults,
+    children: roomType.children,
+    maxOccupancy: roomType.maxOccupancy,
+    totalRooms: roomType.totalRooms,
+    photo: roomType.photo,
+    availability: roomType.RoomAvailability[0] || null,
+  }));
+};
