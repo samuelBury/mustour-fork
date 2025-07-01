@@ -169,12 +169,21 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
     (allotmentIndex: number) => {
       setLocalAllotments((prev) => {
         const updated = [...prev];
-        updated[allotmentIndex].subPeriods.push({
-          startDate: periodStartDate || new Date(),
-          endDate: periodEndDate || new Date(),
-          selectedRoomIds: [],
-          rooms: [],
-        });
+        if (!updated[allotmentIndex]) {
+          return prev;
+        }
+        updated[allotmentIndex] = {
+          ...updated[allotmentIndex],
+          subPeriods: [
+            ...updated[allotmentIndex].subPeriods,
+            {
+              startDate: periodStartDate || new Date(),
+              endDate: periodEndDate || new Date(),
+              selectedRoomIds: [],
+              rooms: [],
+            },
+          ],
+        };
         return updated;
       });
     },

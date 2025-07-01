@@ -75,15 +75,20 @@ export function useRoomAvailability({
         subPeriodId,
         pricingTypes || [pricingType]
       );
+    },
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      dedupingInterval: 0, // Ensure fresh data
     }
   );
 
   // Helper function to check if two date ranges overlap
   const datesOverlap = (
-    start1: Date | null,
-    end1: Date | null,
-    start2: Date | null,
-    end2: Date | null
+    start1: Date | string | null,
+    end1: Date | string | null,
+    start2: Date | string | null,
+    end2: Date | string | null
   ): boolean => {
     // If any dates are null (SALE case), consider them as overlapping
     if (!start1 || !end1 || !start2 || !end2) return true;
@@ -92,6 +97,12 @@ export function useRoomAvailability({
     const e1 = new Date(end1);
     const s2 = new Date(start2);
     const e2 = new Date(end2);
+
+    // Check if dates are valid
+    if (isNaN(s1.getTime()) || isNaN(e1.getTime()) || isNaN(s2.getTime()) || isNaN(e2.getTime())) {
+      console.warn("Invalid dates in overlap check:", { start1, end1, start2, end2 });
+      return true; // Consider as overlapping if dates are invalid
+    }
 
     return s1 <= e2 && s2 <= e1;
   };
@@ -107,6 +118,10 @@ export function useRoomAvailability({
     const roomAvailabilities = availabilitiesByType.filter(
       (a) => a.roomTypeId === room.id
     );
+    
+    // Debug: Vérifier les données
+    console.log("Room availabilities for", room.name, ":", roomAvailabilities);
+    console.log("Current period dates:", currentPeriodStartDate, currentPeriodEndDate);
 
     let totalAllocated = 0;
 
@@ -121,6 +136,13 @@ export function useRoomAvailability({
         totalAllocated += availability.quantity;
       } else if (availability.pricingType === "ALLOTMENT") {
         // Pour ALLOTMENT, vérifier les chevauchements de dates
+        console.log("Checking ALLOTMENT availability:", {
+          availabilityDates: { start: availability.startDate, end: availability.endDate },
+          currentDates: { start: currentPeriodStartDate, end: currentPeriodEndDate },
+          hasAvailabilityDates: !!(availability.startDate && availability.endDate),
+          hasCurrentDates: !!(currentPeriodStartDate && currentPeriodEndDate)
+        });
+        
         if (currentPeriodStartDate && currentPeriodEndDate) {
           const overlaps = datesOverlap(
             availability.startDate,
@@ -128,12 +150,15 @@ export function useRoomAvailability({
             currentPeriodStartDate,
             currentPeriodEndDate
           );
+          
+          console.log("Overlap result:", overlaps, "for quantity:", availability.quantity);
 
           if (overlaps) {
             totalAllocated += availability.quantity;
           }
         } else {
           // Si pas de dates de période spécifiées, compter tous les allotments
+          console.log("No current period dates, counting all allotments");
           totalAllocated += availability.quantity;
         }
       }
