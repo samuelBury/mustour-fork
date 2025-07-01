@@ -96,7 +96,6 @@ const AllotmentItem: React.FC<AllotmentItemProps> = ({
               subPeriod={subPeriod}
               subPeriodIndex={subPeriodIndex}
               allotmentIndex={allotmentIndex}
-              canRemove={allotment.subPeriods.length > 1}
             />
           ))}
         </div>

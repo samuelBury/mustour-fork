@@ -430,13 +430,10 @@ const RoomPricingWithTabs: React.FC<
               return {
                 id: room.id,
                 name: room.name,
-                maxQuantity: getAvailableRoomCount(
-                  room,
-                  periodDates.startDate,
-                  periodDates.endDate
-                ),
+                totalRooms: room.totalRooms,
               };
             })}
+            getAvailableRoomCount={getAvailableRoomCount}
             periodStartDate={periodDates.startDate}
             periodEndDate={periodDates.endDate}
             getFieldError={getFieldError}

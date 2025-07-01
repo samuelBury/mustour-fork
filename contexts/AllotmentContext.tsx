@@ -8,7 +8,7 @@ import React, {
   useEffect,
 } from "react";
 import useSWR from "swr";
-import { AllotmentData } from "@/types/hostingPricing";
+import { AllotmentData, RoomType } from "@/types/hostingPricing";
 import { isDateInInterval } from "@/utils/date";
 import { fetcher } from "@/utils/request";
 
@@ -19,8 +19,13 @@ interface AllotmentContextType {
   availableRooms: Array<{
     id: string;
     name: string;
-    maxQuantity: number;
+    totalRooms: number;
   }>;
+  getAvailableRoomCount: (
+    room: RoomType,
+    startDate: Date,
+    endDate: Date
+  ) => number;
   periodStartDate?: Date;
   periodEndDate?: Date;
   getFieldError?: (fieldPath: string) => string | undefined;
@@ -69,11 +74,16 @@ interface AllotmentProviderProps {
   availableRooms: Array<{
     id: string;
     name: string;
-    maxQuantity: number;
+    totalRooms: number;
   }>;
   periodStartDate?: Date;
   periodEndDate?: Date;
   getFieldError?: (fieldPath: string) => string | undefined;
+  getAvailableRoomCount: (
+    room: RoomType,
+    startDate: Date,
+    endDate: Date
+  ) => number;
   onSave: (allotments: AllotmentData[]) => Promise<void>;
 }
 
@@ -86,6 +96,7 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
   periodStartDate,
   periodEndDate,
   getFieldError,
+  getAvailableRoomCount,
   onSave,
 }) => {
   const [isSaving, setIsSaving] = useState(false);
@@ -356,6 +367,7 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
     periodStartDate,
     periodEndDate,
     getFieldError,
+    getAvailableRoomCount,
     handleAddAllotment,
     handleRemoveAllotment,
     handleUpdateAllotment,

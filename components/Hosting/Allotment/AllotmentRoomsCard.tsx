@@ -14,8 +14,15 @@ interface AllotmentRoomsCardProps {
   availableRooms: Array<{
     id: string;
     name: string;
-    maxQuantity: number;
+    totalRooms: number;
   }>;
+  subPeriodStartDate: Date;
+  subPeriodEndDate: Date;
+  getAvailableRoomCount: (
+    room: { id: string; totalRooms: number },
+    startDate?: Date | null,
+    endDate?: Date | null
+  ) => number;
   onUpdateRoom: (
     roomIndex: number,
     field: "quantity" | "price",
@@ -28,6 +35,9 @@ interface AllotmentRoomsCardProps {
 const AllotmentRoomsCard: React.FC<AllotmentRoomsCardProps> = ({
   rooms,
   availableRooms,
+  subPeriodStartDate,
+  subPeriodEndDate,
+  getAvailableRoomCount,
   onUpdateRoom,
   allotmentIndex,
   subPeriodIndex,
@@ -73,11 +83,19 @@ const AllotmentRoomsCard: React.FC<AllotmentRoomsCardProps> = ({
       </div>
 
       <div className="space-y-3">
-        {visibleRooms.map((room, visibleIndex) => {
+        {visibleRooms.map((room) => {
           const roomInfo = availableRooms.find((r) => r.id === room.roomTypeId);
           // Find the actual index of this room in the full rooms array
-          const actualRoomIndex = rooms.findIndex((r) => r.roomTypeId === room.roomTypeId);
+          const actualRoomIndex = rooms.findIndex(
+            (r) => r.roomTypeId === room.roomTypeId
+          );
           const errorPath = `allotments.${allotmentIndex}.subPeriods.${subPeriodIndex}.rooms.${actualRoomIndex}.quantity`;
+
+          const maxQuantity = getAvailableRoomCount(
+            { id: roomInfo?.id, totalRooms: roomInfo?.totalRooms },
+            subPeriodStartDate,
+            subPeriodEndDate
+          );
 
           return (
             <div
@@ -94,7 +112,7 @@ const AllotmentRoomsCard: React.FC<AllotmentRoomsCardProps> = ({
                   </h6>
                   <p className="text-sm text-gray-500 flex items-center gap-1">
                     <Users className="w-3 h-3" />
-                    {roomInfo?.maxQuantity || 0} chambres disponibles
+                    {maxQuantity} chambres disponibles
                   </p>
                 </div>
               </div>
@@ -103,7 +121,7 @@ const AllotmentRoomsCard: React.FC<AllotmentRoomsCardProps> = ({
                 <Input
                   type="number"
                   min="0"
-                  max={roomInfo?.maxQuantity}
+                  max={maxQuantity}
                   value={room.quantity}
                   onChange={(e) =>
                     onUpdateRoom(
@@ -122,7 +140,7 @@ const AllotmentRoomsCard: React.FC<AllotmentRoomsCardProps> = ({
                   Allocation restante
                 </div>
                 <div className="bg-green-50 text-green-700 px-3 py-2 rounded-lg text-sm font-medium">
-                  {roomInfo?.maxQuantity}
+                  {maxQuantity}
                 </div>
               </div>
             </div>

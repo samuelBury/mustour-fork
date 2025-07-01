@@ -21,14 +21,12 @@ interface AllotmentSubPeriodProps {
   };
   subPeriodIndex: number;
   allotmentIndex: number;
-  canRemove: boolean;
 }
 
 const AllotmentSubPeriod: React.FC<AllotmentSubPeriodProps> = ({
   subPeriod,
   subPeriodIndex,
   allotmentIndex,
-  canRemove,
 }) => {
   const {
     availableRooms,
@@ -39,6 +37,7 @@ const AllotmentSubPeriod: React.FC<AllotmentSubPeriodProps> = ({
     handleUpdateRoom,
     handleRemoveSubPeriod,
     handleUpdateSubPeriodRoomSelection,
+    getAvailableRoomCount,
   } = useAllotmentContext();
 
   return (
@@ -124,25 +123,26 @@ const AllotmentSubPeriod: React.FC<AllotmentSubPeriodProps> = ({
             <DollarSign className="w-4 h-4" />
             Tarification
           </Button>
-          {canRemove && (
-            <Button
-              type="button"
-              variant="transparent"
-              size="sm"
-              onClick={() =>
-                handleRemoveSubPeriod(allotmentIndex, subPeriodIndex)
-              }
-              className="text-red-600 hover:text-red-700"
-            >
-              <Trash2 className="w-3 h-3" />
-            </Button>
-          )}
+          <Button
+            type="button"
+            variant="transparent"
+            size="sm"
+            onClick={() =>
+              handleRemoveSubPeriod(allotmentIndex, subPeriodIndex)
+            }
+            className="text-red-600 hover:text-red-700"
+          >
+            <Trash2 className="w-3 h-3" />
+          </Button>
         </div>
       </div>
 
       <AllotmentRoomsCard
         rooms={subPeriod.rooms}
         availableRooms={availableRooms}
+        subPeriodStartDate={subPeriod.startDate}
+        subPeriodEndDate={subPeriod.endDate}
+        getAvailableRoomCount={getAvailableRoomCount}
         allotmentIndex={allotmentIndex}
         subPeriodIndex={subPeriodIndex}
         onUpdateRoom={(roomIndex, field, value) =>

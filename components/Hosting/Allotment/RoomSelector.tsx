@@ -7,7 +7,7 @@ interface RoomSelectorProps {
   availableRooms: Array<{
     id: string;
     name: string;
-    maxQuantity: number;
+    totalRooms: number;
   }>;
   selectedRoomIds: string[];
   onSelectionChange: (selectedIds: string[]) => void;

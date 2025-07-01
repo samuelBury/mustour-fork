@@ -99,8 +99,18 @@ export function useRoomAvailability({
     const e2 = new Date(end2);
 
     // Check if dates are valid
-    if (isNaN(s1.getTime()) || isNaN(e1.getTime()) || isNaN(s2.getTime()) || isNaN(e2.getTime())) {
-      console.warn("Invalid dates in overlap check:", { start1, end1, start2, end2 });
+    if (
+      isNaN(s1.getTime()) ||
+      isNaN(e1.getTime()) ||
+      isNaN(s2.getTime()) ||
+      isNaN(e2.getTime())
+    ) {
+      console.warn("Invalid dates in overlap check:", {
+        start1,
+        end1,
+        start2,
+        end2,
+      });
       return true; // Consider as overlapping if dates are invalid
     }
 
@@ -118,10 +128,6 @@ export function useRoomAvailability({
     const roomAvailabilities = availabilitiesByType.filter(
       (a) => a.roomTypeId === room.id
     );
-    
-    // Debug: Vérifier les données
-    console.log("Room availabilities for", room.name, ":", roomAvailabilities);
-    console.log("Current period dates:", currentPeriodStartDate, currentPeriodEndDate);
 
     let totalAllocated = 0;
 
@@ -136,13 +142,7 @@ export function useRoomAvailability({
         totalAllocated += availability.quantity;
       } else if (availability.pricingType === "ALLOTMENT") {
         // Pour ALLOTMENT, vérifier les chevauchements de dates
-        console.log("Checking ALLOTMENT availability:", {
-          availabilityDates: { start: availability.startDate, end: availability.endDate },
-          currentDates: { start: currentPeriodStartDate, end: currentPeriodEndDate },
-          hasAvailabilityDates: !!(availability.startDate && availability.endDate),
-          hasCurrentDates: !!(currentPeriodStartDate && currentPeriodEndDate)
-        });
-        
+
         if (currentPeriodStartDate && currentPeriodEndDate) {
           const overlaps = datesOverlap(
             availability.startDate,
@@ -150,15 +150,12 @@ export function useRoomAvailability({
             currentPeriodStartDate,
             currentPeriodEndDate
           );
-          
-          console.log("Overlap result:", overlaps, "for quantity:", availability.quantity);
 
           if (overlaps) {
             totalAllocated += availability.quantity;
           }
         } else {
           // Si pas de dates de période spécifiées, compter tous les allotments
-          console.log("No current period dates, counting all allotments");
           totalAllocated += availability.quantity;
         }
       }
