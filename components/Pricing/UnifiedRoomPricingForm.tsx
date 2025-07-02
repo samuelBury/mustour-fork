@@ -43,106 +43,6 @@ interface UnifiedRoomPricingFormProps {
   organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
 }
 
-// Single Responsibility: Gestion des prix en masse
-class BulkPricingManager {
-  private bulkBasePrice: number = 0;
-  private bulkMinimumPrice: number = 0;
-  private bulkAgeTypePrices: AgeTypePrice[] = [];
-
-  constructor(
-    private roomIds: string[],
-    private roomsPricing: RoomPricing[],
-    private setValue: (name: string, value: unknown) => void
-  ) {
-    this.initializeFromFirstRoom();
-  }
-
-  private initializeFromFirstRoom(): void {
-    const firstRoom = this.roomsPricing.find((rp) =>
-      this.roomIds.includes(rp.roomId)
-    );
-    if (firstRoom) {
-      this.bulkBasePrice = firstRoom.basePrice || 0;
-      this.bulkMinimumPrice = firstRoom.minimumPrice || 0;
-      this.bulkAgeTypePrices = [...(firstRoom.ageTypePrices || [])];
-    }
-  }
-
-  getBulkPrices() {
-    return {
-      basePrice: this.bulkBasePrice,
-      minimumPrice: this.bulkMinimumPrice,
-      ageTypePrices: this.bulkAgeTypePrices,
-    };
-  }
-
-  updateBulkBasePrice(price: number): void {
-    this.bulkBasePrice = price;
-    this.applyToAllRooms();
-  }
-
-  updateBulkMinimumPrice(price: number): void {
-    this.bulkMinimumPrice = price;
-    this.applyToAllRooms();
-  }
-
-  updateBulkAgeTypePrices(prices: AgeTypePrice[]): void {
-    this.bulkAgeTypePrices = prices;
-    this.applyToAllRooms();
-  }
-
-  // Méthode pour mettre à jour un prix d'age type spécifique
-  updateBulkAgeTypePrice(ageTypeIndex: number, price: number): void {
-    if (this.bulkAgeTypePrices[ageTypeIndex]) {
-      this.bulkAgeTypePrices[ageTypeIndex] = {
-        ...this.bulkAgeTypePrices[ageTypeIndex],
-        price: price,
-      };
-      this.applyToAllRooms();
-    }
-  }
-
-  // Méthode pour ajouter un age type
-  addBulkAgeType(ageTypeId: string): void {
-    const newPosition =
-      this.bulkAgeTypePrices.filter((atp) => atp.ageTypeId === ageTypeId)
-        .length + 1;
-
-    this.bulkAgeTypePrices.push({
-      ageTypeId,
-      price: 0,
-      position: newPosition,
-    });
-    this.applyToAllRooms();
-  }
-
-  // Méthode pour supprimer un age type
-  removeBulkAgeType(index: number): void {
-    this.bulkAgeTypePrices.splice(index, 1);
-    this.applyToAllRooms();
-  }
-
-  private applyToAllRooms(): void {
-    this.roomIds.forEach((roomId) => {
-      const roomIndex = this.roomsPricing.findIndex(
-        (rp) => rp.roomId === roomId
-      );
-      if (roomIndex !== -1) {
-        this.setValue(
-          `roomsPricing.${roomIndex}.basePrice`,
-          this.bulkBasePrice
-        );
-        this.setValue(
-          `roomsPricing.${roomIndex}.minimumPrice`,
-          this.bulkMinimumPrice
-        );
-        this.setValue(`roomsPricing.${roomIndex}.ageTypePrices`, [
-          ...this.bulkAgeTypePrices,
-        ]);
-      }
-    });
-  }
-}
 
 // Open/Closed Principle: Composant base extensible
 const PricingSection: React.FC<{
@@ -382,72 +282,108 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
   getAgeTypeLabel,
   organizeAgeTypes,
 }) => {
-  const [bulkManager] = useState(
-    () => new BulkPricingManager(mode.roomIds, roomsPricing, setValue)
-  );
-
   const isBulkMode = mode.type === "bulk";
 
   // Pour le mode bulk, on utilise le premier room comme référence
-  const roomPricing = isBulkMode
-    ? roomsPricing.find((rp) => mode.roomIds.includes(rp.roomId))
-    : roomsPricing.find((rp) => mode.roomIds.includes(rp.roomId));
+  const roomPricing = roomsPricing.find((rp) => mode.roomIds.includes(rp.roomId));
+
+  // Fonction pour appliquer les changements à toutes les chambres en mode bulk
+  const applyBulkChanges = useCallback((updateFn: (roomId: string, roomIndex: number) => void) => {
+    if (isBulkMode) {
+      mode.roomIds.forEach((roomId) => {
+        const roomIndex = roomsPricing.findIndex((rp) => rp.roomId === roomId);
+        if (roomIndex !== -1) {
+          updateFn(roomId, roomIndex);
+        }
+      });
+    }
+  }, [isBulkMode, mode.roomIds, roomsPricing]);
 
   const handleBasePriceChange = useCallback(
     (price: number) => {
-      if (isBulkMode && roomPricing) {
-        bulkManager.updateBulkBasePrice(price);
+      if (isBulkMode) {
+        applyBulkChanges((roomId, roomIndex) => {
+          setValue(`roomsPricing.${roomIndex}.basePrice`, price);
+        });
       } else if (roomPricing) {
         actions.updateBasePrice(roomPricing.roomId, price);
       }
     },
-    [isBulkMode, bulkManager, actions, roomPricing]
+    [isBulkMode, applyBulkChanges, setValue, actions, roomPricing]
   );
 
   const handleMinimumPriceChange = useCallback(
     (price: number) => {
-      if (isBulkMode && roomPricing) {
-        bulkManager.updateBulkMinimumPrice(price);
+      if (isBulkMode) {
+        applyBulkChanges((roomId, roomIndex) => {
+          setValue(`roomsPricing.${roomIndex}.minimumPrice`, price);
+        });
       } else if (roomPricing) {
         actions.updateMinimumPrice(roomPricing.roomId, price);
       }
     },
-    [isBulkMode, bulkManager, actions, roomPricing]
+    [isBulkMode, applyBulkChanges, setValue, actions, roomPricing]
   );
 
   const handleAgeTypePriceChange = useCallback(
     (roomIndex: number, ageTypeIndex: number, price: number) => {
       if (isBulkMode) {
-        bulkManager.updateBulkAgeTypePrice(ageTypeIndex, price);
+        applyBulkChanges((roomId, rIndex) => {
+          setValue(`roomsPricing.${rIndex}.ageTypePrices.${ageTypeIndex}.price`, price);
+        });
       } else {
         actions.updateAgeTypePrice(roomIndex, ageTypeIndex, price);
       }
     },
-    [isBulkMode, bulkManager, actions]
+    [isBulkMode, applyBulkChanges, setValue, actions]
   );
 
   // Handler pour ajouter un age type
   const handleAddAgeType = useCallback(
     (roomIndex: number, ageTypeId: string) => {
       if (isBulkMode) {
-        bulkManager.addBulkAgeType(ageTypeId);
+        applyBulkChanges((roomId, rIndex) => {
+          const currentRoom = roomsPricing[rIndex];
+          if (currentRoom) {
+            const newPosition = currentRoom.ageTypePrices.filter(
+              atp => atp.ageTypeId === ageTypeId
+            ).length + 1;
+            const newAgeType = {
+              ageTypeId,
+              price: 0,
+              position: newPosition
+            };
+            setValue(`roomsPricing.${rIndex}.ageTypePrices`, [
+              ...currentRoom.ageTypePrices,
+              newAgeType
+            ]);
+          }
+        });
       } else {
         actions.addAgeType(roomIndex, ageTypeId);
       }
     },
-    [isBulkMode, bulkManager, actions]
+    [isBulkMode, applyBulkChanges, setValue, roomsPricing, actions]
   );
 
   // Handler pour supprimer un age type
   const handleRemoveAgeType = useCallback(
     (roomIndex: number, ageTypeIndex: number) => {
       if (isBulkMode) {
-        bulkManager.removeBulkAgeType(ageTypeIndex);
+        applyBulkChanges((roomId, rIndex) => {
+          const currentRoom = roomsPricing[rIndex];
+          if (currentRoom) {
+            const newAgeTypePrices = currentRoom.ageTypePrices.filter(
+              (_, index) => index !== ageTypeIndex
+            );
+            setValue(`roomsPricing.${rIndex}.ageTypePrices`, newAgeTypePrices);
+          }
+        });
       } else {
         actions.removeAgeType(roomIndex, ageTypeIndex);
       }
     },
-    [isBulkMode, bulkManager, actions]
+    [isBulkMode, applyBulkChanges, setValue, roomsPricing, actions]
   );
 
   if (!roomPricing) {
@@ -463,8 +399,6 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
   );
   const organizedAgeTypes = organizeAgeTypes(roomPricing);
   const canRemove = roomPricing.ageTypePrices.length > 1;
-
-  const bulkPrices = isBulkMode ? bulkManager.getBulkPrices() : null;
 
   return (
     <div className="space-y-6">
@@ -484,8 +418,8 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
       />
 
       <BasePricingFields
-        basePrice={bulkPrices?.basePrice ?? roomPricing.basePrice ?? 0}
-        minimumPrice={bulkPrices?.minimumPrice ?? roomPricing.minimumPrice ?? 0}
+        basePrice={roomPricing.basePrice ?? 0}
+        minimumPrice={roomPricing.minimumPrice ?? 0}
         onBasePriceChange={handleBasePriceChange}
         onMinimumPriceChange={handleMinimumPriceChange}
         control={isBulkMode ? undefined : control}

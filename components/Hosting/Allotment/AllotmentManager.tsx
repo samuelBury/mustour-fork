@@ -8,6 +8,8 @@ const AllotmentManager: React.FC = () => {
   const { allotments, isLoading, isSaving, handleAddAllotment, handleSave } =
     useAllotmentContext();
 
+  console.log("allotments", JSON.stringify(allotments, null, 2));
+
   return (
     <div className="space-y-6">
       {isLoading ? (
