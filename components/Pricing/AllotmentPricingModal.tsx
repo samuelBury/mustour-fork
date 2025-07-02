@@ -53,6 +53,22 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
     useAllotmentContext();
   const [isSaving, setIsSaving] = useState(false);
 
+  // Préparer les données initiales depuis le contexte
+  const initialRoomsPricing = React.useMemo(() => {
+    return mode.roomIds.map((roomId) => {
+      const roomData = subPeriod.rooms.find((r) => r.roomTypeId === roomId);
+      if (roomData && (roomData.basePrice !== undefined || roomData.ageTypePrices?.length > 0)) {
+        return {
+          roomId: roomData.roomTypeId,
+          basePrice: roomData.basePrice || roomData.price || 0,
+          minimumPrice: roomData.minimumPrice || 0,
+          ageTypePrices: roomData.ageTypePrices || [],
+        };
+      }
+      return null;
+    }).filter(Boolean);
+  }, [mode.roomIds, subPeriod.rooms]);
+
   // Utiliser le hook de pricing existant
   const {
     ageTypes,
@@ -70,6 +86,14 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
     initializeRoomPricing,
   } = useRoomPricing(hostingId, periodId, subPeriodId, PricingType.ALLOTMENT);
 
+  // Initialiser les valeurs du formulaire avec les données du contexte une seule fois
+  React.useEffect(() => {
+    if (!isOpen || initialRoomsPricing.length === 0) return;
+    
+    // Mettre à jour directement les valeurs du formulaire
+    setValue("roomsPricing", initialRoomsPricing);
+  }, [isOpen]); // Dépendance volontairement limitée à isOpen
+
   // Filtrer les chambres selon le mode
   const selectedRooms = React.useMemo(() => {
     if (!mode.roomIds || mode.roomIds.length === 0) {
@@ -78,57 +102,6 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
     return availableRooms.filter((room) => mode.roomIds.includes(room.id));
   }, [availableRooms, mode.roomIds]);
 
-  // Récupérer ou créer les données de pricing pour les chambres sélectionnées
-  const effectiveRoomsPricing = React.useMemo(() => {
-    if (
-      !mode.roomIds ||
-      mode.roomIds.length === 0 ||
-      !ageTypes ||
-      ageTypes.length === 0
-    ) {
-      return [];
-    }
-
-    // Pour chaque chambre sélectionnée, récupérer le pricing existant ou créer un nouveau
-    return mode.roomIds.map((roomId) => {
-      // Chercher d'abord dans roomsPricing
-      const existingPricing = roomsPricing.find((rp) => rp.roomId === roomId);
-      if (existingPricing) {
-        return existingPricing;
-      }
-
-      // Chercher dans subPeriod.rooms
-      const roomData = subPeriod.rooms.find((r) => r.roomTypeId === roomId);
-      if (roomData && roomData.isPricingDefined) {
-        // Construire le pricing à partir des données du subPeriod
-        return {
-          roomId: roomData.roomTypeId,
-          basePrice: roomData.basePrice || roomData.price || 0,
-          minimumPrice: roomData.minimumPrice || 0,
-          ageTypePrices: roomData.ageTypePrices || [],
-        };
-      }
-
-      // Si aucune donnée n'existe, créer une structure par défaut
-      const adultType =
-        ageTypes.find((at) => at.baseType === "adulte") || ageTypes[0];
-      const defaultAgeTypePrices = adultType
-        ? adultType.baseType === "adulte"
-          ? [
-              { ageTypeId: adultType.id, price: 0, position: 1 },
-              { ageTypeId: adultType.id, price: 0, position: 2 },
-            ]
-          : [{ ageTypeId: adultType.id, price: 0, position: 1 }]
-        : [];
-
-      return {
-        roomId,
-        basePrice: 0,
-        minimumPrice: 0,
-        ageTypePrices: defaultAgeTypePrices,
-      };
-    });
-  }, [mode.roomIds, roomsPricing, subPeriod.rooms, ageTypes]);
 
   // Initialiser les chambres qui n'existent pas encore dans le hook
   // React.useEffect(() => {
@@ -239,7 +212,7 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
             <UnifiedRoomPricingForm
               mode={{ type: mode.type, roomIds: mode.roomIds }}
               ageTypes={ageTypes}
-              roomsPricing={effectiveRoomsPricing}
+              roomsPricing={roomsPricing}
               control={control}
               setValue={setValue}
               actions={{
