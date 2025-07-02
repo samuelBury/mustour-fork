@@ -91,6 +91,37 @@ class BulkPricingManager {
     this.applyToAllRooms();
   }
 
+  // Méthode pour mettre à jour un prix d'age type spécifique
+  updateBulkAgeTypePrice(ageTypeIndex: number, price: number): void {
+    if (this.bulkAgeTypePrices[ageTypeIndex]) {
+      this.bulkAgeTypePrices[ageTypeIndex] = {
+        ...this.bulkAgeTypePrices[ageTypeIndex],
+        price: price,
+      };
+      this.applyToAllRooms();
+    }
+  }
+
+  // Méthode pour ajouter un age type
+  addBulkAgeType(ageTypeId: string): void {
+    const newPosition =
+      this.bulkAgeTypePrices.filter((atp) => atp.ageTypeId === ageTypeId)
+        .length + 1;
+
+    this.bulkAgeTypePrices.push({
+      ageTypeId,
+      price: 0,
+      position: newPosition,
+    });
+    this.applyToAllRooms();
+  }
+
+  // Méthode pour supprimer un age type
+  removeBulkAgeType(index: number): void {
+    this.bulkAgeTypePrices.splice(index, 1);
+    this.applyToAllRooms();
+  }
+
   private applyToAllRooms(): void {
     this.roomIds.forEach((roomId) => {
       const roomIndex = this.roomsPricing.findIndex(
@@ -384,6 +415,41 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
     [isBulkMode, bulkManager, actions, roomPricing]
   );
 
+  const handleAgeTypePriceChange = useCallback(
+    (roomIndex: number, ageTypeIndex: number, price: number) => {
+      if (isBulkMode) {
+        bulkManager.updateBulkAgeTypePrice(ageTypeIndex, price);
+      } else {
+        actions.updateAgeTypePrice(roomIndex, ageTypeIndex, price);
+      }
+    },
+    [isBulkMode, bulkManager, actions]
+  );
+
+  // Handler pour ajouter un age type
+  const handleAddAgeType = useCallback(
+    (roomIndex: number, ageTypeId: string) => {
+      if (isBulkMode) {
+        bulkManager.addBulkAgeType(ageTypeId);
+      } else {
+        actions.addAgeType(roomIndex, ageTypeId);
+      }
+    },
+    [isBulkMode, bulkManager, actions]
+  );
+
+  // Handler pour supprimer un age type
+  const handleRemoveAgeType = useCallback(
+    (roomIndex: number, ageTypeIndex: number) => {
+      if (isBulkMode) {
+        bulkManager.removeBulkAgeType(ageTypeIndex);
+      } else {
+        actions.removeAgeType(roomIndex, ageTypeIndex);
+      }
+    },
+    [isBulkMode, bulkManager, actions]
+  );
+
   if (!roomPricing) {
     return (
       <div className="text-center py-8 text-gray-500">
@@ -408,7 +474,11 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
         control={control}
         roomPricing={roomPricing}
         ageTypes={ageTypes}
-        actions={actions}
+        actions={{
+          addAgeType: handleAddAgeType,
+          removeAgeType: handleRemoveAgeType,
+          updateAgeTypePrice: handleAgeTypePriceChange,
+        }}
         getAgeTypeLabel={getAgeTypeLabel}
         canRemove={canRemove}
       />

@@ -148,6 +148,8 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
     try {
       const pricingData = getValues();
 
+      console.log("pricingData", pricingData);
+
       if (handleUpdateRoomPricing && pricingData.roomsPricing) {
         const validRoomsPricing = pricingData.roomsPricing
           .filter(
@@ -237,7 +239,7 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
             <UnifiedRoomPricingForm
               mode={{ type: mode.type, roomIds: mode.roomIds }}
               ageTypes={ageTypes}
-              roomsPricing={roomsPricing}
+              roomsPricing={effectiveRoomsPricing}
               control={control}
               setValue={setValue}
               actions={{
