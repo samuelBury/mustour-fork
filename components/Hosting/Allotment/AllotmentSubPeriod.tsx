@@ -1,10 +1,11 @@
-import React from "react";
-import { Trash2, DollarSign } from "lucide-react";
+import React, { useState } from "react";
+import { Trash2 } from "lucide-react";
 import Button from "@/components/Button";
 import Input from "@/components/Form/Input";
 import LabelBlock from "@/components/Form/LabelBlock";
 import RoomSelector from "./RoomSelector";
 import AllotmentRoomsCard from "./AllotmentRoomsCard";
+import AllotmentPricingModal from "@/components/Pricing/AllotmentPricingModal";
 import { format } from "date-fns";
 import { useAllotmentContext } from "@/contexts/AllotmentContext";
 
@@ -17,6 +18,14 @@ interface AllotmentSubPeriodProps {
       roomTypeId: string;
       quantity: number;
       price: number;
+      basePrice?: number;
+      minimumPrice?: number;
+      ageTypePrices?: Array<{
+        ageTypeId: string;
+        price: number;
+        position: number;
+      }>;
+      isPricingDefined?: boolean;
     }>;
   };
   subPeriodIndex: number;
@@ -39,6 +48,16 @@ const AllotmentSubPeriod: React.FC<AllotmentSubPeriodProps> = ({
     handleUpdateSubPeriodRoomSelection,
     getAvailableRoomCount,
   } = useAllotmentContext();
+
+  const [showPricingModal, setShowPricingModal] = useState(false);
+  const [pricingMode, setPricingMode] = useState<"single" | "bulk" | null>(
+    null
+  );
+  const [selectedRoomForPricing, setSelectedRoomForPricing] = useState<
+    string | null
+  >(null);
+  const [selectedRoomsForBulkPricing, setSelectedRoomsForBulkPricing] =
+    useState<string[]>([]);
 
   return (
     <div className="bg-gray-50 rounded-lg p-4 space-y-3">
@@ -114,17 +133,6 @@ const AllotmentSubPeriod: React.FC<AllotmentSubPeriodProps> = ({
         </div>
         <div className="flex items-center gap-2">
           <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            // onPricingEdit sera géré plus tard
-            className="flex items-center gap-2"
-          >
-            <DollarSign className="w-4 h-4" />
-            Tarification
-          </Button>
-          <Button
-            type="button"
             variant="transparent"
             size="sm"
             onClick={() =>
@@ -145,6 +153,30 @@ const AllotmentSubPeriod: React.FC<AllotmentSubPeriodProps> = ({
         getAvailableRoomCount={getAvailableRoomCount}
         allotmentIndex={allotmentIndex}
         subPeriodIndex={subPeriodIndex}
+        selectedRoomIds={selectedRoomsForBulkPricing}
+        onRoomSelectionChange={(roomId) => {
+          setSelectedRoomsForBulkPricing((prev) =>
+            prev.includes(roomId)
+              ? prev.filter((id) => id !== roomId)
+              : [...prev, roomId]
+          );
+        }}
+        onSelectAll={() => {
+          const allRoomIds = subPeriod.rooms.map((r) => r.roomTypeId);
+          const isAllSelected = allRoomIds.every((id) =>
+            selectedRoomsForBulkPricing.includes(id)
+          );
+          setSelectedRoomsForBulkPricing(isAllSelected ? [] : allRoomIds);
+        }}
+        onPricingClick={(roomId) => {
+          setSelectedRoomForPricing(roomId);
+          setPricingMode("single");
+          setShowPricingModal(true);
+        }}
+        onBulkPricingClick={() => {
+          setPricingMode("bulk");
+          setShowPricingModal(true);
+        }}
         onUpdateRoom={(roomIndex, field, value) =>
           handleUpdateRoom(
             allotmentIndex,
@@ -155,6 +187,28 @@ const AllotmentSubPeriod: React.FC<AllotmentSubPeriodProps> = ({
           )
         }
       />
+
+      {showPricingModal && pricingMode && (
+        <AllotmentPricingModal
+          isOpen={showPricingModal}
+          onClose={() => {
+            setShowPricingModal(false);
+            setPricingMode(null);
+            setSelectedRoomForPricing(null);
+          }}
+          mode={{
+            type: pricingMode,
+            roomIds:
+              pricingMode === "single" && selectedRoomForPricing
+                ? [selectedRoomForPricing]
+                : selectedRoomsForBulkPricing,
+          }}
+          allotmentIndex={allotmentIndex}
+          subPeriodIndex={subPeriodIndex}
+          subPeriod={subPeriod}
+          availableRooms={availableRooms}
+        />
+      )}
     </div>
   );
 };

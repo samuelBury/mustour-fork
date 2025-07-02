@@ -1,174 +1,273 @@
-import React from "react";
-import { X } from "lucide-react";
+import React, { useState } from "react";
+import { Modal } from "@/components/ui/Modal";
 import Button from "@/components/Button";
-import { AllotmentData } from "@/types/hostingPricing";
+import UnifiedRoomPricingForm from "./UnifiedRoomPricingForm";
+import { useRoomPricing } from "@/hooks/useRoomPricing";
+import { PricingType } from "@prisma/client";
+import { useAllotmentContext } from "@/contexts/AllotmentContext";
 
 interface AllotmentPricingModalProps {
   isOpen: boolean;
   onClose: () => void;
-  allotment: AllotmentData;
+  mode: {
+    type: "single" | "bulk";
+    roomIds: string[];
+  };
   allotmentIndex: number;
+  subPeriodIndex: number;
   subPeriod: {
     startDate: Date;
     endDate: Date;
+    selectedRoomIds: string[];
     rooms: Array<{
       roomTypeId: string;
       quantity: number;
       price: number;
+      basePrice?: number;
+      minimumPrice?: number;
+      ageTypePrices?: Array<{
+        ageTypeId: string;
+        price: number;
+        position: number;
+      }>;
+      isPricingDefined?: boolean;
     }>;
   };
-  subPeriodIndex: number;
-  // Les mêmes props que pour la tarification normale
-  rooms: any[];
-  ageTypes: any[];
-  control: any;
-  roomsPricing: any[];
-  initializeRoomPricing: (roomId: string) => void;
-  updateBasePrice: (roomId: string, price: number) => void;
-  updateMinimumPrice: (roomId: string, price: number) => void;
-  addAgeType: (roomIndex: number, ageTypeId?: string) => void;
-  removeAgeType: (roomIndex: number, ageTypeIndex: number) => void;
-  updateAgeTypePrice: (
-    roomIndex: number,
-    ageTypeIndex: number,
-    price: number
-  ) => void;
-  getAgeTypeLabel: (
-    ageType: any,
-    roomPricing: any,
-    currentIndex: number
-  ) => string | null;
-  organizeAgeTypes: (roomPricing: any) => any;
-  onSave: () => void;
+  availableRooms: Array<{
+    id: string;
+    name: string;
+    totalRooms: number;
+  }>;
 }
 
 const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
   isOpen,
   onClose,
-  allotment,
+  mode,
   allotmentIndex,
-  subPeriod,
   subPeriodIndex,
-  rooms,
-  ageTypes,
-  control,
-  roomsPricing,
-  initializeRoomPricing,
-  updateBasePrice,
-  updateMinimumPrice,
-  addAgeType,
-  removeAgeType,
-  updateAgeTypePrice,
-  getAgeTypeLabel,
-  organizeAgeTypes,
-  onSave,
+  subPeriod,
+  availableRooms,
 }) => {
-  if (!isOpen) return null;
+  const { hostingId, periodId, subPeriodId, handleUpdateRoomPricing } =
+    useAllotmentContext();
+  const [isSaving, setIsSaving] = useState(false);
 
-  // Filtrer uniquement les chambres qui ont été allouées dans cette sous-période
-  const allottedRoomIds = new Set(
-    subPeriod.rooms.filter((r) => r.quantity > 0).map((r) => r.roomTypeId)
-  );
+  // Utiliser le hook de pricing existant
+  const {
+    ageTypes,
+    roomsPricing,
+    control,
+    setValue,
+    getValues,
+    updateBasePrice,
+    updateMinimumPrice,
+    addAgeType,
+    removeAgeType,
+    updateAgeTypePrice,
+    getAgeTypeLabel,
+    organizeAgeTypes,
+    initializeRoomPricing,
+  } = useRoomPricing(hostingId, periodId, subPeriodId, PricingType.ALLOTMENT);
 
-  const allottedRooms = rooms.filter((room) => allottedRoomIds.has(room.id));
+  // Filtrer les chambres selon le mode
+  const selectedRooms = React.useMemo(() => {
+    if (!mode.roomIds || mode.roomIds.length === 0) {
+      return [];
+    }
+    return availableRooms.filter((room) => mode.roomIds.includes(room.id));
+  }, [availableRooms, mode.roomIds]);
+
+  // Récupérer ou créer les données de pricing pour les chambres sélectionnées
+  const effectiveRoomsPricing = React.useMemo(() => {
+    if (
+      !mode.roomIds ||
+      mode.roomIds.length === 0 ||
+      !ageTypes ||
+      ageTypes.length === 0
+    ) {
+      return [];
+    }
+
+    // Pour chaque chambre sélectionnée, récupérer le pricing existant ou créer un nouveau
+    return mode.roomIds.map((roomId) => {
+      // Chercher d'abord dans roomsPricing
+      const existingPricing = roomsPricing.find((rp) => rp.roomId === roomId);
+      if (existingPricing) {
+        return existingPricing;
+      }
+
+      // Chercher dans subPeriod.rooms
+      const roomData = subPeriod.rooms.find((r) => r.roomTypeId === roomId);
+      if (roomData && roomData.isPricingDefined) {
+        // Construire le pricing à partir des données du subPeriod
+        return {
+          roomId: roomData.roomTypeId,
+          basePrice: roomData.basePrice || roomData.price || 0,
+          minimumPrice: roomData.minimumPrice || 0,
+          ageTypePrices: roomData.ageTypePrices || [],
+        };
+      }
+
+      // Si aucune donnée n'existe, créer une structure par défaut
+      const adultType =
+        ageTypes.find((at) => at.baseType === "adulte") || ageTypes[0];
+      const defaultAgeTypePrices = adultType
+        ? adultType.baseType === "adulte"
+          ? [
+              { ageTypeId: adultType.id, price: 0, position: 1 },
+              { ageTypeId: adultType.id, price: 0, position: 2 },
+            ]
+          : [{ ageTypeId: adultType.id, price: 0, position: 1 }]
+        : [];
+
+      return {
+        roomId,
+        basePrice: 0,
+        minimumPrice: 0,
+        ageTypePrices: defaultAgeTypePrices,
+      };
+    });
+  }, [mode.roomIds, roomsPricing, subPeriod.rooms, ageTypes]);
+
+  // Initialiser les chambres qui n'existent pas encore dans le hook
+  // React.useEffect(() => {
+  //   if (!isOpen) return;
+
+  //   mode.roomIds.forEach((roomId) => {
+  //     const exists = roomsPricing.find((rp) => rp.roomId === roomId);
+  //     if (!exists && initializeRoomPricing) {
+  //       initializeRoomPricing(roomId);
+  //     }
+  //   });
+  // }, [isOpen, mode.roomIds, roomsPricing, initializeRoomPricing]);
+
+  const handleSave = async () => {
+    setIsSaving(true);
+
+    try {
+      const pricingData = getValues();
+
+      if (handleUpdateRoomPricing && pricingData.roomsPricing) {
+        const validRoomsPricing = pricingData.roomsPricing
+          .filter(
+            (rp) =>
+              rp.roomId &&
+              typeof rp.basePrice === "number" &&
+              typeof rp.minimumPrice === "number"
+          )
+          .map((rp) => ({
+            roomId: rp.roomId,
+            basePrice: rp.basePrice || 0,
+            minimumPrice: rp.minimumPrice || 0,
+            ageTypePrices: (rp.ageTypePrices || [])
+              .map((atp) => ({
+                ageTypeId: atp.ageTypeId || "",
+                price: atp.price || 0,
+                position: atp.position || 1,
+              }))
+              .filter((atp) => atp.ageTypeId),
+          }));
+
+        handleUpdateRoomPricing(
+          allotmentIndex,
+          subPeriodIndex,
+          validRoomsPricing
+        );
+      }
+
+      onClose();
+    } catch (error) {
+      console.error("Error saving pricing:", error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const modalTitle =
+    mode.type === "single" && selectedRooms.length > 0
+      ? `Tarification - ${selectedRooms[0].name}`
+      : `Tarification groupée - ${selectedRooms.length} chambres`;
+
+  // Si pas de données, ne pas afficher le modal
+  if (!ageTypes || ageTypes.length === 0) {
+    return null;
+  }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
-        <div className="flex justify-between items-center p-6 border-b">
-          <h2 className="text-xl font-bold">
-            Tarification -{" "}
-            {allotment.companyName || `Allotement ${allotmentIndex + 1}`} -
-            Période {subPeriodIndex + 1}
-          </h2>
-          <Button
-            type="button"
-            variant="transparent"
-            size="sm"
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-700"
-          >
-            <X className="w-5 h-5" />
-          </Button>
-        </div>
-
-        <div className="p-6 overflow-y-auto max-h-[calc(90vh-140px)]">
-          <div className="space-y-6">
-            {allottedRooms.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">
-                Aucune chambre n'a été allouée pour cette période. Veuillez
-                d'abord définir les quantités allouées.
-              </p>
-            ) : (
-              allottedRooms.map((room) => {
-                const roomPricing = roomsPricing.find(
-                  (rp) => rp.roomId === room.id
-                );
-                const isInitialized = !!roomPricing;
-                const roomIndex = roomsPricing.findIndex(
-                  (rp) => rp.roomId === room.id
-                );
-
-                return (
-                  <div key={room.id} className="border rounded-lg p-4">
-                    <div className="flex justify-between items-center mb-4">
-                      <h3 className="text-lg font-semibold">
-                        Chambre {room.name} ({room.adults || 0} adulte
-                        {(room.adults || 0) > 1 ? "s" : ""},{" "}
-                        {room.children || 0} enfant
-                        {(room.children || 0) > 1 ? "s" : ""})
-                      </h3>
-                      {!isInitialized && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={() => initializeRoomPricing(room.id)}
-                          className="bg-blue-600 hover:bg-blue-700"
-                        >
-                          Configurer
-                        </Button>
-                      )}
-                    </div>
-
-                    {isInitialized && roomPricing && (
-                      <div className="space-y-4">
-                        <p className="text-sm text-gray-600">
-                          Utilisez le même système de tarification que pour les
-                          autres modalités
-                        </p>
-                        {/* Ici, on affichera la même interface de tarification */}
-                        <div className="bg-gray-50 p-4 rounded">
-                          <p className="text-center text-gray-500">
-                            Interface de tarification (même composant que
-                            achat/vente)
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={modalTitle}
+      classNames={{
+        content: "max-w-4xl",
+      }}
+    >
+      <div className="space-y-6">
+        {selectedRooms.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-gray-500">
+              Aucune chambre trouvée pour la tarification.
+            </p>
           </div>
-        </div>
+        ) : (
+          <>
+            {mode.type === "bulk" && selectedRooms.length > 1 && (
+              <div className="p-4 bg-blue-50 rounded-lg">
+                <h3 className="font-semibold text-blue-900 mb-2">
+                  Chambres sélectionnées pour la tarification groupée :
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {selectedRooms.map((room) => (
+                    <span
+                      key={room.id}
+                      className="px-3 py-1 bg-white rounded-full text-sm"
+                    >
+                      {room.name}
+                    </span>
+                  ))}
+                </div>
+                <p className="text-sm text-blue-700 mt-2">
+                  Les tarifs définis s'appliqueront à toutes ces chambres
+                </p>
+              </div>
+            )}
 
-        <div className="flex justify-end gap-3 p-6 border-t">
+            {/* Utiliser directement UnifiedRoomPricingForm avec les bonnes données */}
+            <UnifiedRoomPricingForm
+              mode={{ type: mode.type, roomIds: mode.roomIds }}
+              ageTypes={ageTypes}
+              roomsPricing={roomsPricing}
+              control={control}
+              setValue={setValue}
+              actions={{
+                updateBasePrice,
+                updateMinimumPrice,
+                addAgeType,
+                removeAgeType,
+                updateAgeTypePrice,
+              }}
+              getAgeTypeLabel={getAgeTypeLabel}
+              organizeAgeTypes={organizeAgeTypes}
+            />
+          </>
+        )}
+
+        <div className="flex justify-end gap-3 pt-4 border-t">
           <Button type="button" variant="outline" onClick={onClose}>
             Annuler
           </Button>
           <Button
             type="button"
-            onClick={() => {
-              onSave();
-              onClose();
-            }}
-            className="bg-green-600 hover:bg-green-700"
+            onClick={handleSave}
+            disabled={isSaving || selectedRooms.length === 0}
+            className="bg-green-600 hover:bg-green-700 disabled:opacity-50"
           >
-            Appliquer la tarification
+            {isSaving ? "Sauvegarde..." : "Appliquer la tarification"}
           </Button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };
 

@@ -198,6 +198,13 @@ export interface AllotmentSubPeriod {
     roomTypeId: string;
     quantity: number;
     price: number;
+    basePrice: number;
+    minimumPrice: number;
+    ageTypePrices: {
+      ageTypeId: string;
+      price: number;
+      position: number;
+    }[];
   }[];
 }
 
@@ -299,7 +306,6 @@ export const allotmentsArraySchema = z
               )
             );
 
-
           // Trouver les infos de la chambre disponible
           const roomInfo = data.availableRooms.find(
             (r) => r.id === room.roomTypeId
@@ -331,15 +337,27 @@ export const allotmentsArraySchema = z
                 otherCurrentAllotmentsQuantity;
               const available = totalRooms - currentlyUsed;
 
-              let message = `Quantité invalide : ${available} chambre${available !== 1 ? 's' : ''} disponible${available !== 1 ? 's' : ''}`;
-              if (saleQuantity > 0 || otherAllotmentsQuantity + otherCurrentAllotmentsQuantity > 0) {
+              let message = `Quantité invalide : ${available} chambre${
+                available !== 1 ? "s" : ""
+              } disponible${available !== 1 ? "s" : ""}`;
+              if (
+                saleQuantity > 0 ||
+                otherAllotmentsQuantity + otherCurrentAllotmentsQuantity > 0
+              ) {
                 message += ` sur ${totalRooms} (`;
                 const parts = [];
                 if (saleQuantity > 0) {
                   parts.push(`${saleQuantity} en vente`);
                 }
-                if (otherAllotmentsQuantity + otherCurrentAllotmentsQuantity > 0) {
-                  parts.push(`${otherAllotmentsQuantity + otherCurrentAllotmentsQuantity} en allotement`);
+                if (
+                  otherAllotmentsQuantity + otherCurrentAllotmentsQuantity >
+                  0
+                ) {
+                  parts.push(
+                    `${
+                      otherAllotmentsQuantity + otherCurrentAllotmentsQuantity
+                    } en allotement`
+                  );
                 }
                 message += parts.join(", ") + ")";
               }

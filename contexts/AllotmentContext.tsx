@@ -16,6 +16,9 @@ interface AllotmentContextType {
   allotments: AllotmentData[];
   isLoading: boolean;
   isSaving: boolean;
+  hostingId: string;
+  periodId?: string;
+  subPeriodId?: string;
   availableRooms: Array<{
     id: string;
     name: string;
@@ -58,6 +61,20 @@ interface AllotmentContextType {
     allotmentIndex: number,
     subPeriodIndex: number,
     selectedRoomIds: string[]
+  ) => void;
+  handleUpdateRoomPricing?: (
+    allotmentIndex: number,
+    subPeriodIndex: number,
+    roomsPricing: Array<{
+      roomId: string;
+      basePrice: number;
+      minimumPrice: number;
+      ageTypePrices: Array<{
+        ageTypeId: string;
+        price: number;
+        position: number;
+      }>;
+    }>
   ) => void;
   handleSave: () => Promise<void>;
 }
@@ -336,6 +353,9 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
             roomTypeId: roomId,
             quantity: 0,
             price: 0,
+            basePrice: 0,
+            minimumPrice: 0,
+            ageTypePrices: [],
           });
         });
 
@@ -359,10 +379,55 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
     }
   }, [localAllotments, allotments, onSave, mutate]);
 
+  const handleUpdateRoomPricing = useCallback(
+    (
+      allotmentIndex: number,
+      subPeriodIndex: number,
+      roomsPricing: Array<{
+        roomId: string;
+        basePrice: number;
+        minimumPrice: number;
+        ageTypePrices: Array<{
+          ageTypeId: string;
+          price: number;
+          position: number;
+        }>;
+      }>
+    ) => {
+      setLocalAllotments((prev) => {
+        const updated = [...prev];
+        const subPeriod = updated[allotmentIndex].subPeriods[subPeriodIndex];
+
+        // Mettre à jour les prix pour chaque chambre
+        roomsPricing.forEach((pricing) => {
+          const roomIndex = subPeriod.rooms.findIndex(
+            (r) => r.roomTypeId === pricing.roomId
+          );
+
+          if (roomIndex !== -1) {
+            subPeriod.rooms[roomIndex] = {
+              ...subPeriod.rooms[roomIndex],
+              basePrice: pricing.basePrice,
+              minimumPrice: pricing.minimumPrice,
+              ageTypePrices: pricing.ageTypePrices,
+              price: pricing.basePrice,
+            };
+          }
+        });
+
+        return updated;
+      });
+    },
+    []
+  );
+
   const value = {
     allotments: localAllotments.length > 0 ? localAllotments : allotments,
     isLoading,
     isSaving,
+    hostingId,
+    periodId,
+    subPeriodId,
     availableRooms,
     periodStartDate,
     periodEndDate,
@@ -376,6 +441,7 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
     handleUpdateSubPeriod,
     handleUpdateRoom,
     handleUpdateSubPeriodRoomSelection,
+    handleUpdateRoomPricing,
     handleSave,
   };
 
