@@ -28,8 +28,6 @@ async function POST(request: NextRequest) {
     allotments
   );
 
-  console.log("result", result);
-
   return NextResponse.json({
     success: true,
     data: allotments,

@@ -26,117 +26,218 @@ export class AllotmentService {
     this.mutationManager = new MutationManager();
   }
 
+  // async saveAllotments(
+  //   hostingId: string,
+  //   periodId: string | null,
+  //   subPeriodId: string | null,
+  //   allotments: AllotmentData[]
+  // ): Promise<AllotmentData[]> {
+  //   // Récupérer les données existantes
+  //   const existingAllotments = await this.getAllotmentsByPeriod(
+  //     hostingId,
+  //     periodId,
+  //     subPeriodId
+  //   );
+
+  //   // Utiliser computeCrudOperations pour déterminer les opérations
+  //   const { toCreate, toUpdate, idsToDelete } = computeCrudOperations({
+  //     existingItems: existingAllotments,
+  //     newItems: allotments,
+  //     getExistingId: (item) => item.id!,
+  //     getNewId: (item) => item.id,
+  //   });
+
+  //   // Exécuter dans une transaction
+  //   const results = await db.$transaction(async (tx: PrismaClient) => {
+  //     const txMutationManager = new MutationManager(tx as PrismaClient);
+  //     const savedAllotments: AllotmentData[] = [];
+
+  //     // 1. Supprimer les allotments qui ne sont plus présents
+  //     for (const idToDelete of idsToDelete) {
+  //       await this.deleteCompanyAndAvailabilities(
+  //         txMutationManager,
+  //         idToDelete
+  //       );
+  //     }
+
+  //     // 2. Créer les nouveaux allotments
+  //     for (const newAllotment of toCreate) {
+  //       const createdCompany = await txMutationManager.execute({
+  //         tableName: "AllotmentCompany",
+  //         operation: "create",
+  //         data: {
+  //           name: newAllotment.companyName,
+  //           companyId: newAllotment.companyId,
+  //           hosting: { connect: { id: hostingId } },
+  //           period: periodId ? { connect: { id: periodId } } : undefined,
+  //           subPeriod: subPeriodId
+  //             ? { connect: { id: subPeriodId } }
+  //             : undefined,
+  //         },
+  //       });
+
+  //       // Créer les availabilities pour cette compagnie
+  //       await this.createCompanyAvailabilities(
+  //         txMutationManager,
+  //         createdCompany!.id,
+  //         periodId,
+  //         subPeriodId,
+  //         newAllotment.subPeriods
+  //       );
+
+  //       savedAllotments.push({
+  //         ...newAllotment,
+  //         id: createdCompany!.id,
+  //       });
+  //     }
+
+  //     // 3. Mettre à jour les allotments existants
+  //     for (const updatedAllotment of toUpdate) {
+  //       if (!updatedAllotment.id) continue;
+
+  //       // Mettre à jour la compagnie
+  //       await txMutationManager.execute({
+  //         tableName: "AllotmentCompany",
+  //         operation: "update",
+  //         where: { id: updatedAllotment.id },
+  //         data: {
+  //           name: updatedAllotment.companyName,
+  //           companyId: updatedAllotment.companyId,
+  //         },
+  //       });
+
+  //       // Supprimer les anciennes availabilities
+  //       await this.deleteCompanyAvailabilities(
+  //         txMutationManager,
+  //         updatedAllotment.id
+  //       );
+
+  //       // Créer les nouvelles availabilities
+  //       await this.createCompanyAvailabilities(
+  //         txMutationManager,
+  //         updatedAllotment.id,
+  //         periodId,
+  //         subPeriodId,
+  //         updatedAllotment.subPeriods
+  //       );
+
+  //       savedAllotments.push(updatedAllotment);
+  //     }
+
+  //     // 4. Ajouter les allotments inchangés (ceux qui n'ont pas été modifiés)
+  //     const unchangedAllotments = existingAllotments.filter(
+  //       (existing) =>
+  //         !idsToDelete.includes(existing.id!) &&
+  //         !toUpdate.some((updated) => updated.id === existing.id)
+  //     );
+
+  //     savedAllotments.push(...unchangedAllotments);
+
+  //     return savedAllotments;
+  //   });
+
+  //   return results;
+  // }
+
   async saveAllotments(
     hostingId: string,
     periodId: string | null,
     subPeriodId: string | null,
     allotments: AllotmentData[]
-  ): Promise<AllotmentData[]> {
-    // Récupérer les données existantes
-    const existingAllotments = await this.getAllotmentsByPeriod(
-      hostingId,
-      periodId,
-      subPeriodId
+  ) {
+    const existingAllotments = await db.allotmentCompany.findMany({
+      where: {
+        hostingId,
+        periodId,
+        subPeriodId,
+      },
+    });
+
+    //check if the allotments are already in the database
+    const allotmentsInDatabase = existingAllotments.map(
+      (allotment) => allotment.id
     );
 
-    // Utiliser computeCrudOperations pour déterminer les opérations
-    const { toCreate, toUpdate, idsToDelete } = computeCrudOperations({
-      existingItems: existingAllotments,
-      newItems: allotments,
-      getExistingId: (item) => item.id!,
-      getNewId: (item) => item.id,
+    //check if the allotments are already in the database
+    const allotmentsNotInDatabase = allotments.filter(
+      (allotment) => !allotmentsInDatabase.includes(allotment.id)
+    );
+
+    const allotmentsToDelete = allotmentsInDatabase.filter(
+      (allotment) => !allotments.some((a) => a.id === allotment)
+    );
+
+    await this.createAllotmentCompany({
+      allotmentsNotInDatabase,
+      hostingId,
+      periodId,
+      subPeriodId,
     });
+  }
 
-    // Exécuter dans une transaction
-    const results = await db.$transaction(async (tx: PrismaClient) => {
-      const txMutationManager = new MutationManager(tx as PrismaClient);
-      const savedAllotments: AllotmentData[] = [];
+  private async createAllotmentCompany({
+    allotmentsNotInDatabase,
+    hostingId,
+    periodId,
+    subPeriodId,
+  }: {
+    allotmentsNotInDatabase: AllotmentData[];
+    hostingId: string;
+    periodId: string | null;
+    subPeriodId: string | null;
+  }) {
+    const allotementToCreate = [];
 
-      // 1. Supprimer les allotments qui ne sont plus présents
-      for (const idToDelete of idsToDelete) {
-        await this.deleteCompanyAndAvailabilities(
-          txMutationManager,
-          idToDelete
-        );
-      }
-
-      // 2. Créer les nouveaux allotments
-      for (const newAllotment of toCreate) {
-        const createdCompany = await txMutationManager.execute({
-          tableName: "AllotmentCompany",
-          operation: "create",
+    allotmentsNotInDatabase.forEach(async (allotment) => {
+      allotementToCreate.push(
+        db.allotmentCompany.create({
           data: {
-            name: newAllotment.companyName,
-            companyId: newAllotment.companyId,
-            hosting: { connect: { id: hostingId } },
-            period: periodId ? { connect: { id: periodId } } : undefined,
-            subPeriod: subPeriodId
-              ? { connect: { id: subPeriodId } }
-              : undefined,
+            name: allotment.companyName,
+            companyId: allotment.companyId,
+            hostingId,
+            periodId,
+            subPeriodId,
+            roomAvailabilities: {
+              create: allotment.subPeriods.flatMap((subPeriod) =>
+                subPeriod.rooms.map((room) => ({
+                  roomType: { connect: { id: room.roomTypeId } },
+                  quantity: room.quantity,
+                  startDate: new Date(subPeriod.startDate),
+                  endDate: new Date(subPeriod.endDate),
+                  pricingType: PricingType.ALLOTMENT,
+                  ...(periodId && { period: { connect: { id: periodId } } }),
+                  ...(subPeriodId && {
+                    subPeriod: { connect: { id: subPeriodId } },
+                  }),
+                }))
+              ),
+            },
+            RoomPrice: {
+              create: allotment.subPeriods.flatMap((subPeriod) =>
+                subPeriod.rooms.flatMap((room) =>
+                  room.ageTypePrices.map((ageTypePrice) => ({
+                    roomType: { connect: { id: room.roomTypeId } },
+                    ageType: { connect: { id: ageTypePrice.ageTypeId } },
+                    basePrice: room.basePrice,
+                    sellingPrice: ageTypePrice.price,
+                    minPrice: room.minimumPrice,
+                    position: ageTypePrice.position,
+                    // allotmentCompanyId: allotment.id,
+                    pricingType: PricingType.ALLOTMENT,
+                    ...(periodId && { period: { connect: { id: periodId } } }),
+                    ...(subPeriodId && {
+                      subPeriod: { connect: { id: subPeriodId } },
+                    }),
+                  }))
+                )
+              ),
+            },
           },
-        });
-
-        // Créer les availabilities pour cette compagnie
-        await this.createCompanyAvailabilities(
-          txMutationManager,
-          createdCompany!.id,
-          periodId,
-          subPeriodId,
-          newAllotment.subPeriods
-        );
-
-        savedAllotments.push({
-          ...newAllotment,
-          id: createdCompany!.id,
-        });
-      }
-
-      // 3. Mettre à jour les allotments existants
-      for (const updatedAllotment of toUpdate) {
-        if (!updatedAllotment.id) continue;
-
-        // Mettre à jour la compagnie
-        await txMutationManager.execute({
-          tableName: "AllotmentCompany",
-          operation: "update",
-          where: { id: updatedAllotment.id },
-          data: {
-            name: updatedAllotment.companyName,
-            companyId: updatedAllotment.companyId,
-          },
-        });
-
-        // Supprimer les anciennes availabilities
-        await this.deleteCompanyAvailabilities(
-          txMutationManager,
-          updatedAllotment.id
-        );
-
-        // Créer les nouvelles availabilities
-        await this.createCompanyAvailabilities(
-          txMutationManager,
-          updatedAllotment.id,
-          periodId,
-          subPeriodId,
-          updatedAllotment.subPeriods
-        );
-
-        savedAllotments.push(updatedAllotment);
-      }
-
-      // 4. Ajouter les allotments inchangés (ceux qui n'ont pas été modifiés)
-      const unchangedAllotments = existingAllotments.filter(
-        (existing) =>
-          !idsToDelete.includes(existing.id!) &&
-          !toUpdate.some((updated) => updated.id === existing.id)
+        })
       );
-
-      savedAllotments.push(...unchangedAllotments);
-
-      return savedAllotments;
     });
 
-    return results;
+    await Promise.all(allotementToCreate);
   }
 
   private async deleteCompanyAndAvailabilities(
