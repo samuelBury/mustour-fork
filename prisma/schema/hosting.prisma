@@ -27,19 +27,19 @@ model Hosting {
   contactName        String?
   activities         Activity[]
   AgeTypeCombination AgeTypeCombination[]
+  allotmentCompanies AllotmentCompany[]
   buildings          Building[]
   distances          Distance[]
   generalInfos       GeneralInfos?
   organization       Organization?        @relation(fields: [organizationId], references: [id])
   ageTypes           HostingAgeType[]
+  personnel          Personnel[]
   pricingPeriods     PricingPeriod[]
   restaurants        Restaurant[]
   roomTypes          RoomType[]
   salles             Salle[]
   TripAccommodation  TripAccommodation[]
   variousInfos       VariousInfos[]
-  personnel          Personnel[]
-  allotmentCompanies AllotmentCompany[]
 
   @@unique([title, address, city, country, organizationId])
 }
@@ -111,9 +111,9 @@ model RoomType {
   buildingRoomTypes          BuildingRoomType[]
   equipmentOptions           EquipmentOption[]
   options                    Option[]
+  RoomAvailability           RoomAvailability[]
   photos                     RoomPhoto[]
   RoomPrice                  RoomPrice[]
-  RoomAvailability           RoomAvailability[]
   hosting                    Hosting                      @relation(fields: [hostingId], references: [id], onDelete: Cascade)
   supplyEquipment            SupplyEquipment[]
 }
@@ -260,39 +260,39 @@ model FloorRoomType {
 }
 
 model PricingPeriod {
-  id                String             @id @default(cuid())
-  name              String
-  startDate         DateTime
-  endDate           DateTime
-  currency          String
-  minStay           Int
-  maxStay           Int
-  restorationType   String?
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-  hostingId         String?
-  hosting           Hosting?           @relation(fields: [hostingId], references: [id])
-  subPeriods        PricingSubPeriod[]
-  RoomPrice         RoomPrice[]
-  RoomAvailability   RoomAvailability[]
-  TripAccommodation  TripAccommodation[]
-  restorationLines   RestorationLine[]
+  id                 String              @id @default(cuid())
+  name               String
+  startDate          DateTime
+  endDate            DateTime
+  currency           String
+  minStay            Int
+  maxStay            Int
+  restorationType    String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  hostingId          String?
   allotmentCompanies AllotmentCompany[]
+  hosting            Hosting?            @relation(fields: [hostingId], references: [id])
+  subPeriods         PricingSubPeriod[]
+  restorationLines   RestorationLine[]
+  RoomAvailability   RoomAvailability[]
+  RoomPrice          RoomPrice[]
+  TripAccommodation  TripAccommodation[]
 }
 
 model PricingSubPeriod {
-  id               String            @id @default(cuid())
-  startDate        DateTime
-  endDate          DateTime
-  periodType       String
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  pricingPeriodId  String
-  pricingPeriod    PricingPeriod     @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
-  RoomPrice          RoomPrice[]
-  RoomAvailability   RoomAvailability[]
-  restorationLines   RestorationLine[]
+  id                 String             @id @default(cuid())
+  startDate          DateTime
+  endDate            DateTime
+  periodType         String
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  pricingPeriodId    String
   allotmentCompanies AllotmentCompany[]
+  pricingPeriod      PricingPeriod      @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
+  restorationLines   RestorationLine[]
+  RoomAvailability   RoomAvailability[]
+  RoomPrice          RoomPrice[]
 
   @@index([pricingPeriodId])
 }
@@ -343,29 +343,30 @@ model AgeTypeCombinationRoomType {
 }
 
 model RoomPrice {
-  id                   String             @id @default(cuid())
+  id                   String              @id @default(cuid())
   roomTypeId           String
+  subPeriodId          String?
   ageTypeCombinationId String?
   ageTypeId            String
-  position             Int                @default(1)
+  position             Int                 @default(1)
   purchasePrice        Float?              @default(0)
-  sellingPrice         Float              @default(0)
-  basePrice            Float?
-  minPrice             Float? 
-  pricingType          PricingType        @default(SALE)
-  price                Float              @default(0)
-  createdAt            DateTime           @default(now())
-  updatedAt            DateTime           @updatedAt
+  sellingPrice         Float               @default(0)
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
   periodId             String?
-  subPeriodId          String?
-
+  basePrice            Float?
+  minPrice             Float?
+  price                Float               @default(0)
+  pricingType          PricingType         @default(SALE)
+  allotmentCompanyId   String?
   ageTypeCombination   AgeTypeCombination? @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
-  ageType              AgeType            @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
-  period               PricingPeriod?     @relation(fields: [periodId], references: [id], onDelete: Cascade)
-  roomType             RoomType           @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
-  subPeriod            PricingSubPeriod?  @relation(fields: [subPeriodId], references: [id], onDelete: Cascade)
+  ageType              AgeType             @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
+  AllotmentCompany     AllotmentCompany?   @relation(fields: [allotmentCompanyId], references: [id], onDelete: Cascade)
+  period               PricingPeriod?      @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  roomType             RoomType            @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  subPeriod            PricingSubPeriod?   @relation(fields: [subPeriodId], references: [id], onDelete: Cascade)
 
-  @@unique([roomTypeId, periodId, subPeriodId, ageTypeCombinationId, ageTypeId, position, pricingType])
+  @@unique([roomTypeId, periodId, subPeriodId, ageTypeCombinationId, allotmentCompanyId, ageTypeId, position, pricingType])
   @@index([roomTypeId])
   @@index([periodId])
   @@index([subPeriodId])
@@ -380,20 +381,18 @@ model MealType {
   name             String            @unique
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
-  
   restorationMeals RestorationMeal[]
 }
 
 /// 2. Types de restauration (pension complète, demi-pension, etc.)
 model RestorationLine {
   id                 String            @id @default(cuid())
-  type               String            // "pension-complete", "demi-pension", "all-inclusive", etc.
-  label              String            // "Pension Complète", "Demi-Pension", etc.
-  pricingPeriodId    String?           // Pour les périodes principales
-  pricingSubPeriodId String?           // Pour les sous-périodes
+  type               String
+  label              String
+  pricingPeriodId    String?
+  pricingSubPeriodId String?
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
-  
   pricingPeriod      PricingPeriod?    @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
   pricingSubPeriod   PricingSubPeriod? @relation(fields: [pricingSubPeriodId], references: [id], onDelete: Cascade)
   meals              RestorationMeal[]
@@ -403,16 +402,15 @@ model RestorationLine {
 model RestorationMeal {
   id                String          @id @default(cuid())
   restorationLineId String
-  ageTypeId         String          // adulte, enfant, bébé, etc.
-  mealTypeId        String          // petit-déj, déj, dîner, repas spécial
-  buyingPrice       Float           // Prix d'achat
-  sellingPrice      Float           // Prix de vente
+  ageTypeId         String
+  mealTypeId        String
+  buyingPrice       Float
+  sellingPrice      Float
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
-  
-  restorationLine   RestorationLine @relation(fields: [restorationLineId], references: [id], onDelete: Cascade)
   ageType           AgeType         @relation(fields: [ageTypeId], references: [id])
   mealType          MealType        @relation(fields: [mealTypeId], references: [id])
+  restorationLine   RestorationLine @relation(fields: [restorationLineId], references: [id], onDelete: Cascade)
 
   @@unique([restorationLineId, ageTypeId, mealTypeId])
 }
@@ -485,24 +483,23 @@ model Personnel {
 }
 
 model RoomAvailability {
-  id                  String              @id @default(cuid())
-  periodId            String?
-  subPeriodId         String?
-  roomTypeId          String
-  quantity            Int
-  pricingType         PricingType
-  allotmentCompanyId  String?
-  price               Float?              // Prix pour les allotements
-  startDate           DateTime?           // Dates spécifiques pour les allotements
-  endDate             DateTime?
-  createdAt           DateTime            @default(now())
-  updatedAt           DateTime            @updatedAt
-  
-  period              PricingPeriod?      @relation(fields: [periodId], references: [id], onDelete: Cascade)
-  subPeriod           PricingSubPeriod?   @relation(fields: [subPeriodId], references: [id], onDelete: Cascade)
-  roomType            RoomType            @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
-  allotmentCompany    AllotmentCompany?   @relation(fields: [allotmentCompanyId], references: [id], onDelete: Cascade)
-  
+  id                 String            @id @default(cuid())
+  periodId           String?
+  subPeriodId        String?
+  roomTypeId         String
+  quantity           Int
+  pricingType        PricingType
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  allotmentCompanyId String?
+  endDate            DateTime?
+  price              Float?
+  startDate          DateTime?
+  allotmentCompany   AllotmentCompany? @relation(fields: [allotmentCompanyId], references: [id], onDelete: Cascade)
+  period             PricingPeriod?    @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  roomType           RoomType          @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  subPeriod          PricingSubPeriod? @relation(fields: [subPeriodId], references: [id], onDelete: Cascade)
+
   @@unique([periodId, subPeriodId, roomTypeId, pricingType, allotmentCompanyId])
   @@index([periodId])
   @@index([subPeriodId])
@@ -512,20 +509,20 @@ model RoomAvailability {
 }
 
 model AllotmentCompany {
-  id                String             @id @default(cuid())
-  name              String
-  companyId         String?
-  hostingId         String
-  periodId          String?
-  subPeriodId       String?
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-  
-  hosting           Hosting            @relation(fields: [hostingId], references: [id], onDelete: Cascade)
-  period            PricingPeriod?     @relation(fields: [periodId], references: [id], onDelete: Cascade)
-  subPeriod         PricingSubPeriod?  @relation(fields: [subPeriodId], references: [id], onDelete: Cascade)
+  id                 String             @id @default(cuid())
+  name               String
+  companyId          String?
+  hostingId          String
+  periodId           String?
+  subPeriodId        String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  hosting            Hosting            @relation(fields: [hostingId], references: [id], onDelete: Cascade)
+  period             PricingPeriod?     @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  subPeriod          PricingSubPeriod?  @relation(fields: [subPeriodId], references: [id], onDelete: Cascade)
   roomAvailabilities RoomAvailability[]
-  
+  RoomPrice          RoomPrice[]
+
   @@index([hostingId])
   @@index([periodId])
   @@index([subPeriodId])

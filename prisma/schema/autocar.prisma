@@ -30,11 +30,11 @@ model Autocar {
   totalSeats           Int?
   organizationId       String
   organization         Organization      @relation(fields: [organizationId], references: [id])
+  autocarAgencies      AutocarAgency[]
   autocarClasses       AutocarClass[]
   autocarOptions       AutocarOption[]
-  documents            Document[]
-  autocarAgencies      AutocarAgency[]
   stopovers            AutocarStopover[]
+  documents            Document[]
   seatPurchases        SeatPurchase[]
   TripTransfer         TripTransfer[]
 }
@@ -61,7 +61,6 @@ model AutocarOption {
   autocar   Autocar  @relation(fields: [autocarId], references: [id], onDelete: Cascade)
 }
 
-// Modèle pour les agences attribuées à un vol
 model AutocarAgency {
   id                 String              @id @default(uuid())
   autocarId          String
@@ -83,29 +82,26 @@ model AutocarAgency {
   @@unique([autocarId, agencyName])
 }
 
-// Modèle pour les sièges attribués aux agences
 model AutocarAgencySeat {
-  id           String   @id @default(cuid())
-  clientType   String? // adult, child, infant
-  seatClass    String? // economy, business, firstClass, premium
-  category     String? // standard, flexible, premium
-  basePrice    Float?
-  airportTax   Float?
-  sellingPrice Float?
-  quantity     Int?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  autocarAgency   AutocarAgency @relation(fields: [autocarAgencyId], references: [id], onDelete: Cascade)
+  id              String        @id @default(cuid())
+  clientType      String?
+  seatClass       String?
+  category        String?
+  basePrice       Float?
+  airportTax      Float?
+  sellingPrice    Float?
+  quantity        Int?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
   autocarAgencyId String
-  seatPurchase    SeatPurchase? @relation(fields: [seatPurchaseId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   seatPurchaseId  String?
+  autocarAgency   AutocarAgency @relation(fields: [autocarAgencyId], references: [id], onDelete: Cascade)
+  seatPurchase    SeatPurchase? @relation(fields: [seatPurchaseId], references: [id], onDelete: Cascade)
 
   @@index([autocarAgencyId])
   @@index([seatPurchaseId])
 }
 
-// Modèle pour les clients enregistrés par agence
 model AutocarClient {
   id              String        @id @default(uuid())
   autocarAgencyId String
@@ -119,7 +115,6 @@ model AutocarClient {
   autocarAgency   AutocarAgency @relation(fields: [autocarAgencyId], references: [id], onDelete: Cascade)
 }
 
-// Modèle pour les escales de vol
 model AutocarStopover {
   id                   String   @id @default(uuid())
   autocarId            String

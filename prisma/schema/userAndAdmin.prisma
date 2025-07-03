@@ -65,9 +65,9 @@ model Settings {
   organizationId      String
   key                 String
   reference           SettingValue_Reference?
+  personnelJobTypes   SettingValue_personnelJobTypes[]
   roomType            SettingValue_roomType[]
   variousInfosHosting SettingValue_variousInfosHosting[]
-  personnelJobTypes   SettingValue_personnelJobTypes[]
   organization        Organization                       @relation(fields: [organizationId], references: [id])
   clientRelationTypes ClientRelationType[]
 
@@ -151,15 +151,15 @@ model AgeType {
   createdAt                 DateTime                    @default(now())
   updatedAt                 DateTime                    @updatedAt
   organizationId            String
-  iconPath                  String?
   roomTypeId                String?
   outsideParentRoom         Boolean?                    @default(false)
+  iconPath                  String?
   organization              Organization                @relation(fields: [organizationId], references: [id])
   RoomType                  RoomType?                   @relation(fields: [roomTypeId], references: [id])
   AgeTypeCombinationAgeType AgeTypeCombinationAgeType[]
   hostings                  HostingAgeType[]
-  RoomPrice                 RoomPrice[]
   restorationMeals          RestorationMeal[]
+  RoomPrice                 RoomPrice[]
 }
 
 model HostingAgeType {
