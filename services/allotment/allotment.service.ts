@@ -1,4 +1,4 @@
-import { AllotmentData, allotmentsArraySchema } from "@/types/hostingPricing";
+import { AllotmentData } from "@/types/hostingPricing";
 import { PricingType, PrismaClient } from "@prisma/client";
 import { logger } from "@/utils/logger";
 import { MutationManager } from "@/lib/database/mutation-manager";
@@ -246,9 +246,7 @@ export class AllotmentService {
     subPeriodId: string | null
   ): Promise<AllotmentData[]> {
     try {
-      const db = await import("@/lib/database/db").then((m) => m.db);
-
-      const allotmentCompanies = await (db as any).allotmentCompany.findMany({
+      const allotmentCompanies = await db.allotmentCompany.findMany({
         where: {
           hostingId,
           periodId,
@@ -260,55 +258,105 @@ export class AllotmentService {
               pricingType: PricingType.ALLOTMENT,
             },
             include: {
-              roomType: true,
+              roomType: {
+                include: {
+                  RoomPrice: {
+                    where: {
+                      pricingType: PricingType.ALLOTMENT,
+                      periodId,
+                      subPeriodId,
+                      allotmentCompanyId: { not: null },
+                    },
+                    orderBy: [{ position: "asc" }],
+                  },
+                },
+              },
             },
           },
         },
       });
 
-      return allotmentCompanies.map((company: any) => {
+      return allotmentCompanies.map((company) => {
         // Grouper les disponibilités par dates
         const subPeriodsMap = new Map<
           string,
           {
             startDate: Date;
             endDate: Date;
-            rooms: Array<{
-              roomTypeId: string;
-              quantity: number;
-              price: number;
-            }>;
+            rooms: Map<
+              string,
+              {
+                roomTypeId: string;
+                quantity: number;
+                price: number;
+                basePrice: number;
+                minimumPrice: number;
+                ageTypePrices: {
+                  ageTypeId: string;
+                  price: number;
+                  position: number;
+                }[];
+              }
+            >;
           }
         >();
 
-        company.roomAvailabilities.forEach((availability: any) => {
-          const key = `${availability.startDate?.toISOString()}-${availability.endDate?.toISOString()}`;
+        company.roomAvailabilities.forEach((availability) => {
+          const dateKey = `${availability.startDate?.toISOString()}-${availability.endDate?.toISOString()}`;
 
-          if (!subPeriodsMap.has(key)) {
-            subPeriodsMap.set(key, {
+          if (!subPeriodsMap.has(dateKey)) {
+            subPeriodsMap.set(dateKey, {
               startDate: availability.startDate || new Date(),
               endDate: availability.endDate || new Date(),
-              rooms: [],
+              rooms: new Map(),
             });
           }
 
-          subPeriodsMap.get(key)?.rooms.push({
+          const subPeriod = subPeriodsMap.get(dateKey)!;
+
+          // Récupérer les prix pour cette compagnie
+          const roomPrices = availability.roomType.RoomPrice.filter(
+            (rp) => rp.allotmentCompanyId === company.id
+          );
+
+          // Prix de base et prix principal
+          const firstPrice = roomPrices.find((rp) => rp.position === 1);
+          const basePrice = firstPrice?.basePrice || availability.price || 0;
+          const mainPrice = firstPrice?.sellingPrice || availability.price || 0;
+          const minimumPrice = firstPrice?.minPrice || 0;
+
+          // Prix par type d'âge
+          const ageTypePrices = roomPrices.map((rp) => ({
+            ageTypeId: rp.ageTypeId,
+            price: rp.sellingPrice,
+            position: rp.position,
+          }));
+
+          // Utiliser roomTypeId comme clé pour éviter les doublons
+          subPeriod.rooms.set(availability.roomTypeId, {
             roomTypeId: availability.roomTypeId,
             quantity: availability.quantity,
-            price: availability.price || 0,
+            price: mainPrice,
+            basePrice: basePrice,
+            minimumPrice: minimumPrice,
+            ageTypePrices: ageTypePrices,
           });
         });
 
+        // Transformer en structure finale
         return {
           id: company.id,
           companyName: company.name,
           companyId: company.companyId,
-          subPeriods: Array.from(subPeriodsMap.values()).map((subPeriod) => ({
-            startDate: subPeriod.startDate,
-            endDate: subPeriod.endDate,
-            selectedRoomIds: subPeriod.rooms.map((room) => room.roomTypeId),
-            rooms: subPeriod.rooms,
-          })),
+          subPeriods: Array.from(subPeriodsMap.values()).map((subPeriod) => {
+            const roomsArray = Array.from(subPeriod.rooms.values());
+            return {
+              startDate: subPeriod.startDate,
+              endDate: subPeriod.endDate,
+              selectedRoomIds: roomsArray.map((room) => room.roomTypeId),
+              rooms: roomsArray,
+            };
+          }),
         };
       });
     } catch (error) {
