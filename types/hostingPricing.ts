@@ -191,6 +191,7 @@ export interface RoomPricingSimpleProps {
 
 // Interface pour les allotements de chambres
 export interface AllotmentSubPeriod {
+  id?: string;
   startDate: Date;
   endDate: Date;
   selectedRoomIds: string[];

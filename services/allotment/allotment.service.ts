@@ -160,10 +160,6 @@ export class AllotmentService {
       getNewId: (item) => item.id,
     });
 
-    console.log("toCreate", toCreate);
-    console.log("toUpdate", toUpdate);
-    console.log("idsToDelete", idsToDelete);
-
     await this.createAllotmentCompany({
       allotmentsNotInDatabase: toCreate,
       hostingId,
@@ -171,15 +167,34 @@ export class AllotmentService {
       subPeriodId,
     });
 
-    // allotmentsInDatabase.forEach(async (allotment) => {
-    //   const existingRoomAvailabilities = await db.roomAvailability.findMany({
-    //     where: {
-    //       allotmentCompanyId: allotment,
-    //     },
-    //   });
+    toUpdate.forEach(async (allotment) => {
+      const existingRoomAvailabilities = await db.roomAvailability.findMany({
+        where: {
+          allotmentCompanyId: allotment.id,
+        },
+      });
 
-    //   console.log("existingRoomAvailabilities", existingRoomAvailabilities);
-    // });
+      const {
+        toCreate: roomAvailabilitiesToCreate,
+        toUpdate: roomAvailabilitiesToUpdate,
+        idsToDelete: roomAvailabilitiesToDelete,
+      } = computeCrudOperations({
+        existingItems: existingRoomAvailabilities,
+        newItems: allotment.subPeriods.flatMap((subPeriod) =>
+          subPeriod.rooms.map((room) => ({
+            id: subPeriod.id,
+            ...room,
+            ...subPeriod,
+          }))
+        ),
+        getExistingId: (item) => item.id,
+        getNewId: (item) => item.id,
+      });
+
+      console.log("roomAvailabilitiesToCreate", roomAvailabilitiesToCreate);
+      console.log("roomAvailabilitiesToUpdate", roomAvailabilitiesToUpdate);
+      console.log("roomAvailabilitiesToDelete", roomAvailabilitiesToDelete);
+    });
   }
 
   private async createAllotmentCompany({
@@ -385,43 +400,8 @@ export class AllotmentService {
       });
 
       return allotmentCompanies.map((company) => {
-        // Grouper les disponibilités par dates
-        const subPeriodsMap = new Map<
-          string,
-          {
-            startDate: Date;
-            endDate: Date;
-            rooms: Map<
-              string,
-              {
-                roomTypeId: string;
-                quantity: number;
-                price: number;
-                basePrice: number;
-                minimumPrice: number;
-                ageTypePrices: {
-                  ageTypeId: string;
-                  price: number;
-                  position: number;
-                }[];
-              }
-            >;
-          }
-        >();
-
-        company.roomAvailabilities.forEach((availability) => {
-          const dateKey = `${availability.startDate?.toISOString()}-${availability.endDate?.toISOString()}`;
-
-          if (!subPeriodsMap.has(dateKey)) {
-            subPeriodsMap.set(dateKey, {
-              startDate: availability.startDate || new Date(),
-              endDate: availability.endDate || new Date(),
-              rooms: new Map(),
-            });
-          }
-
-          const subPeriod = subPeriodsMap.get(dateKey)!;
-
+        // Au lieu de grouper par dates, créer un subPeriod par roomAvailability
+        const subPeriods = company.roomAvailabilities.map((availability) => {
           // Récupérer les prix pour cette compagnie
           const roomPrices = availability.roomType.RoomPrice.filter(
             (rp) => rp.allotmentCompanyId === company.id
@@ -429,8 +409,8 @@ export class AllotmentService {
 
           // Prix de base et prix principal
           const firstPrice = roomPrices.find((rp) => rp.position === 1);
-          const basePrice = firstPrice?.basePrice || availability.price || 0;
-          const mainPrice = firstPrice?.sellingPrice || availability.price || 0;
+          const basePrice = firstPrice?.basePrice || 0;
+          const mainPrice = firstPrice?.sellingPrice || 0;
           const minimumPrice = firstPrice?.minPrice || 0;
 
           // Prix par type d'âge
@@ -440,31 +420,30 @@ export class AllotmentService {
             position: rp.position,
           }));
 
-          // Utiliser roomTypeId comme clé pour éviter les doublons
-          subPeriod.rooms.set(availability.roomTypeId, {
-            roomTypeId: availability.roomTypeId,
-            quantity: availability.quantity,
-            price: mainPrice,
-            basePrice: basePrice,
-            minimumPrice: minimumPrice,
-            ageTypePrices: ageTypePrices,
-          });
+          return {
+            id: availability.id, // L'ID de roomAvailability au niveau du subPeriod
+            startDate: availability.startDate || new Date(),
+            endDate: availability.endDate || new Date(),
+            selectedRoomIds: [availability.roomTypeId],
+            rooms: [
+              {
+                id: availability.id,
+                roomTypeId: availability.roomTypeId,
+                quantity: availability.quantity,
+                price: mainPrice,
+                basePrice: basePrice,
+                minimumPrice: minimumPrice,
+                ageTypePrices: ageTypePrices,
+              },
+            ],
+          };
         });
 
-        // Transformer en structure finale
         return {
           id: company.id,
           companyName: company.name,
           companyId: company.companyId,
-          subPeriods: Array.from(subPeriodsMap.values()).map((subPeriod) => {
-            const roomsArray = Array.from(subPeriod.rooms.values());
-            return {
-              startDate: subPeriod.startDate,
-              endDate: subPeriod.endDate,
-              selectedRoomIds: roomsArray.map((room) => room.roomTypeId),
-              rooms: roomsArray,
-            };
-          }),
+          subPeriods: subPeriods,
         };
       });
     } catch (error) {
