@@ -153,26 +153,33 @@ export class AllotmentService {
       },
     });
 
-    //check if the allotments are already in the database
-    const allotmentsInDatabase = existingAllotments.map(
-      (allotment) => allotment.id
-    );
+    const { toCreate, toUpdate, idsToDelete } = computeCrudOperations({
+      existingItems: existingAllotments,
+      newItems: allotments,
+      getExistingId: (item) => item.id,
+      getNewId: (item) => item.id,
+    });
 
-    //check if the allotments are already in the database
-    const allotmentsNotInDatabase = allotments.filter(
-      (allotment) => !allotmentsInDatabase.includes(allotment.id)
-    );
-
-    const allotmentsToDelete = allotmentsInDatabase.filter(
-      (allotment) => !allotments.some((a) => a.id === allotment)
-    );
+    console.log("toCreate", toCreate);
+    console.log("toUpdate", toUpdate);
+    console.log("idsToDelete", idsToDelete);
 
     await this.createAllotmentCompany({
-      allotmentsNotInDatabase,
+      allotmentsNotInDatabase: toCreate,
       hostingId,
       periodId,
       subPeriodId,
     });
+
+    // allotmentsInDatabase.forEach(async (allotment) => {
+    //   const existingRoomAvailabilities = await db.roomAvailability.findMany({
+    //     where: {
+    //       allotmentCompanyId: allotment,
+    //     },
+    //   });
+
+    //   console.log("existingRoomAvailabilities", existingRoomAvailabilities);
+    // });
   }
 
   private async createAllotmentCompany({
