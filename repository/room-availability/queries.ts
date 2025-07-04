@@ -94,24 +94,24 @@ export const getRoomAvailabilitiesByPeriodAndType = async (
   });
 };
 
-export const getRoomAvailability = async (
-  periodId: string | null,
-  subPeriodId: string | null,
-  roomTypeId: string,
-  pricingType: PricingType
-) => {
-  return await db.roomAvailability.findUnique({
-    where: {
-      periodId_subPeriodId_roomTypeId_pricingType_allotmentCompanyId: {
-        periodId: periodId || null,
-        subPeriodId: subPeriodId || null,
-        roomTypeId,
-        pricingType,
-        allotmentCompanyId: null,
-      },
-    },
-  });
-};
+// export const getRoomAvailability = async (
+//   periodId: string | null,
+//   subPeriodId: string | null,
+//   roomTypeId: string,
+//   pricingType: PricingType
+// ) => {
+//   return await db.roomAvailability.findUnique({
+//     where: {
+//       periodId_subPeriodId_roomTypeId_pricingType_allotmentCompanyId: {
+//         periodId: periodId || null,
+//         subPeriodId: subPeriodId || null,
+//         roomTypeId,
+//         pricingType,
+//         allotmentCompanyId: null,
+//       },
+//     },
+//   });
+// };
 
 export const checkRoomAvailabilityExists = async (
   periodId: string | null,

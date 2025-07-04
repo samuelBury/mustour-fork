@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Control } from "react-hook-form";
+import { Prisma } from "@prisma/client";
 
 export interface AgeTypeFormData {
   id: string;

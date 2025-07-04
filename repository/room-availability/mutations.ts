@@ -70,12 +70,11 @@ export const upsertRoomAvailability = async (
     tableName: "RoomAvailability",
     operation: "upsert",
     where: {
-      periodId_subPeriodId_roomTypeId_pricingType_allotmentCompanyId: {
+      periodId_subPeriodId_roomTypeId_pricingType: {
         periodId: data.periodId || null,
         subPeriodId: data.subPeriodId || null,
         roomTypeId: data.roomTypeId,
         pricingType: data.pricingType,
-        allotmentCompanyId: null,
       },
     },
     create: {

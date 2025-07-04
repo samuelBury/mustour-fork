@@ -200,7 +200,7 @@ const RoomPricingWithTabs: React.FC<
         roomTypeId: av.roomTypeId,
         quantity: av.quantity,
         pricingType: av.pricingType,
-        allotmentId: av.allotmentCompanyId || undefined,
+        allotmentId: av.id || undefined,
       })),
       availableRooms: rooms.map((room) => ({
         id: room.id,

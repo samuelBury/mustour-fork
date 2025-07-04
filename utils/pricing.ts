@@ -45,6 +45,7 @@ export function buildPricesByCombination(
             minPrice: 0,
             pricingType: PricingType.SALE,
             price: 0,
+            allotmentRoomAvailableId: null,
           });
         }
       }
