@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useCallback } from "react";
 import { Controller, Control } from "react-hook-form";
 import Input from "@/components/Form/Input";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -7,14 +7,9 @@ import {
   RoomPricingFormData,
   AgeTypeFormData,
   RoomPricing,
-  AgeTypePrice,
   OrganizedAgeTypes,
+  RoomPricingMode,
 } from "@/types/hostingPricing";
-
-interface RoomPricingMode {
-  type: "single" | "bulk";
-  roomIds: string[];
-}
 
 interface PricingActions {
   updateBasePrice: (roomId: string, price: number) => void;
@@ -43,7 +38,6 @@ interface UnifiedRoomPricingFormProps {
   organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
 }
 
-
 // Open/Closed Principle: Composant base extensible
 const PricingSection: React.FC<{
   title: string;
@@ -66,7 +60,7 @@ const PricingSection: React.FC<{
 );
 
 // Interface Segregation: Composants spécialisés
-const BasePricingFields: React.FC<{
+export const BasePricingFields: React.FC<{
   basePrice: number;
   minimumPrice: number;
   onBasePriceChange: (price: number) => void;
@@ -170,7 +164,7 @@ const BasePricingFields: React.FC<{
 );
 
 // Dependency Inversion: Logique d'âge types abstrait
-const AgeTypePricingSections: React.FC<{
+export const AgeTypePricingSections: React.FC<{
   organizedAgeTypes: OrganizedAgeTypes;
   roomIndex: number;
   control: Control<RoomPricingFormData>;
@@ -272,6 +266,8 @@ const AgeTypePricingSections: React.FC<{
 };
 
 // Composant principal unifié
+
+// TODO: To be removed if the other one works everywhere
 const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
   mode,
   ageTypes,
@@ -285,19 +281,26 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
   const isBulkMode = mode.type === "bulk";
 
   // Pour le mode bulk, on utilise le premier room comme référence
-  const roomPricing = roomsPricing.find((rp) => mode.roomIds.includes(rp.roomId));
+  const roomPricing = roomsPricing.find((rp) =>
+    mode.roomIds.includes(rp.roomId)
+  );
 
   // Fonction pour appliquer les changements à toutes les chambres en mode bulk
-  const applyBulkChanges = useCallback((updateFn: (roomId: string, roomIndex: number) => void) => {
-    if (isBulkMode) {
-      mode.roomIds.forEach((roomId) => {
-        const roomIndex = roomsPricing.findIndex((rp) => rp.roomId === roomId);
-        if (roomIndex !== -1) {
-          updateFn(roomId, roomIndex);
-        }
-      });
-    }
-  }, [isBulkMode, mode.roomIds, roomsPricing]);
+  const applyBulkChanges = useCallback(
+    (updateFn: (roomId: string, roomIndex: number) => void) => {
+      if (isBulkMode) {
+        mode.roomIds.forEach((roomId) => {
+          const roomIndex = roomsPricing.findIndex(
+            (rp) => rp.roomId === roomId
+          );
+          if (roomIndex !== -1) {
+            updateFn(roomId, roomIndex);
+          }
+        });
+      }
+    },
+    [isBulkMode, mode.roomIds, roomsPricing]
+  );
 
   const handleBasePriceChange = useCallback(
     (price: number) => {
@@ -329,7 +332,10 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
     (roomIndex: number, ageTypeIndex: number, price: number) => {
       if (isBulkMode) {
         applyBulkChanges((roomId, rIndex) => {
-          setValue(`roomsPricing.${rIndex}.ageTypePrices.${ageTypeIndex}.price`, price);
+          setValue(
+            `roomsPricing.${rIndex}.ageTypePrices.${ageTypeIndex}.price`,
+            price
+          );
         });
       } else {
         actions.updateAgeTypePrice(roomIndex, ageTypeIndex, price);
@@ -345,17 +351,18 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
         applyBulkChanges((roomId, rIndex) => {
           const currentRoom = roomsPricing[rIndex];
           if (currentRoom) {
-            const newPosition = currentRoom.ageTypePrices.filter(
-              atp => atp.ageTypeId === ageTypeId
-            ).length + 1;
+            const newPosition =
+              currentRoom.ageTypePrices.filter(
+                (atp) => atp.ageTypeId === ageTypeId
+              ).length + 1;
             const newAgeType = {
               ageTypeId,
               price: 0,
-              position: newPosition
+              position: newPosition,
             };
             setValue(`roomsPricing.${rIndex}.ageTypePrices`, [
               ...currentRoom.ageTypePrices,
-              newAgeType
+              newAgeType,
             ]);
           }
         });

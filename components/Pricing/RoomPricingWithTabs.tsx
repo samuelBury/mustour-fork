@@ -13,8 +13,7 @@ import Button from "@/components/Button";
 import RoomAvailabilityForm from "@/components/Hosting/availability/RoomAvailabilityForm";
 import AllotmentManager from "@/components/Hosting/Allotment/AllotmentManager";
 import { AllotmentProvider } from "@/contexts/AllotmentContext";
-import AllotmentPricingModal from "./AllotmentPricingModal";
-import UnifiedRoomPricingForm from "./UnifiedRoomPricingForm";
+import UnifiedRoomPricingForm from "@/components/Pricing/UnifiedRoomPricingForm";
 import { useRoomPricing } from "@/hooks/useRoomPricing";
 import { useRoomAvailability } from "@/hooks/useRoomAvailability";
 import {

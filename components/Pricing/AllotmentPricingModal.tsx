@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import Button from "@/components/Button";
-import UnifiedRoomPricingForm from "./UnifiedRoomPricingForm";
+import UnifiedRoomPricingForm from "@/components/Hosting/pricing/UnifiedRoomPricingForm";
 import { useRoomPricing } from "@/hooks/useRoomPricing";
 import { PricingType } from "@prisma/client";
 import { useAllotmentContext } from "@/contexts/AllotmentContext";
+import { RoomPricingFormData } from "@/types/hostingPricing";
 
 interface AllotmentPricingModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ interface AllotmentPricingModalProps {
       basePrice?: number;
       minimumPrice?: number;
       ageTypePrices?: Array<{
+        id?: string;
         ageTypeId: string;
         price: number;
         position: number;
@@ -52,91 +54,87 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
   const { hostingId, periodId, subPeriodId, handleUpdateRoomPricing } =
     useAllotmentContext();
   const [isSaving, setIsSaving] = useState(false);
+  const formRef = React.useRef<{ submit: () => void }>(null);
 
-  // Préparer les données initiales depuis le contexte
-  const initialRoomsPricing = React.useMemo(() => {
+  // Utiliser le hook seulement pour les age types et les fonctions utilitaires
+  const { ageTypes, getAgeTypeLabel, organizeAgeTypes } = useRoomPricing(
+    hostingId,
+    periodId,
+    subPeriodId,
+    PricingType.ALLOTMENT
+  );
+
+  // Construire roomsPricing à partir des données du modal/contexte
+  const roomsPricingData = React.useMemo(() => {
     return mode.roomIds.map((roomId) => {
       const roomData = subPeriod.rooms.find((r) => r.roomTypeId === roomId);
-      if (roomData && (roomData.basePrice !== undefined || roomData.ageTypePrices?.length > 0)) {
+
+      // Si on a des données de pricing existantes, les utiliser
+      if (
+        roomData &&
+        (roomData.basePrice !== undefined || roomData.ageTypePrices?.length > 0)
+      ) {
         return {
-          roomId: roomData.roomTypeId,
-          basePrice: roomData.basePrice || roomData.price || 0,
-          minimumPrice: roomData.minimumPrice || 0,
-          ageTypePrices: roomData.ageTypePrices || [],
+          roomId: roomId,
+          basePrice: roomData.basePrice ?? roomData.price ?? 0,
+          minimumPrice: roomData.minimumPrice ?? 0,
+          ageTypePrices: roomData.ageTypePrices || [
+            {
+              ageTypeId: ageTypes?.[0]?.id || "", // Prendre le premier age type par défaut
+              price: 0,
+              position: 1,
+            },
+          ],
         };
       }
-      return null;
-    }).filter(Boolean);
-  }, [mode.roomIds, subPeriod.rooms]);
 
-  // Utiliser le hook de pricing existant
-  const {
-    ageTypes,
-    roomsPricing,
-    control,
-    setValue,
-    getValues,
-    updateBasePrice,
-    updateMinimumPrice,
-    addAgeType,
-    removeAgeType,
-    updateAgeTypePrice,
-    getAgeTypeLabel,
-    organizeAgeTypes,
-    initializeRoomPricing,
-  } = useRoomPricing(hostingId, periodId, subPeriodId, PricingType.ALLOTMENT);
+      // Sinon créer une structure par défaut
+      return {
+        roomId: roomId,
+        basePrice: 0,
+        minimumPrice: 0,
+        ageTypePrices: [
+          {
+            ageTypeId: ageTypes?.[0]?.id || "",
+            price: 0,
+            position: 1,
+          },
+        ],
+      };
+    });
+  }, [mode.roomIds, subPeriod.rooms, ageTypes]);
 
-  // Initialiser les valeurs du formulaire avec les données du contexte une seule fois
-  React.useEffect(() => {
-    if (!isOpen || initialRoomsPricing.length === 0) return;
-    
-    // Mettre à jour directement les valeurs du formulaire
-    setValue("roomsPricing", initialRoomsPricing);
-  }, [isOpen]); // Dépendance volontairement limitée à isOpen
+  // Préparer les données initiales pour le formulaire
+  const initialData = React.useMemo(() => {
+    return {
+      hostingId: hostingId || "",
+      periodId: periodId || undefined,
+      subPeriodId: subPeriodId || undefined,
+      pricingType: "ALLOTMENT" as const,
+      roomsPricing: roomsPricingData, // Utiliser les données construites
+    };
+  }, [hostingId, periodId, subPeriodId, roomsPricingData]);
 
-  // Filtrer les chambres selon le mode
   const selectedRooms = React.useMemo(() => {
-    if (!mode.roomIds || mode.roomIds.length === 0) {
-      return [];
-    }
     return availableRooms.filter((room) => mode.roomIds.includes(room.id));
   }, [availableRooms, mode.roomIds]);
 
-
-  // Initialiser les chambres qui n'existent pas encore dans le hook
-  // React.useEffect(() => {
-  //   if (!isOpen) return;
-
-  //   mode.roomIds.forEach((roomId) => {
-  //     const exists = roomsPricing.find((rp) => rp.roomId === roomId);
-  //     if (!exists && initializeRoomPricing) {
-  //       initializeRoomPricing(roomId);
-  //     }
-  //   });
-  // }, [isOpen, mode.roomIds, roomsPricing, initializeRoomPricing]);
-
-  const handleSave = async () => {
+  const handleSave = async (formData: RoomPricingFormData) => {
     setIsSaving(true);
 
     try {
-      const pricingData = getValues();
+      console.log("formData", formData);
 
-      console.log("pricingData", pricingData);
-
-      if (handleUpdateRoomPricing && pricingData.roomsPricing) {
-        const validRoomsPricing = pricingData.roomsPricing
-          .filter(
-            (rp) =>
-              rp.roomId &&
-              typeof rp.basePrice === "number" &&
-              typeof rp.minimumPrice === "number"
-          )
+      if (handleUpdateRoomPricing && formData.roomsPricing) {
+        const validRoomsPricing = formData.roomsPricing
+          .filter((rp) => rp.roomId && typeof rp.basePrice === "number")
           .map((rp) => ({
             roomId: rp.roomId,
             basePrice: rp.basePrice || 0,
             minimumPrice: rp.minimumPrice || 0,
             ageTypePrices: (rp.ageTypePrices || [])
               .map((atp) => ({
+                id: atp.id || "",
                 ageTypeId: atp.ageTypeId || "",
                 price: atp.price || 0,
                 position: atp.position || 1,
@@ -159,14 +157,29 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
     }
   };
 
+  const triggerSubmit = () => {
+    formRef.current?.submit();
+  };
+
   const modalTitle =
     mode.type === "single" && selectedRooms.length > 0
       ? `Tarification - ${selectedRooms[0].name}`
       : `Tarification groupée - ${selectedRooms.length} chambres`;
 
-  // Si pas de données, ne pas afficher le modal
-  if (!ageTypes || ageTypes.length === 0) {
-    return null;
+  // Vérifier qu'on a bien les données nécessaires
+  if (
+    !ageTypes ||
+    ageTypes.length === 0 ||
+    !mode.roomIds ||
+    mode.roomIds.length === 0
+  ) {
+    return (
+      <Modal isOpen={isOpen} onClose={onClose} title="Chargement...">
+        <div className="text-center py-8">
+          <p className="text-gray-500">Chargement des données...</p>
+        </div>
+      </Modal>
+    );
   }
 
   return (
@@ -174,9 +187,7 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={modalTitle}
-      classNames={{
-        content: "max-w-4xl",
-      }}
+      classNames={{ content: "max-w-4xl" }}
     >
       <div className="space-y-6">
         {selectedRooms.length === 0 ? (
@@ -208,22 +219,14 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
               </div>
             )}
 
-            {/* Utiliser directement UnifiedRoomPricingForm avec les bonnes données */}
             <UnifiedRoomPricingForm
               mode={{ type: mode.type, roomIds: mode.roomIds }}
               ageTypes={ageTypes}
-              roomsPricing={roomsPricing}
-              control={control}
-              setValue={setValue}
-              actions={{
-                updateBasePrice,
-                updateMinimumPrice,
-                addAgeType,
-                removeAgeType,
-                updateAgeTypePrice,
-              }}
+              initialData={initialData}
+              onSubmit={handleSave}
               getAgeTypeLabel={getAgeTypeLabel}
               organizeAgeTypes={organizeAgeTypes}
+              formRef={formRef}
             />
           </>
         )}
@@ -234,7 +237,7 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
           </Button>
           <Button
             type="button"
-            onClick={handleSave}
+            onClick={triggerSubmit}
             disabled={isSaving || selectedRooms.length === 0}
             className="bg-green-600 hover:bg-green-700 disabled:opacity-50"
           >

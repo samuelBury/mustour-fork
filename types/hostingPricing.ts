@@ -13,6 +13,11 @@ export interface AgeTypeFormData {
   outsideParentRoom?: boolean;
 }
 
+export interface RoomPricingMode {
+  type: "single" | "bulk";
+  roomIds: string[];
+}
+
 export interface RoomType {
   totalRooms: number;
   id: string;
@@ -26,6 +31,7 @@ export interface RoomType {
 
 // Schéma Zod pour validation des prix par type d'âge
 export const ageTypePriceSchema = z.object({
+  id: z.string().optional(),
   ageTypeId: z.string().min(1, "Type d'âge requis"),
   price: z.number().min(0, "Le prix ne peut pas être négatif").default(0),
   position: z.number().min(1).default(1),
