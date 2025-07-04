@@ -30,7 +30,7 @@ async function POST(request: NextRequest) {
 
   return NextResponse.json({
     success: true,
-    data: allotments,
+    // data: allotments,
     message: "Allotements sauvegardés avec succès",
   });
 }

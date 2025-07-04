@@ -197,12 +197,14 @@ export interface AllotmentSubPeriod {
   endDate: Date;
   selectedRoomIds: string[];
   rooms: {
+    id?: string;
     roomTypeId: string;
     quantity: number;
     price: number;
     basePrice: number;
     minimumPrice: number;
     ageTypePrices: {
+      id?: string;
       ageTypeId: string;
       price: number;
       position: number;

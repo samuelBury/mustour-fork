@@ -4,6 +4,7 @@ import { logger } from "@/utils/logger";
 import { MutationManager } from "@/lib/database/mutation-manager";
 import { computeCrudOperations } from "@/lib/utils/crud-operations";
 import { db } from "@/lib/database/db";
+import { isEmpty } from "@/utils/checker";
 
 // Type pour représenter une RoomAvailability avec son ID
 interface RoomAvailabilityWithId {
@@ -158,41 +159,140 @@ export class AllotmentService {
       getNewId: (item) => item.id,
     });
 
-    await this.createAllotmentCompany({
-      allotmentsNotInDatabase: toCreate,
-      hostingId,
-      periodId,
-      subPeriodId,
-    });
+    console.log("toCreate", toCreate);
+    console.log("toUpdate", JSON.stringify(toUpdate, null, 2));
+    console.log("idsToDelete", idsToDelete);
 
-    // toUpdate.forEach(async (allotment) => {
-    //   const existingRoomAvailabilities = await db.roomAvailability.findMany({
-    //     where: {
-    //       allotmentCompanyId: allotment.id,
-    //     },
-    //   });
+    if (!isEmpty(toCreate)) {
+      await this.createAllotmentCompany({
+        allotmentsNotInDatabase: toCreate,
+        hostingId,
+        periodId,
+        subPeriodId,
+      });
+    }
 
-    //   const {
-    //     toCreate: roomAvailabilitiesToCreate,
-    //     toUpdate: roomAvailabilitiesToUpdate,
-    //     idsToDelete: roomAvailabilitiesToDelete,
-    //   } = computeCrudOperations({
-    //     existingItems: existingRoomAvailabilities,
-    //     newItems: allotment.subPeriods.flatMap((subPeriod) =>
-    //       subPeriod.rooms.map((room) => ({
-    //         id: subPeriod.id,
-    //         ...room,
-    //         ...subPeriod,
-    //       }))
-    //     ),
-    //     getExistingId: (item) => item.id,
-    //     getNewId: (item) => item.id,
-    //   });
+    try {
+      toUpdate.forEach(async (company) => {
+        // 1) extraire simplement les listes d'ID reçues :
+        const incomingSubPeriodIds = company.subPeriods
+          .filter((sp) => typeof sp.id !== "undefined")
+          .map((sp) => sp.id!);
 
-    //   console.log("roomAvailabilitiesToCreate", roomAvailabilitiesToCreate);
-    //   console.log("roomAvailabilitiesToUpdate", roomAvailabilitiesToUpdate);
-    //   console.log("roomAvailabilitiesToDelete", roomAvailabilitiesToDelete);
-    // });
+        await db.allotmentCompany.update({
+          where: { id: company.id },
+          data: {
+            name: company.companyName,
+            subPeriods: {
+              deleteMany: { id: { notIn: incomingSubPeriodIds } },
+              update: company.subPeriods
+                .filter((sp) => !!sp.id)
+                .map((sp) => ({
+                  where: { id: sp.id! },
+                  data: {
+                    startDate: new Date(sp.startDate),
+                    endDate: new Date(sp.endDate),
+                    roomsAvailable: {
+                      deleteMany: {
+                        id: {
+                          notIn: sp.rooms.filter((r) => r.id).map((r) => r.id!),
+                        },
+                      },
+                      update: sp.rooms
+                        .filter((r) => !!r.id)
+                        .map((r) => ({
+                          where: { id: r.id! },
+                          data: {
+                            quantity: r.quantity,
+                            basePrice: r.basePrice,
+                            minimumPrice: r.minimumPrice,
+                            roomPrices: {
+                              deleteMany: {
+                                id: {
+                                  notIn: r.ageTypePrices
+                                    .filter((p) => p.id)
+                                    .map((p) => p.id!),
+                                },
+                              },
+                              update: r.ageTypePrices
+                                .filter((p) => !!p.id)
+                                .map((p) => ({
+                                  where: { id: p.id! },
+                                  data: {
+                                    sellingPrice: p.price,
+                                    position: p.position,
+                                  },
+                                })),
+                              create: r.ageTypePrices
+                                .filter((p) => !p.id)
+                                .map((p) => ({
+                                  roomType: { connect: { id: r.roomTypeId } },
+                                  ageType: { connect: { id: p.ageTypeId } },
+                                  sellingPrice: p.price,
+                                  position: p.position,
+                                  pricingType: PricingType.ALLOTMENT,
+                                  basePrice: r.basePrice,
+                                  periodId: periodId,
+                                  subPeriodId: subPeriodId,
+                                  minPrice: r.minimumPrice,
+                                })),
+                            },
+                          },
+                        })),
+                      create: sp.rooms
+                        .filter((r) => !r.id)
+                        .map((r) => ({
+                          roomType: { connect: { id: r.roomTypeId } },
+                          quantity: r.quantity,
+                          basePrice: r.basePrice,
+                          minimumPrice: r.minimumPrice,
+                          roomPrices: {
+                            create: r.ageTypePrices.map((p) => ({
+                              roomType: { connect: { id: r.roomTypeId } },
+                              ageType: { connect: { id: p.ageTypeId } },
+                              sellingPrice: p.price,
+                              position: p.position,
+                              pricingType: PricingType.ALLOTMENT,
+                              basePrice: r.basePrice,
+                              minPrice: r.minimumPrice,
+                            })),
+                          },
+                        })),
+                    },
+                  },
+                })),
+              create: company.subPeriods
+                .filter((sp) => !sp.id)
+                .map((sp) => ({
+                  startDate: new Date(sp.startDate),
+                  endDate: new Date(sp.endDate),
+                  roomsAvailable: {
+                    create: sp.rooms.map((r) => ({
+                      roomType: { connect: { id: r.roomTypeId } },
+                      quantity: r.quantity,
+                      basePrice: r.basePrice,
+                      minimumPrice: r.minimumPrice,
+                      roomPrices: {
+                        create: r.ageTypePrices.map((p) => ({
+                          roomType: { connect: { id: r.roomTypeId } },
+                          ageType: { connect: { id: p.ageTypeId } },
+                          sellingPrice: p.price,
+                          position: p.position,
+                          pricingType: PricingType.ALLOTMENT,
+                          basePrice: r.basePrice,
+                          minPrice: r.minimumPrice,
+                        })),
+                      },
+                    })),
+                  },
+                })),
+            },
+          },
+        });
+      });
+    } catch (error) {
+      console.log("error in saveAllotments");
+    }
   }
 
   private async createAllotmentCompany({
