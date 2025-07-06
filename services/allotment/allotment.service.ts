@@ -90,119 +90,6 @@ export class AllotmentService {
     };
   }
 
-  // async saveAllotments(
-  //   hostingId: string,
-  //   periodId: string | null,
-  //   subPeriodId: string | null,
-  //   allotments: AllotmentData[]
-  // ): Promise<AllotmentData[]> {
-  //   // Récupérer les données existantes
-  //   const existingAllotments = await this.getAllotmentsByPeriod(
-  //     hostingId,
-  //     periodId,
-  //     subPeriodId
-  //   );
-
-  //   // Utiliser computeCrudOperations pour déterminer les opérations
-  //   const { toCreate, toUpdate, idsToDelete } = computeCrudOperations({
-  //     existingItems: existingAllotments,
-  //     newItems: allotments,
-  //     getExistingId: (item) => item.id!,
-  //     getNewId: (item) => item.id,
-  //   });
-
-  //   // Exécuter dans une transaction
-  //   const results = await db.$transaction(async (tx: PrismaClient) => {
-  //     const txMutationManager = new MutationManager(tx as PrismaClient);
-  //     const savedAllotments: AllotmentData[] = [];
-
-  //     // 1. Supprimer les allotments qui ne sont plus présents
-  //     for (const idToDelete of idsToDelete) {
-  //       await this.deleteCompanyAndAvailabilities(
-  //         txMutationManager,
-  //         idToDelete
-  //       );
-  //     }
-
-  //     // 2. Créer les nouveaux allotments
-  //     for (const newAllotment of toCreate) {
-  //       const createdCompany = await txMutationManager.execute({
-  //         tableName: "AllotmentCompany",
-  //         operation: "create",
-  //         data: {
-  //           name: newAllotment.companyName,
-  //           companyId: newAllotment.companyId,
-  //           hosting: { connect: { id: hostingId } },
-  //           period: periodId ? { connect: { id: periodId } } : undefined,
-  //           subPeriod: subPeriodId
-  //             ? { connect: { id: subPeriodId } }
-  //             : undefined,
-  //         },
-  //       });
-
-  //       // Créer les availabilities pour cette compagnie
-  //       await this.createCompanyAvailabilities(
-  //         txMutationManager,
-  //         createdCompany!.id,
-  //         periodId,
-  //         subPeriodId,
-  //         newAllotment.subPeriods
-  //       );
-
-  //       savedAllotments.push({
-  //         ...newAllotment,
-  //         id: createdCompany!.id,
-  //       });
-  //     }
-
-  //     // 3. Mettre à jour les allotments existants
-  //     for (const updatedAllotment of toUpdate) {
-  //       if (!updatedAllotment.id) continue;
-
-  //       // Mettre à jour la compagnie
-  //       await txMutationManager.execute({
-  //         tableName: "AllotmentCompany",
-  //         operation: "update",
-  //         where: { id: updatedAllotment.id },
-  //         data: {
-  //           name: updatedAllotment.companyName,
-  //           companyId: updatedAllotment.companyId,
-  //         },
-  //       });
-
-  //       // Supprimer les anciennes availabilities
-  //       await this.deleteCompanyAvailabilities(
-  //         txMutationManager,
-  //         updatedAllotment.id
-  //       );
-
-  //       // Créer les nouvelles availabilities
-  //       await this.createCompanyAvailabilities(
-  //         txMutationManager,
-  //         updatedAllotment.id,
-  //         periodId,
-  //         subPeriodId,
-  //         updatedAllotment.subPeriods
-  //       );
-
-  //       savedAllotments.push(updatedAllotment);
-  //     }
-
-  //     // 4. Ajouter les allotments inchangés (ceux qui n'ont pas été modifiés)
-  //     const unchangedAllotments = existingAllotments.filter(
-  //       (existing) =>
-  //         !idsToDelete.includes(existing.id!) &&
-  //         !toUpdate.some((updated) => updated.id === existing.id)
-  //     );
-
-  //     savedAllotments.push(...unchangedAllotments);
-
-  //     return savedAllotments;
-  //   });
-
-  //   return results;
-  // }
-
   async saveAllotments(
     hostingId: string,
     periodId: string | null,
@@ -299,13 +186,21 @@ export class AllotmentService {
                           })),
                         create: sp.rooms
                           .filter((r) => !r.id)
-                          .map((r) => this.createRoomAvailableData(r, periodId, subPeriodId)),
+                          .map((r) =>
+                            this.createRoomAvailableData(
+                              r,
+                              periodId,
+                              subPeriodId
+                            )
+                          ),
                       },
                     },
                   })),
                 create: company.subPeriods
                   .filter((sp) => !sp.id)
-                  .map((sp) => this.createSubPeriodData(sp, periodId, subPeriodId)),
+                  .map((sp) =>
+                    this.createSubPeriodData(sp, periodId, subPeriodId)
+                  ),
               },
             },
           });
@@ -337,7 +232,7 @@ export class AllotmentService {
             companyId: allotmentData.companyId,
             hosting: { connect: { id: hostingId } },
             subPeriods: {
-              create: allotmentData.subPeriods.map((subPeriod) => 
+              create: allotmentData.subPeriods.map((subPeriod) =>
                 this.createSubPeriodData(subPeriod, periodId, subPeriodId)
               ),
             },
@@ -374,37 +269,6 @@ export class AllotmentService {
       where: { id: companyId },
     });
   }
-
-
-  // private async createCompanyAvailabilities(
-  //   mutationManager: MutationManager,
-  //   companyId: string,
-  //   periodId: string | null,
-  //   subPeriodId: string | null,
-  //   subPeriods: AllotmentData["subPeriods"]
-  // ) {
-  //   for (const subPeriod of subPeriods) {
-  //     for (const room of subPeriod.rooms) {
-  //       await mutationManager.execute({
-  //         tableName: "RoomAvailability",
-  //         operation: "create",
-  //         data: {
-  //           period: periodId ? { connect: { id: periodId } } : undefined,
-  //           subPeriod: subPeriodId
-  //             ? { connect: { id: subPeriodId } }
-  //             : undefined,
-  //           roomType: { connect: { id: room.roomTypeId } },
-  //           quantity: room.quantity,
-  //           pricingType: PricingType.ALLOTMENT,
-  //           price: room.price,
-  //           startDate: subPeriod.startDate,
-  //           endDate: subPeriod.endDate,
-  //           allotmentCompany: { connect: { id: companyId } },
-  //         },
-  //       });
-  //     }
-  //   }
-  // }
 
   private async getRoomAvailabilitiesByCompany(
     companyId: string
