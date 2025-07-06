@@ -7,7 +7,9 @@
     "start": "next start",
     "lint": "next lint",
     "generate": "npx prisma db push",
-    "createProduct": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/subscriptions.ts"
+    "createProduct": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/subscriptions.ts",
+    "test": "jest",
+    "test:watch": "jest --watch"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.744.0",
@@ -104,9 +106,13 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@jest/globals": "^30.0.4",
     "@shadcn/ui": "^0.0.4",
     "@svgr/webpack": "^8.1.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
     "@types/bcrypt": "^5.0.2",
+    "@types/jest": "^30.0.0",
     "@types/jsonwebtoken": "^9.0.5",
     "@types/node": "^20",
     "@types/nodemailer": "^6.4.14",
@@ -117,8 +123,12 @@
     "autoprefixer": "^10.0.1",
     "eslint": "^8",
     "eslint-config-next": "15.1.6",
+    "jest": "^30.0.4",
+    "jest-environment-jsdom": "^30.0.4",
     "postcss": "^8",
     "tailwindcss": "^3.3.0",
+    "ts-jest": "^29.4.0",
+    "ts-node": "^10.9.2",
     "typescript": "^5"
   },
   "resolutions": {
