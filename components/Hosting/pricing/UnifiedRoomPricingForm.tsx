@@ -50,7 +50,7 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
     watch,
     formState: { errors },
   } = useForm<RoomPricingFormData>({
-    defaultValues: initialData,
+    values: initialData, // Utiliser values au lieu de defaultValues
     mode: "onChange",
   });
 

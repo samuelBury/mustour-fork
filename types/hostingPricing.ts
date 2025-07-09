@@ -209,7 +209,7 @@ export interface AllotmentSubPeriod {
     price: number;
     basePrice: number;
     minimumPrice: number;
-    ageTypePrices: {
+    ageTypePrices?: {
       id?: string;
       ageTypeId: string;
       price: number;

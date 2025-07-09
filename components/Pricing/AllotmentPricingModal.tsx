@@ -66,40 +66,45 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
 
   // Construire roomsPricing à partir des données du modal/contexte
   const roomsPricingData = React.useMemo(() => {
+    // Ne rien retourner tant que ageTypes n'est pas chargé
+    if (!ageTypes || ageTypes.length === 0) {
+      return [];
+    }
+
     return mode.roomIds.map((roomId) => {
       const roomData = subPeriod.rooms.find((r) => r.roomTypeId === roomId);
 
-      // Si on a des données de pricing existantes, les utiliser
-      if (
-        roomData &&
-        (roomData.basePrice !== undefined || roomData.ageTypePrices?.length > 0)
-      ) {
+      const adultBaseType = ageTypes.find((at) => at.baseType === "adulte");
+
+      const defaultAgeTypePrices = [
+        {
+          ageTypeId: adultBaseType?.id,
+          price: 0,
+          position: 1,
+        },
+        {
+          ageTypeId: adultBaseType?.id,
+          price: 0,
+          position: 2,
+        },
+      ];
+
+      // Si on a des données existantes avec des ageTypePrices valides, les utiliser
+      if (roomData?.ageTypePrices && roomData.ageTypePrices.length > 0) {
         return {
           roomId: roomId,
           basePrice: roomData.basePrice ?? roomData.price ?? 0,
           minimumPrice: roomData.minimumPrice ?? 0,
-          ageTypePrices: roomData.ageTypePrices || [
-            {
-              ageTypeId: ageTypes?.[0]?.id || "", // Prendre le premier age type par défaut
-              price: 0,
-              position: 1,
-            },
-          ],
+          ageTypePrices: roomData.ageTypePrices,
         };
       }
 
-      // Sinon créer une structure par défaut
+      // Sinon, utiliser les defaults (maintenant avec de vrais IDs)
       return {
         roomId: roomId,
-        basePrice: 0,
-        minimumPrice: 0,
-        ageTypePrices: [
-          {
-            ageTypeId: ageTypes?.[0]?.id || "",
-            price: 0,
-            position: 1,
-          },
-        ],
+        basePrice: roomData?.basePrice ?? roomData?.price ?? 0,
+        minimumPrice: roomData?.minimumPrice ?? 0,
+        ageTypePrices: defaultAgeTypePrices,
       };
     });
   }, [mode.roomIds, subPeriod.rooms, ageTypes]);

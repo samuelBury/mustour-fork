@@ -30,6 +30,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import RoomPricingWithTabs from "@/components/Pricing/RoomPricingWithTabs";
 import { Modal } from "@/components/ui/Modal";
 import RestaurantSummary from "@/components/Hosting/RestaurationSummary";
+import Image from "@/components/Image/Image";
 
 interface PricingPeriodFormProps {
   pricingPeriod?: PricingPeriodFormData;
@@ -165,13 +166,17 @@ export default function PricingPeriodForm({
                 title={
                   selectedPeriodId ? "Modifier la période" : "Nouvelle période"
                 }
-                icon={<DollarSign className="w-5 h-5 text-white" />}
-                color="#4F46E5"
+                icon={<Calendar className="w-5 h-5 text-white" />}
+                color="#B8A082"
                 defaultFolded={false}
+                classNames={{
+                  content:
+                    "bg-white p-6 rounded-lg border border-gray-200 shadow-sm",
+                }}
               >
                 <div className="space-y-6">
-                  {/* Nom & Devise */}
-                  <div className="grid md:grid-cols-2 gap-6">
+                  {/* Première ligne : Nom, Date de début, Date de fin */}
+                  <div className="grid grid-cols-3 gap-4">
                     <LabelBlock
                       label="Nom de la période"
                       error={errors.name?.message}
@@ -182,19 +187,6 @@ export default function PricingPeriodForm({
                         placeholder="Ex: Haute Saison Été 2025"
                       />
                     </LabelBlock>
-                    <LabelBlock
-                      label="Devise"
-                      error={errors.currency?.message}
-                      icon={DollarSign}
-                    >
-                      <Select
-                        {...register("currency")}
-                        options={currencyOptions}
-                      />
-                    </LabelBlock>
-                  </div>
-                  {/* Dates */}
-                  <div className="grid md:grid-cols-2 gap-6">
                     <LabelBlock
                       label="Date de début"
                       error={errors.startDate?.message}
@@ -210,10 +202,11 @@ export default function PricingPeriodForm({
                       <Input {...register("endDate")} type="date" />
                     </LabelBlock>
                   </div>
-                  {/* Séjours */}
-                  <div className="grid md:grid-cols-2 gap-6">
+
+                  {/* Deuxième ligne : Durées et Devise */}
+                  <div className="grid grid-cols-3 gap-4">
                     <LabelBlock
-                      label="Durée min. (nuits)"
+                      label="Min. (nuits)"
                       error={errors.minStay?.message}
                       icon={Clock}
                     >
@@ -224,7 +217,7 @@ export default function PricingPeriodForm({
                       />
                     </LabelBlock>
                     <LabelBlock
-                      label="Durée max. (nuits)"
+                      label="Max. (nuits)"
                       error={errors.maxStay?.message}
                       icon={Clock}
                     >
@@ -234,21 +227,39 @@ export default function PricingPeriodForm({
                         min="1"
                       />
                     </LabelBlock>
+                    <LabelBlock
+                      label="Devise"
+                      error={errors.currency?.message}
+                      icon={
+                        <Image
+                          src="/images/icones/money.png"
+                          alt="Devise"
+                          width={16}
+                          height={16}
+                          className="w-4 h-4"
+                        />
+                      }
+                    >
+                      <Select
+                        {...register("currency")}
+                        options={currencyOptions}
+                      />
+                    </LabelBlock>
                   </div>
+
                   {/* Actions */}
-                  <div className="flex justify-end gap-4">
+                  <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
                     <Button
                       variant="outline"
                       onClick={() => {
                         setShowForm(false);
-                        reset(); // Réinitialise le formulaire RHF
-                        // selectedPeriodId est déjà géré par usePricingPeriodForm lors de l'annulation/création
+                        reset();
                       }}
                     >
                       Annuler
                     </Button>
                     <Button
-                      type="button" // Important car le formulaire BlockTitle n'est pas un <form>
+                      type="button"
                       onClick={handleSubmit(onSubmit)}
                       variant="primary"
                       disabled={isSubmitting}
@@ -374,7 +385,13 @@ export default function PricingPeriodForm({
                           title="Configurer les tarifs des chambres"
                           className="bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 p-2"
                         >
-                          <DollarSign className="w-4 h-4" />
+                          <Image
+                            src="/images/icones/money.png"
+                            alt="Configurer les tarifs des chambres"
+                            width={16}
+                            height={16}
+                            className="w-4 h-4"
+                          />
                         </Button>
 
                         <Button

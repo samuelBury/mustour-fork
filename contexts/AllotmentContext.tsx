@@ -355,7 +355,7 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
             price: 0,
             basePrice: 0,
             minimumPrice: 0,
-            ageTypePrices: [],
+            // ageTypePrices: [],
           });
         });
 
