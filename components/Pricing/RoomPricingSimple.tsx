@@ -186,7 +186,6 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
           <h3 className="text-lg font-bold text-blue-900">Adultes</h3>
         </div>
         <AgeTypeSection
-          title=""
           items={adultTypes}
           roomIndex={roomIndex}
           control={control}
@@ -213,7 +212,6 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
           </h3>
         </div>
         <AgeTypeSection
-          title=""
           items={regularTypes}
           roomIndex={roomIndex}
           control={control}
@@ -239,7 +237,6 @@ const RoomPricingCard: React.FC<RoomPricingCardProps> = ({
             </h3>
           </div>
           <AgeTypeSection
-            title=""
             items={outsideParentRoomTypes}
             isVertical
             roomIndex={roomIndex}

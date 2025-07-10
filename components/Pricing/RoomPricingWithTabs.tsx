@@ -127,6 +127,7 @@ const RoomPricingWithTabs: React.FC<
     updateAgeTypeSelection,
     removeRoom,
     getAgeTypeLabel,
+    getAgeTypePosition,
     organizeAgeTypes,
     onSubmit,
     handleSubmit,
@@ -571,6 +572,7 @@ const RoomPricingWithTabs: React.FC<
                   updateAgeTypePrice,
                 }}
                 getAgeTypeLabel={getAgeTypeLabel}
+                getAgeTypePosition={getAgeTypePosition}
                 organizeAgeTypes={organizeAgeTypes}
               />
             </div>
@@ -607,6 +609,7 @@ const RoomPricingWithTabs: React.FC<
                     updateAgeTypePrice={updateAgeTypePrice}
                     updateAgeTypeSelection={updateAgeTypeSelection}
                     getAgeTypeLabel={getAgeTypeLabel}
+                    getAgeTypePosition={getAgeTypePosition}
                     organizeAgeTypes={organizeAgeTypes}
                     setValue={setValue}
                     quantity={totalQuantity}
@@ -660,6 +663,7 @@ const RoomCard: React.FC<
   removeAgeType,
   updateAgeTypePrice,
   getAgeTypeLabel,
+  getAgeTypePosition,
   organizeAgeTypes,
   setValue,
   quantity,
@@ -735,6 +739,7 @@ const RoomCard: React.FC<
                 updateAgeTypePrice,
               }}
               getAgeTypeLabel={getAgeTypeLabel}
+              getAgeTypePosition={getAgeTypePosition}
               organizeAgeTypes={organizeAgeTypes}
             />
           )}

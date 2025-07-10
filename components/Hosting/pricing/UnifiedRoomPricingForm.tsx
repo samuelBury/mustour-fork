@@ -28,6 +28,11 @@ interface UnifiedRoomPricingFormProps {
     roomPricing: RoomPricing,
     currentIndex: number
   ) => string;
+  getAgeTypePosition?: (
+    ageTypeId: string,
+    roomPricing: RoomPricing,
+    currentIndex: number
+  ) => number;
   organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
   formRef: React.RefObject<{ submit: () => void }>;
 }
@@ -38,6 +43,7 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
   initialData,
   onSubmit,
   getAgeTypeLabel,
+  getAgeTypePosition,
   organizeAgeTypes,
   formRef,
 }) => {
@@ -96,6 +102,7 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
         actions={actions}
         isBulk={mode.type === "bulk"}
         getAgeTypeLabel={getAgeTypeLabel}
+        getAgeTypePosition={getAgeTypePosition}
         control={control} // Passer le control ici
       />
     </form>

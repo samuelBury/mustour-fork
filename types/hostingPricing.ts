@@ -103,12 +103,21 @@ export type OnUpdatePriceCallback = (
   ageTypeIndex: number,
   price: number
 ) => void;
-export type OnAddAgeTypeCallback = (ageTypeId: string) => void;
+export type OnAddAgeTypeCallback = (
+  ageTypeId: string,
+  position?: number
+) => void;
 export type GetAgeTypeLabelCallback = (
   ageType: AgeTypeFormData,
   roomPricing: RoomPricing,
   currentIndex: number
 ) => string | null;
+
+export type GetAgeTypePositionCallback = (
+  ageTypeId: string,
+  roomPricing: RoomPricing,
+  currentIndex: number
+) => number;
 
 // Props interfaces centralisées
 export interface AgeTypeFieldProps {
@@ -125,12 +134,13 @@ export interface AgeTypeFieldProps {
 }
 
 export interface AddButtonProps {
+  position?: number;
   onAdd: OnAddAgeTypeCallback;
   ageTypes: AgeTypeFormData[];
+  isRelatedAgeType?: boolean;
 }
 
 export interface AgeTypeSectionProps {
-  title: string;
   items: AgeTypeWithIndex[];
   isVertical?: boolean;
   showAddButton?: boolean;
@@ -142,6 +152,7 @@ export interface AgeTypeSectionProps {
   onRemove: OnRemoveCallback;
   onUpdatePrice: OnUpdatePriceCallback;
   getAgeTypeLabel: GetAgeTypeLabelCallback;
+  getAgeTypePosition?: GetAgeTypePositionCallback;
   isAdult?: boolean;
   canRemove: boolean;
 }
@@ -162,6 +173,7 @@ export interface RoomPricingCardProps {
   removeAgeType: OnRemoveCallback;
   updateAgeTypePrice: OnUpdatePriceCallback;
   getAgeTypeLabel: GetAgeTypeLabelCallback;
+  getAgeTypePosition?: GetAgeTypePositionCallback;
   organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
 }
 
@@ -186,6 +198,7 @@ export interface RoomCardProps {
     ageTypeId: string
   ) => void;
   getAgeTypeLabel: GetAgeTypeLabelCallback;
+  getAgeTypePosition?: GetAgeTypePositionCallback;
   organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
 }
 
@@ -395,3 +408,7 @@ export const allotmentsArraySchema = z
 export type AllotmentRoomData = z.infer<typeof allotmentRoomSchema>;
 export type AllotmentSubPeriodData = z.infer<typeof allotmentSubPeriodSchema>;
 export type AllotmentValidationData = z.infer<typeof allotmentsArraySchema>;
+
+export const isChild = (ageType: AgeTypeFormData): boolean => {
+  return ageType.baseType === "enfant" || ageType.baseType === "bébé";
+};

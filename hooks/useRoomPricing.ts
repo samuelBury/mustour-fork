@@ -248,8 +248,9 @@ export const useRoomPricing = (
 
   // Ajouter un type d'âge
   const addAgeType = useCallback(
-    (roomIndex: number, ageTypeId?: string) => {
+    (roomIndex: number, ageTypeId?: string, position?: number) => {
       const currentRoom = roomsPricing[roomIndex];
+
       if (currentRoom && availableAgeTypes.length > 0) {
         // Utiliser l'ageTypeId fourni ou prendre celui par défaut
         const selectedAgeType = ageTypeId
@@ -261,7 +262,7 @@ export const useRoomPricing = (
         const newAgeType = {
           ageTypeId: selectedAgeType.id,
           price: 0,
-          position: currentRoom.ageTypePrices.length + 1,
+          position: position || currentRoom.ageTypePrices.length + 1,
         };
         const newAgeTypePrices = [...currentRoom.ageTypePrices, newAgeType];
 
@@ -359,7 +360,27 @@ export const useRoomPricing = (
     [roomsPricing, setValue, periodId, subPeriodId, mutate]
   );
 
-  // Calculer le label avec position pour un type d'âge
+  const getAgeTypePosition = useCallback(
+    (
+      ageTypeId: string,
+      roomPricing: RoomPricing,
+      currentIndex: number
+    ): number => {
+      let position = 1;
+      for (let i = 0; i < currentIndex; i++) {
+        if (roomPricing.ageTypePrices[i].ageTypeId === ageTypeId) {
+          position++;
+        }
+      }
+      return position;
+    },
+    []
+  );
+
+  const formatAgeTypeInfo = useCallback((ageType: AgeTypeFormData): string => {
+    return `(${ageType.minAge} - ${ageType.maxAge} ans)`;
+  }, []);
+
   const getAgeTypeLabel = useCallback(
     (
       ageType: AgeTypeFormData | undefined,
@@ -368,17 +389,16 @@ export const useRoomPricing = (
     ): string | null => {
       if (!ageType) return null;
 
-      // Compter les types d'âge avec le MÊME ageTypeId qui viennent avant
-      let position = 1;
-      for (let i = 0; i < currentIndex; i++) {
-        if (roomPricing.ageTypePrices[i].ageTypeId === ageType.id) {
-          position++;
-        }
-      }
+      const position = getAgeTypePosition(
+        ageType.id,
+        roomPricing,
+        currentIndex
+      );
+      const ageInfo = formatAgeTypeInfo(ageType);
 
-      return `${position} (${ageType.minAge} - ${ageType.maxAge} ans)`;
+      return `${position} ${ageInfo}`;
     },
-    []
+    [getAgeTypePosition, formatAgeTypeInfo]
   );
 
   // Organiser les types d'âge par groupe d'affichage
@@ -467,6 +487,8 @@ export const useRoomPricing = (
     updateAgeTypeSelection,
     removeRoom,
     getAgeTypeLabel,
+    getAgeTypePosition,
+    formatAgeTypeInfo,
     organizeAgeTypes,
     onSubmit,
   };

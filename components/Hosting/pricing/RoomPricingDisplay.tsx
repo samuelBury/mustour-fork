@@ -26,6 +26,11 @@ interface RoomPricingDisplayProps {
     roomPricing: RoomPricing,
     currentIndex: number
   ) => string;
+  getAgeTypePosition?: (
+    ageTypeId: string,
+    roomPricing: RoomPricing,
+    currentIndex: number
+  ) => number;
   control: Control<RoomPricingFormData>; // Control requis
 }
 
@@ -36,6 +41,7 @@ const RoomPricingDisplay: React.FC<RoomPricingDisplayProps> = ({
   actions,
   isBulk,
   getAgeTypeLabel,
+  getAgeTypePosition,
   control,
 }) => {
   // Trouver l'index de la chambre (vous pourriez le passer en prop si nécessaire)
@@ -78,6 +84,7 @@ const RoomPricingDisplay: React.FC<RoomPricingDisplayProps> = ({
           },
         }}
         getAgeTypeLabel={getAgeTypeLabel}
+        getAgeTypePosition={getAgeTypePosition}
         canRemove={roomPricing.ageTypePrices.length > 1}
       />
 

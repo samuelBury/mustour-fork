@@ -9,6 +9,8 @@ import {
   AddButtonProps,
   AgeTypeSectionProps,
   MessageDisplayProps,
+  AgeTypeFormData,
+  isChild,
 } from "@/types/hostingPricing";
 import Select from "@/components/Form/Select";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -108,13 +110,29 @@ export const AgeTypeField: React.FC<AgeTypeFieldProps> = ({
   );
 };
 
-export const AddButton: React.FC<AddButtonProps> = ({ onAdd, ageTypes }) => {
+export const AddButton: React.FC<AddButtonProps> = ({
+  position,
+  onAdd,
+  ageTypes,
+  isRelatedAgeType,
+}) => {
   const [showSelector, setShowSelector] = useState(false);
 
   const handleSelect = (ageTypeId: string) => {
-    onAdd(ageTypeId);
+    onAdd(ageTypeId, position);
     setShowSelector(false);
   };
+
+  const filteredAgeTypes = isRelatedAgeType
+    ? ageTypes.filter((ageType) => isChild(ageType))
+    : ageTypes;
+
+  const options = filteredAgeTypes.map((ageType: AgeTypeFormData) => ({
+    value: ageType.id,
+    label: `${ageType.label} (${ageType.minAge} - ${ageType.maxAge} ans) ${
+      ageType.outsideParentRoom ? "(Hors chambre parent)" : ""
+    }`,
+  }));
 
   if (showSelector) {
     return (
@@ -123,17 +141,7 @@ export const AddButton: React.FC<AddButtonProps> = ({ onAdd, ageTypes }) => {
           Choisir un type d'âge :
         </p>
         <Select
-          options={[
-            { label: "Choisir un type d'age", value: "" },
-            ...ageTypes.map((ageType) => ({
-              value: ageType.id,
-              label: `${ageType.label} (${ageType.minAge} - ${
-                ageType.maxAge
-              } ans) ${
-                ageType.outsideParentRoom ? "(Hors chambre parent)" : ""
-              }`,
-            })),
-          ]}
+          options={[{ label: "Choisir un type d'age", value: "" }, ...options]}
           onChange={(e) => handleSelect(e.target.value)}
           value=""
           className="border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -156,19 +164,30 @@ export const AddButton: React.FC<AddButtonProps> = ({ onAdd, ageTypes }) => {
       className="flex items-center justify-center w-12 h-12 hover:scale-105 transition-transform duration-200"
       title="Ajouter un type d'âge"
     >
-      <Image
-        src="/svgs/icons/plus.svg"
-        alt="Ajouter un type d'âge"
-        width={48}
-        height={48}
-        className="w-12 h-12"
-      />
+      {isRelatedAgeType ? (
+        <span className="text-sm text-gray-500">
+          <Image
+            src={"/images/icones/duplicate.png"}
+            alt="Ajouter un type d'âge"
+            width={16}
+            height={16}
+            className="w-4 h-4"
+          />
+        </span>
+      ) : (
+        <Image
+          src={"/svgs/icons/plus.svg"}
+          alt="Ajouter un type d'âge"
+          width={48}
+          height={48}
+          className="w-12 h-12"
+        />
+      )}
     </button>
   );
 };
 
 export const AgeTypeSection: React.FC<AgeTypeSectionProps> = ({
-  title,
   items,
   isVertical = false,
   showAddButton = false,
@@ -180,6 +199,7 @@ export const AgeTypeSection: React.FC<AgeTypeSectionProps> = ({
   onRemove,
   onUpdatePrice,
   getAgeTypeLabel,
+  getAgeTypePosition,
   isAdult = false,
   canRemove,
 }) => {
@@ -193,30 +213,110 @@ export const AgeTypeSection: React.FC<AgeTypeSectionProps> = ({
     return "Aucun enfant ajouté dans cette section. Les enfants sont ajoutés depuis la section Adultes.";
   };
 
+  const groupItemsByPosition = useCallback(() => {
+    if (isAdult || !getAgeTypePosition) return { ungrouped: items };
+
+    const grouped: { [position: number]: typeof items } = {};
+    const ungrouped: typeof items = [];
+
+    items.forEach((item) => {
+      if (item.ageType && isChild(item.ageType)) {
+        const position = getAgeTypePosition(
+          item.ageType.id,
+          roomPricing,
+          item.index
+        );
+        if (!grouped[position]) {
+          grouped[position] = [];
+        }
+        grouped[position].push(item);
+      } else {
+        ungrouped.push(item);
+      }
+    });
+
+    return { grouped, ungrouped };
+  }, [items, isAdult, getAgeTypePosition, roomPricing]);
+
+  const getChildGroupLabel = (position: number) => {
+    if (position === 1) {
+      return "1er enfant";
+    }
+    return `${position}ème enfant`;
+  };
+
   return (
     <div>
-      {/* Afficher le titre seulement s'il n'est pas vide */}
-      {title && (
-        <h4 className="text-sm font-medium text-gray-900 mb-3">{title}</h4>
-      )}
-
       <div className="flex flex-wrap gap-4 items-start">
         {items.length > 0 ? (
-          items.map((item) => (
-            <AgeTypeField
-              key={item.index}
-              item={item}
-              isAdult={isAdult}
-              roomIndex={roomIndex}
-              control={control}
-              roomPricing={roomPricing}
-              ageTypes={ageTypes}
-              onRemove={onRemove}
-              onUpdatePrice={onUpdatePrice}
-              getAgeTypeLabel={getAgeTypeLabel}
-              canRemove={canRemove}
-            />
-          ))
+          (() => {
+            const { grouped, ungrouped } = groupItemsByPosition();
+
+            return (
+              <>
+                {/* Affichage des items non-enfants ou sans regroupement */}
+                {ungrouped?.map((item) => (
+                  <React.Fragment key={item.index}>
+                    <AgeTypeField
+                      item={item}
+                      isAdult={isAdult}
+                      roomIndex={roomIndex}
+                      control={control}
+                      roomPricing={roomPricing}
+                      ageTypes={ageTypes}
+                      onRemove={onRemove}
+                      onUpdatePrice={onUpdatePrice}
+                      getAgeTypeLabel={getAgeTypeLabel}
+                      canRemove={canRemove}
+                    />
+                    <AddButton
+                      position={item.ageTypePrice.position}
+                      isRelatedAgeType
+                      onAdd={onAdd}
+                      ageTypes={ageTypes}
+                    />
+                  </React.Fragment>
+                ))}
+
+                {/* Affichage des blocs regroupés par position pour les enfants */}
+                {grouped &&
+                  Object.entries(grouped).map(([position, groupItems]) => (
+                    <div
+                      key={`group-${position}`}
+                      className="border-2 border-dashed border-gray-300 rounded-lg p-3 bg-gray-50"
+                    >
+                      <h5 className="text-xs font-medium text-gray-600 mb-2 text-center">
+                        {getChildGroupLabel(parseInt(position))}
+                      </h5>
+                      <div className="flex flex-wrap gap-2">
+                        {groupItems.map((item) => (
+                          <React.Fragment key={item.index}>
+                            <AgeTypeField
+                              item={item}
+                              isAdult={false}
+                              roomIndex={roomIndex}
+                              control={control}
+                              roomPricing={roomPricing}
+                              ageTypes={ageTypes}
+                              onRemove={onRemove}
+                              onUpdatePrice={onUpdatePrice}
+                              getAgeTypeLabel={getAgeTypeLabel}
+                              canRemove={canRemove}
+                            />
+                            <AddButton
+                              position={item.ageTypePrice.position}
+                              isRelatedAgeType
+                              onAdd={onAdd}
+                              ageTypes={ageTypes}
+                            />
+                          </React.Fragment>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+              </>
+            );
+          })()
         ) : (
           <div className="w-full p-4 border-2 border-dashed border-gray-300 rounded-lg text-center">
             <p className="text-gray-500 text-sm mb-2">{getEmptyMessage()}</p>

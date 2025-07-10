@@ -14,7 +14,7 @@ import {
 interface PricingActions {
   updateBasePrice: (roomId: string, price: number) => void;
   updateMinimumPrice: (roomId: string, price: number) => void;
-  addAgeType: (roomIndex: number, ageTypeId: string) => void;
+  addAgeType: (roomIndex: number, ageTypeId: string, position?: number) => void;
   removeAgeType: (roomIndex: number, ageTypePriceIndex: number) => void;
   updateAgeTypePrice: (
     roomIndex: number,
@@ -35,6 +35,11 @@ interface UnifiedRoomPricingFormProps {
     roomPricing: RoomPricing,
     currentIndex: number
   ) => string;
+  getAgeTypePosition?: (
+    ageTypeId: string,
+    roomPricing: RoomPricing,
+    currentIndex: number
+  ) => number;
   organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
 }
 
@@ -179,6 +184,11 @@ export const AgeTypePricingSections: React.FC<{
     roomPricing: RoomPricing,
     currentIndex: number
   ) => string;
+  getAgeTypePosition?: (
+    ageTypeId: string,
+    roomPricing: RoomPricing,
+    currentIndex: number
+  ) => number;
   canRemove: boolean;
 }> = ({
   organizedAgeTypes,
@@ -188,6 +198,7 @@ export const AgeTypePricingSections: React.FC<{
   ageTypes,
   actions,
   getAgeTypeLabel,
+  getAgeTypePosition,
   canRemove,
 }) => {
   const { adultTypes, regularTypes, outsideParentRoomTypes } =
@@ -202,13 +213,14 @@ export const AgeTypePricingSections: React.FC<{
         borderColor="border-blue-200"
       >
         <AgeTypeSection
-          title=""
           items={adultTypes}
           roomIndex={roomIndex}
           control={control}
           roomPricing={roomPricing}
           ageTypes={ageTypes}
-          onAdd={(ageTypeId) => actions.addAgeType(roomIndex, ageTypeId)}
+          onAdd={(ageTypeId, position) =>
+            actions.addAgeType(roomIndex, ageTypeId, position)
+          }
           onRemove={actions.removeAgeType}
           onUpdatePrice={actions.updateAgeTypePrice}
           getAgeTypeLabel={getAgeTypeLabel}
@@ -225,7 +237,6 @@ export const AgeTypePricingSections: React.FC<{
         borderColor="border-green-200"
       >
         <AgeTypeSection
-          title=""
           items={regularTypes}
           roomIndex={roomIndex}
           control={control}
@@ -234,7 +245,11 @@ export const AgeTypePricingSections: React.FC<{
           onRemove={actions.removeAgeType}
           onUpdatePrice={actions.updateAgeTypePrice}
           getAgeTypeLabel={getAgeTypeLabel}
-          showAddButton={false}
+          getAgeTypePosition={getAgeTypePosition}
+          showAddButton
+          onAdd={(ageTypeId, position) =>
+            actions.addAgeType(roomIndex, ageTypeId, position)
+          }
           canRemove={canRemove}
         />
       </PricingSection>
@@ -247,7 +262,6 @@ export const AgeTypePricingSections: React.FC<{
           borderColor="border-orange-300"
         >
           <AgeTypeSection
-            title=""
             items={outsideParentRoomTypes}
             isVertical
             roomIndex={roomIndex}
@@ -257,6 +271,11 @@ export const AgeTypePricingSections: React.FC<{
             onRemove={actions.removeAgeType}
             onUpdatePrice={actions.updateAgeTypePrice}
             getAgeTypeLabel={getAgeTypeLabel}
+            getAgeTypePosition={getAgeTypePosition}
+            onAdd={(ageTypeId, position) =>
+              actions.addAgeType(roomIndex, ageTypeId, position)
+            }
+            showAddButton
             canRemove={canRemove}
           />
         </PricingSection>
@@ -277,6 +296,7 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
   actions,
   getAgeTypeLabel,
   organizeAgeTypes,
+  getAgeTypePosition,
 }) => {
   const isBulkMode = mode.type === "bulk";
 
@@ -346,7 +366,7 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
 
   // Handler pour ajouter un age type
   const handleAddAgeType = useCallback(
-    (roomIndex: number, ageTypeId: string) => {
+    (roomIndex: number, ageTypeId: string, position?: number) => {
       if (isBulkMode) {
         applyBulkChanges((roomId, rIndex) => {
           const currentRoom = roomsPricing[rIndex];
@@ -358,7 +378,7 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
             const newAgeType = {
               ageTypeId,
               price: 0,
-              position: newPosition,
+              position: position || newPosition,
             };
             setValue(`roomsPricing.${rIndex}.ageTypePrices`, [
               ...currentRoom.ageTypePrices,
@@ -367,7 +387,7 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
           }
         });
       } else {
-        actions.addAgeType(roomIndex, ageTypeId);
+        actions.addAgeType(roomIndex, ageTypeId, position);
       }
     },
     [isBulkMode, applyBulkChanges, setValue, roomsPricing, actions]
@@ -421,6 +441,7 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
           updateAgeTypePrice: handleAgeTypePriceChange,
         }}
         getAgeTypeLabel={getAgeTypeLabel}
+        getAgeTypePosition={getAgeTypePosition}
         canRemove={canRemove}
       />
 
