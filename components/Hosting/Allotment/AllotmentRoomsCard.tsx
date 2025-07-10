@@ -58,7 +58,27 @@ const AllotmentRoomsCard: React.FC<AllotmentRoomsCardProps> = ({
   const { getFieldError } = useAllotmentContext();
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const allRoomIds = rooms.map((r) => r.roomTypeId);
+  // Merge availableRooms avec rooms pour avoir des données complètes
+  const mergedRooms = rooms.map((room) => {
+    const availableRoom = availableRooms.find(
+      (ar) => ar.id === room.roomTypeId
+    );
+    return {
+      ...room,
+      name: availableRoom?.name || "Chambre inconnue",
+      totalRooms: availableRoom?.totalRooms || 0,
+      type: availableRoom?.type,
+      capacity: availableRoom?.capacity,
+      maxOccupancy: availableRoom?.maxOccupancy,
+      // Garder les données de room qui peuvent override availableRoom
+      adults: room.adults || availableRoom?.adults,
+      children: room.children || availableRoom?.children,
+      infants: room.infants || availableRoom?.infants,
+      photo: room.photo || availableRoom?.photo,
+    };
+  });
+
+  const allRoomIds = mergedRooms.map((r) => r.roomTypeId);
   const isAllSelected =
     allRoomIds.length > 0 &&
     allRoomIds.every((id) => selectedRoomIds.includes(id));
@@ -66,7 +86,7 @@ const AllotmentRoomsCard: React.FC<AllotmentRoomsCardProps> = ({
     allRoomIds.includes(id)
   ).length;
 
-  if (rooms.length === 0) {
+  if (mergedRooms.length === 0) {
     return (
       <div className="text-sm text-gray-500 italic">
         Aucune chambre sélectionnée
@@ -74,10 +94,8 @@ const AllotmentRoomsCard: React.FC<AllotmentRoomsCardProps> = ({
     );
   }
 
-  const visibleRooms = isExpanded ? rooms : rooms.slice(0, 1);
-  const remainingCount = rooms.length - 1;
-
-  console.log("availableRooms", availableRooms);
+  const visibleRooms = isExpanded ? mergedRooms : mergedRooms.slice(0, 1);
+  const remainingCount = mergedRooms.length - 1;
 
   return (
     <div className="space-y-4">
@@ -136,14 +154,13 @@ const AllotmentRoomsCard: React.FC<AllotmentRoomsCardProps> = ({
 
       <div className="space-y-4">
         {visibleRooms.map((room) => {
-          const roomInfo = availableRooms.find((r) => r.id === room.roomTypeId);
           const actualRoomIndex = rooms.findIndex(
             (r) => r.roomTypeId === room.roomTypeId
           );
           const errorPath = `allotments.${allotmentIndex}.subPeriods.${subPeriodIndex}.rooms.${actualRoomIndex}.quantity`;
 
           const maxQuantity = getAvailableRoomCount(
-            { id: roomInfo?.id || "", totalRooms: roomInfo?.totalRooms || 0 },
+            { id: room.roomTypeId, totalRooms: room.totalRooms },
             subPeriodStartDate,
             subPeriodEndDate
           );
@@ -153,25 +170,27 @@ const AllotmentRoomsCard: React.FC<AllotmentRoomsCardProps> = ({
           return (
             <BlockTitle
               key={room.roomTypeId}
-              title={roomInfo?.name || "Chambre"}
+              title={room.name}
               icon={<Bed className="w-5 h-5 text-white" />}
               color="#1B4965"
               defaultFolded={false}
               forceCanBeFolded={false}
               rightElementOutside={
                 <div className="flex items-center gap-4 text-sm ml-4">
-                  <div className="flex items-center gap-1 bg-blue-100 px-3 py-1 rounded-full">
-                    <Image
-                      src="/svgs/icons/adult.svg"
-                      alt="Adulte"
-                      width={16}
-                      height={16}
-                    />
-                    <span className="font-medium text-blue-800">
-                      {room.adults} Adulte{room.adults > 1 ? "s" : ""}
-                    </span>
-                  </div>
-                  {room.children > 0 && (
+                  {room.adults && (
+                    <div className="flex items-center gap-1 bg-blue-100 px-3 py-1 rounded-full">
+                      <Image
+                        src="/svgs/icons/adult.svg"
+                        alt="Adulte"
+                        width={16}
+                        height={16}
+                      />
+                      <span className="font-medium text-blue-800">
+                        {room.adults} Adulte{room.adults > 1 ? "s" : ""}
+                      </span>
+                    </div>
+                  )}
+                  {room.children && room.children > 0 && (
                     <div className="flex items-center gap-1 bg-green-100 px-3 py-1 rounded-full">
                       <Image
                         src="/svgs/icons/child.svg"
@@ -198,7 +217,7 @@ const AllotmentRoomsCard: React.FC<AllotmentRoomsCardProps> = ({
                     {room.photo ? (
                       <Image
                         src={room.photo}
-                        alt={roomInfo?.name || "Chambre"}
+                        alt={room.name}
                         width={192}
                         height={128}
                         className="w-full h-full object-cover"
