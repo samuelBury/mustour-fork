@@ -3,35 +3,22 @@ import {
   ChevronRight,
   ChevronDown,
   Bed,
-  Users,
   DollarSign,
   CheckSquare,
   Square,
+  Hotel,
 } from "lucide-react";
 import Input from "@/components/Form/Input";
 import LabelBlock from "@/components/Form/LabelBlock";
 import Button from "@/components/Button";
+import BlockTitle from "@/components/BlockTitle";
 import { useAllotmentContext } from "@/contexts/AllotmentContext";
+import { Room, RoomType } from "@/types/hostingPricing";
+import Image from "@/components/Image/Image";
 
 interface AllotmentRoomsCardProps {
-  rooms: Array<{
-    roomTypeId: string;
-    quantity: number;
-    price: number;
-    basePrice?: number;
-    minimumPrice?: number;
-    ageTypePrices?: Array<{
-      ageTypeId: string;
-      price: number;
-      position: number;
-    }>;
-    isPricingDefined?: boolean;
-  }>;
-  availableRooms: Array<{
-    id: string;
-    name: string;
-    totalRooms: number;
-  }>;
+  rooms: Room[];
+  availableRooms: RoomType[];
   subPeriodStartDate: Date;
   subPeriodEndDate: Date;
   getAvailableRoomCount: (
@@ -90,40 +77,18 @@ const AllotmentRoomsCard: React.FC<AllotmentRoomsCardProps> = ({
   const visibleRooms = isExpanded ? rooms : rooms.slice(0, 1);
   const remainingCount = rooms.length - 1;
 
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm font-medium text-gray-600">
-          {rooms.length > 1 && (
-            <Button
-              variant="transparent"
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="flex items-center gap-1 hover:text-gray-800 transition-colors"
-            >
-              {isExpanded ? (
-                <ChevronDown className="w-4 h-4" />
-              ) : (
-                <ChevronRight className="w-4 h-4" />
-              )}
-            </Button>
-          )}
-          <span>
-            Chambres allouées
-            {rooms.length > 1 && (
-              <span className="ml-2 bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">
-                {rooms.length}
-              </span>
-            )}
-          </span>
-        </div>
+  console.log("availableRooms", availableRooms);
 
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           {rooms.length > 0 && (
             <Button
               type="button"
               variant="transparent"
               onClick={onSelectAll}
-              className="flex items-center gap-2 text-sm hover:bg-gray-100 px-2 py-1 rounded"
+              className="flex items-center gap-2 text-sm hover:bg-gray-100 px-3 py-2 rounded"
             >
               {isAllSelected ? (
                 <CheckSquare className="w-4 h-4 text-blue-600" />
@@ -147,19 +112,38 @@ const AllotmentRoomsCard: React.FC<AllotmentRoomsCardProps> = ({
             </Button>
           )}
         </div>
+
+        {rooms.length > 1 && (
+          <Button
+            variant="transparent"
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="flex items-center gap-1 hover:text-gray-800 transition-colors text-sm"
+          >
+            {isExpanded ? (
+              <>
+                <ChevronDown className="w-4 h-4" />
+                Réduire
+              </>
+            ) : (
+              <>
+                <ChevronRight className="w-4 h-4" />
+                Voir toutes les chambres ({rooms.length})
+              </>
+            )}
+          </Button>
+        )}
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-4">
         {visibleRooms.map((room) => {
           const roomInfo = availableRooms.find((r) => r.id === room.roomTypeId);
-          // Find the actual index of this room in the full rooms array
           const actualRoomIndex = rooms.findIndex(
             (r) => r.roomTypeId === room.roomTypeId
           );
           const errorPath = `allotments.${allotmentIndex}.subPeriods.${subPeriodIndex}.rooms.${actualRoomIndex}.quantity`;
 
           const maxQuantity = getAvailableRoomCount(
-            { id: roomInfo?.id, totalRooms: roomInfo?.totalRooms },
+            { id: roomInfo?.id || "", totalRooms: roomInfo?.totalRooms || 0 },
             subPeriodStartDate,
             subPeriodEndDate
           );
@@ -167,93 +151,129 @@ const AllotmentRoomsCard: React.FC<AllotmentRoomsCardProps> = ({
           const isSelected = selectedRoomIds.includes(room.roomTypeId);
 
           return (
-            <div
+            <BlockTitle
               key={room.roomTypeId}
-              className={`flex items-center justify-between rounded-xl border p-5 shadow-sm hover:shadow-md transition-all ${
-                isSelected ? "border-blue-400 bg-blue-50/50" : "border-gray-200"
-              }`}
+              title={roomInfo?.name || "Chambre"}
+              icon={<Bed className="w-5 h-5 text-white" />}
+              color="#1B4965"
+              defaultFolded={false}
+              forceCanBeFolded={false}
+              rightElementOutside={
+                <div className="flex items-center gap-4 text-sm ml-4">
+                  <div className="flex items-center gap-1 bg-blue-100 px-3 py-1 rounded-full">
+                    <Image
+                      src="/svgs/icons/adult.svg"
+                      alt="Adulte"
+                      width={16}
+                      height={16}
+                    />
+                    <span className="font-medium text-blue-800">
+                      {room.adults} Adulte{room.adults > 1 ? "s" : ""}
+                    </span>
+                  </div>
+                  {room.children > 0 && (
+                    <div className="flex items-center gap-1 bg-green-100 px-3 py-1 rounded-full">
+                      <Image
+                        src="/svgs/icons/child.svg"
+                        alt="Enfant"
+                        width={16}
+                        height={16}
+                      />
+                      <span className="font-medium text-green-800">
+                        {room.children} Enfant{room.children > 1 ? "s" : ""}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              }
+              classNames={{
+                container: isSelected ? "border-l-4 border-blue-500" : "",
+                titleContainer: "text-white",
+              }}
             >
-              <div className="flex items-center gap-3">
-                <Button
-                  variant="transparent"
-                  onClick={() => onRoomSelectionChange(room.roomTypeId)}
-                  className="p-1 hover:bg-gray-200 rounded transition-colors"
-                >
-                  {isSelected ? (
-                    <CheckSquare className="w-5 h-5 text-blue-600" />
-                  ) : (
-                    <Square className="w-5 h-5 text-gray-400" />
-                  )}
-                </Button>
+              <div className="flex gap-6">
+                {/* Image et checkbox */}
+                <div className="relative flex-shrink-0">
+                  <div className="w-48 h-32 rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center">
+                    {room.photo ? (
+                      <Image
+                        src={room.photo}
+                        alt={roomInfo?.name || "Chambre"}
+                        width={192}
+                        height={128}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Hotel className="w-16 h-16 text-gray-400" />
+                    )}
+                  </div>
 
-                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                  <Bed className="w-5 h-5 text-blue-600" />
-                </div>
-                <div>
-                  <h6 className="font-semibold text-gray-900 text-base">
-                    {roomInfo?.name}
-                  </h6>
-                  <p className="text-sm text-gray-500 flex items-center gap-1">
-                    <Users className="w-3 h-3" />
-                    {maxQuantity} chambres disponibles
-                  </p>
-                  {room.isPricingDefined && room.basePrice !== undefined && (
-                    <p className="text-xs text-green-600 font-medium mt-1">
-                      Prix défini: {room.basePrice}€
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-4">
-                <LabelBlock
-                  label="Allocation"
-                  error={getFieldError?.(errorPath)}
-                >
-                  <Input
-                    type="number"
-                    min="0"
-                    max={maxQuantity}
-                    value={room.quantity}
-                    onChange={(e) =>
-                      onUpdateRoom(
-                        actualRoomIndex,
-                        "quantity",
-                        parseInt(e.target.value) || 0
-                      )
-                    }
-                    className="w-32 text-center text-lg font-semibold"
-                    placeholder="0"
-                  />
-                </LabelBlock>
-
-                <div className="flex flex-col items-center gap-2">
+                  {/* Checkbox en haut à droite */}
                   <Button
-                    type="button"
-                    variant={room.isPricingDefined ? "outline" : "primary"}
-                    size="sm"
-                    onClick={() => onPricingClick(room.roomTypeId)}
-                    className={`flex items-center gap-2 ${
-                      room.isPricingDefined
-                        ? "border-green-500 text-green-700 hover:bg-green-50"
-                        : "bg-blue-600 hover:bg-blue-700 text-white"
-                    }`}
+                    variant="transparent"
+                    onClick={() => onRoomSelectionChange(room.roomTypeId)}
+                    className="absolute -top-2 -right-2 p-1 bg-white rounded-full shadow-md hover:bg-gray-50 transition-colors"
                   >
-                    <DollarSign className="w-4 h-4" />
-                    {room.isPricingDefined
-                      ? "Modifier tarifs"
-                      : "Définir tarifs"}
+                    {isSelected ? (
+                      <CheckSquare className="w-6 h-6 text-blue-600" />
+                    ) : (
+                      <Square className="w-6 h-6 text-gray-400" />
+                    )}
                   </Button>
+                </div>
 
-                  <div className="text-center">
-                    <div className="text-xs text-gray-500">Restante</div>
-                    <div className="bg-green-50 text-green-700 px-3 py-1 rounded text-sm font-medium">
-                      {maxQuantity}
+                {/* Contenu principal */}
+                <div className="flex-1 flex items-center justify-between">
+                  <div className="flex font-bold gap-4">
+                    <span>Total des chambres: {room.totalRooms}</span>
+                    <span className="text-red-500">
+                      Chambres restantes: {maxQuantity}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-6">
+                    {/* Champ allocation */}
+                    <LabelBlock
+                      label="Allocation"
+                      error={getFieldError?.(errorPath)}
+                    >
+                      <Input
+                        type="number"
+                        min="0"
+                        max={maxQuantity}
+                        value={room.quantity}
+                        onChange={(e) =>
+                          onUpdateRoom(
+                            actualRoomIndex,
+                            "quantity",
+                            parseInt(e.target.value) || 0
+                          )
+                        }
+                        className="w-32 text-center text-lg font-semibold"
+                        placeholder="0"
+                      />
+                    </LabelBlock>
+
+                    {/* Icône tarification */}
+                    <div className="flex flex-col items-center gap-2">
+                      <Button
+                        onClick={() => onPricingClick(room.roomTypeId)}
+                        variant="transparent"
+                        title="Définir tarifs"
+                      >
+                        <Image
+                          src="/images/icones/money.png"
+                          alt="Tarification"
+                          width={32}
+                          height={32}
+                          className="w-8 h-8"
+                        />
+                      </Button>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </BlockTitle>
           );
         })}
 

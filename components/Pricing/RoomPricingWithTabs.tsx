@@ -431,6 +431,10 @@ const RoomPricingWithTabs: React.FC<
                 id: room.id,
                 name: room.name,
                 totalRooms: room.totalRooms,
+                adults: room.adults,
+                children: room.children,
+                infants: room.infants,
+                photo: room.photo,
               };
             })}
             getAvailableRoomCount={getAvailableRoomCount}

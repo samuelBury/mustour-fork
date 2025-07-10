@@ -27,6 +27,8 @@ export interface RoomType {
   maxOccupancy?: number;
   adults?: number;
   children?: number;
+  infants?: number;
+  photo?: string;
 }
 
 // Schéma Zod pour validation des prix par type d'âge
@@ -209,26 +211,33 @@ export interface RoomPricingSimpleProps {
   periodName?: string;
 }
 
+export type Room = {
+  id?: string;
+  roomTypeId: string;
+  quantity: number;
+  price: number;
+  basePrice: number;
+  minimumPrice: number;
+  adults?: number;
+  children?: number;
+  infants?: number;
+  totalRooms?: number;
+  photo?: string;
+  ageTypePrices?: {
+    id?: string;
+    ageTypeId: string;
+    price: number;
+    position: number;
+  }[];
+};
+
 // Interface pour les allotements de chambres
 export interface AllotmentSubPeriod {
   id?: string;
   startDate: Date;
   endDate: Date;
   selectedRoomIds: string[];
-  rooms: {
-    id?: string;
-    roomTypeId: string;
-    quantity: number;
-    price: number;
-    basePrice: number;
-    minimumPrice: number;
-    ageTypePrices?: {
-      id?: string;
-      ageTypeId: string;
-      price: number;
-      position: number;
-    }[];
-  }[];
+  rooms: Room[];
 }
 
 export interface AllotmentData {

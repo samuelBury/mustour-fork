@@ -8,25 +8,14 @@ import AllotmentRoomsCard from "./AllotmentRoomsCard";
 import AllotmentPricingModal from "@/components/Pricing/AllotmentPricingModal";
 import { format } from "date-fns";
 import { useAllotmentContext } from "@/contexts/AllotmentContext";
+import { Room } from "@/types/hostingPricing";
 
 interface AllotmentSubPeriodProps {
   subPeriod: {
     startDate: Date;
     endDate: Date;
     selectedRoomIds: string[];
-    rooms: Array<{
-      roomTypeId: string;
-      quantity: number;
-      price: number;
-      basePrice?: number;
-      minimumPrice?: number;
-      ageTypePrices?: Array<{
-        ageTypeId: string;
-        price: number;
-        position: number;
-      }>;
-      isPricingDefined?: boolean;
-    }>;
+    rooms: Room[];
   };
   subPeriodIndex: number;
   allotmentIndex: number;
@@ -117,19 +106,17 @@ const AllotmentSubPeriod: React.FC<AllotmentSubPeriodProps> = ({
               }
             />
           </LabelBlock>
-          <div className="w-80">
-            <RoomSelector
-              availableRooms={availableRooms}
-              selectedRoomIds={subPeriod.selectedRoomIds}
-              onSelectionChange={(selectedRoomIds) =>
-                handleUpdateSubPeriodRoomSelection(
-                  allotmentIndex,
-                  subPeriodIndex,
-                  selectedRoomIds
-                )
-              }
-            />
-          </div>
+          <RoomSelector
+            availableRooms={availableRooms}
+            selectedRoomIds={subPeriod.selectedRoomIds}
+            onSelectionChange={(selectedRoomIds) =>
+              handleUpdateSubPeriodRoomSelection(
+                allotmentIndex,
+                subPeriodIndex,
+                selectedRoomIds
+              )
+            }
+          />
         </div>
         <div className="flex items-center gap-2">
           <Button

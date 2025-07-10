@@ -5,7 +5,7 @@ import UnifiedRoomPricingForm from "@/components/Hosting/pricing/UnifiedRoomPric
 import { useRoomPricing } from "@/hooks/useRoomPricing";
 import { PricingType } from "@prisma/client";
 import { useAllotmentContext } from "@/contexts/AllotmentContext";
-import { RoomPricingFormData } from "@/types/hostingPricing";
+import { Room, RoomPricingFormData } from "@/types/hostingPricing";
 
 interface AllotmentPricingModalProps {
   isOpen: boolean;
@@ -20,20 +20,7 @@ interface AllotmentPricingModalProps {
     startDate: Date;
     endDate: Date;
     selectedRoomIds: string[];
-    rooms: Array<{
-      roomTypeId: string;
-      quantity: number;
-      price: number;
-      basePrice?: number;
-      minimumPrice?: number;
-      ageTypePrices?: Array<{
-        id?: string;
-        ageTypeId: string;
-        price: number;
-        position: number;
-      }>;
-      isPricingDefined?: boolean;
-    }>;
+    rooms: Room[];
   };
   availableRooms: Array<{
     id: string;
