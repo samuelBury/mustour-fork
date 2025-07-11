@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { allotmentService } from "@/services/allotment/allotment.service";
-import { allotmentsArraySchema } from "@/types/hostingPricing";
 import { withHandlers } from "@/lib/handlers";
 
 async function POST(request: NextRequest) {

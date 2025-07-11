@@ -331,7 +331,6 @@ export class AllotmentService {
         const subPeriods = company.subPeriods.map((subPeriod) => {
           const rooms = subPeriod.roomsAvailable.map((roomAvailable) => {
             // Prix de base et prix principal
-            console.log("roomAvailable", roomAvailable);
             const firstPrice = roomAvailable.roomPrices.find(
               (rp) => rp.position === 1
             );

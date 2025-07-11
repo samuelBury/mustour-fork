@@ -79,6 +79,7 @@
     "react-flatpickr": "^3.10.13",
     "react-google-autocomplete": "^2.7.4",
     "react-hook-form": "^7.50.1",
+    "react-inlinesvg": "^4.2.0",
     "react-leaflet": "^4.2.0",
     "react-quill": "^2.0.0",
     "react-redux": "^8.0.5",
