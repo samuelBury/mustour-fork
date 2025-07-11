@@ -1,24 +1,10 @@
-import { AllotmentData } from "@/types/hostingPricing";
+import { AgeTypePrice, AllotmentData } from "@/types/hostingPricing";
 import { PricingType, PrismaClient } from "@prisma/client";
 import { logger } from "@/utils/logger";
 import { MutationManager } from "@/lib/database/mutation-manager";
 import { computeCrudOperations } from "@/lib/utils/crud-operations";
 import { db } from "@/lib/database/db";
 import { isEmpty } from "@/utils/checker";
-
-// Type pour représenter une RoomAvailability avec son ID
-interface RoomAvailabilityWithId {
-  id?: string;
-  periodId: string | null;
-  subPeriodId: string | null;
-  roomTypeId: string;
-  quantity: number;
-  pricingType: PricingType;
-  allotmentCompanyId?: string;
-  price?: number;
-  startDate: Date;
-  endDate: Date;
-}
 
 export class AllotmentService {
   private mutationManager: MutationManager;
@@ -30,7 +16,7 @@ export class AllotmentService {
   // Helper function to create room prices
   private createRoomPricesData(
     room: any,
-    ageTypePrices: any[],
+    ageTypePrices: AgeTypePrice[],
     periodId: string | null,
     subPeriodId: string | null
   ) {
@@ -109,9 +95,9 @@ export class AllotmentService {
       getNewId: (item) => item.id,
     });
 
-    console.log("toCreate", toCreate);
-    console.log("toUpdate", JSON.stringify(toUpdate, null, 2));
-    console.log("idsToDelete", idsToDelete);
+    if (!isEmpty(idsToDelete)) {
+      await Promise.all(idsToDelete.map((id) => this.deleteAllotment(id)));
+    }
 
     if (!isEmpty(toCreate)) {
       await this.createAllotmentCompany({
@@ -207,7 +193,16 @@ export class AllotmentService {
         })
       );
     } catch (error) {
-      console.log("error in saveAllotments", JSON.stringify(error, null, 2));
+      logger({
+        message: "Error saving allotments",
+        context: {
+          hostingId,
+          periodId,
+          subPeriodId,
+          allotments,
+          error,
+        },
+      }).error();
     }
   }
 
@@ -242,58 +237,6 @@ export class AllotmentService {
     });
 
     await Promise.all(allotementToCreate);
-  }
-
-  private async deleteCompanyAndAvailabilities(
-    mutationManager: MutationManager,
-    companyId: string
-  ) {
-    // Récupérer les availabilities à supprimer d'abord
-    const availabilities = await this.getRoomAvailabilitiesByCompany(companyId);
-
-    // Supprimer les availabilities une par une
-    for (const availability of availabilities) {
-      if (availability.id) {
-        await mutationManager.execute({
-          tableName: "RoomAvailability",
-          operation: "delete",
-          where: { id: availability.id },
-        });
-      }
-    }
-
-    // Puis supprimer la compagnie
-    await mutationManager.execute({
-      tableName: "AllotmentCompany",
-      operation: "delete",
-      where: { id: companyId },
-    });
-  }
-
-  private async getRoomAvailabilitiesByCompany(
-    companyId: string
-  ): Promise<RoomAvailabilityWithId[]> {
-    const db = await import("@/lib/database/db").then((m) => m.db);
-
-    const availabilities = await (db as any).roomAvailability.findMany({
-      where: {
-        allotmentCompanyId: companyId,
-        pricingType: PricingType.ALLOTMENT,
-      },
-    });
-
-    return availabilities.map((a: any) => ({
-      id: a.id,
-      periodId: a.periodId,
-      subPeriodId: a.subPeriodId,
-      roomTypeId: a.roomTypeId,
-      quantity: a.quantity,
-      pricingType: a.pricingType,
-      allotmentCompanyId: a.allotmentCompanyId,
-      price: a.price,
-      startDate: a.startDate,
-      endDate: a.endDate,
-    }));
   }
 
   async getAllotmentsByPeriod(
@@ -395,32 +338,16 @@ export class AllotmentService {
 
   async deleteAllotment(allotmentCompanyId: string) {
     try {
-      const result = await db.$transaction(async (tx) => {
-        const txMutationManager = new MutationManager(tx as PrismaClient);
-
-        // Supprimer les availabilities et la compagnie
-        await this.deleteCompanyAndAvailabilities(
-          txMutationManager,
-          allotmentCompanyId
-        );
-
-        // Retourner l'ID supprimé pour confirmation
-        return { id: allotmentCompanyId };
+      return this.mutationManager.execute({
+        tableName: "AllotmentCompany",
+        operation: "delete",
+        where: { id: allotmentCompanyId },
       });
-
-      logger({
-        message: "Allotment company deleted successfully",
-        context: { allotmentCompanyId },
-      }).info();
-
-      return result;
     } catch (error) {
       logger({
         message: "Error deleting allotment",
         context: { allotmentCompanyId, error },
       }).error();
-
-      throw new Error("Erreur lors de la suppression de l'allotement");
     }
   }
 }
