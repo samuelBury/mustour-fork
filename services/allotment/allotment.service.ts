@@ -1,5 +1,5 @@
-import { AgeTypePrice, AllotmentData } from "@/types/hostingPricing";
-import { PricingType, PrismaClient } from "@prisma/client";
+import { AgeTypePrice, AllotmentData, Room } from "@/types/hostingPricing";
+import { PricingType } from "@prisma/client";
 import { logger } from "@/utils/logger";
 import { MutationManager } from "@/lib/database/mutation-manager";
 import { computeCrudOperations } from "@/lib/utils/crud-operations";
@@ -51,7 +51,7 @@ export class AllotmentService {
       roomPrices: {
         create: this.createRoomPricesData(
           room,
-          room.ageTypePrices,
+          room.ageTypePrices || [],
           periodId,
           subPeriodId
         ),
@@ -69,7 +69,7 @@ export class AllotmentService {
       startDate: new Date(subPeriod.startDate),
       endDate: new Date(subPeriod.endDate),
       roomsAvailable: {
-        create: subPeriod.rooms.map((room: any) =>
+        create: subPeriod.rooms.map((room: Room) =>
           this.createRoomAvailableData(room, periodId, subPeriodId)
         ),
       },
@@ -203,6 +203,8 @@ export class AllotmentService {
           error,
         },
       }).error();
+
+      throw new Error("Erreur lors de la sauvegarde des allotements");
     }
   }
 
