@@ -3,6 +3,7 @@ import {
   FieldErrors,
   Control,
   useFieldArray,
+  Controller,
 } from "react-hook-form";
 import { Fragment } from "react";
 import { RoomTypeFormData, GroupedSettings } from "@/types/hosting";
@@ -50,6 +51,7 @@ export const RoomDetailsHeader = UtilsRoomDetailsHeader;
 export const RoomDetailsForm = ({
   register,
   errors,
+  control,
   roomPhoto,
   setRoomPhoto,
 }: PhotoProps) => {
@@ -98,13 +100,22 @@ export const RoomDetailsForm = ({
             error={errors.type?.message}
           >
             <SettingsLink title="Ajouter un type de chambre" />
-            <Select
-              className="bg-white w-full"
-              {...register("type")}
-              options={settings?.roomTypes?.map((type) => ({
-                label: type.label,
-                value: type.value,
-              }))}
+            <Controller
+              control={control}
+              name="type"
+              render={({ field }) => (
+                <Select
+                  className="bg-white w-full"
+                  value={field.value || ""}
+                  onChange={(e) => field.onChange(e.target.value)}
+                  options={
+                    settings?.roomTypes?.map((type) => ({
+                      label: type.label,
+                      value: type.value,
+                    })) || []
+                  }
+                />
+              )}
             />
           </LabelBlock>
         </div>

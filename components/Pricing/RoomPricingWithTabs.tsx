@@ -413,6 +413,7 @@ const RoomPricingWithTabs: React.FC<
               return {
                 id: room.id,
                 name: room.name,
+                type: room.type,
                 totalRooms: room.totalRooms,
                 adults: room.adults,
                 children: room.children,
