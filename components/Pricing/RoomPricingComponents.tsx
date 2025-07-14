@@ -14,7 +14,6 @@ import {
 } from "@/types/hostingPricing";
 import Select from "@/components/Form/Select";
 import LabelBlock from "@/components/Form/LabelBlock";
-
 export const AgeTypeField: React.FC<AgeTypeFieldProps> = ({
   item,
   isAdult = false,

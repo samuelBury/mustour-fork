@@ -1,25 +1,24 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { FieldErrors } from "react-hook-form";
 import {
-  Trash2,
   Package,
   ShoppingCart,
   Building,
   CheckSquare,
   Square,
 } from "lucide-react";
-import BlockTitle from "@/components/BlockTitle";
 import Button from "@/components/Button";
 import RoomAvailabilityForm from "@/components/Hosting/availability/RoomAvailabilityForm";
 import AllotmentManager from "@/components/Hosting/Allotment/AllotmentManager";
 import { AllotmentProvider } from "@/contexts/AllotmentContext";
 import UnifiedRoomPricingForm from "@/components/Pricing/UnifiedRoomPricingForm";
+import NewRoomCard from "@/components/RoomCard/RoomCard";
+import { Modal } from "@/components/ui/Modal";
 import { useRoomPricing } from "@/hooks/useRoomPricing";
 import { useRoomAvailability } from "@/hooks/useRoomAvailability";
 import {
   RoomPricingFormData,
   RoomPricingSimpleProps,
-  RoomCardProps,
   AllotmentData,
   allotmentsArraySchema,
 } from "@/types/hostingPricing";
@@ -39,12 +38,6 @@ const RoomPricingWithTabs: React.FC<
     type: "error" | "success";
     text: string;
   } | null>(null);
-  const [selectedAllotmentIndex, setSelectedAllotmentIndex] = useState<
-    number | null
-  >(null);
-  const [selectedSubPeriodIndex, setSelectedSubPeriodIndex] = useState<
-    number | null
-  >(null);
 
   const [periodDates, setPeriodDates] = useState<{
     startDate?: Date;
@@ -55,6 +48,11 @@ const RoomPricingWithTabs: React.FC<
   const [validationErrors, setValidationErrors] = useState<
     Record<string, string>
   >({});
+
+  // État pour la modal de tarification
+  const [selectedRoomForPricing, setSelectedRoomForPricing] = useState<
+    string | null
+  >(null);
 
   // Function helper pour récupérer l'erreur d'un champ
   const getFieldError = (fieldPath: string): string | undefined => {
@@ -117,15 +115,12 @@ const RoomPricingWithTabs: React.FC<
     isLoading: isLoadingPricing,
     control,
     setValue,
-    getValues,
     initializeRoomPricing,
     updateBasePrice,
     updateMinimumPrice,
     addAgeType,
     removeAgeType,
     updateAgeTypePrice,
-    updateAgeTypeSelection,
-    removeRoom,
     getAgeTypeLabel,
     getAgeTypePosition,
     organizeAgeTypes,
@@ -160,18 +155,6 @@ const RoomPricingWithTabs: React.FC<
       scrollToTop();
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  const handleRemoveRoom = async (roomId: string) => {
-    setMessage(null);
-
-    try {
-      await removeRoom(roomId);
-      showMessage("success", "Configuration de la chambre supprimée");
-    } catch (err) {
-      showMessage("error", err.message || "Erreur lors de la suppression");
-      scrollToTop();
     }
   };
 
@@ -345,36 +328,36 @@ const RoomPricingWithTabs: React.FC<
     setShowBulkPricing(true);
   }, [selectedRoomIds, roomsPricing, initializeRoomPricing]);
 
-  const renderRoomCountDisplay = useCallback(() => {
-    return (
-      <div className="flex items-center gap-4">
-        <div className="text-sm text-gray-600">
-          {filteredRooms.length} chambre
-          {filteredRooms.length > 1 ? "s" : ""} disponible
-          {filteredRooms.length > 1 ? "s" : ""} pour{" "}
-          {pricingTypeLabels[activeTab].toLowerCase()}
-        </div>
-        {selectedRoomIds.length > 0 && (
-          <div className="text-sm font-medium text-blue-600">
-            {selectedRoomIds.length} chambre
-            {selectedRoomIds.length > 1 ? "s" : ""} sélectionnée
-            {selectedRoomIds.length > 1 ? "s" : ""}
-          </div>
-        )}
-      </div>
-    );
-  }, [filteredRooms.length, selectedRoomIds.length, activeTab]);
+  // Fonctions de gestion de la modal de tarification
+  const handlePricingClick = useCallback(
+    (roomId: string) => {
+      // Initialiser la tarification si elle n'existe pas
+      const exists = roomsPricing.find((rp) => rp.roomId === roomId);
+      if (!exists) {
+        initializeRoomPricing(roomId);
+      }
+      setSelectedRoomForPricing(roomId);
+    },
+    [roomsPricing, initializeRoomPricing]
+  );
 
-  const getTabIcon = (type: PricingType) => {
-    switch (type) {
-      case PricingType.PURCHASE:
-        return <Package className="w-4 h-4" />;
-      case PricingType.SALE:
-        return <ShoppingCart className="w-4 h-4" />;
-      case PricingType.ALLOTMENT:
-        return <Building className="w-4 h-4" />;
-    }
-  };
+  const handleClosePricingModal = useCallback(() => {
+    setSelectedRoomForPricing(null);
+  }, []);
+
+  // Adapter les données de chambre pour la nouvelle RoomCard
+  const adaptRoomData = useCallback((room: any, availability: any) => {
+    return {
+      roomTypeId: room.id,
+      name: room.name,
+      totalRooms: room.totalRooms,
+      adults: room.adults,
+      children: room.children,
+      infants: room.infants,
+      photo: room.photo,
+      quantity: availability?.quantity || 0,
+    };
+  }, []);
 
   if (isLoadingAvailabilities || isLoadingPricing) {
     return (
@@ -397,16 +380,20 @@ const RoomPricingWithTabs: React.FC<
           {Object.values(PricingType).map((type) => (
             <button
               key={type}
-              onClick={() => {
-                setActiveTab(type);
-              }}
+              onClick={() => setActiveTab(type)}
               className={`flex items-center gap-2 px-4 py-2 border-b-2 transition-all ${
                 activeTab === type
                   ? "border-blue-500 text-blue-600 font-medium"
                   : "border-transparent text-gray-500 hover:text-gray-700"
               }`}
             >
-              {getTabIcon(type)}
+              {type === PricingType.PURCHASE && <Package className="w-4 h-4" />}
+              {type === PricingType.SALE && (
+                <ShoppingCart className="w-4 h-4" />
+              )}
+              {type === PricingType.ALLOTMENT && (
+                <Building className="w-4 h-4" />
+              )}
               {pricingTypeLabels[type]}
             </button>
           ))}
@@ -478,9 +465,23 @@ const RoomPricingWithTabs: React.FC<
         </div>
       ) : (
         <>
-          {/* Button to edit availabilities */}
+          {/* Header avec informations et boutons */}
           <div className="flex justify-between items-center">
-            {renderRoomCountDisplay()}
+            <div className="flex items-center gap-4">
+              <div className="text-sm text-gray-600">
+                {filteredRooms.length} chambre
+                {filteredRooms.length > 1 ? "s" : ""} disponible
+                {filteredRooms.length > 1 ? "s" : ""} pour{" "}
+                {pricingTypeLabels[activeTab].toLowerCase()}
+              </div>
+              {selectedRoomIds.length > 0 && (
+                <div className="text-sm font-medium text-blue-600">
+                  {selectedRoomIds.length} chambre
+                  {selectedRoomIds.length > 1 ? "s" : ""} sélectionnée
+                  {selectedRoomIds.length > 1 ? "s" : ""}
+                </div>
+              )}
+            </div>
             <div className="flex gap-3">
               {filteredRooms.length > 0 && (
                 <Button
@@ -538,7 +539,7 @@ const RoomPricingWithTabs: React.FC<
             </div>
           </div>
 
-          {/* Affichage du formulaire de tarification groupé ou de la liste des chambres */}
+          {/* Configuration groupée ou liste des chambres */}
           {showBulkPricing && selectedRoomIds.length > 0 ? (
             <div className="space-y-4">
               <div className="flex justify-between items-center mb-4">
@@ -548,7 +549,8 @@ const RoomPricingWithTabs: React.FC<
                   </h3>
                   <p className="text-sm text-blue-700 mt-1">
                     Appliquer les mêmes tarifs à {selectedRoomIds.length}{" "}
-                    chambre{selectedRoomIds.length > 1 ? "s" : ""} sélectionnée
+                    chambre
+                    {selectedRoomIds.length > 1 ? "s" : ""} sélectionnée
                     {selectedRoomIds.length > 1 ? "s" : ""}
                   </p>
                 </div>
@@ -583,42 +585,21 @@ const RoomPricingWithTabs: React.FC<
           ) : (
             <div className="grid grid-cols-1 gap-4">
               {filteredRooms.map((room) => {
-                const roomPricing = roomsPricing.find(
-                  (rp) => rp.roomId === room.id
-                );
-                const isInitialized = !!roomPricing;
                 const availability = availabilitiesByType?.find(
                   (a) => a.roomTypeId === room.id
                 );
-                const totalQuantity = availability?.quantity || 0;
+                const maxQuantity = availability?.quantity || 0;
                 const isSelected = selectedRoomIds.includes(room.id);
+                const adaptedRoom = adaptRoomData(room, availability);
 
                 return (
-                  <RoomCard
+                  <NewRoomCard
                     key={room.id}
-                    room={room}
-                    roomPricing={roomPricing}
-                    isInitialized={isInitialized}
+                    room={adaptedRoom}
+                    maxQuantity={maxQuantity}
+                    onSelectionChange={handleRoomSelection}
+                    onPricingClick={handlePricingClick}
                     isSelected={isSelected}
-                    ageTypes={ageTypes}
-                    control={control}
-                    roomsPricing={roomsPricing}
-                    onInitialize={initializeRoomPricing}
-                    onRemove={handleRemoveRoom}
-                    onSelect={handleRoomSelection}
-                    updateBasePrice={updateBasePrice}
-                    updateMinimumPrice={updateMinimumPrice}
-                    addAgeType={addAgeType}
-                    removeAgeType={removeAgeType}
-                    updateAgeTypePrice={updateAgeTypePrice}
-                    updateAgeTypeSelection={updateAgeTypeSelection}
-                    getAgeTypeLabel={getAgeTypeLabel}
-                    getAgeTypePosition={getAgeTypePosition}
-                    organizeAgeTypes={organizeAgeTypes}
-                    setValue={setValue}
-                    quantity={totalQuantity}
-                    periodStartDate={periodDates.startDate}
-                    periodEndDate={periodDates.endDate}
                   />
                 );
               })}
@@ -634,140 +615,75 @@ const RoomPricingWithTabs: React.FC<
         </>
       )}
 
-      {/* Modal de tarification pour les allotements - TODO: À réintégrer avec le nouveau système */}
+      {/* Modal de tarification */}
+      <Modal
+        isOpen={!!selectedRoomForPricing}
+        onClose={handleClosePricingModal}
+        title={`Tarification - ${
+          filteredRooms.find((r) => r.id === selectedRoomForPricing)?.name ||
+          "Chambre"
+        }`}
+        classNames={{
+          content: "max-w-4xl",
+        }}
+      >
+        {(() => {
+          const roomPricing = roomsPricing.find(
+            (rp) => rp.roomId === selectedRoomForPricing
+          );
+
+          if (!roomPricing) {
+            return (
+              <div className="flex justify-center items-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              </div>
+            );
+          }
+
+          return (
+            <div className="space-y-6">
+              <UnifiedRoomPricingForm
+                mode={{ type: "single", roomIds: [selectedRoomForPricing] }}
+                ageTypes={ageTypes}
+                roomsPricing={roomsPricing}
+                control={control}
+                setValue={setValue}
+                actions={{
+                  updateBasePrice,
+                  updateMinimumPrice,
+                  addAgeType,
+                  removeAgeType,
+                  updateAgeTypePrice,
+                }}
+                getAgeTypeLabel={getAgeTypeLabel}
+                getAgeTypePosition={getAgeTypePosition}
+                organizeAgeTypes={organizeAgeTypes}
+              />
+
+              {/* Actions */}
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleClosePricingModal}
+                >
+                  Fermer
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleSubmit(handleSave, handleFormError)}
+                  disabled={isSaving}
+                  className="bg-green-600 hover:bg-green-700 disabled:opacity-50"
+                >
+                  {isSaving ? "Sauvegarde..." : "Sauvegarder"}
+                </Button>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
     </div>
   );
 };
 
 export default RoomPricingWithTabs;
-
-const RoomCard: React.FC<
-  RoomCardProps & {
-    quantity?: number;
-    isSelected?: boolean;
-    onSelect?: (roomId: string) => void;
-    setValue: (name: string, value: unknown) => void;
-    periodStartDate?: Date;
-    periodEndDate?: Date;
-  }
-> = ({
-  room,
-  roomPricing,
-  isInitialized,
-  isSelected = false,
-  ageTypes,
-  control,
-  roomsPricing,
-  onInitialize,
-  onRemove,
-  onSelect,
-  updateBasePrice,
-  updateMinimumPrice,
-  addAgeType,
-  removeAgeType,
-  updateAgeTypePrice,
-  getAgeTypeLabel,
-  getAgeTypePosition,
-  organizeAgeTypes,
-  setValue,
-  quantity,
-  periodStartDate,
-  periodEndDate,
-}) => {
-  const roomTitle = `Chambre ${room.name} (${room.adults || 0} adulte${
-    (room.adults || 0) > 1 ? "s" : ""
-  }, ${room.children || 0} enfant${(room.children || 0) > 1 ? "s" : ""})`;
-
-  return (
-    <div
-      className={`relative ${
-        isSelected ? "ring-2 ring-blue-500 rounded-lg" : ""
-      }`}
-    >
-      <BlockTitle
-        title={roomTitle}
-        classNames={{
-          title: "text-lg text-white font-bold",
-        }}
-        forceCanBeFolded
-        rightElementOutside={
-          <div className="flex items-center gap-4 pl-4">
-            {periodStartDate && (
-              <span className="text-sm text-gray-600">
-                Date de début : {periodStartDate.toLocaleDateString()}
-              </span>
-            )}
-            {periodEndDate && (
-              <span className="text-sm text-gray-600">
-                Date de fin : {periodEndDate.toLocaleDateString()}
-              </span>
-            )}
-          </div>
-        }
-        rightElement={
-          <div className="flex items-center gap-4 mr-4">
-            {onSelect && (
-              <button
-                type="button"
-                onClick={() => onSelect(room.id)}
-                className="p-1 hover:bg-gray-200 rounded transition-colors"
-              >
-                {isSelected ? (
-                  <CheckSquare className="w-5 h-5 text-blue-600" />
-                ) : (
-                  <Square className="w-5 h-5 text-gray-400" />
-                )}
-              </button>
-            )}
-            {quantity !== undefined && (
-              <span className="text-sm text-gray-500">
-                Quantité: {quantity}
-              </span>
-            )}
-          </div>
-        }
-      >
-        <div className="flex justify-between items-start mb-4">
-          {isInitialized && roomPricing && (
-            <UnifiedRoomPricingForm
-              mode={{ type: "single", roomIds: [room.id] }}
-              ageTypes={ageTypes}
-              roomsPricing={roomsPricing}
-              control={control}
-              setValue={setValue}
-              actions={{
-                updateBasePrice,
-                updateMinimumPrice,
-                addAgeType,
-                removeAgeType,
-                updateAgeTypePrice,
-              }}
-              getAgeTypeLabel={getAgeTypeLabel}
-              getAgeTypePosition={getAgeTypePosition}
-              organizeAgeTypes={organizeAgeTypes}
-            />
-          )}
-          {isInitialized ? (
-            <Button
-              variant="transparent"
-              size="sm"
-              onClick={() => onRemove(room.id)}
-              className="text-red-600 hover:text-red-700"
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => onInitialize(room.id)}
-              className="bg-blue-600 hover:bg-blue-700"
-            >
-              Configurer
-            </Button>
-          )}
-        </div>
-      </BlockTitle>
-    </div>
-  );
-};
