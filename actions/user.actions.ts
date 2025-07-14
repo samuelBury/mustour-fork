@@ -4,7 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/lucia";
 import { Role } from "@/types/auth";
-import { FEATURES } from "@/app/constants/data";
+import { FEATURES_CONFIG } from "@/app/constants/data";
 import { handlePrismaError } from "@/lib/handlers/prismaErrorHandler";
 
 const prisma = new PrismaClient();
@@ -433,27 +433,8 @@ export async function initializeFeatures() {
       return { error: "Non autorisé" };
     }
 
-    // Liste des features à créer
-    const featuresToCreate = [
-      {
-        key: FEATURES.CREATE_HOSTING,
-        name: "Création d'un hébergement",
-        description: "Permet de créer un nouvel hébergement",
-      },
-      {
-        key: FEATURES.CREATE_CLIENT,
-        name: "Création d'une fiche client",
-        description: "Permet de créer une nouvelle fiche client",
-      },
-      {
-        key: FEATURES.CREATE_FLIGHT,
-        name: "Création d'un vol",
-        description: "Permet de créer un nouveau vol",
-      },
-    ];
-
     // Créer les features qui n'existent pas encore
-    for (const feature of featuresToCreate) {
+    for (const feature of FEATURES_CONFIG) {
       await prisma.appFeature.upsert({
         where: { key: feature.key },
         update: { name: feature.name, description: feature.description },

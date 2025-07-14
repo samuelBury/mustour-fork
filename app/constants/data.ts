@@ -16,6 +16,21 @@ export const FEATURES_LABELS = {
   [FEATURES.CREATE_TRIP]: "Création d'un voyage",
 };
 
+export const FEATURES_DESCRIPTIONS = {
+  [FEATURES.CREATE_HOSTING]: "Permet de créer un nouvel hébergement",
+  [FEATURES.CREATE_CLIENT]: "Permet de créer une nouvelle fiche client",
+  [FEATURES.CREATE_FLIGHT]: "Permet de créer un nouveau vol",
+  [FEATURES.AGENCY_FLIGHT_ACCESS]: "Permet de consulter les vols de l'agence",
+  [FEATURES.CREATE_AUTO_CAR]: "Permet de créer un nouvel autocar",
+  [FEATURES.CREATE_TRIP]: "Permet de créer un nouveau voyage",
+};
+
+export const FEATURES_CONFIG = Object.values(FEATURES).map((featureKey) => ({
+  key: featureKey,
+  name: FEATURES_LABELS[featureKey],
+  description: FEATURES_DESCRIPTIONS[featureKey],
+}));
+
 export const menuItems = [
   {
     isHeadr: true,
