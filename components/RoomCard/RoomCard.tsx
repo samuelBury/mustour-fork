@@ -53,7 +53,6 @@ const RoomCard: React.FC<RoomCardProps> = ({
   error,
   classNames,
 }) => {
-  console.log("room", room, onSelectionChange);
   return (
     <div className={cn("bg-[#ede4d0] rounded-lg", classNames?.container)}>
       <BlockTitle

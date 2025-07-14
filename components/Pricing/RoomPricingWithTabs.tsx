@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { FieldErrors } from "react-hook-form";
 import {
   Package,
@@ -7,6 +7,8 @@ import {
   CheckSquare,
   Square,
 } from "lucide-react";
+import useSWR from "swr";
+import { fetcher } from "@/utils/request";
 import Button from "@/components/Button";
 import RoomAvailabilityForm from "@/components/Hosting/availability/RoomAvailabilityForm";
 import AllotmentManager from "@/components/Hosting/Allotment/AllotmentManager";
@@ -39,10 +41,6 @@ const RoomPricingWithTabs: React.FC<
     text: string;
   } | null>(null);
 
-  const [periodDates, setPeriodDates] = useState<{
-    startDate?: Date;
-    endDate?: Date;
-  }>({});
   const [selectedRoomIds, setSelectedRoomIds] = useState<string[]>([]);
   const [showBulkPricing, setShowBulkPricing] = useState(false);
   const [validationErrors, setValidationErrors] = useState<
@@ -53,6 +51,24 @@ const RoomPricingWithTabs: React.FC<
   const [selectedRoomForPricing, setSelectedRoomForPricing] = useState<
     string | null
   >(null);
+
+  // URL pour récupérer les dates de période
+  const periodDatesUrl = useMemo(() => {
+    return periodId ? `/api/pricing/periods/${periodId}` : null;
+  }, [periodId]);
+
+  // Récupération des dates de période avec useSWR
+  const { data: periodDatesData } = useSWR(periodDatesUrl, fetcher, {
+    revalidateOnFocus: true,
+  });
+
+  const periodDates = useMemo(() => {
+    if (!periodDatesData) return {};
+    return {
+      startDate: new Date(periodDatesData.startDate),
+      endDate: new Date(periodDatesData.endDate),
+    };
+  }, [periodDatesData]);
 
   // Function helper pour récupérer l'erreur d'un champ
   const getFieldError = (fieldPath: string): string | undefined => {
@@ -84,28 +100,6 @@ const RoomPricingWithTabs: React.FC<
   useEffect(() => {
     setShowAvailabilityForm(!hasAvailabilities);
   }, [hasAvailabilities, activeTab]);
-
-  // Fetch period dates
-  useEffect(() => {
-    const fetchPeriodDates = async () => {
-      if (periodId) {
-        try {
-          const response = await fetch(`/api/pricing/periods/${periodId}`);
-          if (response.ok) {
-            const data = await response.json();
-            setPeriodDates({
-              startDate: new Date(data.startDate),
-              endDate: new Date(data.endDate),
-            });
-          }
-        } catch (error) {
-          console.error("Error fetching period dates:", error);
-        }
-      }
-    };
-
-    fetchPeriodDates();
-  }, [periodId]);
 
   // Hook pour la gestion des prix
   const {
@@ -317,16 +311,32 @@ const RoomPricingWithTabs: React.FC<
   }, []);
 
   const handleBulkInitialize = useCallback(() => {
-    // Initialiser toutes les chambres sélectionnées si elles ne le sont pas
+    // Réinitialiser TOUTES les chambres sélectionnées à zéro pour le mode bulk
     selectedRoomIds.forEach((roomId) => {
-      const exists = roomsPricing.find((rp) => rp.roomId === roomId);
-      if (!exists) {
-        initializeRoomPricing(roomId);
+      const roomIndex = roomsPricing.findIndex((rp) => rp.roomId === roomId);
+
+      if (roomIndex !== -1) {
+        // Chambre existe déjà - la réinitialiser à zéro
+        setValue(`roomsPricing.${roomIndex}`, {
+          roomId,
+          basePrice: 0,
+          minimumPrice: 0,
+          ageTypePrices: [],
+        });
+      } else {
+        // Chambre n'existe pas - l'initialiser
+        const newRoomPricing = {
+          roomId,
+          basePrice: 0,
+          minimumPrice: 0,
+          ageTypePrices: [],
+        };
+        setValue("roomsPricing", [...roomsPricing, newRoomPricing]);
       }
     });
 
     setShowBulkPricing(true);
-  }, [selectedRoomIds, roomsPricing, initializeRoomPricing]);
+  }, [selectedRoomIds, roomsPricing, setValue]);
 
   // Fonctions de gestion de la modal de tarification
   const handlePricingClick = useCallback(

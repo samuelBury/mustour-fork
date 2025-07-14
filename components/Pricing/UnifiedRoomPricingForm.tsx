@@ -368,21 +368,24 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
   const handleAddAgeType = useCallback(
     (roomIndex: number, ageTypeId: string, position?: number) => {
       if (isBulkMode) {
+        // Appliquer à toutes les chambres sélectionnées
         applyBulkChanges((roomId, rIndex) => {
           const currentRoom = roomsPricing[rIndex];
           if (currentRoom) {
-            const newPosition =
+            // Calculer la position pour cette chambre spécifique
+            const roomNewPosition =
               currentRoom.ageTypePrices.filter(
                 (atp) => atp.ageTypeId === ageTypeId
               ).length + 1;
-            const newAgeType = {
-              ageTypeId,
-              price: 0,
-              position: position || newPosition,
-            };
+
+            // Toujours ajouter avec prix = 0 en mode bulk
             setValue(`roomsPricing.${rIndex}.ageTypePrices`, [
               ...currentRoom.ageTypePrices,
-              newAgeType,
+              {
+                ageTypeId,
+                price: 0, // Toujours 0 en mode bulk
+                position: position || roomNewPosition,
+              },
             ]);
           }
         });
