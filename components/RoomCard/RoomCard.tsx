@@ -28,7 +28,6 @@ interface RoomCardProps {
   onPricingClick?: (roomId: string) => void;
   isSelected?: boolean;
   error?: string;
-  className?: string;
   classNames?: {
     container?: string;
     imageContainer?: string;
@@ -52,17 +51,10 @@ const RoomCard: React.FC<RoomCardProps> = ({
   onPricingClick,
   isSelected = false,
   error,
-  className = "",
   classNames,
 }) => {
   return (
-    <div
-      className={cn(
-        "bg-[#ede4d0] rounded-lg",
-        className,
-        classNames?.container
-      )}
-    >
+    <div className={cn("bg-[#ede4d0] rounded-lg", classNames?.container)}>
       <BlockTitle
         title={room.name}
         icon={<Bed className="w-5 h-5 text-white" />}

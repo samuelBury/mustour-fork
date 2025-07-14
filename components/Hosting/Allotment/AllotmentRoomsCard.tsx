@@ -10,7 +10,7 @@ import {
 import Button from "@/components/Button";
 import { useAllotmentContext } from "@/contexts/AllotmentContext";
 import { Room, RoomType } from "@/types/hostingPricing";
-import RoomCard from "./RoomCard";
+import RoomCard from "@/components/RoomCard/RoomCard";
 
 interface AllotmentRoomsCardProps {
   rooms: Room[];
