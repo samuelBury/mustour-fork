@@ -12,7 +12,7 @@ import RoomAvailabilityForm from "@/components/Hosting/availability/RoomAvailabi
 import AllotmentManager from "@/components/Hosting/Allotment/AllotmentManager";
 import { AllotmentProvider } from "@/contexts/AllotmentContext";
 import UnifiedRoomPricingForm from "@/components/Pricing/UnifiedRoomPricingForm";
-import NewRoomCard from "@/components/RoomCard/RoomCard";
+import RoomCard from "@/components/RoomCard/RoomCard";
 import { Modal } from "@/components/ui/Modal";
 import { useRoomPricing } from "@/hooks/useRoomPricing";
 import { useRoomAvailability } from "@/hooks/useRoomAvailability";
@@ -345,20 +345,6 @@ const RoomPricingWithTabs: React.FC<
     setSelectedRoomForPricing(null);
   }, []);
 
-  // Adapter les données de chambre pour la nouvelle RoomCard
-  const adaptRoomData = useCallback((room: any, availability: any) => {
-    return {
-      roomTypeId: room.id,
-      name: room.name,
-      totalRooms: room.totalRooms,
-      adults: room.adults,
-      children: room.children,
-      infants: room.infants,
-      photo: room.photo,
-      quantity: availability?.quantity || 0,
-    };
-  }, []);
-
   if (isLoadingAvailabilities || isLoadingPricing) {
     return (
       <div className="flex justify-center items-center p-8">
@@ -590,12 +576,15 @@ const RoomPricingWithTabs: React.FC<
                 );
                 const maxQuantity = availability?.quantity || 0;
                 const isSelected = selectedRoomIds.includes(room.id);
-                const adaptedRoom = adaptRoomData(room, availability);
 
                 return (
-                  <NewRoomCard
+                  <RoomCard
                     key={room.id}
-                    room={adaptedRoom}
+                    room={{
+                      ...room,
+                      roomTypeId: room.id,
+                      quantity: availability?.quantity || 0,
+                    }}
                     maxQuantity={maxQuantity}
                     onSelectionChange={handleRoomSelection}
                     onPricingClick={handlePricingClick}

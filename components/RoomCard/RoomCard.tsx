@@ -53,14 +53,28 @@ const RoomCard: React.FC<RoomCardProps> = ({
   error,
   classNames,
 }) => {
+  console.log("room", room, onSelectionChange);
   return (
     <div className={cn("bg-[#ede4d0] rounded-lg", classNames?.container)}>
       <BlockTitle
-        title={room.name}
+        title={room.name.toUpperCase()}
         icon={<Bed className="w-5 h-5 text-white" />}
         color="#1B4965"
         defaultFolded={false}
         forceCanBeFolded={false}
+        rightElement={
+          onSelectionChange && isSelected ? (
+            <CheckSquare
+              onClick={() => onSelectionChange(room.roomTypeId)}
+              className="bg-white cursor-pointer w-6 h-6 text-blue-600"
+            />
+          ) : (
+            <Square
+              onClick={() => onSelectionChange(room.roomTypeId)}
+              className="bg-white cursor-pointer w-6 h-6 text-gray-400"
+            />
+          )
+        }
         rightElementOutside={
           <div className="flex items-center w-full justify-end gap-4 text-sm mr-4">
             {room.adults && (
@@ -128,22 +142,6 @@ const RoomCard: React.FC<RoomCardProps> = ({
             </div>
 
             {/* Checkbox en haut à droite si fonction de sélection fournie */}
-            {onSelectionChange && (
-              <Button
-                variant="transparent"
-                onClick={() => onSelectionChange(room.roomTypeId)}
-                className={cn(
-                  "absolute -top-2 -right-2 p-1 bg-white rounded-full shadow-md hover:bg-gray-50 transition-colors",
-                  classNames?.checkbox
-                )}
-              >
-                {isSelected ? (
-                  <CheckSquare className="w-6 h-6 text-blue-600" />
-                ) : (
-                  <Square className="w-6 h-6 text-gray-400" />
-                )}
-              </Button>
-            )}
           </div>
 
           {/* Contenu principal */}
