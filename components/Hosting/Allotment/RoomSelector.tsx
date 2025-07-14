@@ -1,13 +1,20 @@
 import React, { useState } from "react";
-import { ChevronDown, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Button from "@/components/Button";
+import { Modal } from "@/components/ui/Modal";
+import RoomCard from "@/components/RoomCard/RoomCard";
+import { SearchCheck } from "lucide-react";
 
 interface RoomSelectorProps {
   availableRooms: Array<{
     id: string;
     name: string;
     totalRooms: number;
+    adults?: number;
+    children?: number;
+    infants?: number;
+    photo?: string;
   }>;
   selectedRoomIds: string[];
   onSelectionChange: (selectedIds: string[]) => void;
@@ -41,79 +48,76 @@ const RoomSelector: React.FC<RoomSelectorProps> = ({
 
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-gray-700">
-        Types de chambres à inclure
-      </label>
+      <SearchCheck
+        className="w-8 h-8 cursor-pointer"
+        onClick={() => setIsOpen(true)}
+      />
 
-      <div className="relative">
-        <Button
-          type="button"
-          variant="transparent"
-          onClick={() => setIsOpen(!isOpen)}
-          className={cn(
-            "w-full flex items-center justify-between px-3 py-2 border border-gray-300 rounded-md bg-white text-left",
-            "hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          )}
-        >
-          <span className="text-gray-700">
-            {selectedRoomIds.length === 0
-              ? "Sélectionner des types de chambres"
-              : `${selectedRoomIds.length} type(s) sélectionné(s)`}
-          </span>
-          <ChevronDown
-            className={cn(
-              "w-4 h-4 text-gray-400 transition-transform",
-              isOpen && "rotate-180"
-            )}
-          />
-        </Button>
-
-        {isOpen && (
-          <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
-            {/* Option pour sélectionner/désélectionner tout */}
-            <div className="border-b border-gray-200">
+      <Modal
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        title="Sélectionner les types de chambres"
+        classNames={{
+          content: "max-w-4xl",
+        }}
+      >
+        <div className="space-y-4">
+          {/* Option pour sélectionner/désélectionner tout */}
+          <div className="border-b border-gray-200 pb-4">
+            <Button
+              type="button"
+              variant="transparent"
+              onClick={isAllSelected ? deselectAll : selectAll}
+              className="flex items-center px-4 py-2 bg-gray-50 hover:bg-gray-100 rounded-md w-full"
+            >
               <div
-                className="flex items-center px-3 py-2 hover:bg-blue-50 cursor-pointer bg-gray-50"
-                onClick={isAllSelected ? deselectAll : selectAll}
+                className={cn(
+                  "w-4 h-4 mr-3 border border-gray-300 rounded flex items-center justify-center",
+                  isAllSelected && "bg-blue-500 border-blue-500"
+                )}
               >
-                <div
-                  className={cn(
-                    "w-4 h-4 mr-3 border border-gray-300 rounded flex items-center justify-center",
-                    isAllSelected && "bg-blue-500 border-blue-500"
-                  )}
-                >
-                  {isAllSelected && <Check className="w-3 h-3 text-white" />}
-                </div>
-                <span className="text-sm font-medium text-gray-800">
-                  {isAllSelected ? "Désélectionner tout" : "Sélectionner tout"}
-                </span>
+                {isAllSelected && <Check className="w-3 h-3 text-white" />}
               </div>
-            </div>
+              <span className="text-sm font-medium text-gray-800">
+                {isAllSelected ? "Désélectionner tout" : "Sélectionner tout"}
+              </span>
+            </Button>
+          </div>
 
-            {/* Liste des chambres individuelles */}
+          {/* Liste des chambres avec RoomCard */}
+          <div className="space-y-4 max-h-96 overflow-y-auto">
             {availableRooms.map((room) => (
-              <div
+              <RoomCard
                 key={room.id}
-                className="flex items-center px-3 py-2 hover:bg-gray-50 cursor-pointer"
-                onClick={() => toggleRoom(room.id)}
-              >
-                <div
-                  className={cn(
-                    "w-4 h-4 mr-3 border border-gray-300 rounded flex items-center justify-center",
-                    selectedRoomIds.includes(room.id) &&
-                      "bg-blue-500 border-blue-500"
-                  )}
-                >
-                  {selectedRoomIds.includes(room.id) && (
-                    <Check className="w-3 h-3 text-white" />
-                  )}
-                </div>
-                <span className="text-sm text-gray-700">{room.name}</span>
-              </div>
+                room={{
+                  roomTypeId: room.id,
+                  name: room.name,
+                  adults: room.adults,
+                  children: room.children,
+                  infants: room.infants,
+                  photo: room.photo,
+                }}
+                onSelectionChange={toggleRoom}
+                isSelected={selectedRoomIds.includes(room.id)}
+                classNames={{
+                  container: "cursor-pointer hover:shadow-md transition-shadow",
+                }}
+              />
             ))}
           </div>
-        )}
-      </div>
+
+          {/* Actions du modal */}
+          <div className="border-t border-gray-200 pt-4 flex justify-end">
+            <Button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              variant="primary"
+            >
+              Valider la sélection
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

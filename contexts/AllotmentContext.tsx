@@ -23,6 +23,10 @@ interface AllotmentContextType {
     id: string;
     name: string;
     totalRooms: number;
+    adults?: number;
+    children?: number;
+    infants?: number;
+    photo?: string;
   }>;
   getAvailableRoomCount: (
     room: RoomType,

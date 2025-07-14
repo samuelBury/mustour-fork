@@ -12,17 +12,17 @@ import { cn } from "@/lib/utils";
 interface RoomCardData {
   roomTypeId: string;
   name: string;
-  totalRooms: number;
+  totalRooms?: number;
   adults?: number;
   children?: number;
   infants?: number;
   photo?: string;
-  quantity: number;
+  quantity?: number;
 }
 
 interface RoomCardProps {
   room: RoomCardData;
-  maxQuantity: number;
+  maxQuantity?: number;
   onQuantityChange?: (quantity: number) => void;
   onSelectionChange?: (roomId: string) => void;
   onPricingClick?: (roomId: string) => void;
@@ -152,10 +152,14 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 classNames?.infoSection
               )}
             >
-              <span>Total des chambres: {room.totalRooms}</span>
-              <span className="text-red-500">
-                Chambres restantes: {maxQuantity}
-              </span>
+              {room.totalRooms && (
+                <span>Total des chambres: {room.totalRooms}</span>
+              )}
+              {maxQuantity !== undefined && maxQuantity !== null && (
+                <span className="text-red-500">
+                  Chambres restantes: {maxQuantity}
+                </span>
+              )}
             </div>
 
             <div
