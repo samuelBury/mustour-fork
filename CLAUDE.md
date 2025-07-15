@@ -9,6 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Lint**: `yarn lint`
 - **Database push**: `yarn generate` (pushes Prisma schema to database)
 - **Create subscription products**: `yarn createProduct` (populates database with Stripe products)
+- **Testing**: `yarn test` (Jest unit tests)
 
 ## Development Rules & Guidelines
 
@@ -117,13 +118,15 @@ This project follows a strict 3-layer architecture aligned with the existing cod
 - **Connection Management**: Proper connection pooling and cleanup
 
 ### TypeScript Excellence
-- **Strict Typing**: Never use `any` - define proper types in `/types/` directory
+- **Type Safety**: Avoid `any` - define proper types in `/types/` directory (Note: TypeScript strict mode is currently disabled in tsconfig.json)
 - **Export Strategy**: Prefer named exports over default exports for better refactoring
 - **Module Design**: Use ES modules, avoid circular dependencies
 - **Interface Design**: Single responsibility principle for interfaces and types
 - **Performance**: Code splitting with dynamic imports, lazy loading for large components
 - **Generic Types**: Use generics for reusable type patterns
 - **Utility Types**: Leverage TypeScript utility types (Pick, Omit, Partial, etc.)
+- **Type Guards**: Implement type guards for runtime type checking
+- **Discriminated Unions**: Use for complex state management
 
 ### UI/UX Component System
 - **Component Reusability**: Always search existing components before creating new ones
@@ -195,14 +198,19 @@ This structure aligns with the existing codebase organization:
 This is a multi-tenant travel management SaaS platform built with Next.js 15 App Router and TypeScript. The application follows a layered architecture with clear separation between presentation, business logic, and data access layers.
 
 ### Core Tech Stack
-- **Frontend**: Next.js 15 with App Router, TypeScript, Tailwind CSS
-- **Backend**: Next.js API Routes + tRPC for type-safe APIs
-- **Database**: PostgreSQL with Prisma ORM
-- **Authentication**: Lucia Auth with OAuth providers (Google, Facebook, GitHub, Magic Link)
-- **State Management**: Redux Toolkit + Jotai for specific atomic state
-- **Internationalization**: next-intl (English/French)
-- **Payments**: Stripe with subscription management
-- **Storage**: Cloudflare R2 for file uploads
+- **Frontend**: Next.js 15.3.5 with App Router, React 19.1.0, TypeScript 5, Tailwind CSS 3.3.0
+- **Backend**: Next.js API Routes + tRPC 11.0.0 for type-safe APIs
+- **Database**: PostgreSQL with Prisma ORM 5.17.0
+- **Authentication**: Lucia Auth 3.0.1 with OAuth providers (Google, Facebook, GitHub, Magic Link)
+- **State Management**: Redux Toolkit 1.9.3 + Jotai 2.12.2 for specific atomic state
+- **Data Fetching**: SWR 2.3.2, React Query 5.62.11
+- **Forms**: React Hook Form 7.50.1 with Zod 3.24.2 validation
+- **Internationalization**: next-intl 3.26.3 (English/French)
+- **Payments**: Stripe 16.2.0 with subscription management
+- **Storage**: Cloudflare R2 (AWS SDK) + Firebase Storage
+- **Email**: SendGrid
+- **Charting**: ApexCharts, Chart.js, Recharts
+- **UI Components**: Shadcn/ui, Full Calendar, React Beautiful DnD
 
 ### Project Structure
 
@@ -218,11 +226,12 @@ This is a multi-tenant travel management SaaS platform built with Next.js 15 App
 - `/services/` - Business logic layer
 
 **Domain-Specific Features:**
-- **Flight/** - Flight booking and management
-- **Autocar/** - Bus/coach transportation
-- **Hosting/** - Accommodation with complex pricing system
-- **Trip/** - Trip planning and organization
-- **ClientSheet/** - Client relationship management
+- **Flight/** - Flight booking and management with ALLOTMENT/SALE allocation system
+- **Autocar/** - Bus/coach transportation management
+- **Hosting/** - Accommodation with complex multi-dimensional pricing (periods, age combinations, room types)
+- **Trip/** - Trip planning linking flights, transfers, and accommodations
+- **ClientSheet/** - CRM with client relationships, companies, and commercial tracking
+- **AgeTypes/** - Organization-specific age categorization for pricing
 
 ### Key Architectural Patterns
 
@@ -267,4 +276,90 @@ This is a multi-tenant travel management SaaS platform built with Next.js 15 App
 - **Internationalization**: Messages located in `/messages/` directory (English/French support)
 - **Environment Setup**: Variables defined in `.env` (see `.env.example` for reference)
 - **Error Handling**: All routes must use `@/lib/handlers/withErrorHandling.ts` for Prisma operations
-- **Code Quality**: ESLint and TypeScript strict mode enforced across the codebase
+- **Code Quality**: ESLint enforced (TypeScript strict mode is currently disabled)
+
+## Domain Architecture Details
+
+### Flight Management System
+The flight domain implements a sophisticated seat allocation system:
+- **Dual Allocation Modes**: ALLOTMENT (pre-allocated blocks) and SALE (direct sales)
+- **Agency Management**: Multiple agencies per flight with access control
+- **Seat Classes**: Support for different classes (economy, business, etc.)
+- **Stopovers**: Full support for multi-leg flights with baggage transfer options
+- **Options**: Additional services (meals, insurance, etc.)
+
+### Hosting Pricing System
+Complex multi-dimensional pricing structure:
+- **Pricing Periods**: Main periods (e.g., high season) with sub-periods (weekends, weekdays)
+- **Age Combinations**: Flexible room occupancy (e.g., 2 adults + 1 child)
+- **Room Types**: Different categories with specific equipment and bed configurations
+- **Restauration**: Integrated meal plans with age-based pricing
+- **Dynamic Pricing**: Support for purchase/sale/allotment pricing types
+
+### Multi-tenancy Implementation
+- **Organization Isolation**: All queries filtered by `organizationId`
+- **Feature Quotas**: Usage tracking per subscription plan
+- **Subscription Tiers**: basic, basic_plus, premium with different feature sets
+- **Row-Level Security**: Automatic filtering at repository layer
+
+### Patterns & Best Practices
+
+#### Component Patterns
+- **Container/Presenter**: Business logic in containers, UI in presenters
+- **Custom Hooks**: Extract complex logic (e.g., `usePricing`, `useFlightForm`)
+- **Controlled Components**: React Hook Form for all form management
+- **Dynamic Fields**: `useFieldArray` for lists (seats, beds, equipment)
+
+#### Data Flow Patterns
+- **Service Layer**: Orchestrates business logic, no direct DB access
+- **Repository Pattern**: Pure data operations, no business logic
+- **Server Actions**: Standardized response format `{ success, error?, data? }`
+- **Error Handling**: Centralized logging with contextual information
+
+#### State Management
+- **Redux**: Authentication and global app state
+- **Jotai**: Component-specific atomic state (e.g., edit modes)
+- **SWR**: Data fetching with caching and revalidation
+- **React Hook Form**: Form state management
+
+#### TypeScript Patterns
+```typescript
+// Type-safe response pattern
+type ActionResponse<T> = 
+  | { success: true; data: T }
+  | { success: false; error: string };
+
+// Discriminated unions for complex states
+type AllocationMode = 
+  | { type: "SALE"; price: number }
+  | { type: "ALLOTMENT"; quantity: number; agency: string };
+
+// Generic table components
+interface TableFormProps<T> {
+  columns: ColumnDef<T>[];
+  data: T[];
+  onUpdate: (row: T) => Promise<void>;
+}
+```
+
+### Code Organization Standards
+
+#### Import Order
+1. React/Next.js imports
+2. Third-party libraries
+3. Internal absolute imports (@/)
+4. Types
+5. Local components
+
+#### File Structure
+- Components: Feature-based organization
+- Hooks: Prefixed with `use`, contain business logic
+- Services: Singleton objects with business methods
+- Repositories: Separated queries.ts and mutations.ts
+
+#### Naming Conventions
+- **Components**: PascalCase (e.g., `FlightForm`)
+- **Hooks**: camelCase with `use` prefix (e.g., `useFlightData`)
+- **Services**: camelCase with `Service` suffix (e.g., `flightService`)
+- **Actions**: Descriptive verbs (e.g., `createFlight`, `updateSeats`)
+- **Types**: PascalCase with context suffix (e.g., `FlightFormData`)
