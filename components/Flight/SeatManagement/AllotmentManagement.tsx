@@ -73,6 +73,7 @@ export const AllotmentManagement = ({
     editModes,
     setBaggageRow,
     fieldPrefix: "flightAgencySeatsAllotment",
+    setValue,
   });
 
   return (
@@ -90,7 +91,7 @@ export const AllotmentManagement = ({
         data={allotmentSeatsFields as unknown as FlightAgencySeatFormData[]}
         onAdd={() => appendSeat(makeNewAllotmentItem())}
         onRemove={(i) => removeSeat(i)}
-        addButtonText="+ Ajouter un siège d'allotement"
+        addButtonText="+ Créer un allotement"
         classNames={{
           tableClassName: "w-full",
           headerClassName: "border text-center",

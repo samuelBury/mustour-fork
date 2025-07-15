@@ -123,8 +123,9 @@ const SeatManagement = ({
         control,
         editModes,
         seatPurchasesFields,
+        setValue,
       }),
-    [setBaggageRow, control, editModes, seatPurchasesFields]
+    [setBaggageRow, control, editModes, seatPurchasesFields, setValue]
   );
 
   const handleSave = async () => {
@@ -328,7 +329,7 @@ const SeatManagement = ({
               addButtonClassName:
                 "mt-4 px-4 py-2 bg-primary-700 text-white rounded",
             }}
-            addButtonText="+ Ajouter un siège"
+            addButtonText="+ Créer un achat"
           />
         )}
 

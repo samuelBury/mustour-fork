@@ -75,8 +75,9 @@ export const SaleManagement = ({
         flightAgencySeatsFields: saleFields,
         editModes,
         setBaggageRow,
+        setValue,
       }),
-    [control, saleFields, editModes, setBaggageRow]
+    [control, saleFields, editModes, setBaggageRow, setValue]
   );
 
   return (
@@ -91,7 +92,7 @@ export const SaleManagement = ({
       rightElementOutside={
         <div className=" pl-4 grid grid-cols-1 md:grid-cols-2 gap-4">
           <LabelBlock
-            label="Type de métier"
+            label="Responsable"
             className={{
               label: "after:bg-primary-700 bg-primary-700  font-semibold",
             }}
@@ -136,7 +137,7 @@ export const SaleManagement = ({
         data={saleFields as unknown as FlightAgencySeatFormData[]}
         onAdd={() => appendSale(makeNewSaleItem(saleFields.length + 1))}
         onRemove={(i) => removeSale(i)}
-        addButtonText="+ Ajouter une vente"
+        addButtonText="+ Créer une vente"
         classNames={{
           tableClassName: "w-full",
           headerClassName: "border text-center",
