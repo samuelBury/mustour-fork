@@ -94,7 +94,7 @@ export const flightAgencySeatSchema = z.object({
   seatPurchaseId: z.string().optional(),
   baggages: z.array(seatBaggageSchema).default([]),
   handLuggageIcon: z.string().optional(),
-  date: z.string().optional(),
+  date: z.string().optional().nullable(),
 });
 
 // Schéma pour les clients d'un vol

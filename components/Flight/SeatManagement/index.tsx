@@ -69,7 +69,7 @@ const SeatManagement = ({
   flightId,
 }: SeatManagementProps) => {
   const [activeTab, setActiveTab] = useState<"purchase" | "sale" | "allotment">(
-    "sale"
+    "purchase"
   );
   const [baggageRow, setBaggageRow] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);

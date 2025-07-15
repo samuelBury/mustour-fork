@@ -41,7 +41,7 @@ export const AllotmentManagement = ({
   const editModes = useAtomValue(editModesAtom, { store });
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
   const [baggageRow, setBaggageRow] = useState<number | null>(null);
-  
+
   const {
     fields: allotmentSeatsFields,
     append: appendSeat,
@@ -141,7 +141,7 @@ export const AllotmentManagement = ({
         isOpen={baggageRow !== null}
         setValue={setValue}
         getValues={getValues}
-        baggageFieldPath={`flightAgencySeatsAllotment.${baggageRow}.baggages` as any}
+        baggageFieldPath={`flightAgencySeatsAllotment.${baggageRow}.baggages`}
         onClose={() => setBaggageRow(null)}
         passengerInfo={
           baggageRow !== null && allotmentSeatsFields[baggageRow]

@@ -9,6 +9,7 @@ import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { FieldConfig } from "./types";
 import type { FlightAgencySeatFormData, FlightFormData } from "@/types/flight";
+import type { Path } from "react-hook-form";
 import { formatDate } from "@/utils/date";
 import { Column } from "@/types";
 import {
@@ -210,6 +211,8 @@ export const generalFields: FieldConfig[] = [
   },
 ];
 
+type AllotmentFieldPrefix = "flightAgencySeatsAllotment" | "flightAgencySeats";
+
 export const allotmentColumns = ({
   control,
   flightAgencySeatsFields,
@@ -221,30 +224,55 @@ export const allotmentColumns = ({
   flightAgencySeatsFields: FlightAgencySeatFormData[];
   editModes: Record<string, boolean>;
   setBaggageRow: (idx: number) => void;
-  fieldPrefix?: string;
+  fieldPrefix?: AllotmentFieldPrefix;
 }): Column<FlightAgencySeatFormData>[] => [
   {
-    key: "formattedDate",
+    key: "formatedDate",
     header: "Date",
-    cell: (item) =>
-      (item as FlightAgencySeatFormData).date
-        ? formatDate(
-            new Date((item as FlightAgencySeatFormData).date),
-            "dd/MM/yyyy"
-          )
-        : formatDate(new Date(), "dd/MM/yyyy"),
+    cell: (item, index) =>
+      editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`] ? (
+        <Controller
+          name={`${fieldPrefix}.${index}.date` as Path<FlightFormData>}
+          control={control}
+          render={({ field }) => (
+            <Input
+              {...field}
+              value={
+                (field.value as string) ||
+                new Date().toISOString().split("T")[0]
+              }
+              type="date"
+              className="w-32 p-1 border rounded"
+              disabled={
+                !editModes[
+                  flightAgencySeatsFields[index]?.id || `temp_${index}`
+                ]
+              }
+            />
+          )}
+        />
+      ) : (
+        <span>
+          {(item as FlightAgencySeatFormData).date
+            ? formatDate(
+                new Date((item as FlightAgencySeatFormData).date),
+                "dd/MM/yyyy"
+              )
+            : formatDate(new Date(), "dd/MM/yyyy")}
+        </span>
+      ),
   },
   {
     key: "clientType",
     header: "Type client",
     cell: (_, index) => (
       <Controller
-        name={`${fieldPrefix}.${index}.clientType` as any}
+        name={`${fieldPrefix}.${index}.clientType` as Path<FlightFormData>}
         control={control}
         render={({ field }) => (
           <Select
-            value={field.value || ""}
-            onChange={field.onChange}
+            {...field}
+            value={field.value as string | number}
             options={clientTypeOptions}
             disabled={
               !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
@@ -260,11 +288,11 @@ export const allotmentColumns = ({
     header: "Catégorie",
     cell: (_, index) => (
       <Controller
-        name={`${fieldPrefix}.${index}.category` as any}
+        name={`${fieldPrefix}.${index}.category` as Path<FlightFormData>}
         control={control}
         render={({ field }) => (
           <Select
-            value={field.value || ""}
+            value={String(field.value || "")}
             onChange={field.onChange}
             options={seatCategoryOptions}
             disabled={
@@ -281,11 +309,11 @@ export const allotmentColumns = ({
     header: "Classe",
     cell: (_, index) => (
       <Controller
-        name={`${fieldPrefix}.${index}.seatClass` as any}
+        name={`${fieldPrefix}.${index}.seatClass` as Path<FlightFormData>}
         control={control}
         render={({ field }) => (
           <Select
-            value={field.value || ""}
+            value={String(field.value || "")}
             onChange={field.onChange}
             options={seatClassOptions}
             disabled={
@@ -313,11 +341,11 @@ export const allotmentColumns = ({
     header: "Prix de Base",
     cell: (item, index) => (
       <Controller
-        name={`${fieldPrefix}.${index}.basePrice` as any}
+        name={`${fieldPrefix}.${index}.basePrice` as Path<FlightFormData>}
         control={control}
         render={({ field }) => (
           <Input
-            value={field.value || ""}
+            value={(field.value as string | number) || ""}
             type="number"
             step="0.01"
             disabled={
@@ -339,11 +367,11 @@ export const allotmentColumns = ({
     header: "Taxe Aéroport",
     cell: (item, index) => (
       <Controller
-        name={`${fieldPrefix}.${index}.airportTax` as any}
+        name={`${fieldPrefix}.${index}.airportTax` as Path<FlightFormData>}
         control={control}
         render={({ field }) => (
           <Input
-            value={field.value || ""}
+            value={(field.value as string | number) || ""}
             type="number"
             step="0.01"
             className="w-20 p-1 border rounded"
@@ -373,11 +401,11 @@ export const allotmentColumns = ({
     header: "Prix de Vente",
     cell: (item, index) => (
       <Controller
-        name={`${fieldPrefix}.${index}.sellingPrice` as any}
+        name={`${fieldPrefix}.${index}.sellingPrice` as Path<FlightFormData>}
         control={control}
         render={({ field }) => (
           <Input
-            value={field.value || ""}
+            value={(field.value as string | number) || ""}
             type="number"
             step="0.01"
             disabled={
@@ -401,11 +429,11 @@ export const allotmentColumns = ({
       <div className="space-y-2">
         <div className="flex gap-2">
           <Controller
-            name={`${fieldPrefix}.${index}.quotaMode` as any}
+            name={`${fieldPrefix}.${index}.quotaMode` as Path<FlightFormData>}
             control={control}
             render={({ field }) => (
               <Select
-                value={field.value || ""}
+                value={String(field.value || "")}
                 onChange={field.onChange}
                 disabled={
                   !editModes[
@@ -421,11 +449,11 @@ export const allotmentColumns = ({
             )}
           />
           <Controller
-            name={`${fieldPrefix}.${index}.quantity` as any}
+            name={`${fieldPrefix}.${index}.quantity` as Path<FlightFormData>}
             control={control}
             render={({ field }) => (
               <Input
-                value={field.value || ""}
+                value={(field.value as string | number) || ""}
                 type="number"
                 min="1"
                 step="0.01"
@@ -493,13 +521,13 @@ export const renderFields = (
     <div key={field.name}>
       {field.type === "select" ? (
         <Controller
-          name={field.name as any}
+          name={field.name as Path<FlightFormData>}
           control={control}
           rules={{ required: field.required }}
           render={({ field: formField }) => (
             <Select
               options={field.options || []}
-              value={formField.value || ""}
+              value={(formField.value as string | number) || ""}
               onChange={formField.onChange}
               className="w-full"
             />
@@ -508,7 +536,9 @@ export const renderFields = (
       ) : (
         <Input
           type={field.type}
-          {...register(field.name as any, { required: field.required })}
+          {...register(field.name as Path<FlightFormData>, {
+            required: field.required,
+          })}
           placeholder={field.placeholder}
           className="w-full"
         />
@@ -531,25 +561,34 @@ const TotalPriceCell = ({
     | "flightAgencySeatsAllotment";
   fieldPrefix?: string;
 }) => {
-  const prefix = fieldPrefix || arrayName;
+  const prefix = fieldPrefix || arrayName || "";
 
-  const basePrice = useWatch({
-    control,
-    name: `${prefix}.${index}.basePrice` as any,
-    defaultValue: 0,
-  }) as number;
+  const basePrice =
+    Number(
+      useWatch({
+        control,
+        name: `${prefix}.${index}.basePrice` as Path<FlightFormData>,
+        defaultValue: 0,
+      })
+    ) || 0;
 
-  const airportTax = useWatch({
-    control,
-    name: `${prefix}.${index}.airportTax` as any,
-    defaultValue: 0,
-  }) as number;
+  const airportTax =
+    Number(
+      useWatch({
+        control,
+        name: `${prefix}.${index}.airportTax` as Path<FlightFormData>,
+        defaultValue: 0,
+      })
+    ) || 0;
 
-  const quantity = useWatch({
-    control,
-    name: `${prefix}.${index}.quantity` as any,
-    defaultValue: 1,
-  }) as number;
+  const quantity =
+    Number(
+      useWatch({
+        control,
+        name: `${prefix}.${index}.quantity` as Path<FlightFormData>,
+        defaultValue: 1,
+      })
+    ) || 1;
 
   const total = (basePrice + airportTax) * quantity || 0;
 
@@ -568,12 +607,27 @@ export const seatColumns = ({
   seatPurchasesFields: SeatPurchaseItem[];
 }): Column<SeatPurchaseItem>[] => [
   {
-    key: "formattedDate",
+    key: "date",
     header: "Date",
-    cell: (item) =>
-      (item as SeatPurchaseItem).date
-        ? formatDate(new Date((item as SeatPurchaseItem).date), "dd/MM/yyyy")
-        : formatDate(new Date(), "dd/MM/yyyy"),
+    cell: (item, index) =>
+      editModes[seatPurchasesFields[index].id] ? (
+        <Controller
+          name={`seatPurchases.${index}.date`}
+          control={control}
+          render={({ field }) => (
+            <Input {...field} type="date" className="w-32 p-1 border rounded" />
+          )}
+        />
+      ) : (
+        <span>
+          {(item as SeatPurchaseItem).date
+            ? formatDate(
+                new Date((item as SeatPurchaseItem).date),
+                "dd/MM/yyyy"
+              )
+            : formatDate(new Date(), "dd/MM/yyyy")}
+        </span>
+      ),
   },
   {
     key: "clientType",
@@ -786,16 +840,42 @@ export const saleColumns = ({
   setBaggageRow: (idx: number) => void;
 }): Column<FlightAgencySeatFormData>[] => [
   {
-    key: "formattedDate",
+    key: "date",
     header: "Date",
-    cell: (item) =>
-      (item as FlightAgencySeatFormData).date
-        ? formatDate(
-            new Date((item as FlightAgencySeatFormData).date),
-            "dd/MM/yyyy"
-          )
-        : formatDate(new Date(), "dd/MM/yyyy"),
+    cell: (item, index) =>
+      editModes[flightAgencySeatsFields[index].id] ? (
+        <Controller
+          name={`flightAgencySeats.${index}.date`}
+          control={control}
+          render={({ field }) => (
+            <Input
+              {...field}
+              value={
+                (field.value as string) ||
+                new Date().toISOString().split("T")[0]
+              }
+              type="date"
+              className="w-32 p-1 border rounded"
+              disabled={
+                !editModes[
+                  flightAgencySeatsFields[index]?.id || `temp_${index}`
+                ]
+              }
+            />
+          )}
+        />
+      ) : (
+        <span>
+          {(item as FlightAgencySeatFormData).date
+            ? formatDate(
+                new Date((item as FlightAgencySeatFormData).date),
+                "dd/MM/yyyy"
+              )
+            : formatDate(new Date(), "dd/MM/yyyy")}
+        </span>
+      ),
   },
+
   {
     key: "clientType",
     header: "Type client",
@@ -806,6 +886,7 @@ export const saleColumns = ({
         render={({ field }) => (
           <Select
             {...field}
+            value={field.value as string | number}
             options={clientTypeOptions}
             disabled={
               !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
@@ -826,6 +907,7 @@ export const saleColumns = ({
         render={({ field }) => (
           <Select
             {...field}
+            value={field.value as string | number}
             options={seatCategoryOptions}
             disabled={
               !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
@@ -846,6 +928,7 @@ export const saleColumns = ({
         render={({ field }) => (
           <Select
             {...field}
+            value={field.value as string | number}
             options={seatClassOptions}
             disabled={
               !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
@@ -872,11 +955,12 @@ export const saleColumns = ({
     header: "Prix de Base",
     cell: (item, index) => (
       <Controller
-        name={`flightAgencySeats.${index}.basePrice`}
+        name={`flightAgencySeats.${index}.basePrice` as Path<FlightFormData>}
         control={control}
         render={({ field }) => (
           <Input
             {...field}
+            value={(field.value as string | number) || ""}
             type="number"
             step="0.01"
             disabled={
@@ -898,11 +982,12 @@ export const saleColumns = ({
     header: "Taxe Aéroport",
     cell: (item, index) => (
       <Controller
-        name={`flightAgencySeats.${index}.airportTax`}
+        name={`flightAgencySeats.${index}.airportTax` as Path<FlightFormData>}
         control={control}
         render={({ field }) => (
           <Input
             {...field}
+            value={(field.value as string | number) || ""}
             type="number"
             step="0.01"
             className="w-20 p-1 border rounded"
@@ -934,11 +1019,14 @@ export const saleColumns = ({
       <div className="space-y-2">
         <div className="flex gap-2">
           <Controller
-            name={`flightAgencySeats.${index}.quotaMode`}
+            name={
+              `flightAgencySeats.${index}.quotaMode` as Path<FlightFormData>
+            }
             control={control}
             render={({ field }) => (
               <Select
                 {...field}
+                value={field.value as string | number}
                 disabled={
                   !editModes[
                     flightAgencySeatsFields[index]?.id || `temp_${index}`
@@ -953,11 +1041,12 @@ export const saleColumns = ({
             )}
           />
           <Controller
-            name={`flightAgencySeats.${index}.quantity`}
+            name={`flightAgencySeats.${index}.quantity` as Path<FlightFormData>}
             control={control}
             render={({ field }) => (
               <Input
                 {...field}
+                value={(field.value as string | number) || ""}
                 type="number"
                 min="1"
                 step="0.01"

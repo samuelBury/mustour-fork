@@ -65,6 +65,7 @@ export const SaleManagement = ({
     airportTax: 0,
     quantity: 1,
     baggages: [],
+    date: new Date().toISOString().split("T")[0],
   });
 
   const columns = useMemo(
