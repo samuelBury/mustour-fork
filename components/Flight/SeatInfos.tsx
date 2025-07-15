@@ -1,4 +1,5 @@
 import { Icon } from "@iconify/react";
+import { twMerge } from "tailwind-merge";
 
 interface SeatsInfoProps {
   totalSeats?: number;
@@ -55,10 +56,15 @@ export default function SeatsInfo({
           key={item.label}
           className="flex items-center gap-2 bg-white px-4 py-2 rounded-full border border-black"
         >
-          <Icon icon={item.icon} className="w-5 h-5" />
+          <Icon icon={item.icon} className="w-7 h-7" />
           <div>
             <div className="text-xs font-medium">{item.label}</div>
-            <div className={`text-lg font-bold ${item.colorClass}`}>
+            <div
+              className={twMerge(
+                "text-lg font-bold text-center",
+                item.colorClass
+              )}
+            >
               {item.value}
             </div>
           </div>

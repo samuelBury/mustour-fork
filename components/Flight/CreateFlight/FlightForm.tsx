@@ -247,6 +247,7 @@ const FlightForm = ({
         remainingSeats={
           (availableSeats ?? 0) - (initialData?.totalAllocatedSeats ?? 0)
         }
+        optionSeats={0}
       />
 
       <form

@@ -61,25 +61,25 @@ export const timeOptions = Array.from({ length: 24 * 4 }, (_, i) => {
 export const departureFields: FieldConfig[] = [
   {
     name: "departureCountry",
-    label: "Pays Départ",
+    label: "Pays de Départ",
     placeholder: "France",
     type: "text",
   },
   {
     name: "departureCity",
-    label: "Ville Départ",
+    label: "Ville de Départ",
     placeholder: "Paris",
     type: "text",
   },
   {
     name: "departureAirport",
-    label: "Aéroport Départ",
+    label: "Aéroport de Départ",
     placeholder: "Charles de Gaulle",
     type: "text",
   },
   {
     name: "departureAirportIATA",
-    label: "Code IATA Départ",
+    label: "Code IATA de Départ",
     placeholder: "CDG",
     type: "text",
   },
@@ -91,7 +91,7 @@ export const departureFields: FieldConfig[] = [
   },
   {
     name: "departureDate",
-    label: "Date Départ",
+    label: "Date de Départ",
     placeholder: "",
     type: "date",
   },
@@ -121,28 +121,28 @@ export const departureFields: FieldConfig[] = [
 export const arrivalFields: FieldConfig[] = [
   {
     name: "arrivalCountry",
-    label: "Pays Arrivée",
+    label: "Pays d'Arrivée",
     placeholder: "Italie",
     type: "text",
     required: true,
   },
   {
     name: "arrivalCity",
-    label: "Ville Arrivée",
+    label: "Ville d'Arrivée",
     placeholder: "Rome",
     type: "text",
     required: true,
   },
   {
     name: "arrivalAirport",
-    label: "Aéroport Arrivée",
+    label: "Aéroport d'Arrivée",
     placeholder: "Fiumicino",
     type: "text",
     required: true,
   },
   {
     name: "arrivalAirportIATA",
-    label: "Code IATA Arrivée",
+    label: "Code IATA d'Arrivée",
     placeholder: "FCO",
     type: "text",
   },
@@ -154,7 +154,7 @@ export const arrivalFields: FieldConfig[] = [
   },
   {
     name: "arrivalDate",
-    label: "Date Arrivée",
+    label: "Date d'Arrivée",
     placeholder: "",
     type: "date",
     required: true,
@@ -186,7 +186,7 @@ export const arrivalFields: FieldConfig[] = [
 export const generalFields: FieldConfig[] = [
   {
     name: "flightNumber",
-    label: "Numéro de vol",
+    label: "Numéro du vol",
     placeholder: "AF1234",
     type: "text",
   },
@@ -246,7 +246,9 @@ export const allotmentColumns = ({
             value={field.value || ""}
             onChange={field.onChange}
             options={clientTypeOptions}
-            disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
             className="w-fit p-2 border rounded"
           />
         )}
@@ -265,7 +267,9 @@ export const allotmentColumns = ({
             value={field.value || ""}
             onChange={field.onChange}
             options={seatCategoryOptions}
-            disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
             className="w-fit p-2 border rounded"
           />
         )}
@@ -284,7 +288,9 @@ export const allotmentColumns = ({
             value={field.value || ""}
             onChange={field.onChange}
             options={seatClassOptions}
-            disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
             className="w-fit p-2 border rounded"
           />
         )}
@@ -314,7 +320,9 @@ export const allotmentColumns = ({
             value={field.value || ""}
             type="number"
             step="0.01"
-            disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
             className="w-20 p-1 border rounded"
             onChange={(e) =>
               field.onChange(
@@ -339,7 +347,9 @@ export const allotmentColumns = ({
             type="number"
             step="0.01"
             className="w-20 p-1 border rounded"
-            disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
             onChange={(e) =>
               field.onChange(
                 e.target.value === "" ? "" : parseFloat(e.target.value) || 0
@@ -370,7 +380,9 @@ export const allotmentColumns = ({
             value={field.value || ""}
             type="number"
             step="0.01"
-            disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
             className="w-20 p-1 border rounded"
             onChange={(e) =>
               field.onChange(
@@ -395,7 +407,11 @@ export const allotmentColumns = ({
               <Select
                 value={field.value || ""}
                 onChange={field.onChange}
-                disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+                disabled={
+                  !editModes[
+                    flightAgencySeatsFields[index]?.id || `temp_${index}`
+                  ]
+                }
                 options={[
                   { value: "base", label: "Base" },
                   { value: "max", label: "Max" },
@@ -413,7 +429,11 @@ export const allotmentColumns = ({
                 type="number"
                 min="1"
                 step="0.01"
-                disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+                disabled={
+                  !editModes[
+                    flightAgencySeatsFields[index]?.id || `temp_${index}`
+                  ]
+                }
                 className="w-16 p-1 border rounded"
                 onChange={(e) =>
                   field.onChange(
@@ -787,7 +807,9 @@ export const saleColumns = ({
           <Select
             {...field}
             options={clientTypeOptions}
-            disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
             className="w-fit p-2 border rounded"
           />
         )}
@@ -805,7 +827,9 @@ export const saleColumns = ({
           <Select
             {...field}
             options={seatCategoryOptions}
-            disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
             className="w-fit p-2 border rounded"
           />
         )}
@@ -823,7 +847,9 @@ export const saleColumns = ({
           <Select
             {...field}
             options={seatClassOptions}
-            disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
             className="w-fit p-2 border rounded"
           />
         )}
@@ -853,7 +879,9 @@ export const saleColumns = ({
             {...field}
             type="number"
             step="0.01"
-            disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
             className="w-20 p-1 border rounded"
             onChange={(e) =>
               field.onChange(
@@ -878,7 +906,9 @@ export const saleColumns = ({
             type="number"
             step="0.01"
             className="w-20 p-1 border rounded"
-            disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
             onChange={(e) =>
               field.onChange(
                 e.target.value === "" ? "" : parseFloat(e.target.value) || 0
@@ -909,7 +939,11 @@ export const saleColumns = ({
             render={({ field }) => (
               <Select
                 {...field}
-                disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+                disabled={
+                  !editModes[
+                    flightAgencySeatsFields[index]?.id || `temp_${index}`
+                  ]
+                }
                 options={[
                   { value: "base", label: "Base" },
                   { value: "max", label: "Max" },
@@ -927,7 +961,11 @@ export const saleColumns = ({
                 type="number"
                 min="1"
                 step="0.01"
-                disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+                disabled={
+                  !editModes[
+                    flightAgencySeatsFields[index]?.id || `temp_${index}`
+                  ]
+                }
                 className="w-16 p-1 border rounded"
                 onChange={(e) =>
                   field.onChange(

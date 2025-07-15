@@ -35,7 +35,7 @@ const OptionsSection: React.FC<OptionSectionProps> = ({
         {fields.map((field, index) => (
           <div
             key={field.id}
-            className="flex flex-wrap gap-4 p-4 border rounded-md relative"
+            className="flex flex-wrap gap-6 p-4 border rounded-md relative"
           >
             <LabelBlock
               className={{
@@ -52,7 +52,7 @@ const OptionsSection: React.FC<OptionSectionProps> = ({
                     options={mealTypes}
                     value={field.value || ""}
                     onChange={field.onChange}
-                    className="w-full"
+                    className="w-[12rem] text-center"
                   />
                 )}
               />
@@ -69,7 +69,7 @@ const OptionsSection: React.FC<OptionSectionProps> = ({
                 type="text"
                 {...register(`flightOptions.${index}.details` as const)}
                 placeholder="Spécifications particulières"
-                className="w-full"
+                className="w-[15rem] "
               />
             </LabelBlock>
 

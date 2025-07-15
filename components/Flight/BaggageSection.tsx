@@ -1,4 +1,3 @@
-import { twMerge } from "tailwind-merge";
 import ImageIcon from "@/components/ImageIcon";
 
 export const BaggageSection = ({

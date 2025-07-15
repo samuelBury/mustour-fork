@@ -95,14 +95,14 @@ const FlightItinerary = ({
 }) => (
   <div className="bg-[#42779A] p-4 font-poppins">
     {/* Section supérieure : Dates, lieux et avion aligné */}
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-around">
       <DateSection
         date={departureDate}
         country={departureCountry}
         city={departureCity}
         airport={departureAirport}
         terminal={departureTerminal}
-        align="left"
+        align="center"
       />
       <Image
         src="/images/only-plane.png"
@@ -117,7 +117,7 @@ const FlightItinerary = ({
         city={arrivalCity}
         airport={arrivalAirport}
         terminal={arrivalTerminal}
-        align="right"
+        align="center"
       />
     </div>
 
@@ -135,6 +135,12 @@ const FlightItinerary = ({
       <BaggageSection
         handLuggageCount={handLuggageCount}
         holdLuggageCount={holdLuggageCount}
+        classNames={{
+          handLuggageIcon: "w-8 h-8",
+          holdLuggageIcon: "w-8 h-8",
+          handLuggageText: "text-white text-base",
+          holdLuggageText: "text-white text-base",
+        }}
       />
       <FlightDetails
         airline={airline}

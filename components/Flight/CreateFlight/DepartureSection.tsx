@@ -74,7 +74,7 @@ const DepartureSection: React.FC<DepartureSectionProps> = ({
         <LabelBlock
           key={field.name}
           className={{
-            label: `${colorLabelBlock}`,
+            label: `${colorLabelBlock} w-[12rem]`,
           }}
           error={errors[field.name]?.message}
           label={field.label}
@@ -90,7 +90,7 @@ const DepartureSection: React.FC<DepartureSectionProps> = ({
                   options={field.options || []}
                   value={formField.value}
                   onChange={formField.onChange}
-                  className="w-full"
+                  className="w-[5rem] text-center"
                 />
               )}
             />
@@ -98,8 +98,8 @@ const DepartureSection: React.FC<DepartureSectionProps> = ({
             <Input
               type={field.type}
               {...register(field.name, { required: field.required })}
+              className="w-[12rem]"
               placeholder={field.placeholder}
-              className="w-full"
             />
           )}
         </LabelBlock>
