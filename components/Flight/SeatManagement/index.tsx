@@ -124,8 +124,16 @@ const SeatManagement = ({
         editModes,
         seatPurchasesFields,
         setValue,
+        getValues,
       }),
-    [setBaggageRow, control, editModes, seatPurchasesFields, setValue]
+    [
+      setBaggageRow,
+      control,
+      editModes,
+      seatPurchasesFields,
+      setValue,
+      getValues,
+    ]
   );
 
   const handleSave = async () => {

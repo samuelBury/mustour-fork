@@ -3,8 +3,8 @@ import {
   Controller,
   UseFormRegister,
   Control,
-  useWatch,
   UseFormSetValue,
+  UseFormGetValues,
 } from "react-hook-form";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
@@ -215,27 +215,21 @@ export const generalFields: FieldConfig[] = [
 const TotalPriceCell = ({
   control,
   setValue,
+  getValues,
   index,
   fieldPrefix,
 }: {
   control: Control<FlightFormData>;
   setValue: UseFormSetValue<FlightFormData>;
+  getValues: UseFormGetValues<FlightFormData>;
   index: number;
   fieldPrefix: AllotmentFieldPrefix | "seatPurchases" | "flightAgencySeats";
 }) => {
   const prefix = fieldPrefix;
 
-  const basePrice = Number(
-    useWatch({
-      control,
-      name: `${prefix}.${index}.basePrice`,
-      defaultValue: 0,
-    })
-  );
+  const basePrice = Number(getValues(`${prefix}.${index}.basePrice`) || 0);
 
-  const quantity = Number(
-    useWatch({ control, name: `${prefix}.${index}.quantity` })
-  );
+  const quantity = Number(getValues(`${prefix}.${index}.quantity`) || 1);
   const totalPrice = basePrice * quantity;
 
   const onTotalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -271,11 +265,13 @@ const TotalPriceCell = ({
 const BasePriceCell = ({
   control,
   setValue,
+  getValues,
   index,
   fieldPrefix,
 }: {
   control: Control<FlightFormData>;
   setValue: UseFormSetValue<FlightFormData>;
+  getValues: UseFormGetValues<FlightFormData>;
   index: number;
   fieldPrefix: AllotmentFieldPrefix | "seatPurchases" | "flightAgencySeats";
 }) => {
@@ -285,15 +281,12 @@ const BasePriceCell = ({
       control={control}
       render={({ field }) => {
         const quantity = Number(
-          useWatch({
-            control,
-            name: `${fieldPrefix}.${index}.quantity`,
-            defaultValue: 1,
-          })
+          getValues(`${fieldPrefix}.${index}.quantity`) || 1
         );
         return (
           <Input
             {...field}
+            className="w-24 p-1 border rounded"
             onChange={(e) => {
               const bp = parseFloat(e.target.value) || 0;
               field.onChange(bp);
@@ -312,11 +305,13 @@ const BasePriceCell = ({
 const QuantityCell = ({
   control,
   setValue,
+  getValues,
   index,
   fieldPrefix,
 }: {
   control: Control<FlightFormData>;
   setValue: UseFormSetValue<FlightFormData>;
+  getValues: UseFormGetValues<FlightFormData>;
   index: number;
   fieldPrefix: AllotmentFieldPrefix | "seatPurchases" | "flightAgencySeats";
 }) => {
@@ -326,15 +321,12 @@ const QuantityCell = ({
       control={control}
       render={({ field }) => {
         const basePrice = Number(
-          useWatch({
-            control,
-            name: `${fieldPrefix}.${index}.basePrice`,
-            defaultValue: 0,
-          })
+          getValues(`${fieldPrefix}.${index}.basePrice`) || 0
         );
         return (
           <Input
             {...field}
+            className="w-24 p-1 border rounded"
             onChange={(e) => {
               const qty = parseInt(e.target.value, 10) || 1;
               field.onChange(qty);
@@ -359,6 +351,7 @@ export const allotmentColumns = ({
   setBaggageRow,
   fieldPrefix = "flightAgencySeatsAllotment",
   setValue,
+  getValues,
 }: {
   control: Control<FlightFormData>;
   flightAgencySeatsFields: FlightAgencySeatFormData[];
@@ -366,6 +359,7 @@ export const allotmentColumns = ({
   setBaggageRow: (idx: number) => void;
   fieldPrefix?: AllotmentFieldPrefix;
   setValue: UseFormSetValue<FlightFormData>;
+  getValues: UseFormGetValues<FlightFormData>;
 }): Column<FlightAgencySeatFormData>[] => [
   {
     key: "formatedDate",
@@ -474,6 +468,7 @@ export const allotmentColumns = ({
         control={control}
         index={index}
         setValue={setValue}
+        getValues={getValues}
         fieldPrefix={fieldPrefix}
       />
     ),
@@ -485,6 +480,7 @@ export const allotmentColumns = ({
       <BasePriceCell
         control={control}
         setValue={setValue}
+        getValues={getValues}
         index={index}
         fieldPrefix={fieldPrefix}
       />
@@ -579,6 +575,7 @@ export const allotmentColumns = ({
           <QuantityCell
             control={control}
             setValue={setValue}
+            getValues={getValues}
             index={index}
             fieldPrefix={fieldPrefix}
           />
@@ -663,12 +660,14 @@ export const seatColumns = ({
   control,
   editModes,
   setValue,
+  getValues,
   seatPurchasesFields,
 }: {
   setBaggageRow: (idx: number) => void;
   control: Control<FlightFormData>;
   editModes: Record<string, boolean>;
   setValue: UseFormSetValue<FlightFormData>;
+  getValues: UseFormGetValues<FlightFormData>;
   seatPurchasesFields: SeatPurchaseItem[];
 }): Column<SeatPurchaseItem>[] => [
   {
@@ -755,6 +754,7 @@ export const seatColumns = ({
       <TotalPriceCell
         control={control}
         setValue={setValue}
+        getValues={getValues}
         index={index}
         fieldPrefix={"seatPurchases"}
       />
@@ -768,6 +768,7 @@ export const seatColumns = ({
         <BasePriceCell
           control={control}
           setValue={setValue}
+          getValues={getValues}
           index={index}
           fieldPrefix={"seatPurchases"}
         />
@@ -817,6 +818,7 @@ export const seatColumns = ({
         <QuantityCell
           control={control}
           setValue={setValue}
+          getValues={getValues}
           index={index}
           fieldPrefix={"seatPurchases"}
         />
@@ -877,12 +879,14 @@ export const saleColumns = ({
   editModes,
   setBaggageRow,
   setValue,
+  getValues,
 }: {
   control: Control<FlightFormData>;
   flightAgencySeatsFields: FlightAgencySeatFormData[];
   editModes: Record<string, boolean>;
   setBaggageRow: (idx: number) => void;
   setValue: UseFormSetValue<FlightFormData>;
+  getValues: UseFormGetValues<FlightFormData>;
 }): Column<FlightAgencySeatFormData>[] => [
   {
     key: "date",
@@ -992,6 +996,7 @@ export const saleColumns = ({
         control={control}
         index={index}
         setValue={setValue}
+        getValues={getValues}
         fieldPrefix={"flightAgencySeats"}
       />
     ),
@@ -1003,6 +1008,7 @@ export const saleColumns = ({
       <BasePriceCell
         control={control}
         setValue={setValue}
+        getValues={getValues}
         index={index}
         fieldPrefix={"flightAgencySeats"}
       />
@@ -1074,6 +1080,7 @@ export const saleColumns = ({
           <QuantityCell
             control={control}
             setValue={setValue}
+            getValues={getValues}
             index={index}
             fieldPrefix="flightAgencySeats"
           />

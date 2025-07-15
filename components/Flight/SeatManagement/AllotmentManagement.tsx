@@ -74,6 +74,7 @@ export const AllotmentManagement = ({
     setBaggageRow,
     fieldPrefix: "flightAgencySeatsAllotment",
     setValue,
+    getValues,
   });
 
   return (

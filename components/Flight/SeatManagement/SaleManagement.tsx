@@ -76,8 +76,9 @@ export const SaleManagement = ({
         editModes,
         setBaggageRow,
         setValue,
+        getValues,
       }),
-    [control, saleFields, editModes, setBaggageRow, setValue]
+    [control, saleFields, editModes, setBaggageRow, setValue, getValues]
   );
 
   return (
