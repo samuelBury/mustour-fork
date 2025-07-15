@@ -97,16 +97,7 @@ export const formatFlightData = (
         (fa: FlightAgency & { flightAgencySeats?: FlightAgencySeat[] }) => ({
           id: fa.id,
           dbId: fa.id,
-          agencyName: fa.agencyName,
-          responsibleName: fa.responsibleName,
-          responsibleRole: fa.responsibleRole,
-          organizationId: fa.organizationId,
-          userId: fa.userId,
-          totalSeats: fa.totalSeats,
-          hasAccess: fa.hasAccess,
-          createdAt: fa.createdAt,
-          updatedAt: fa.updatedAt,
-          flightId: fa.flightId,
+          ...fa,
           flightAgencySeats: fa.flightAgencySeats?.map(
             (fs: FlightAgencySeat) => ({
               id: fs.id,
@@ -146,35 +137,41 @@ export const formatFlightData = (
         departureAirportIATA: stopover.departureAirportIATA || "",
       })) || [],
     flightAgencySeats:
-      flightData.flightAgencySeats?.filter(fs => fs.allocationType === 'SALE').map((fs) => ({
-        id: fs.id,
-        flightAgencyId: fs.flightAgencyId,
-        clientType: fs.clientType as ClientType,
-        seatClass: fs.seatClass as SeatClass,
-        category: fs.category as SeatCategory,
-        groupName: fs.groupName,
-        quotaMode: fs.quotaMode as "base" | "max",
-        basePrice: fs.basePrice,
-        airportTax: fs.airportTax,
-        sellingPrice: fs.sellingPrice,
-        quantity: fs.quantity,
-        baggages: fs.seatBaggages,
-      })) || [],
+      flightData.flightAgencySeats
+        ?.filter((fs) => fs.allocationType === "SALE")
+        .map((fs) => ({
+          id: fs.id,
+          flightAgencyId: fs.flightAgencyId,
+          clientType: fs.clientType as ClientType,
+          seatClass: fs.seatClass as SeatClass,
+          category: fs.category as SeatCategory,
+          groupName: fs.groupName,
+          quotaMode: fs.quotaMode as "base" | "max",
+          basePrice: fs.basePrice,
+          airportTax: fs.airportTax,
+          sellingPrice: fs.sellingPrice,
+          date: fs.date ? formatDateToISO(fs.date) : undefined,
+          quantity: fs.quantity,
+          baggages: fs.seatBaggages,
+        })) || [],
     flightAgencySeatsAllotment:
-      flightData.flightAgencySeats?.filter(fs => fs.allocationType === 'ALLOTMENT').map((fs) => ({
-        id: fs.id,
-        flightAgencyId: fs.flightAgencyId,
-        clientType: fs.clientType as ClientType,
-        seatClass: fs.seatClass as SeatClass,
-        category: fs.category as SeatCategory,
-        groupName: fs.groupName,
-        quotaMode: fs.quotaMode as "base" | "max",
-        basePrice: fs.basePrice,
-        airportTax: fs.airportTax,
-        sellingPrice: fs.sellingPrice,
-        quantity: fs.quantity,
-        baggages: fs.seatBaggages,
-      })) || [],
+      flightData.flightAgencySeats
+        ?.filter((fs) => fs.allocationType === "ALLOTMENT")
+        .map((fs) => ({
+          id: fs.id,
+          flightAgencyId: fs.flightAgencyId,
+          clientType: fs.clientType as ClientType,
+          seatClass: fs.seatClass as SeatClass,
+          category: fs.category as SeatCategory,
+          groupName: fs.groupName,
+          quotaMode: fs.quotaMode as "base" | "max",
+          date: fs.date ? formatDateToISO(fs.date) : undefined,
+          basePrice: fs.basePrice,
+          airportTax: fs.airportTax,
+          sellingPrice: fs.sellingPrice,
+          quantity: fs.quantity,
+          baggages: fs.seatBaggages,
+        })) || [],
     seatPurchases:
       flightData.seatPurchases?.map((sp) => ({
         id: sp.id,

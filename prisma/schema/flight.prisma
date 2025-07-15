@@ -92,6 +92,7 @@ model FlightAgencySeat {
   sellingPrice   Float?
   quantity       Int?
   groupName      String?
+  date               DateTime?
   allocationType FlightAgencySeatAllocationType @default(ALLOTMENT)
   quotaMode      String?                        @default("base")
   createdAt      DateTime                       @default(now())

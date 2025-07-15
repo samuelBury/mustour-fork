@@ -148,7 +148,6 @@ export const useBaggagePolicy = <T extends Record<string, unknown>>({
     const existingBaggages = getValues(baggageFieldPath) as
       | SeatBaggage[]
       | undefined;
-    console.log("Chargement des bagages existants:", existingBaggages);
 
     if (existingBaggages && existingBaggages.length > 0) {
       convertSeatBaggagesToLines(existingBaggages);

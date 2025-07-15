@@ -319,7 +319,7 @@ export const flightService = {
       // Try to parse agency info from groupName if it contains JSON
       let agencyType = "";
       let agencyName = groupName;
-      
+
       if (groupName.startsWith("{") && groupName.endsWith("}")) {
         try {
           const parsed = JSON.parse(groupName);
@@ -329,7 +329,7 @@ export const flightService = {
           // If parsing fails, use groupName as is
         }
       }
-      
+
       allotmentBlocks.push({
         id: `block_${index}`,
         agencyType,
@@ -891,6 +891,7 @@ export const flightService = {
         basePrice: seat.basePrice,
         airportTax: seat.airportTax,
         sellingPrice: seat.sellingPrice,
+        date: seat.date ? new Date(seat.date) : null,
         quantity: seat.quantity,
         allocationType: allocationType,
         quotaMode: seat.quotaMode,
@@ -930,6 +931,7 @@ export const flightService = {
         allocationType: allocationType,
         quotaMode: seat.quotaMode,
         seatPurchaseId: seat.seatPurchaseId,
+        date: seat.date ? new Date(seat.date) : null,
       },
     });
 
