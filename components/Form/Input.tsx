@@ -15,7 +15,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         ref={ref}
         type={type}
         className={twMerge(
-          "text-center font-bold outline-none disabled:opacity-50",
+          "text-center font-bold outline-none disabled:opacity-50 w-full",
           className
         )}
         placeholder={placeholder}
