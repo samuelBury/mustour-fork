@@ -34,7 +34,7 @@ const ArrivalSection: React.FC<SectionProps> = ({
         <LabelBlock
           key={field.name}
           className={{
-            label: `${colorLabelBlock}`,
+            label: `${colorLabelBlock} w-[12rem]`,
           }}
           error={errors[field.name]?.message}
           label={field.label}
@@ -50,7 +50,7 @@ const ArrivalSection: React.FC<SectionProps> = ({
                   options={field.options || []}
                   value={formField.value || ""}
                   onChange={formField.onChange}
-                  className="w-full"
+                  className="w-[5rem] text-center"
                 />
               )}
             />
@@ -59,7 +59,7 @@ const ArrivalSection: React.FC<SectionProps> = ({
               type={field.type}
               {...register(field.name, { required: field.required })}
               placeholder={field.placeholder}
-              className="w-full"
+              className="w-[12rem]"
             />
           )}
         </LabelBlock>

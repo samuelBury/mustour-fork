@@ -136,8 +136,8 @@ const FlightItinerary = ({
         handLuggageCount={handLuggageCount}
         holdLuggageCount={holdLuggageCount}
         classNames={{
-          handLuggageIcon: "w-8 h-8",
-          holdLuggageIcon: "w-8 h-8",
+          handLuggageIcon: "w-10 h-10",
+          holdLuggageIcon: "w-10 h-10",
           handLuggageText: "text-white text-base",
           holdLuggageText: "text-white text-base",
         }}

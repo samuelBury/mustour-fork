@@ -902,11 +902,6 @@ export const flightService = {
       throw new Error("Vous devez être connecté et associé à une organisation");
     }
 
-    const existingFlight = await this.getExistingFlightForUpdate(
-      flightId,
-      user.organizationId
-    );
-
     await db.$transaction(async (prisma) => {
       if (data.seatPurchases) {
         await this.updateSeatPurchases(prisma, flightId, data.seatPurchases);
