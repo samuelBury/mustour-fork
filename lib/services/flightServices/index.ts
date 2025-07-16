@@ -36,7 +36,6 @@ type FlightWithIncludes = Prisma.FlightGetPayload<{
 type SeatPurchaseFormData = FlightFormData["seatPurchases"][0];
 type FlightAgencySeatFormData = FlightFormData["flightAgencySeats"][0];
 type SeatBaggageFormData = SeatPurchaseFormData["seatBaggages"][0];
-type KeyValueFormData = FlightFormData["responsibleAndNames"][0];
 
 export const flightService = {
   async createFlight(data: FlightFormData) {
@@ -363,12 +362,7 @@ export const flightService = {
 
     return await db.$transaction(async (prisma) => {
       await this.updateFlightCore(prisma, id, flightData);
-      await this.updateSeatPurchases(
-        prisma,
-        id,
-        existingFlight,
-        data.seatPurchases || []
-      );
+      await this.updateSeatPurchases(prisma, id, data.seatPurchases || []);
       await this.updateFlightClasses(
         prisma,
         id,
@@ -390,7 +384,6 @@ export const flightService = {
       await this.updateFlightAgencySeats(
         prisma,
         id,
-        existingFlight,
         data.flightAgencySeats || []
       );
       // await this.updateKeyValues(
@@ -473,98 +466,104 @@ export const flightService = {
   async updateSeatPurchases(
     prisma: typeof db,
     flightId: string,
-    existingFlight: FlightWithIncludes,
     seatPurchases: SeatPurchaseFormData[]
   ) {
-    const seatPurchaseOps = computeCrudOperations({
-      existingItems: existingFlight.seatPurchases,
-      newItems: seatPurchases,
-      sortFn: (a, b) => (a.order ?? 0) - (b.order ?? 0),
-    });
+    // Get IDs of seatPurchases that should remain
+    const incomingSeatPurchaseIds = seatPurchases
+      .filter((sp) => sp.id)
+      .map((sp) => sp.id!);
 
-    await this.deleteSeatPurchases(
-      prisma,
-      flightId,
-      seatPurchaseOps.idsToDelete
-    );
-    await this.updateExistingSeatPurchases(
-      prisma,
-      existingFlight,
-      seatPurchaseOps.toUpdate
-    );
-    await this.createNewSeatPurchases(
-      prisma,
-      flightId,
-      seatPurchaseOps.toCreate
-    );
-  },
-
-  async deleteSeatPurchases(
-    prisma: typeof db,
-    flightId: string,
-    idsToDelete: string[]
-  ) {
-    if (!idsToDelete.length) return;
-
-    const seatsToDelete = await prisma.flightAgencySeat.findMany({
-      where: { seatPurchaseId: { in: idsToDelete } },
-    });
-
-    const updates = seatsToDelete.reduce((acc, seat) => {
-      if (seat.quantity) {
-        acc[seat.flightAgencyId] =
-          (acc[seat.flightAgencyId] || 0) + seat.quantity;
-      }
-      return acc;
-    }, {} as Record<string, number>);
-
-    for (const [flightAgencyId, decrementQuantity] of Object.entries(updates)) {
-      await prisma.flightAgency.update({
-        where: { id: flightAgencyId },
-        data: { totalSeats: { decrement: decrementQuantity } },
-      });
-    }
-
-    await prisma.seatPurchase.deleteMany({
-      where: { id: { in: idsToDelete }, flightId },
-    });
-  },
-
-  async updateExistingSeatPurchases(
-    prisma: typeof db,
-    existingFlight: FlightWithIncludes,
-    seatPurchasesToUpdate: SeatPurchaseFormData[]
-  ) {
-    for (const sp of seatPurchasesToUpdate) {
-      const existingSeatPurchase = existingFlight.seatPurchases.find(
-        (esp) => esp.id === sp.id
-      );
-
-      await prisma.seatPurchase.update({
-        where: { id: sp.id },
-        data: {
-          clientType: sp.clientType,
-          seatClass: sp.seatClass,
-          category: sp.category,
-          basePrice: sp.basePrice,
-          airportTax: sp.airportTax,
-          quantity: sp.quantity,
-          date: sp.date ? new Date(sp.date) : null,
-          baggage: sp.baggage?.length ? sp.baggage : null,
-          commissions: sp.commissions?.length ? sp.commissions : null,
-          order: sp.order ?? null,
+    // Delete seatPurchases not in the incoming list
+    if (incomingSeatPurchaseIds.length > 0) {
+      await prisma.seatPurchase.deleteMany({
+        where: {
+          flightId,
+          id: { notIn: incomingSeatPurchaseIds },
         },
       });
-
-      if (sp.seatBaggages) {
-        await this.updateSeatBaggages(
-          prisma,
-          sp.id!,
-          existingSeatPurchase?.seatBaggages || [],
-          sp.seatBaggages
-        );
-      }
+    } else {
+      // If no existing seatPurchases in incoming list, delete all
+      await prisma.seatPurchase.deleteMany({
+        where: { flightId },
+      });
     }
+
+    // Upsert all seatPurchases
+    await Promise.all(
+      seatPurchases.map((sp) => {
+        const incomingBaggageIds = (sp.seatBaggages || [])
+          .filter((baggage) => baggage.id)
+          .map((baggage) => baggage.id!);
+
+        return prisma.seatPurchase.upsert({
+          where: { id: sp.id || "new-seat-purchase" },
+          create: {
+            flightId,
+            clientType: sp.clientType,
+            seatClass: sp.seatClass,
+            category: sp.category,
+            basePrice: sp.basePrice,
+            airportTax: sp.airportTax,
+            quantity: sp.quantity,
+            date: sp.date ? new Date(sp.date) : null,
+            baggage: sp.baggage?.length ? sp.baggage : null,
+            commissions: sp.commissions?.length ? sp.commissions : null,
+            order: sp.order ?? null,
+            seatBaggages: {
+              create: (sp.seatBaggages || []).map((baggage) => ({
+                baggageType: baggage.baggageType,
+                weight: baggage.weight || 0,
+                isIncluded: baggage.isIncluded || false,
+                price: baggage.price || 0,
+                customType: baggage.customType || null,
+                info: baggage.info || null,
+                handLuggageIcon: baggage.handLuggageIcon || null,
+              })),
+            },
+          },
+          update: {
+            clientType: sp.clientType,
+            seatClass: sp.seatClass,
+            category: sp.category,
+            basePrice: sp.basePrice,
+            airportTax: sp.airportTax,
+            quantity: sp.quantity,
+            date: sp.date ? new Date(sp.date) : null,
+            baggage: sp.baggage?.length ? sp.baggage : null,
+            commissions: sp.commissions?.length ? sp.commissions : null,
+            order: sp.order ?? null,
+            seatBaggages: {
+              // Delete baggages not in the incoming list
+              ...(incomingBaggageIds.length > 0
+                ? { deleteMany: { id: { notIn: incomingBaggageIds } } }
+                : { deleteMany: {} }),
+              // Upsert all baggages
+              upsert: (sp.seatBaggages || []).map((baggage) => ({
+                where: { id: baggage.id || "new-baggage" },
+                create: {
+                  baggageType: baggage.baggageType,
+                  weight: baggage.weight || 0,
+                  isIncluded: baggage.isIncluded || false,
+                  price: baggage.price || 0,
+                  customType: baggage.customType || null,
+                  info: baggage.info || null,
+                  handLuggageIcon: baggage.handLuggageIcon || null,
+                },
+                update: {
+                  baggageType: baggage.baggageType,
+                  weight: baggage.weight || 0,
+                  isIncluded: baggage.isIncluded || false,
+                  price: baggage.price || 0,
+                  customType: baggage.customType || null,
+                  info: baggage.info || null,
+                  handLuggageIcon: baggage.handLuggageIcon || null,
+                },
+              })),
+            },
+          },
+        });
+      })
+    );
   },
 
   async createNewSeatPurchases(
@@ -597,52 +596,6 @@ export const flightService = {
           "seatPurchase"
         );
       }
-    }
-  },
-
-  async updateSeatBaggages(
-    prisma: typeof db,
-    parentId: string,
-    existingBaggages: Prisma.SeatBaggageGetPayload<{}>[],
-    newBaggages: SeatBaggageFormData[]
-  ) {
-    const baggageOps = computeCrudOperations({
-      existingItems: existingBaggages,
-      newItems: newBaggages,
-    });
-
-    if (baggageOps.idsToDelete.length > 0) {
-      await prisma.seatBaggage.deleteMany({
-        where: {
-          id: { in: baggageOps.idsToDelete },
-          seatPurchaseId: parentId,
-        },
-      });
-    }
-
-    for (const baggage of baggageOps.toUpdate) {
-      console.log("baggage", JSON.stringify(baggage, null, 2));
-      await prisma.seatBaggage.update({
-        where: { id: baggage.id },
-        data: {
-          baggageType: baggage.baggageType,
-          weight: baggage.weight,
-          isIncluded: baggage.isIncluded,
-          price: baggage.price,
-          customType: baggage.customType || null,
-          info: baggage.info || null,
-          handLuggageIcon: baggage.handLuggageIcon || null,
-        },
-      });
-    }
-
-    for (const baggage of baggageOps.toCreate) {
-      await this.createSeatBaggages(
-        prisma,
-        parentId,
-        [baggage],
-        "seatPurchase"
-      );
     }
   },
 
@@ -830,163 +783,109 @@ export const flightService = {
   async updateFlightAgencySeats(
     prisma: typeof db,
     flightId: string,
-    existingFlight: FlightWithIncludes,
     flightAgencySeats: FlightAgencySeatFormData[],
     allocationType: "sale" | "allotment" = "sale"
   ) {
     const allocationTypeUpper =
       allocationType.toUpperCase() as FlightAgencySeatAllocationType;
 
-    // Filter existing seats by allocation type
-    const existingSeatsOfType = existingFlight.flightAgencySeats.filter(
-      (seat) => seat.allocationType === allocationTypeUpper
-    );
+    // Get IDs of flightAgencySeats that should remain
+    const incomingSeatIds = flightAgencySeats
+      .filter((seat) => seat.id)
+      .map((seat) => seat.id!);
 
-    const agencySeatOps = computeCrudOperations({
-      existingItems: existingSeatsOfType,
-      newItems: flightAgencySeats,
-    });
-
-    if (agencySeatOps.idsToDelete.length) {
-      await prisma.flightAgencySeat.deleteMany({
-        where: {
-          id: { in: agencySeatOps.idsToDelete },
-          flightId,
-          allocationType: allocationTypeUpper,
-        },
-      });
-    }
-
-    for (const seat of agencySeatOps.toUpdate) {
-      await this.updateFlightAgencySeat(
-        prisma,
-        existingFlight,
-        seat,
-        allocationTypeUpper
-      );
-    }
-
-    for (const seat of agencySeatOps.toCreate) {
-      await this.createFlightAgencySeat(
-        prisma,
-        flightId,
-        seat,
-        allocationTypeUpper
-      );
-    }
-  },
-
-  async updateFlightAgencySeat(
-    prisma: typeof db,
-    existingFlight: FlightWithIncludes,
-    seat: FlightAgencySeatFormData,
-    allocationType: FlightAgencySeatAllocationType
-  ) {
-    await prisma.flightAgencySeat.update({
-      where: { id: seat.id },
+    // Upsert on flight to manage flightAgencySeats with deleteMany + upsert
+    await prisma.flight.update({
+      where: { id: flightId },
       data: {
-        clientType: seat.clientType,
-        seatClass: seat.seatClass,
-        category: seat.category,
-        basePrice: seat.basePrice,
-        airportTax: seat.airportTax,
-        sellingPrice: seat.sellingPrice,
-        date: seat.date ? new Date(seat.date) : null,
-        quantity: seat.quantity,
-        allocationType: allocationType,
-        quotaMode: seat.quotaMode,
-        seatPurchaseId: seat.seatPurchaseId,
+        flightAgencySeats: {
+          // Delete seats of this allocation type not in the incoming list
+          ...(incomingSeatIds.length > 0
+            ? {
+                deleteMany: {
+                  allocationType: allocationTypeUpper,
+                  id: { notIn: incomingSeatIds },
+                },
+              }
+            : { deleteMany: { allocationType: allocationTypeUpper } }),
+          // Upsert all incoming seats
+          upsert: flightAgencySeats.map((seat) => {
+            const incomingBaggageIds = (seat.baggages || [])
+              .filter((baggage) => baggage.id)
+              .map((baggage) => baggage.id!);
+
+            return {
+              where: { id: seat.id || "new-agency-seat" },
+              create: {
+                clientType: seat.clientType,
+                seatClass: seat.seatClass,
+                category: seat.category,
+                basePrice: seat.basePrice,
+                airportTax: seat.airportTax,
+                sellingPrice: seat.sellingPrice,
+                quantity: seat.quantity,
+                allocationType: allocationTypeUpper,
+                quotaMode: seat.quotaMode,
+                seatPurchaseId: seat.seatPurchaseId,
+                date: seat.date ? new Date(seat.date) : null,
+                seatBaggages: {
+                  create: (seat.baggages || []).map((baggage) => ({
+                    baggageType: baggage.baggageType,
+                    weight: baggage.weight || 0,
+                    isIncluded: baggage.isIncluded || false,
+                    price: baggage.price || 0,
+                    customType: baggage.customType || null,
+                    info: baggage.info || null,
+                    handLuggageIcon: baggage.handLuggageIcon || null,
+                  })),
+                },
+              },
+              update: {
+                clientType: seat.clientType,
+                seatClass: seat.seatClass,
+                category: seat.category,
+                basePrice: seat.basePrice,
+                airportTax: seat.airportTax,
+                sellingPrice: seat.sellingPrice,
+                quantity: seat.quantity,
+                allocationType: allocationTypeUpper,
+                quotaMode: seat.quotaMode,
+                seatPurchaseId: seat.seatPurchaseId,
+                date: seat.date ? new Date(seat.date) : null,
+                seatBaggages: {
+                  // Delete baggages not in the incoming list
+                  ...(incomingBaggageIds.length > 0
+                    ? { deleteMany: { id: { notIn: incomingBaggageIds } } }
+                    : { deleteMany: {} }),
+                  // Upsert all baggages
+                  upsert: (seat.baggages || []).map((baggage) => ({
+                    where: { id: baggage.id || "new-baggage" },
+                    create: {
+                      baggageType: baggage.baggageType,
+                      weight: baggage.weight || 0,
+                      isIncluded: baggage.isIncluded || false,
+                      price: baggage.price || 0,
+                      customType: baggage.customType || null,
+                      info: baggage.info || null,
+                      handLuggageIcon: baggage.handLuggageIcon || null,
+                    },
+                    update: {
+                      baggageType: baggage.baggageType,
+                      weight: baggage.weight || 0,
+                      isIncluded: baggage.isIncluded || false,
+                      price: baggage.price || 0,
+                      customType: baggage.customType || null,
+                      info: baggage.info || null,
+                      handLuggageIcon: baggage.handLuggageIcon || null,
+                    },
+                  })),
+                },
+              },
+            };
+          }),
+        },
       },
     });
-
-    if (seat.baggages) {
-      const existingSeat = existingFlight.flightAgencySeats.find(
-        (es) => es.id === seat.id
-      );
-      await this.updateSeatBaggagesForAgencySeat(
-        prisma,
-        seat.id!,
-        existingSeat?.seatBaggages || [],
-        seat.baggages
-      );
-    }
-  },
-
-  async createFlightAgencySeat(
-    prisma: typeof db,
-    flightId: string,
-    seat: FlightAgencySeatFormData,
-    allocationType: FlightAgencySeatAllocationType
-  ) {
-    const createdSeat = await prisma.flightAgencySeat.create({
-      data: {
-        flightId,
-        clientType: seat.clientType,
-        seatClass: seat.seatClass,
-        category: seat.category,
-        basePrice: seat.basePrice,
-        airportTax: seat.airportTax,
-        sellingPrice: seat.sellingPrice,
-        quantity: seat.quantity,
-        allocationType: allocationType,
-        quotaMode: seat.quotaMode,
-        seatPurchaseId: seat.seatPurchaseId,
-        date: seat.date ? new Date(seat.date) : null,
-      },
-    });
-
-    if (seat.baggages?.length > 0) {
-      await this.createSeatBaggages(
-        prisma,
-        createdSeat.id,
-        seat.baggages,
-        "flightAgencySeat"
-      );
-    }
-  },
-
-  async updateSeatBaggagesForAgencySeat(
-    prisma: typeof db,
-    seatId: string,
-    existingBaggages: Prisma.SeatBaggageGetPayload<{}>[],
-    newBaggages: SeatBaggageFormData[]
-  ) {
-    const baggageOps = computeCrudOperations({
-      existingItems: existingBaggages,
-      newItems: newBaggages,
-    });
-
-    if (baggageOps.idsToDelete.length > 0) {
-      await prisma.seatBaggage.deleteMany({
-        where: {
-          id: { in: baggageOps.idsToDelete },
-          flightAgencySeatId: seatId,
-        },
-      });
-    }
-
-    for (const baggage of baggageOps.toUpdate) {
-      await prisma.seatBaggage.update({
-        where: { id: baggage.id },
-        data: {
-          baggageType: baggage.baggageType,
-          weight: baggage.weight,
-          isIncluded: baggage.isIncluded,
-          price: baggage.price,
-          handLuggageIcon: baggage.handLuggageIcon,
-          customType: baggage.customType || null,
-        },
-      });
-    }
-
-    for (const baggage of baggageOps.toCreate) {
-      await this.createSeatBaggages(
-        prisma,
-        seatId,
-        [baggage],
-        "flightAgencySeat"
-      );
-    }
   },
 
   async updateFlightSeatsOnly(
@@ -1010,19 +909,13 @@ export const flightService = {
 
     await db.$transaction(async (prisma) => {
       if (data.seatPurchases) {
-        await this.updateSeatPurchases(
-          prisma,
-          flightId,
-          existingFlight,
-          data.seatPurchases
-        );
+        await this.updateSeatPurchases(prisma, flightId, data.seatPurchases);
       }
 
       if (data.flightAgencySeats) {
         await this.updateFlightAgencySeats(
           prisma,
           flightId,
-          existingFlight,
           data.flightAgencySeats,
           "sale"
         );
@@ -1046,7 +939,6 @@ export const flightService = {
         await this.updateFlightAgencySeats(
           prisma,
           flightId,
-          existingFlight,
           allAllotmentSeats,
           "allotment"
         );
@@ -1055,7 +947,6 @@ export const flightService = {
         await this.updateFlightAgencySeats(
           prisma,
           flightId,
-          existingFlight,
           data.flightAgencySeatsAllotment,
           "allotment"
         );

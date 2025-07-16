@@ -82,10 +82,10 @@ const SeatManagement = ({
     fields: seatPurchasesFields,
     append: appendSeatPurchase,
     remove: removeSeatPurchase,
-    insert: insertSeatPurchase,
   } = useFieldArray({
     control,
     name: "seatPurchases",
+    keyName: "fieldId",
   });
 
   useEffect(() => {
@@ -96,20 +96,32 @@ const SeatManagement = ({
     });
   }, [seatPurchasesFields, setValue]);
 
-  const makeNewItem = (order: number): SeatPurchaseItem => ({
-    id: "",
+  const makeNewItem = (
+    order: number,
+    businessId?: string
+  ): SeatPurchaseItem => ({
+    id: businessId || "", // ou renommer en businessId
     clientType: "adult",
     seatClass: "economy",
     category: "standard",
     basePrice: 0,
     airportTax: 0,
-    totalPrice: 0,
     quantity: 1,
     commissions: [],
     seatBaggages: [],
     date: new Date().toISOString().split("T")[0],
     order,
   });
+
+  const handleAddPurchase = () => {
+    const newId = crypto.randomUUID();
+    const newItem = makeNewItem(seatPurchasesFields.length + 1, newId);
+    appendSeatPurchase(newItem);
+    setEditModesAtom((m) => ({
+      ...m,
+      [newId]: true,
+    }));
+  };
 
   const tabs = [
     { id: "purchase" as const, label: "Achat" },
@@ -289,9 +301,7 @@ const SeatManagement = ({
           <TableForm<SeatPurchaseItem>
             columns={purchaseColumns}
             data={seatPurchasesFields as unknown as SeatPurchaseItem[]}
-            onAdd={() =>
-              appendSeatPurchase(makeNewItem(seatPurchasesFields.length + 1))
-            }
+            onAdd={handleAddPurchase}
             errors={errors}
             arrayFieldName="seatPurchases"
             onRemove={(i) => removeSeatPurchase(i)}
@@ -321,9 +331,7 @@ const SeatManagement = ({
                 <Button
                   type="button"
                   variant="transparent"
-                  onClick={() =>
-                    insertSeatPurchase?.(i + 1, makeNewItem(i + 2))
-                  }
+                  onClick={handleAddPurchase}
                   className="p-1 text-green-600"
                 >
                   <Plus size={16} />
@@ -341,7 +349,6 @@ const SeatManagement = ({
             addButtonText="+ Créer un achat"
           />
         )}
-
         {activeTab === "sale" && (
           <SaleManagement
             errors={errors}

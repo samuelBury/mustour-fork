@@ -49,11 +49,14 @@ export const AllotmentManagement = ({
   } = useFieldArray({
     control,
     name: "flightAgencySeatsAllotment",
+    keyName: "fieldId",
   });
 
   // Crée une ligne vierge en mode 'allotment'
-  const makeNewAllotmentItem = (): FlightAgencySeatFormData => ({
-    id: "", // ID vide pour les nouveaux éléments
+  const makeNewAllotmentItem = (
+    businessId?: string
+  ): FlightAgencySeatFormData => ({
+    id: businessId || "",
     clientType: "adult",
     seatClass: "economy",
     category: "standard",
@@ -63,6 +66,16 @@ export const AllotmentManagement = ({
     baggages: [],
     quotaMode: "base",
   });
+
+  const handleAddAllotment = () => {
+    const newId = crypto.randomUUID();
+    const newItem = makeNewAllotmentItem(newId);
+    appendSeat(newItem);
+    setEditModesAtom((m) => ({
+      ...m,
+      [newId]: true,
+    }));
+  };
 
   const columns = allotmentColumns({
     control,
@@ -90,7 +103,7 @@ export const AllotmentManagement = ({
       <TableForm<FlightAgencySeatFormData>
         columns={columns}
         data={allotmentSeatsFields as unknown as FlightAgencySeatFormData[]}
-        onAdd={() => appendSeat(makeNewAllotmentItem())}
+        onAdd={handleAddAllotment}
         onRemove={(i) => removeSeat(i)}
         addButtonText="+ Créer un allotement"
         classNames={{
@@ -130,7 +143,7 @@ export const AllotmentManagement = ({
             <Button
               type="button"
               variant="transparent"
-              onClick={() => appendSeat(makeNewAllotmentItem())}
+              onClick={handleAddAllotment}
               className="p-1 text-green-600"
             >
               <Plus size={16} />

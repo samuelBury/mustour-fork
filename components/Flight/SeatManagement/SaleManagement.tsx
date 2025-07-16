@@ -53,11 +53,15 @@ export const SaleManagement = ({
   } = useFieldArray({
     control,
     name: "flightAgencySeats",
+    keyName: "fieldId",
   });
 
   // Crée une ligne vierge en mode 'sale'
-  const makeNewSaleItem = (order: number): FlightAgencySeatFormData => ({
-    id: "",
+  const makeNewSaleItem = (
+    order: number,
+    businessId?: string
+  ): FlightAgencySeatFormData => ({
+    id: businessId || "",
     clientType: "adult",
     seatClass: "economy",
     category: "standard",
@@ -66,7 +70,18 @@ export const SaleManagement = ({
     quantity: 1,
     baggages: [],
     date: new Date().toISOString().split("T")[0],
+    order,
   });
+
+  const handleAddSale = () => {
+    const newId = crypto.randomUUID();
+    const newItem = makeNewSaleItem(saleFields.length + 1, newId);
+    appendSale(newItem);
+    setEditModesAtom((m) => ({
+      ...m,
+      [newId]: true,
+    }));
+  };
 
   const columns = useMemo(
     () =>
@@ -136,7 +151,7 @@ export const SaleManagement = ({
       <TableForm<FlightAgencySeatFormData>
         columns={columns}
         data={saleFields as unknown as FlightAgencySeatFormData[]}
-        onAdd={() => appendSale(makeNewSaleItem(saleFields.length + 1))}
+        onAdd={handleAddSale}
         onRemove={(i) => removeSale(i)}
         addButtonText="+ Créer une vente"
         classNames={{
@@ -172,7 +187,7 @@ export const SaleManagement = ({
             </Button>
             <Button
               variant="transparent"
-              onClick={() => appendSale(makeNewSaleItem(saleFields.length + 1))}
+              onClick={handleAddSale}
               className="p-1 text-green-600"
             >
               <Plus size={16} />

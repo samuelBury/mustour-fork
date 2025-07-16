@@ -218,12 +218,14 @@ const TotalPriceCell = ({
   getValues,
   index,
   fieldPrefix,
+  disabled,
 }: {
   control: Control<FlightFormData>;
   setValue: UseFormSetValue<FlightFormData>;
   getValues: UseFormGetValues<FlightFormData>;
   index: number;
   fieldPrefix: AllotmentFieldPrefix | "seatPurchases" | "flightAgencySeats";
+  disabled?: boolean;
 }) => {
   const prefix = fieldPrefix;
 
@@ -255,6 +257,7 @@ const TotalPriceCell = ({
               field.onChange(e);
               onTotalChange(e);
             }}
+            disabled={disabled}
           />
         )}
       />
@@ -470,6 +473,9 @@ export const allotmentColumns = ({
         setValue={setValue}
         getValues={getValues}
         fieldPrefix={fieldPrefix}
+        disabled={
+          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+        }
       />
     ),
   },
@@ -757,6 +763,7 @@ export const seatColumns = ({
         getValues={getValues}
         index={index}
         fieldPrefix={"seatPurchases"}
+        disabled={!editModes[seatPurchasesFields[index]?.id || `temp_${index}`]}
       />
     ),
   },
@@ -998,6 +1005,9 @@ export const saleColumns = ({
         setValue={setValue}
         getValues={getValues}
         fieldPrefix={"flightAgencySeats"}
+        disabled={
+          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+        }
       />
     ),
   },
