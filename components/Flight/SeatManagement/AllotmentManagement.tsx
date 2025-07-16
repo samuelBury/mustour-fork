@@ -62,9 +62,9 @@ export const AllotmentManagement = ({
     category: "standard",
     basePrice: 0,
     airportTax: 0,
-    quantity: 1,
+    quantityBase: 1,
+    quantityMax: 0,
     baggages: [],
-    quotaMode: "base",
   });
 
   const handleAddAllotment = () => {

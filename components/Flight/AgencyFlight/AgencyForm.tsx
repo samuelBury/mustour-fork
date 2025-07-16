@@ -110,7 +110,7 @@ export default function AgencyForm({
   // Mettre à jour automatiquement le total des sièges en mode "classes"
   useEffect(() => {
     const totalSeatCount = watchedSeatFields?.reduce(
-      (sum, seat) => sum + (Number(seat.quantity) || 0),
+      (sum, seat) => sum + (Number(seat.quantityBase) || 0),
       0
     );
     setValue("totalSeats", totalSeatCount);
@@ -275,7 +275,7 @@ export default function AgencyForm({
                                   category: seat.category,
                                   basePrice: seat.basePrice,
                                   airportTax: seat.airportTax,
-                                  quantity: 0,
+                                  quantityBase: 0,
                                   seatPurchaseId: seat.id,
                                   sellingPrice:
                                     seat.basePrice + seat.airportTax,
@@ -385,7 +385,7 @@ export default function AgencyForm({
                                 <Input
                                   type="number"
                                   {...register(
-                                    `flightAgencySeats.${fieldIndex}.quantity`,
+                                    `flightAgencySeats.${fieldIndex}.quantityBase`,
                                     {
                                       valueAsNumber: true,
                                     }
@@ -396,11 +396,11 @@ export default function AgencyForm({
                                   max={getAvailableSeatsForSeat(seat.id)}
                                 />
                                 {errors.flightAgencySeats?.[fieldIndex]
-                                  ?.quantity && (
+                                  ?.quantityBase && (
                                   <span className="text-red-500 text-xs">
                                     {
                                       errors.flightAgencySeats[fieldIndex]
-                                        .quantity.message
+                                        .quantityBase.message
                                     }
                                   </span>
                                 )}

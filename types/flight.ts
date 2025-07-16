@@ -87,12 +87,18 @@ export const flightAgencySeatSchema = z.object({
     .number()
     .min(0, "Le prix de vente ne peut pas être négatif")
     .optional(),
-  quantity: z.coerce
+  quantityBase: z.coerce
     .number({
-      invalid_type_error: "La quantité doit être un nombre",
+      invalid_type_error: "La quantité de base doit être un nombre",
     })
     .min(1, "Au moins un siège doit être attribué"),
-  quotaMode: z.enum(["base", "max"]).default("base"),
+  quantityMax: z.coerce
+    .number({
+      invalid_type_error: "La quantité max doit être un nombre",
+    })
+    .min(0, "La quantité max ne peut pas être négative")
+    .optional()
+    .default(0),
   seatPurchaseId: z.string().optional(),
   baggages: z.array(seatBaggageSchema).default([]),
   handLuggageIcon: z.string().optional(),
@@ -310,25 +316,29 @@ export const flightSchema = flightRaw
 
     // Calculer les sièges de vente
     const saleBaseSeats =
-      data.flightAgencySeats
-        ?.filter((seat) => seat.quotaMode === "base")
-        .reduce((sum, seat) => sum + Number(seat.quantity || 0), 0) || 0;
+      data.flightAgencySeats?.reduce(
+        (sum, seat) => sum + Number(seat.quantityBase || 0),
+        0
+      ) || 0;
 
     const saleMaxSeats =
-      data.flightAgencySeats
-        ?.filter((seat) => seat.quotaMode === "max")
-        .reduce((sum, seat) => sum + Number(seat.quantity || 0), 0) || 0;
+      data.flightAgencySeats?.reduce(
+        (sum, seat) => sum + Number(seat.quantityMax || 0),
+        0
+      ) || 0;
 
     // Calculer les sièges d'allotement
     const allotmentBaseSeats =
-      data.flightAgencySeatsAllotment
-        ?.filter((seat) => seat.quotaMode === "base")
-        .reduce((sum, seat) => sum + Number(seat.quantity || 0), 0) || 0;
+      data.flightAgencySeatsAllotment?.reduce(
+        (sum, seat) => sum + Number(seat.quantityBase || 0),
+        0
+      ) || 0;
 
     const allotmentMaxSeats =
-      data.flightAgencySeatsAllotment
-        ?.filter((seat) => seat.quotaMode === "max")
-        .reduce((sum, seat) => sum + Number(seat.quantity || 0), 0) || 0;
+      data.flightAgencySeatsAllotment?.reduce(
+        (sum, seat) => sum + Number(seat.quantityMax || 0),
+        0
+      ) || 0;
 
     // Total des sièges alloués (vente + allotement)
     const totalBaseSeats = saleBaseSeats + allotmentBaseSeats;
@@ -356,12 +366,12 @@ export const flightSchema = flightRaw
     // Vérifier individuellement chaque seat de vente pour les erreurs de quantité
     if (data.flightAgencySeats && data.flightAgencySeats.length > 0) {
       data.flightAgencySeats.forEach((seat, index) => {
-        const quantity = Number(seat.quantity);
-        if (isNaN(quantity) || quantity < 0) {
+        const quantityBase = Number(seat.quantityBase);
+        if (isNaN(quantityBase) || quantityBase < 0) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: "Le nombre de sièges doit être un nombre positif",
-            path: ["flightAgencySeats", index, "quantity"],
+            message: "Le nombre de sièges de base doit être un nombre positif",
+            path: ["flightAgencySeats", index, "quantityBase"],
           });
         }
       });
@@ -373,12 +383,12 @@ export const flightSchema = flightRaw
       data.flightAgencySeatsAllotment.length > 0
     ) {
       data.flightAgencySeatsAllotment.forEach((seat, index) => {
-        const quantity = Number(seat.quantity);
-        if (isNaN(quantity) || quantity < 0) {
+        const quantityBase = Number(seat.quantityBase);
+        if (isNaN(quantityBase) || quantityBase < 0) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: "Le nombre de sièges doit être un nombre positif",
-            path: ["flightAgencySeatsAllotment", index, "quantity"],
+            message: "Le nombre de sièges de base doit être un nombre positif",
+            path: ["flightAgencySeatsAllotment", index, "quantityBase"],
           });
         }
       });
@@ -434,8 +444,8 @@ export interface FlightAgencySeat {
   basePrice: number;
   airportTax: number;
   sellingPrice: number;
-  quantity: number;
-  quotaMode: "base" | "max";
+  quantityBase: number;
+  quantityMax: number;
   allocationType?: FlightAgencySeatAllocationType;
   groupName?: string;
   flightAgencyId: string;
@@ -443,8 +453,3 @@ export interface FlightAgencySeat {
   createdAt?: Date;
   updatedAt?: Date;
 }
-
-export const quotaModeOptions = [
-  { value: "base", label: "Base (Garantie)" },
-  { value: "max", label: "Max (Souple)" },
-];

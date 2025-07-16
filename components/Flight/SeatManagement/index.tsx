@@ -195,6 +195,48 @@ const SeatManagement = ({
       }
     }
 
+    // Validation croisée pour quantityMax
+    const maxValidationErrors: string[] = [];
+
+    // Combiner toutes les lignes pour la validation
+    const allSeats = [
+      ...(formData.flightAgencySeats || []),
+      ...(formData.flightAgencySeatsAllotment || []),
+    ];
+
+    // Vérifier chaque ligne avec quantityMax > 0
+    allSeats.forEach((seat, index) => {
+      const quantityMax = Number(seat.quantityMax || 0);
+      if (quantityMax > 0) {
+        // Calculer la somme des quantityBase des autres lignes
+        const sumOtherBase = allSeats
+          .filter((_, i) => i !== index)
+          .reduce((sum, s) => sum + Number(s.quantityBase || 0), 0);
+
+        if (sumOtherBase < quantityMax) {
+          const seatType = formData.flightAgencySeats?.includes(seat)
+            ? "Vente"
+            : "Allotement";
+          maxValidationErrors.push(
+            `${seatType} ligne ${
+              index + 1
+            }: Pas assez de places dans les autres lignes pour couvrir le max de ${quantityMax} places (total autres lignes: ${sumOtherBase})`
+          );
+        }
+      }
+    });
+
+    if (maxValidationErrors.length > 0) {
+      setValidationErrors((prev) => [...prev, ...maxValidationErrors]);
+      toast({
+        title: "Erreur de validation",
+        description:
+          "Le nombre de places max dépasse les places disponibles dans les autres lignes",
+        status: "error",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const result = await updateFlightSeats(flightId, {

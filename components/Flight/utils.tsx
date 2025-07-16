@@ -231,7 +231,16 @@ const TotalPriceCell = ({
 
   const basePrice = Number(getValues(`${prefix}.${index}.basePrice`) || 0);
 
-  const quantity = Number(getValues(`${prefix}.${index}.quantity`) || 1);
+  const quantity =
+    fieldPrefix === "seatPurchases"
+      ? Number(
+          getValues(`${prefix}.${index}.quantity` as Path<FlightFormData>) || 1
+        )
+      : Number(
+          getValues(
+            `${prefix}.${index}.quantityBase` as Path<FlightFormData>
+          ) || 1
+        );
   const totalPrice = basePrice * quantity;
 
   const onTotalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -271,21 +280,32 @@ const BasePriceCell = ({
   getValues,
   index,
   fieldPrefix,
+  disabled,
 }: {
   control: Control<FlightFormData>;
   setValue: UseFormSetValue<FlightFormData>;
   getValues: UseFormGetValues<FlightFormData>;
   index: number;
   fieldPrefix: AllotmentFieldPrefix | "seatPurchases" | "flightAgencySeats";
+  disabled?: boolean;
 }) => {
   return (
     <Controller
       name={`${fieldPrefix}.${index}.basePrice`}
       control={control}
       render={({ field }) => {
-        const quantity = Number(
-          getValues(`${fieldPrefix}.${index}.quantity`) || 1
-        );
+        const quantity =
+          fieldPrefix === "seatPurchases"
+            ? Number(
+                getValues(
+                  `${fieldPrefix}.${index}.quantity` as Path<FlightFormData>
+                ) || 1
+              )
+            : Number(
+                getValues(
+                  `${fieldPrefix}.${index}.quantityBase` as Path<FlightFormData>
+                ) || 1
+              );
         return (
           <Input
             {...field}
@@ -298,6 +318,7 @@ const BasePriceCell = ({
                 parseFloat((bp * quantity).toFixed(2))
               );
             }}
+            disabled={disabled}
           />
         );
       }}
@@ -305,22 +326,24 @@ const BasePriceCell = ({
   );
 };
 
-const QuantityCell = ({
+const QuantityBaseCell = ({
   control,
   setValue,
   getValues,
   index,
   fieldPrefix,
+  disabled,
 }: {
   control: Control<FlightFormData>;
   setValue: UseFormSetValue<FlightFormData>;
   getValues: UseFormGetValues<FlightFormData>;
   index: number;
-  fieldPrefix: AllotmentFieldPrefix | "seatPurchases" | "flightAgencySeats";
+  fieldPrefix: AllotmentFieldPrefix | "flightAgencySeats";
+  disabled?: boolean;
 }) => {
   return (
     <Controller
-      name={`${fieldPrefix}.${index}.quantity`}
+      name={`${fieldPrefix}.${index}.quantityBase`}
       control={control}
       render={({ field }) => {
         const basePrice = Number(
@@ -329,10 +352,13 @@ const QuantityCell = ({
         return (
           <Input
             {...field}
-            className="w-24 p-1 border rounded"
+            type="number"
+            className="w-20 p-1 border rounded"
+            disabled={disabled}
             onChange={(e) => {
               const qty = parseInt(e.target.value, 10) || 1;
               field.onChange(qty);
+              console.log("basePrice * qty", basePrice, qty);
               setValue(
                 `${fieldPrefix}.${index}.totalPrice`,
                 parseFloat((basePrice * qty).toFixed(2))
@@ -341,6 +367,37 @@ const QuantityCell = ({
           />
         );
       }}
+    />
+  );
+};
+
+const QuantityMaxCell = ({
+  control,
+  index,
+  fieldPrefix,
+  disabled,
+}: {
+  control: Control<FlightFormData>;
+  index: number;
+  fieldPrefix: AllotmentFieldPrefix | "flightAgencySeats";
+  disabled?: boolean;
+}) => {
+  return (
+    <Controller
+      name={`${fieldPrefix}.${index}.quantityMax`}
+      control={control}
+      render={({ field }) => (
+        <Input
+          {...field}
+          type="number"
+          className="w-20 p-1 border rounded"
+          disabled={disabled}
+          onChange={(e) => {
+            const qty = parseInt(e.target.value, 10) || 0;
+            field.onChange(qty);
+          }}
+        />
+      )}
     />
   );
 };
@@ -489,6 +546,9 @@ export const allotmentColumns = ({
         getValues={getValues}
         index={index}
         fieldPrefix={fieldPrefix}
+        disabled={
+          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+        }
       />
     ),
   },
@@ -554,36 +614,31 @@ export const allotmentColumns = ({
   },
   {
     key: "quantity",
-    header: "Nombre places",
+    header: "Quantité",
     cell: (item, index) => (
-      <div className="space-y-2">
-        <div className="flex gap-2">
-          <Controller
-            name={`${fieldPrefix}.${index}.quotaMode` as Path<FlightFormData>}
-            control={control}
-            render={({ field }) => (
-              <Select
-                value={String(field.value || "")}
-                onChange={field.onChange}
-                disabled={
-                  !editModes[
-                    flightAgencySeatsFields[index]?.id || `temp_${index}`
-                  ]
-                }
-                options={[
-                  { value: "base", label: "Base" },
-                  { value: "max", label: "Max" },
-                ]}
-                className="w-16 p-1 border rounded text-xs"
-              />
-            )}
-          />
-          <QuantityCell
+      <div className="space-y-1">
+        <div className="flex items-center gap-2">
+          <span className="text-xs">Base</span>
+          <QuantityBaseCell
             control={control}
             setValue={setValue}
             getValues={getValues}
             index={index}
             fieldPrefix={fieldPrefix}
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs">Max</span>
+          <QuantityMaxCell
+            control={control}
+            index={index}
+            fieldPrefix={fieldPrefix}
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
           />
         </div>
       </div>
@@ -778,6 +833,9 @@ export const seatColumns = ({
           getValues={getValues}
           index={index}
           fieldPrefix={"seatPurchases"}
+          disabled={
+            !editModes[seatPurchasesFields[index]?.id || `temp_${index}`]
+          }
         />
       ) : (
         <span>{item.basePrice != null ? `${item.basePrice} €` : "-"}</span>
@@ -822,12 +880,27 @@ export const seatColumns = ({
     header: "Nombre places",
     cell: (item, index) =>
       editModes[seatPurchasesFields[index].id] ? (
-        <QuantityCell
+        <Controller
+          name={`seatPurchases.${index}.quantity`}
           control={control}
-          setValue={setValue}
-          getValues={getValues}
-          index={index}
-          fieldPrefix={"seatPurchases"}
+          render={({ field }) => (
+            <Input
+              {...field}
+              type="number"
+              className="w-24 p-1 border rounded"
+              onChange={(e) => {
+                const qty = parseInt(e.target.value, 10) || 1;
+                field.onChange(qty);
+                const basePrice = Number(
+                  getValues(`seatPurchases.${index}.basePrice`) || 0
+                );
+                setValue(
+                  `seatPurchases.${index}.totalPrice`,
+                  parseFloat((basePrice * qty).toFixed(2))
+                );
+              }}
+            />
+          )}
         />
       ) : (
         <span>{item.quantity?.toString() ?? "-"}</span>
@@ -1021,6 +1094,9 @@ export const saleColumns = ({
         getValues={getValues}
         index={index}
         fieldPrefix={"flightAgencySeats"}
+        disabled={
+          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+        }
       />
     ),
   },
@@ -1061,38 +1137,31 @@ export const saleColumns = ({
   },
   {
     key: "quantity",
-    header: "Nombre places",
+    header: "Quantité",
     cell: (item, index) => (
-      <div className="space-y-2">
-        <div className="flex gap-2">
-          <Controller
-            name={
-              `flightAgencySeats.${index}.quotaMode` as Path<FlightFormData>
-            }
-            control={control}
-            render={({ field }) => (
-              <Select
-                {...field}
-                value={field.value as string | number}
-                disabled={
-                  !editModes[
-                    flightAgencySeatsFields[index]?.id || `temp_${index}`
-                  ]
-                }
-                options={[
-                  { value: "base", label: "Base" },
-                  { value: "max", label: "Max" },
-                ]}
-                className="w-16 p-1 border rounded text-xs"
-              />
-            )}
-          />
-          <QuantityCell
+      <div className="space-y-1">
+        <div className="flex items-center gap-2">
+          <span className="text-xs">Base</span>
+          <QuantityBaseCell
             control={control}
             setValue={setValue}
             getValues={getValues}
             index={index}
             fieldPrefix="flightAgencySeats"
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs">Max</span>
+          <QuantityMaxCell
+            control={control}
+            index={index}
+            fieldPrefix="flightAgencySeats"
+            disabled={
+              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            }
           />
         </div>
       </div>

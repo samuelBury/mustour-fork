@@ -29,15 +29,13 @@ export default function AgenciesListItem({
   onDelete,
   onToggleAccess,
 }: AgencyListItemProps) {
-
-
   // Calcul du total de l'agence : on additionne pour chaque assignation
   const totalAmount =
     agency.flightAgencySeats?.reduce(
       (sum: number, seat: FlightAgencySeatFormData) => {
         // Calcul du "prix d'achat" par siège = prix de base + taxe d'aéroport
         const pricePerSeat = Number(seat.basePrice) + Number(seat.airportTax);
-        return sum + pricePerSeat * Number(seat.quantity);
+        return sum + pricePerSeat * Number(seat.quantityBase);
       },
       0
     ) || 0;
@@ -176,7 +174,9 @@ export default function AgenciesListItem({
                       seat.category ||
                       "N/A"}
                   </td>
-                  <td className="p-2 border text-center">{seat.quantity}</td>
+                  <td className="p-2 border text-center">
+                    {seat.quantityBase}
+                  </td>
                   <td className="p-2 border text-center">
                     {Number(seat.basePrice).toFixed(2)} €
                   </td>
@@ -187,7 +187,7 @@ export default function AgenciesListItem({
                     {pricePerSeat.toFixed(2)} €
                   </td>
                   <td className="p-2 border text-center font-semibold">
-                    {(pricePerSeat * Number(seat.quantity)).toFixed(2)} €
+                    {(pricePerSeat * Number(seat.quantityBase)).toFixed(2)} €
                   </td>
                 </tr>
               );

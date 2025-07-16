@@ -56,6 +56,8 @@ export const SaleManagement = ({
     keyName: "fieldId",
   });
 
+  console.log("flightInfo", flightInfo);
+
   // Crée une ligne vierge en mode 'sale'
   const makeNewSaleItem = (
     order: number,
@@ -67,7 +69,8 @@ export const SaleManagement = ({
     category: "standard",
     basePrice: 0,
     airportTax: 0,
-    quantity: 1,
+    quantityBase: 1,
+    quantityMax: 0,
     baggages: [],
     date: new Date().toISOString().split("T")[0],
     order,

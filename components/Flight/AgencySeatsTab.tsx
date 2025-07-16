@@ -207,7 +207,9 @@ const AgencySeatsTab: React.FC<AgencySeatsTabProps> = ({
 
       {agencySeatsData.length === 0 ? (
         <div className="p-6 text-center">
-          <p className="text-gray-500">Aucune agence avec des sièges attribués</p>
+          <p className="text-gray-500">
+            Aucune agence avec des sièges attribués
+          </p>
         </div>
       ) : (
         <div className="space-y-6 p-4">
@@ -258,7 +260,8 @@ const AgencySeatsTab: React.FC<AgencySeatsTabProps> = ({
                 container: "bg-white shadow-md rounded-lg",
                 titleContainer: "px-6 py-4",
                 content: "px-6 py-4 border-t",
-                rightElementOutside: "justify-start ml-6 flex items-center gap-4",
+                rightElementOutside:
+                  "justify-start ml-6 flex items-center gap-4",
               }}
               defaultFolded={false}
             >
@@ -338,7 +341,7 @@ const AgencySeatsTab: React.FC<AgencySeatsTabProps> = ({
                               {seat.sellingPrice?.toLocaleString("fr-FR")} €
                             </td>
                             <td className="py-2 px-3 text-center">
-                              {seat.quantity}
+                              {seat.quantityBase}
                             </td>
                             <td className="py-2 px-3 text-center">
                               <span className="text-lg">✈️</span>
@@ -357,11 +360,15 @@ const AgencySeatsTab: React.FC<AgencySeatsTabProps> = ({
                                 className="w-full flex items-center justify-center p-0 rounded"
                               >
                                 <div className="flex flex-col items-center">
-                                  <span className="text-sm">{handLuggageCount} kg</span>
+                                  <span className="text-sm">
+                                    {handLuggageCount} kg
+                                  </span>
                                   <span className="mx-1">👜</span>
                                 </div>
                                 <div className="flex flex-col items-center">
-                                  <span className="text-sm">{holdLuggageCount} kg</span>
+                                  <span className="text-sm">
+                                    {holdLuggageCount} kg
+                                  </span>
                                   <span className="mx-1">🧳</span>
                                 </div>
                               </Button>
@@ -394,4 +401,4 @@ const AgencySeatsTab: React.FC<AgencySeatsTabProps> = ({
   );
 };
 
-export default AgencySeatsTab; 
+export default AgencySeatsTab;

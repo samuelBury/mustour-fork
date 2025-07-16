@@ -75,7 +75,7 @@ export default function FlightAgenciesTab({
                 );
                 if (agencyClassSeat) {
                   availableSeatsMap[seatPurchase.id] +=
-                    agencyClassSeat.quantity || 0;
+                    agencyClassSeat.quantityBase || 0;
                 }
               }
             }
@@ -157,7 +157,7 @@ export default function FlightAgenciesTab({
       const agencyAllocated =
         agency.flightAgencySeats?.reduce((sum, seatAllocation) => {
           if (seatAllocation.seatPurchaseId === seatPurchaseId) {
-            return sum + (seatAllocation.quantity || 0);
+            return sum + (seatAllocation.quantityBase || 0);
           }
           return sum;
         }, 0) || 0;
@@ -180,7 +180,7 @@ export default function FlightAgenciesTab({
       agency.flightAgencySeats?.forEach((seatAllocation) => {
         const currentSeatId = seatAllocation.seatPurchaseId;
         if (currentSeatId === seatId) {
-          available -= seatAllocation.quantity || 0;
+          available -= seatAllocation.quantityBase || 0;
         }
       });
     });

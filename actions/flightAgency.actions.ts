@@ -69,11 +69,11 @@ export async function getAssignedSeatsCount(
         seatClass,
       },
       _sum: {
-        quantity: true,
+        quantityBase: true,
       },
     });
 
-    return assignedSeats._sum.quantity || 0;
+    return assignedSeats._sum.quantityBase || 0;
   } catch (error) {
     logger({
       message: "Erreur lors du calcul des sièges attribués",
@@ -153,8 +153,9 @@ export async function saveFlightAgency(
       return {
         success: false,
 
-        error: `Le nombre total de sièges attribués (${totalAllocatedSeats + data.totalSeats
-          }) dépasse la capacité totale du vol (${flight.totalSeats})`,
+        error: `Le nombre total de sièges attribués (${
+          totalAllocatedSeats + data.totalSeats
+        }) dépasse la capacité totale du vol (${flight.totalSeats})`,
       };
     }
 
@@ -166,7 +167,7 @@ export async function saveFlightAgency(
     if (usesSeatTypesMode) {
       // Vérification que le total des sièges par type correspond au total global
       const totalSeatsInTypes = data.flightAgencySeats.reduce(
-        (total, seat) => total + (seat.quantity || 0),
+        (total, seat) => total + (seat.quantityBase || 0),
         0
       );
 
@@ -199,7 +200,7 @@ export async function saveFlightAgency(
             (s) => s.seatPurchaseId === seat.seatPurchaseId
           );
 
-          const currentSeatQuantity = existingSeat?.quantity || 0;
+          const currentSeatQuantity = existingSeat?.quantityBase || 0;
 
           // Calculer combien de sièges sont déjà attribués à d'autres agences
           const otherAgenciesSeats = await db.flightAgencySeat.aggregate({
@@ -208,14 +209,14 @@ export async function saveFlightAgency(
                 flightId,
                 id: { not: data.id },
               },
-              seatPurchaseId: seat.seatPurchaseId
+              seatPurchaseId: seat.seatPurchaseId,
             },
             _sum: {
-              quantity: true,
+              quantityBase: true,
             },
           });
 
-          const otherAssignedSeats = otherAgenciesSeats._sum.quantity || 0;
+          const otherAssignedSeats = otherAgenciesSeats._sum.quantityBase || 0;
 
           // Vérifier par rapport au total disponible pour cette classe
           // On recherche le seatPurchase correspondant
@@ -230,12 +231,14 @@ export async function saveFlightAgency(
             const actuallyAvailable = availableTotal - otherAssignedSeats;
 
             // Si on demande plus que ce qui est disponible en tenant compte de ce qu'on a déjà
-            if (seat.quantity > actuallyAvailable + currentSeatQuantity) {
+            if (seat.quantityBase > actuallyAvailable + currentSeatQuantity) {
               return {
                 success: false,
-                error: `Pas assez de sièges disponibles pour le type ${seat.seatClass
-                  }/${seat.clientType}/${seat.category}. Disponible: ${actuallyAvailable + currentSeatQuantity
-                  }, Demandé: ${seat.quantity}`,
+                error: `Pas assez de sièges disponibles pour le type ${
+                  seat.seatClass
+                }/${seat.clientType}/${seat.category}. Disponible: ${
+                  actuallyAvailable + currentSeatQuantity
+                }, Demandé: ${seat.quantityBase}`,
               };
             }
           }
@@ -321,7 +324,7 @@ export async function saveFlightAgency(
                 basePrice: seat.basePrice,
                 airportTax: seat.airportTax,
                 sellingPrice: seat.sellingPrice,
-                quantity: seat.quantity,
+                quantityBase: seat.quantityBase,
                 seatPurchaseId: seat.seatPurchaseId,
               },
             });
@@ -336,7 +339,7 @@ export async function saveFlightAgency(
                 basePrice: seat.basePrice,
                 airportTax: seat.airportTax,
                 sellingPrice: seat.sellingPrice,
-                quantity: seat.quantity,
+                quantityBase: seat.quantityBase,
                 seatPurchaseId: seat.seatPurchaseId,
               },
             });
