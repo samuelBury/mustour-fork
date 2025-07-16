@@ -48,11 +48,7 @@ export const seatPurchaseItemSchema = z.object({
       invalid_type_error: "Le prix de base doit être un nombre",
     })
     .min(0, "Le prix ne peut pas être négatif"),
-  totalPrice: z.coerce
-    .number({
-      invalid_type_error: "Le prix total doit être un nombre",
-    })
-    .min(0, "Le prix total ne peut pas être négatif"),
+  totalPrice: z.coerce.number().optional().nullable(),
   airportTax: z.coerce
     .number({
       invalid_type_error: "La taxe doit être un nombre",

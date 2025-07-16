@@ -103,6 +103,7 @@ const SeatManagement = ({
     category: "standard",
     basePrice: 0,
     airportTax: 0,
+    totalPrice: 0,
     quantity: 1,
     commissions: [],
     seatBaggages: [],
