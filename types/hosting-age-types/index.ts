@@ -13,8 +13,23 @@ export type Hosting = {
   hostingType: string;
 };
 
+export type Flight = {
+  id: string;
+  departure: string;
+  arrival: string;
+  departureDate: string;
+  arrivalDate: string;
+  flightType?: string;
+  airline?: string;
+  flightNumber?: string;
+};
+
 export type HostingDetailed = Hosting & {
   ageTypes: HostingAgeTypeWithAgeType[];
+};
+
+export type FlightDetailed = Flight & {
+  ageTypes: FlightAgeTypeWithAgeType[];
 };
 
 export type HostingAgeTypeWithAgeType = {
@@ -63,7 +78,18 @@ export type EntityAgeTypeInput = HostingAgeTypeInput | FlightAgeTypeInput;
 
 export type AvailableAgeTypesResult = {
   available: AgeTypeBasic[];
-  associated: EntityAgeTypeWithAgeType[];
+  associated: HostingAgeTypeWithAgeType[] | FlightAgeTypeWithAgeType[];
+};
+
+export type FlightAgeTypeWithAgeType = {
+  id: string;
+  ageTypeId: string;
+  flightId: string;
+  order: number;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  ageType: AgeTypeBasic;
 };
 
 export const hostingAgeTypeSchema = z.object({

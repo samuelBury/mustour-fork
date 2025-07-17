@@ -1,25 +1,36 @@
-// useHostingAgeTypes.ts
-
-// HostingAgeTypeManager.tsx
 import { XMarkIcon as XIcon, PlusIcon } from "@heroicons/react/24/solid";
 import type {
   AgeTypeBasic,
-  HostingAgeTypeWithAgeType,
+  EntityAgeTypeWithAgeType,
+  EntityType,
 } from "@/types/hosting-age-types";
 import Image from "next/image";
 
-interface HostingAgeTypeManagerProps {
-  selectedAgeTypes: HostingAgeTypeWithAgeType[];
+interface EntityAgeTypeManagerProps {
+  entityType: EntityType;
+  selectedAgeTypes: EntityAgeTypeWithAgeType[];
   availableAgeTypes: AgeTypeBasic[];
   isLoading: boolean;
   isSubmitting: boolean;
   overlapError: string | null;
   onAddAgeType: (ageType: AgeTypeBasic) => void;
-  onRemoveAgeType: (ageType: HostingAgeTypeWithAgeType) => void;
+  onRemoveAgeType: (ageType: EntityAgeTypeWithAgeType) => void;
   onSubmit: () => void;
 }
 
-export default function HostingAgeTypeManager({
+const ENTITY_LABELS = {
+  hosting: {
+    title: "hébergement",
+    plural: "hébergements",
+  },
+  flight: {
+    title: "vol",
+    plural: "vols",
+  },
+};
+
+export default function EntityAgeTypeManager({
+  entityType,
   selectedAgeTypes,
   availableAgeTypes,
   isLoading,
@@ -28,7 +39,9 @@ export default function HostingAgeTypeManager({
   onAddAgeType,
   onRemoveAgeType,
   onSubmit,
-}: HostingAgeTypeManagerProps) {
+}: EntityAgeTypeManagerProps) {
+  const labels = ENTITY_LABELS[entityType];
+
   if (isLoading) {
     return (
       <div className="bg-white rounded-lg shadow p-6 flex justify-center">
@@ -41,7 +54,7 @@ export default function HostingAgeTypeManager({
     <div className="bg-white rounded-lg shadow p-6">
       <div className="mb-6">
         <h2 className="text-xl font-semibold">
-          Gestion des types d'âge pour l'hébergement
+          Gestion des types d'âge pour le {labels.title}
         </h2>
       </div>
 
@@ -52,7 +65,7 @@ export default function HostingAgeTypeManager({
         </h3>
         {availableAgeTypes.length === 0 ? (
           <p className="text-gray-500 text-sm">
-            Tous les types d'âge sont déjà associés à cet hébergement.
+            Tous les types d'âge sont déjà associés à ce {labels.title}.
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-2">
@@ -103,7 +116,7 @@ export default function HostingAgeTypeManager({
         </h3>
         {selectedAgeTypes.length === 0 ? (
           <p className="text-gray-500 text-sm">
-            Aucun type d'âge associé à cet hébergement.
+            Aucun type d'âge associé à ce {labels.title}.
           </p>
         ) : (
           <div className="space-y-2">

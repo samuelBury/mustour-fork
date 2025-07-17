@@ -6,7 +6,11 @@ import {
   getEntityDetails,
   updateEntityAgeTypes,
 } from "@/actions/entity-age-types";
-import { EntityType } from "@/types/hosting-age-types";
+import {
+  EntityType,
+  FlightAgeTypeWithAgeType,
+  HostingAgeTypeWithAgeType,
+} from "@/types/hosting-age-types";
 import {
   AgeTypeBasic,
   AvailableAgeTypesResult,
@@ -70,11 +74,14 @@ export function useEntityAgeTypes({
 
     // Transformer les données associées depuis la DB
     const dbSelectedAgeTypes: EntityAgeTypeWithAgeType[] = result.associated
-      .filter((item: any) => !localRemovedIds.includes(item.ageTypeId))
-      .map((item: any) => ({
+      .filter((item) => !localRemovedIds.includes(item.ageTypeId))
+      .map((item) => ({
         id: item.id,
         ageTypeId: item.ageTypeId,
-        entityId: entityType === "hosting" ? item.hostingId : item.flightId,
+        entityId:
+          entityType === "hosting"
+            ? (item as HostingAgeTypeWithAgeType).hostingId
+            : (item as FlightAgeTypeWithAgeType).flightId,
         order: item.order,
         isActive: item.isActive,
         createdAt: item.createdAt,
@@ -85,9 +92,7 @@ export function useEntityAgeTypes({
     // Ajouter les nouveaux types d'âge sélectionnés localement
     const newSelectedAgeTypes: EntityAgeTypeWithAgeType[] = localSelectedIds
       .map((ageTypeId) => {
-        const ageType = result.available.find(
-          (at: AgeTypeBasic) => at.id === ageTypeId
-        );
+        const ageType = result.available.find((at) => at.id === ageTypeId);
         if (!ageType) return null;
 
         return {
@@ -111,7 +116,7 @@ export function useEntityAgeTypes({
       allSelectedAgeTypes.map((item) => item.ageTypeId)
     );
     const availableAgeTypes = result.available.filter(
-      (ageType: AgeTypeBasic) => !selectedAgeTypeIds.has(ageType.id)
+      (ageType) => !selectedAgeTypeIds.has(ageType.id)
     );
 
     return {

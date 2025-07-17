@@ -80,6 +80,12 @@ export default function AgeTypesPage() {
           >
             Associer aux hébergements
           </Link>
+          <Link
+            href="/admin/age-types/associations/flight"
+            className="text-teal-600 hover:text-teal-800 underline text-sm"
+          >
+            Associer aux vols
+          </Link>
         </div>
         <button
           onClick={handleNewAgeType}
