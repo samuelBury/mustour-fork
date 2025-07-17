@@ -6,23 +6,22 @@ import { ToastContainer } from "react-toastify";
 import Header from "@/components/partials/header";
 import Sidebar from "@/components/partials/sidebar";
 import Settings from "@/components/partials/settings";
-import useWidth from "@/hooks/useWidth";
-import useSidebar from "@/hooks/useSidebar";
-import useContentWidth from "@/hooks/useContentWidth";
-import useMenulayout from "@/hooks/useMenulayout";
-import useMenuHidden from "@/hooks/useMenuHidden";
+import useWidth from "@/hooks/template/useWidth";
+import useSidebar from "@/hooks/template/useSidebar";
+import useContentWidth from "@/hooks/template/useContentWidth";
+import useMenulayout from "@/hooks/template/useMenulayout";
+import useMenuHidden from "@/hooks/template/useMenuHidden";
 
 // import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import MobileMenu from "@/components/partials/sidebar/MobileMenu";
-import useMobileMenu from "@/hooks/useMobileMenu";
-import useMonoChrome from "@/hooks/useMonoChrome";
+import useMobileMenu from "@/hooks/template/useMobileMenu";
 
-import useRtl from "@/hooks/useRtl";
-import useDarkMode from "@/hooks/useDarkMode";
-import useSkin from "@/hooks/useSkin";
+import useRtl from "@/hooks/template/useRtl";
+import useDarkMode from "@/hooks/template/useDarkMode";
+import useSkin from "@/hooks/template/useSkin";
 import Loading from "@/components/Loading";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
-import useNavbarType from "@/hooks/useNavbarType";
+import useNavbarType from "@/hooks/template/useNavbarType";
 import { motion } from "framer-motion";
 
 export default function RootLayout({ children }) {

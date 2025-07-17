@@ -1,8 +1,8 @@
-"use client"
+"use client";
 import dynamic from "next/dynamic";
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
-import useDarkMode from "@/hooks/useDarkMode";
-import useRtl from "@/hooks/useRtl";
+import useDarkMode from "@/hooks/template/useDarkMode";
+import useRtl from "@/hooks/template/useRtl";
 
 const RevenueBarChart = ({ height = 400 }) => {
   const [isDark] = useDarkMode();
@@ -151,7 +151,13 @@ const RevenueBarChart = ({ height = 400 }) => {
   };
   return (
     <div>
-      <Chart options={options} series={series} type="bar" height={height} width="100%" />
+      <Chart
+        options={options}
+        series={series}
+        type="bar"
+        height={height}
+        width="100%"
+      />
     </div>
   );
 };

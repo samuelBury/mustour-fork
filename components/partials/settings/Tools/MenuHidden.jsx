@@ -1,6 +1,6 @@
 import React from "react";
 import Switch from "@/components/ui/Switch";
-import useMenuHidden from "@/hooks/useMenuHidden";
+import useMenuHidden from "@/hooks/template/useMenuHidden";
 
 const MenuHidden = () => {
   const [menuHidden, setMenuHidden] = useMenuHidden();

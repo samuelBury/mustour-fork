@@ -20,7 +20,7 @@ import Select from "@/components/Form/Select";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { logger } from "@/utils/logger";
 import { TO_DELETE } from "@/app/constants/client";
-import { useClientRelationTypes } from "@/hooks/useClientRelationTypes";
+import { useClientRelationTypes } from "@/hooks/clients/useClientRelationTypes";
 import { Settings } from "lucide-react";
 import Link from "next/link";
 import { buildReference } from "@/lib/reference";

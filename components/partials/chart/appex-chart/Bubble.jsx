@@ -1,7 +1,7 @@
 import React from "react";
 import dynamic from "next/dynamic";
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
-import useDarkMode from "@/hooks/useDarkMode";
+import useDarkMode from "@/hooks/template/useDarkMode";
 
 const Bubble = () => {
   const [isDark] = useDarkMode();
@@ -109,7 +109,13 @@ const Bubble = () => {
   };
   return (
     <div>
-      <Chart options={options} series={series} type="bubble" height="350" width="100%" />
+      <Chart
+        options={options}
+        series={series}
+        type="bubble"
+        height="350"
+        width="100%"
+      />
     </div>
   );
 };

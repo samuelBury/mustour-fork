@@ -1,5 +1,5 @@
 import { UtensilsCrossed } from "lucide-react";
-import { useRestaurantInfo } from "@/hooks/useRestaurantInfo";
+import { useRestaurantInfo } from "@/hooks/hosting/restauration/useRestaurantInfo";
 import { Fragment } from "react";
 
 interface RestaurantSummaryProps {

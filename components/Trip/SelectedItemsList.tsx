@@ -13,7 +13,7 @@ import {
   getItemType,
   getRowColor,
   useSelectedItems,
-} from "@/hooks/useSelectedItems";
+} from "@/hooks/organigram/useSelectedItems";
 import CategoryImage from "./CategoryImage";
 import ImageIcon from "@/components/ImageIcon";
 import Link from "next/link";

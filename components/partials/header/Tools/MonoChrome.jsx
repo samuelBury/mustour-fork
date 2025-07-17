@@ -1,5 +1,5 @@
 import React from "react";
-import useMonoChrome from "@/hooks/useMonoChrome";
+import useMonoChrome from "@/hooks/template/useMonoChrome";
 import Icon from "@/components/ui/Icon";
 const MonoChrome = () => {
   const [isMonoChrome, setMonoChrome] = useMonoChrome();

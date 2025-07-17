@@ -2,7 +2,7 @@ import React from "react";
 import dynamic from "next/dynamic";
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
 
-import useDarkMode from "@/hooks/useDarkMode";
+import useDarkMode from "@/hooks/template/useDarkMode";
 
 const ProfitChart = ({
   className = "bg-slate-50 dark:bg-slate-900 rounded pt-3 px-4",
@@ -94,7 +94,13 @@ const ProfitChart = ({
         From last Week
       </div>
       <div className="mt-4">
-        <Chart type="line" height="44" options={options} series={series} width="100%" />
+        <Chart
+          type="line"
+          height="44"
+          options={options}
+          series={series}
+          width="100%"
+        />
       </div>
     </div>
   );

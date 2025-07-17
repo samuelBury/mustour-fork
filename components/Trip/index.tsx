@@ -4,7 +4,7 @@ import Image from "next/image";
 import { FormProvider } from "react-hook-form";
 import TripInfoSection from "./TripInfoSection";
 import TripOrganigramme from "./TripOrganigramme";
-import { useTrip } from "@/hooks/useTrip";
+import { useTrip } from "@/hooks/organigram/useTrip";
 import Button from "@/components/Button";
 import { TripFormData } from "@/types/trip";
 import SelectedItemsList from "./SelectedItemsList";

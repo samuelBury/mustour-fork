@@ -2,18 +2,18 @@ import React from "react";
 import Icon from "@/components/ui/Icon";
 import SwitchDark from "./Tools/SwitchDark";
 import HorizentalMenu from "./Tools/HorizentalMenu";
-import useWidth from "@/hooks/useWidth";
-import useSidebar from "@/hooks/useSidebar";
-import useNavbarType from "@/hooks/useNavbarType";
-import useMenulayout from "@/hooks/useMenulayout";
-import useSkin from "@/hooks/useSkin";
+import useWidth from "@/hooks/template/useWidth";
+import useSidebar from "@/hooks/template/useSidebar";
+import useNavbarType from "@/hooks/template/useNavbarType";
+import useMenulayout from "@/hooks/template/useMenulayout";
+import useSkin from "@/hooks/template/useSkin";
 import Logo from "./Tools/Logo";
 import SearchModal from "./Tools/SearchModal";
 import Notification from "./Tools/Notification";
 import Message from "./Tools/Message";
 import Language from "./Tools/Language";
-import useRtl from "@/hooks/useRtl";
-import useMobileMenu from "@/hooks/useMobileMenu";
+import useRtl from "@/hooks/template/useRtl";
+import useMobileMenu from "@/hooks/template/useMobileMenu";
 
 const Header = ({ className = "custom-class" }) => {
   const [collapsed, setMenuCollapsed] = useSidebar();

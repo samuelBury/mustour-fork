@@ -14,7 +14,7 @@ import Input from "@/components/Form/Input";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
-import { useRestaurants } from "@/hooks/useRestaurants";
+import { useRestaurants } from "@/hooks/hosting/restauration/useRestaurants";
 import { useState } from "react";
 import { toast } from "@/components/ui/use-toast";
 import Image from "next/image";

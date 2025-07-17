@@ -5,7 +5,7 @@ import { Collapse } from "react-collapse";
 import Icon from "@/components/ui/Icon";
 import { toggleActiveChat } from "@/components/partials/app/chat/store";
 import { useDispatch } from "react-redux";
-import useMobileMenu from "@/hooks/useMobileMenu";
+import useMobileMenu from "@/hooks/template/useMobileMenu";
 import Submenu from "./Submenu";
 import { useSession } from "@/hooks/useSession";
 

@@ -8,7 +8,7 @@ import {
 } from "chart.js";
 import { PolarArea } from "react-chartjs-2";
 import { colors, hexToRGB } from "@/app/constants/data";
-import useDarkMode from "@/hooks/useDarkMode";
+import useDarkMode from "@/hooks/template/useDarkMode";
 ChartJS.register(RadialLinearScale, ArcElement, Tooltip, Legend);
 const PollerAreaChart = () => {
   const [isDark] = useDarkMode();

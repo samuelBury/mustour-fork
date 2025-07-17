@@ -1,7 +1,7 @@
 import React from "react";
 import dynamic from "next/dynamic";
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
-import useDarkMode from "@/hooks/useDarkMode";
+import useDarkMode from "@/hooks/template/useDarkMode";
 
 const Donut = () => {
   const [isDark] = useDarkMode();
@@ -73,7 +73,13 @@ const Donut = () => {
 
   return (
     <div>
-      <Chart options={options} series={series} type="donut" height="450" width="100%" />
+      <Chart
+        options={options}
+        series={series}
+        type="donut"
+        height="450"
+        width="100%"
+      />
     </div>
   );
 };

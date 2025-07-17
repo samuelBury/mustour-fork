@@ -1,6 +1,6 @@
 import React from "react";
 import ImageIcon from "@/components/ImageIcon";
-import { handLuggageIconOptions } from "@/hooks/useBaggagePolicy";
+import { handLuggageIconOptions } from "@/hooks/hosting/useBaggagePolicy";
 
 interface IconSelectorProps {
   selectedIcon?: string;

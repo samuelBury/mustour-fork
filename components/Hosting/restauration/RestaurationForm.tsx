@@ -7,7 +7,7 @@ import { Edit3, Trash2 } from "lucide-react";
 import { AgeType } from "@prisma/client";
 import { AgeTypeDisplay } from "@/components/AgeType";
 import { Modal } from "@/components/ui/Modal";
-import { useHostingRestoration } from "@/hooks/useHostingRestoration";
+import { useHostingRestoration } from "@/hooks/hosting/useHostingRestoration";
 import { MEAL_OPTIONS } from "@/types/restoration";
 
 type Props = {

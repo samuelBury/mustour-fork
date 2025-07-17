@@ -13,7 +13,7 @@ import {
   BaggagePolicyLine,
   otherBaggageOptions,
   handLuggageIconOptions,
-} from "@/hooks/useBaggagePolicy";
+} from "@/hooks/hosting/useBaggagePolicy";
 import { IconSelector } from "./IconSelector";
 
 interface StandardBaggageRowProps {

@@ -1,6 +1,6 @@
 import React from "react";
 import Radio from "@/components/ui/Radio";
-import useNavbarType from "@/hooks/useNavbarType";
+import useNavbarType from "@/hooks/template/useNavbarType";
 
 const NavType = () => {
   const [navbarType, setNavbarType] = useNavbarType();

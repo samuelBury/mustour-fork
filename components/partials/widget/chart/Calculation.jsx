@@ -2,7 +2,7 @@
 import { colors } from "@/app/constants/data";
 import dynamic from "next/dynamic";
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
-import useDarkMode from "@/hooks/useDarkMode";
+import useDarkMode from "@/hooks/template/useDarkMode";
 
 const Calculation = ({ height = 335 }) => {
   const [isDark] = useDarkMode();

@@ -15,7 +15,7 @@ import CombinationList from "@/components/Hosting/Combinations/CombinationList";
 import {
   usePeriodMultiRoomPricing,
   PricingStep,
-} from "@/hooks/usePeriodMultiRoomPricing";
+} from "@/hooks/hosting/usePeriodMultiRoomPricing";
 
 interface PeriodMultiRoomPricingProps {
   hostingId: string;

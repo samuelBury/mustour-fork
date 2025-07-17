@@ -3,11 +3,11 @@ import React, { useRef, useEffect, useState } from "react";
 import Navmenu from "./Navmenu";
 import { menuItems } from "@/app/constants/data";
 import SimpleBar from "simplebar-react";
-import useSemiDark from "@/hooks/useSemiDark";
-import useSkin from "@/hooks/useSkin";
-import useDarkMode from "@/hooks/useDarkMode";
+import useSemiDark from "@/hooks/template/useSemiDark";
+import useSkin from "@/hooks/template/useSkin";
+import useDarkMode from "@/hooks/template/useDarkMode";
 import Link from "next/link";
-import useMobileMenu from "@/hooks/useMobileMenu";
+import useMobileMenu from "@/hooks/template/useMobileMenu";
 import Icon from "@/components/ui/Icon";
 
 const MobileMenu = ({ className = "custom-class" }) => {

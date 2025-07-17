@@ -1,7 +1,7 @@
 "use client";
 import Tooltip from "@/components/ui/Tooltip";
 import Icon from "@/components/ui/Icon";
-import useSkin from "@/hooks/useSkin";
+import useSkin from "@/hooks/template/useSkin";
 const icons = [
   {
     name: "heroicons:academic-cap",

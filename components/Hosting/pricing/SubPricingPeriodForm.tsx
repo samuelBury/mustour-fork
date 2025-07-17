@@ -19,7 +19,7 @@ import {
   PricingSubPeriodFormData,
   periodTypeOptions,
 } from "@/types/hostingPricingPeriod";
-import { useSubPricingPeriod } from "@/hooks/useSubPricingPeriod";
+import { useSubPricingPeriod } from "@/hooks/hosting/useSubPricingPeriod";
 import { RestorationForm } from "../restauration/RestaurationForm";
 import RoomPricingSimple from "@/components/Pricing/RoomPricingSimple";
 import { Modal } from "@/components/ui/Modal";

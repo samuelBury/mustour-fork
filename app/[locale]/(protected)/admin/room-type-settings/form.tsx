@@ -4,7 +4,7 @@ import Button from "@/components/Button";
 import { toast } from "@/components/ui/use-toast";
 import TagInput from "@/components/Form/TagInput";
 import { useState, useEffect } from "react";
-import useUnsavedChangesWarning from "@/hooks/useUnsaveChangeWarning";
+import useUnsavedChangesWarning from "@/hooks/globals/useUnsaveChangeWarning";
 
 interface SettingsManagerProps {
   initialValues: {

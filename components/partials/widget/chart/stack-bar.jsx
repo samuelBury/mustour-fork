@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
-import useDarkMode from "@/hooks/useDarkMode";
+import useDarkMode from "@/hooks/template/useDarkMode";
 import { colors } from "@/app/constants/data";
 
 const StackBarChart = ({ height = 410 }) => {

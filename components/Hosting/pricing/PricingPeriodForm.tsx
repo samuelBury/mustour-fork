@@ -20,7 +20,7 @@ import {
   currencyOptions,
   PricingPeriodFormData,
 } from "@/types/hostingPricingPeriod";
-import { usePricingPeriodForm } from "@/hooks/usePricingPeriod";
+import { usePricingPeriodForm } from "@/hooks/hosting/usePricingPeriod";
 import SubPricingPeriodForm from "./SubPricingPeriodForm";
 import { RestorationForm } from "@/components/Hosting/restauration/RestaurationForm";
 import PeriodMultiRoomPricing from "./PeriodMultiRoomPricing";

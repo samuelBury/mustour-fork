@@ -14,7 +14,7 @@ import Input from "@/components/Form/Input";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
-import { useSalles } from "@/hooks/useSalles";
+import { useSalles } from "@/hooks/hosting/useSalles";
 import { useState } from "react";
 import Image from "next/image";
 

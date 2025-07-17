@@ -17,7 +17,7 @@ import UnifiedRoomPricingForm from "@/components/Pricing/UnifiedRoomPricingForm"
 import RoomCard from "@/components/RoomCard/RoomCard";
 import { Modal } from "@/components/ui/Modal";
 import { useRoomPricing } from "@/hooks/useRoomPricing";
-import { useRoomAvailability } from "@/hooks/useRoomAvailability";
+import { useRoomAvailability } from "@/hooks/hosting/useRoomAvailability";
 import {
   RoomPricingFormData,
   RoomPricingSimpleProps,

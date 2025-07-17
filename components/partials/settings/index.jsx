@@ -14,7 +14,7 @@ import MenuClose from "./Tools/MenuClose";
 import MenuHidden from "./Tools/MenuHidden";
 import NavbarType from "./Tools/NavbarType";
 import FooType from "./Tools/FooterType";
-import useWidth from "@/hooks/useWidth";
+import useWidth from "@/hooks/template/useWidth";
 
 const Setings = () => {
   const isOpen = useSelector((state) => state.layout.customizer);

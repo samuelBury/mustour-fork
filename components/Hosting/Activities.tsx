@@ -6,7 +6,7 @@ import { HostingFormData, AddressData } from "@/types/hosting";
 import Input from "@/components/Form/Input";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
-import { useActivities } from "@/hooks/useActivities";
+import { useActivities } from "@/hooks/hosting/useActivities";
 import { useState } from "react";
 import Image from "next/image";
 import AddressMap from "@/components/AddressMap";

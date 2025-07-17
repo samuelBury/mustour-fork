@@ -1,5 +1,5 @@
 import React from "react";
-import useDarkMode from "@/hooks/useDarkMode";
+import useDarkMode from "@/hooks/template/useDarkMode";
 
 const Loading = () => {
   const [isDark] = useDarkMode();

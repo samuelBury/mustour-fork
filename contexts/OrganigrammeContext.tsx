@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, ReactNode } from "react";
-import { useOrganigramme as useOrganigrammeHook } from "@/hooks/useOrganigramme";
+import { useOrganigramme as useOrganigrammeHook } from "@/hooks/organigram/useOrganigramme";
 import { TripFormData } from "@/types/trip";
 type OrganigrammeContextType = ReturnType<typeof useOrganigrammeHook>;
 

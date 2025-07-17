@@ -3,9 +3,9 @@ import SidebarLogo from "./Logo";
 import Navmenu from "./Navmenu";
 import { menuItems } from "@/app/constants/data";
 import SimpleBar from "simplebar-react";
-import useSidebar from "@/hooks/useSidebar";
-import useSemiDark from "@/hooks/useSemiDark";
-import useSkin from "@/hooks/useSkin";
+import useSidebar from "@/hooks/template/useSidebar";
+import useSemiDark from "@/hooks/template/useSemiDark";
+import useSkin from "@/hooks/template/useSkin";
 import Profile from "./Profile";
 const Sidebar = () => {
   const scrollableNodeRef = useRef();

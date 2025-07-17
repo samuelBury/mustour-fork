@@ -7,7 +7,7 @@ import { PricingSubPeriodFormData } from "@/types/hostingPricingPeriod";
 import { Modal } from "@/components/ui/Modal";
 import CombinationList from "@/components/Hosting/Combinations/CombinationList";
 import PricingForm from "@/components/Hosting/pricing/PricingForm";
-import { usePricing } from "@/hooks/usePricing";
+import { usePricing } from "@/hooks/hosting/usePricing";
 
 interface RoomType {
   id: string;

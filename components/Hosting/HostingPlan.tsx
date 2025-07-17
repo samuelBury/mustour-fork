@@ -5,7 +5,7 @@ import Building from "./Building";
 import Button from "@/components/Button";
 import { Building as BuildingType } from "@/types/building";
 import { Plus, Loader } from "lucide-react";
-import useBuildings from "@/hooks/useBuildings";
+import useBuildings from "@/hooks/hosting/useBuildings";
 
 const HostingPlan = ({ hosting }: { hosting: HostingFormData }) => {
   const { title, id } = hosting;

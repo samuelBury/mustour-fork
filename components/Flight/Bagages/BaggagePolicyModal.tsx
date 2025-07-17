@@ -4,7 +4,7 @@ import { UseFormSetValue, UseFormGetValues, FieldPath } from "react-hook-form";
 import { Luggage, Plus } from "lucide-react";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
-import { useBaggagePolicy } from "@/hooks/useBaggagePolicy";
+import { useBaggagePolicy } from "@/hooks/hosting/useBaggagePolicy";
 import { StandardBaggageRow, OtherBaggageRow } from "./BaggageRows";
 
 interface BaggagePolicyModalV2Props<T extends Record<string, unknown>> {

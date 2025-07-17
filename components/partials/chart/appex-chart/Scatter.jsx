@@ -1,6 +1,6 @@
 import dynamic from "next/dynamic";
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
-import useDarkMode from "@/hooks/useDarkMode";
+import useDarkMode from "@/hooks/template/useDarkMode";
 
 const Scatter = () => {
   const [isDark] = useDarkMode();
@@ -113,7 +113,13 @@ const Scatter = () => {
   };
   return (
     <div>
-      <Chart options={options} series={series} type="scatter" height="350" width="100%" />
+      <Chart
+        options={options}
+        series={series}
+        type="scatter"
+        height="350"
+        width="100%"
+      />
     </div>
   );
 };

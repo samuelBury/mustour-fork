@@ -6,7 +6,7 @@ import Button from "@/components/Button";
 import {
   CombinationStep,
   useAgeTypeCombination,
-} from "@/hooks/useAgeTypeCombination";
+} from "@/hooks/hosting/useAgeTypeCombination";
 import AgeTypeCombinationForm from "./AgeTypeCombinationForm";
 import RoomTypeSelectionForm from "./RoomTypeSelectionForm";
 import Image from "next/image";

@@ -1,6 +1,6 @@
 import React from "react";
 import Radio from "@/components/ui/Radio";
-import useDarkmode from "@/hooks/useDarkMode";
+import useDarkmode from "@/hooks/template/useDarkMode";
 
 const Theme = () => {
   const [isDark, setDarkMode] = useDarkmode();

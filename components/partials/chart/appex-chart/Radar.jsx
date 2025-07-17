@@ -1,6 +1,6 @@
 import dynamic from "next/dynamic";
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
-import useDarkMode from "@/hooks/useDarkMode";
+import useDarkMode from "@/hooks/template/useDarkMode";
 
 const Radar = () => {
   const [isDark] = useDarkMode();
@@ -67,7 +67,13 @@ const Radar = () => {
   };
   return (
     <div>
-      <Chart options={options} series={series} type="radar" height={450} width="100%" />
+      <Chart
+        options={options}
+        series={series}
+        type="radar"
+        height={450}
+        width="100%"
+      />
     </div>
   );
 };
