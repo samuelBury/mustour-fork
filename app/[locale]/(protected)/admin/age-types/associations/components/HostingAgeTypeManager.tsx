@@ -2,40 +2,34 @@
 
 // HostingAgeTypeManager.tsx
 import { XMarkIcon as XIcon, PlusIcon } from "@heroicons/react/24/solid";
-import { useHostingAgeTypes } from "@/hooks/useHostingAgeType";
 import type {
-  HostingAgeTypeManagerProps,
   AgeTypeBasic,
+  HostingAgeTypeWithAgeType,
 } from "@/types/hosting-age-types";
 import Image from "next/image";
 
+interface HostingAgeTypeManagerProps {
+  selectedAgeTypes: HostingAgeTypeWithAgeType[];
+  availableAgeTypes: AgeTypeBasic[];
+  isLoading: boolean;
+  isSubmitting: boolean;
+  overlapError: string | null;
+  onAddAgeType: (ageType: AgeTypeBasic) => void;
+  onRemoveAgeType: (ageType: HostingAgeTypeWithAgeType) => void;
+  onSubmit: () => void;
+}
+
 export default function HostingAgeTypeManager({
-  hostingId,
-  onSuccess,
+  selectedAgeTypes,
+  availableAgeTypes,
+  isLoading,
+  isSubmitting,
+  overlapError,
+  onAddAgeType,
+  onRemoveAgeType,
+  onSubmit,
 }: HostingAgeTypeManagerProps) {
-  const {
-    hostingData,
-    error,
-    availableAgeTypes,
-    selectedAgeTypes,
-    isSubmitting,
-    overlapError,
-    handleAddAgeType,
-    handleRemoveAgeType,
-    handleSubmit,
-  } = useHostingAgeTypes({ hostingId, onSuccess });
-
-  if (error) {
-    return (
-      <div className="bg-white rounded-lg shadow p-6">
-        <div className="text-red-500">
-          Une erreur est survenue lors du chargement des données.
-        </div>
-      </div>
-    );
-  }
-
-  if (!hostingData) {
+  if (isLoading) {
     return (
       <div className="bg-white rounded-lg shadow p-6 flex justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-700"></div>
@@ -43,189 +37,146 @@ export default function HostingAgeTypeManager({
     );
   }
 
-  const { title, city, country } = hostingData.data;
-
   return (
     <div className="bg-white rounded-lg shadow p-6">
       <div className="mb-6">
-        <h2 className="text-xl font-semibold">{title}</h2>
-        <p className="text-gray-500">
-          {city}, {country}
-        </p>
-        <div className="mt-3 p-3 bg-blue-50 border-l-4 border-blue-500 rounded">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <svg
-                className="h-5 w-5 text-blue-500"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </div>
-            <div className="ml-3">
-              <p className="text-sm text-blue-700">
-                <span className="font-medium">Info :</span> Les types d'âge
-                marqués
-                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800 mx-1">
-                  Hors chambre parent
-                </span>
-                peuvent être associés même si leurs tranches d'âge se
-                chevauchent avec d'autres types.
-              </p>
-            </div>
-          </div>
-        </div>
+        <h2 className="text-xl font-semibold">
+          Gestion des types d'âge pour l'hébergement
+        </h2>
       </div>
 
-      {overlapError && (
-        <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 rounded">
-          <div className="flex">
-            <div className="flex-shrink-0">
-              <svg
-                className="h-5 w-5 text-red-500"
-                viewBox="0 0 20 20"
-                fill="currentColor"
+      {/* Types d'âge disponibles */}
+      <div className="mb-6">
+        <h3 className="text-lg font-medium mb-3 text-gray-700">
+          Types d'âge disponibles
+        </h3>
+        {availableAgeTypes.length === 0 ? (
+          <p className="text-gray-500 text-sm">
+            Tous les types d'âge sont déjà associés à cet hébergement.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-2">
+            {availableAgeTypes.map((ageType) => (
+              <div
+                key={ageType.id}
+                className="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50"
               >
-                <path
-                  fillRule="evenodd"
-                  d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </div>
-            <div className="ml-3">
-              <p className="text-sm">{overlapError}</p>
-            </div>
+                <div className="flex items-center space-x-3">
+                  {ageType.iconPath && (
+                    <div className="relative w-8 h-8">
+                      <Image
+                        src={ageType.iconPath}
+                        alt={ageType.label}
+                        fill
+                        className="object-contain"
+                      />
+                    </div>
+                  )}
+                  <div>
+                    <span className="font-medium">{ageType.label}</span>
+                    <span className="text-gray-500 text-sm ml-2">
+                      ({ageType.minAge} - {ageType.maxAge} ans)
+                    </span>
+                    {ageType.outsideParentRoom && (
+                      <span className="ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                        Hors chambre parent
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <button
+                  onClick={() => onAddAgeType(ageType)}
+                  className="p-1 text-teal-600 hover:text-teal-800"
+                >
+                  <PlusIcon className="w-5 h-5" />
+                </button>
+              </div>
+            ))}
           </div>
+        )}
+      </div>
+
+      {/* Types d'âge associés */}
+      <div className="mb-6">
+        <h3 className="text-lg font-medium mb-3 text-gray-700">
+          Types d'âge associés ({selectedAgeTypes.length})
+        </h3>
+        {selectedAgeTypes.length === 0 ? (
+          <p className="text-gray-500 text-sm">
+            Aucun type d'âge associé à cet hébergement.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {selectedAgeTypes.map((association, index) => (
+              <div
+                key={association.id}
+                className="flex items-center justify-between p-3 border border-teal-200 bg-teal-50 rounded-lg"
+              >
+                <div className="flex items-center space-x-3">
+                  <span className="text-sm text-gray-500">#{index + 1}</span>
+                  {association.ageType.iconPath && (
+                    <div className="relative w-8 h-8">
+                      <Image
+                        src={association.ageType.iconPath}
+                        alt={association.ageType.label}
+                        fill
+                        className="object-contain"
+                      />
+                    </div>
+                  )}
+                  <div>
+                    <span className="font-medium">
+                      {association.ageType.label}
+                    </span>
+                    <span className="text-gray-500 text-sm ml-2">
+                      ({association.ageType.minAge} -{" "}
+                      {association.ageType.maxAge} ans)
+                    </span>
+                    {association.ageType.outsideParentRoom && (
+                      <span className="ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                        Hors chambre parent
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <button
+                  onClick={() => onRemoveAgeType(association)}
+                  className="p-1 text-red-600 hover:text-red-800"
+                >
+                  <XIcon className="w-5 h-5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Alerte de chevauchement */}
+      {overlapError && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+          <p className="text-red-800 text-sm font-medium">⚠️ Attention</p>
+          <p className="text-red-700 text-sm">{overlapError}</p>
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
-          <h3 className="text-lg font-medium mb-3">Types d'Âge Disponibles</h3>
-          {availableAgeTypes.length === 0 ? (
-            <p className="text-gray-500 p-4 bg-gray-50 rounded">
-              Tous les types d'âge actifs sont déjà associés à cet hébergement.
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {availableAgeTypes.map((ageType) => {
-                // Caster en AgeTypeWithIcon pour accéder à iconPath
-                const typedAgeType = ageType;
-                const iconPath =
-                  typedAgeType.iconPath || "/svgs/icons/child.svg";
+      {/* Message informatif pour les chevauchements autorisés */}
+      <div className="mb-6 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+        <p className="text-blue-800 text-sm font-medium">ℹ️ Information</p>
+        <p className="text-blue-700 text-sm">
+          Les chevauchements de tranches d'âge sont autorisés si au moins un des
+          types d'âge est marqué comme "Hors chambre parent".
+        </p>
+      </div>
 
-                return (
-                  <li
-                    key={ageType.id}
-                    className="flex justify-between items-center p-3 bg-gray-50 rounded"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Image
-                        src={iconPath}
-                        alt="Icône du type d'âge"
-                        width={20}
-                        height={20}
-                        className="text-gray-700"
-                      />
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium">{ageType.label}</span>
-                          {ageType.outsideParentRoom && (
-                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
-                              Hors chambre parent
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          {ageType.minAge} - {ageType.maxAge} ans
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => handleAddAgeType(ageType)}
-                      className="p-1 rounded-full bg-teal-100 text-teal-700 hover:bg-teal-200"
-                    >
-                      <PlusIcon className="h-5 w-5" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-        <div>
-          <h3 className="text-lg font-medium mb-3">Types d'Âge Associés</h3>
-          {selectedAgeTypes.length === 0 ? (
-            <p className="text-gray-500 p-4 bg-gray-50 rounded">
-              Aucun type d'âge n'est associé à cet hébergement.
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {selectedAgeTypes.map((sat, idx) => {
-                // Caster pour accéder à iconPath
-                const typedAgeType = sat.ageType;
-                const iconPath =
-                  typedAgeType.iconPath || "/svgs/icons/child.svg";
-
-                return (
-                  <li
-                    key={sat.ageTypeId}
-                    className="flex justify-between items-center p-3 bg-teal-50 border-l-2 border-teal-500 rounded"
-                  >
-                    <div className="flex items-center">
-                      <div className="bg-teal-200 text-teal-800 rounded-full w-6 h-6 flex items-center justify-center mr-3">
-                        {idx + 1}
-                      </div>
-                      <Image
-                        src={iconPath}
-                        alt="Icône du type d'âge"
-                        width={20}
-                        height={20}
-                        className="text-gray-700 mr-2"
-                      />
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <div className="font-medium">{sat.ageType.label}</div>
-                          {sat.ageType.outsideParentRoom && (
-                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
-                              Hors chambre parent
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          {sat.ageType.minAge} - {sat.ageType.maxAge} ans
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => handleRemoveAgeType(sat.ageTypeId)}
-                      className="p-1 rounded-full bg-red-100 text-red-600 hover:bg-red-200 ml-1"
-                    >
-                      <XIcon className="h-4 w-4" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <div className="mt-6">
-            <button
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-              className="w-full py-2 px-4 bg-teal-700 text-white rounded-md hover:bg-teal-800 disabled:opacity-50"
-            >
-              {isSubmitting
-                ? "Enregistrement..."
-                : "Enregistrer les Associations"}
-            </button>
-          </div>
-        </div>
+      {/* Bouton de sauvegarde */}
+      <div className="flex justify-end">
+        <button
+          onClick={onSubmit}
+          disabled={isSubmitting || selectedAgeTypes.length === 0}
+          className="px-4 py-2 bg-teal-600 text-white rounded-md hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {isSubmitting ? "Enregistrement..." : "Enregistrer les associations"}
+        </button>
       </div>
     </div>
   );

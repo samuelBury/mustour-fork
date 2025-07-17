@@ -1,3 +1,4 @@
+"use client";
 import { useState, useEffect, useCallback } from "react";
 import useSWR from "swr";
 import {
@@ -87,8 +88,9 @@ export function useHostingAgeTypes({
         ) {
           // Vérifier si l'un des types d'âge a outsideParentRoom activé
           const newAgeTypeHasOutside = newAgeType.outsideParentRoom === true;
-          const selectedAgeTypeHasOutside = selected.ageType.outsideParentRoom === true;
-          
+          const selectedAgeTypeHasOutside =
+            selected.ageType.outsideParentRoom === true;
+
           // Autoriser le chevauchement si l'un des deux a outsideParentRoom
           if (newAgeTypeHasOutside || selectedAgeTypeHasOutside) {
             return { hasOverlap: false, message: null };

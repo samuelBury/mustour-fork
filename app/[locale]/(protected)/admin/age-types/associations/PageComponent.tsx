@@ -1,39 +1,55 @@
 "use client";
-
+import { useHostingAgeTypes } from "@/hooks/useHostingAgeType";
 import { useState } from "react";
-import { toast } from "@/components/ui/use-toast";
-import { searchHostings } from "@/actions/hosting-age-types";
 import useSWR from "swr";
-import { Hosting } from "@/types/hosting-age-types";
+import { searchHostings } from "@/actions/hosting-age-types";
+import Link from "next/link";
+import { Hosting } from "@prisma/client";
+import { toast } from "@/components/ui/use-toast";
 import HostingSearchBar from "./components/HostingSearchBar";
 import HostingList from "./components/HostingList";
 import HostingAgeTypeManager from "./components/HostingAgeTypeManager";
-import Link from "next/link";
 
-export default function HostingAgeTypeAssociationsPage() {
+const PageComponent = ({ params }: { params: { type: string } }) => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedHostingId, setSelectedHostingId] = useState<string | null>(
-    null
-  );
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // Pour l'instant, on ne gère que hosting
+  if (params.type !== "hosting") {
+    return (
+      <div className="p-6 max-w-7xl mx-auto">
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <h2 className="text-red-800 font-medium">Type non supporté</h2>
+          <p className="text-red-600">
+            Le type "{params.type}" n'est pas encore supporté. Seul "hosting"
+            est disponible pour le moment.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const { data, isLoading } = useSWR(["hostings", searchQuery], () =>
     searchHostings(searchQuery)
   );
+
+  const hostingAgeTypeHook = useHostingAgeTypes({
+    hostingId: selectedId || "",
+    onSuccess: () => {
+      toast({
+        title: "Associations mises à jour",
+        description:
+          "Les types d'âge ont été associés à l'hébergement avec succès.",
+      });
+    },
+  });
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
   };
 
   const handleSelectHosting = (hosting: Hosting) => {
-    setSelectedHostingId(hosting.id);
-  };
-
-  const handleAssociationUpdate = () => {
-    toast({
-      title: "Associations mises à jour",
-      description:
-        "Les types d'âge ont été associés à l'hébergement avec succès.",
-    });
+    setSelectedId(hosting.id);
   };
 
   return (
@@ -62,17 +78,27 @@ export default function HostingAgeTypeAssociationsPage() {
                 hostings={data?.success ? data.data : []}
                 isLoading={isLoading}
                 onSelectHosting={handleSelectHosting}
-                selectedHostingId={selectedHostingId}
+                selectedHostingId={selectedId}
               />
             </div>
           </div>
         </div>
 
         <div className="lg:col-span-2">
-          {selectedHostingId ? (
+          {selectedId ? (
             <HostingAgeTypeManager
-              hostingId={selectedHostingId}
-              onSuccess={handleAssociationUpdate}
+              selectedAgeTypes={hostingAgeTypeHook.selectedAgeTypes}
+              availableAgeTypes={hostingAgeTypeHook.availableAgeTypes}
+              isLoading={
+                !hostingAgeTypeHook.hostingData || !!hostingAgeTypeHook.error
+              }
+              isSubmitting={hostingAgeTypeHook.isSubmitting}
+              overlapError={hostingAgeTypeHook.overlapError}
+              onAddAgeType={hostingAgeTypeHook.handleAddAgeType}
+              onRemoveAgeType={(association) =>
+                hostingAgeTypeHook.handleRemoveAgeType(association.ageTypeId)
+              }
+              onSubmit={hostingAgeTypeHook.handleSubmit}
             />
           ) : (
             <div className="bg-white rounded-lg shadow p-8 text-center">
@@ -86,4 +112,6 @@ export default function HostingAgeTypeAssociationsPage() {
       </div>
     </div>
   );
-}
+};
+
+export default PageComponent;

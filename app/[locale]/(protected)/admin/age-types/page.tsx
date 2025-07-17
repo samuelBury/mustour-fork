@@ -75,7 +75,7 @@ export default function AgeTypesPage() {
         <div className="flex items-center gap-8">
           <h1 className="text-2xl font-semibold">Gestion des Types d'Âge</h1>
           <Link
-            href="/admin/age-types/associations"
+            href="/admin/age-types/associations/hosting"
             className="text-teal-600 hover:text-teal-800 underline text-sm"
           >
             Associer aux hébergements
