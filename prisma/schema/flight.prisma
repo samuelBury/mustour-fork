@@ -30,6 +30,7 @@ model Flight {
   organizationId       String
   documents            Document[]
   organization         Organization       @relation(fields: [organizationId], references: [id])
+  ageTypes             FlightAgeType[]
   flightAgencies       FlightAgency[]
   flightAgencySeats    FlightAgencySeat[]
   flightClasses        FlightClass[]

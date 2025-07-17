@@ -2,7 +2,7 @@
 import { useHostingAgeTypes } from "@/hooks/useHostingAgeType";
 import { useState } from "react";
 import useSWR from "swr";
-import { searchHostings } from "@/actions/hosting-age-types";
+import { searchHostings } from "@/actions/entity-age-types";
 import Link from "next/link";
 import { Hosting } from "@prisma/client";
 import { toast } from "@/components/ui/use-toast";

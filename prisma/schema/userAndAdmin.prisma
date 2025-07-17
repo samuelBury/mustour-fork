@@ -158,6 +158,7 @@ model AgeType {
   RoomType                  RoomType?                   @relation(fields: [roomTypeId], references: [id])
   AgeTypeCombinationAgeType AgeTypeCombinationAgeType[]
   hostings                  HostingAgeType[]
+  flights                   FlightAgeType[]
   restorationMeals          RestorationMeal[]
   RoomPrice                 RoomPrice[]
 }
@@ -175,5 +176,21 @@ model HostingAgeType {
 
   @@unique([hostingId, ageTypeId])
   @@index([hostingId])
+  @@index([ageTypeId])
+}
+
+model FlightAgeType {
+  id        String   @id @default(uuid())
+  flightId  String
+  ageTypeId String
+  order     Int
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ageType   AgeType  @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
+  flight    Flight   @relation(fields: [flightId], references: [id], onDelete: Cascade)
+
+  @@unique([flightId, ageTypeId])
+  @@index([flightId])
   @@index([ageTypeId])
 }

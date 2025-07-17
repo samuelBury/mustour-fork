@@ -6,6 +6,14 @@ import {
   HostingAgeTypeInput,
   updateHostingAgeTypes,
 } from "@/repository/hosting-age-types/mutations";
+import {
+  getFlightById,
+  getFlightAgeTypes,
+} from "@/repository/flight-age-types/queries";
+import {
+  FlightAgeTypeInput,
+  updateFlightAgeTypes,
+} from "@/repository/flight-age-types/mutations";
 import { getAllActiveAgeTypes } from "@/repository/age-types/queries";
 import { AgeType } from "@prisma/client";
 
@@ -14,13 +22,31 @@ type AgeTypeWithOutsideParentRoom = AgeType & {
   outsideParentRoom?: boolean;
 };
 
-export interface HostingAgeTypeAssociation {
+export type EntityType = "hosting" | "flight";
+
+export interface EntityAgeTypeAssociation {
   id: string;
   ageTypeId: string;
   order: number;
   isActive: boolean;
   ageType: AgeTypeWithOutsideParentRoom;
 }
+
+export type EntityAgeTypeInput = HostingAgeTypeInput | FlightAgeTypeInput;
+
+// Configuration pour chaque type d'entité
+const ENTITY_CONFIGS = {
+  hosting: {
+    getById: getHostingById,
+    getEntityAgeTypes: getHostingAgeTypes,
+    updateEntityAgeTypes: updateHostingAgeTypes,
+  },
+  flight: {
+    getById: getFlightById,
+    getEntityAgeTypes: getFlightAgeTypes,
+    updateEntityAgeTypes: updateFlightAgeTypes,
+  },
+};
 
 export class AgeTypeOverlapError extends Error {
   constructor(message: string) {
@@ -29,16 +55,25 @@ export class AgeTypeOverlapError extends Error {
   }
 }
 
-export async function getHostingWithAgeTypes(hostingId: string) {
-  return getHostingById(hostingId);
+export async function getEntityWithAgeTypes(
+  entityType: EntityType,
+  entityId: string
+) {
+  const config = ENTITY_CONFIGS[entityType];
+  return config.getById(entityId);
 }
 
-export async function getAvailableAgeTypesForHosting(hostingId: string) {
+export async function getAvailableAgeTypesForEntity(
+  entityType: EntityType,
+  entityId: string
+) {
+  const config = ENTITY_CONFIGS[entityType];
+
   // Obtenir tous les types d'âge actifs
   const allActiveAgeTypes = await getAllActiveAgeTypes();
 
-  // Obtenir les types d'âge déjà associés à cet hébergement
-  const existingAssociations = await getHostingAgeTypes(hostingId);
+  // Obtenir les types d'âge déjà associés à cette entité
+  const existingAssociations = await config.getEntityAgeTypes(entityId);
 
   // Identifier les IDs des types d'âge déjà associés
   const associatedIds = new Set(
@@ -77,7 +112,8 @@ export async function checkAgeTypeOverlaps(
   }
 
   // Récupérer tous les types d'âge pour vérifier leurs tranches
-  const allAgeTypes = await getAllActiveAgeTypes() as AgeTypeWithOutsideParentRoom[];
+  const allAgeTypes =
+    (await getAllActiveAgeTypes()) as AgeTypeWithOutsideParentRoom[];
 
   // Filtrer pour ne garder que les types d'âge concernés
   const selectedAgeTypes = allAgeTypes.filter((ageType) =>
@@ -101,7 +137,7 @@ export async function checkAgeTypeOverlaps(
         // Vérifier si l'un des types d'âge a outsideParentRoom activé
         const type1HasOutside = type1.outsideParentRoom === true;
         const type2HasOutside = type2.outsideParentRoom === true;
-        
+
         // Autoriser le chevauchement si l'un des deux a outsideParentRoom
         if (type1HasOutside || type2HasOutside) {
           continue; // Passer au prochain couple de types d'âge
@@ -118,12 +154,16 @@ export async function checkAgeTypeOverlaps(
   return { hasOverlap: false };
 }
 
-export async function updateHostingAgeTypeAssociations(
-  hostingId: string,
-  associations: HostingAgeTypeInput[]
+export async function updateEntityAgeTypeAssociations(
+  entityType: EntityType,
+  entityId: string,
+  associations: EntityAgeTypeInput[]
 ) {
+  const config = ENTITY_CONFIGS[entityType];
+
   // Valider que tous les types d'âge existent et sont actifs
-  const allActiveAgeTypes = await getAllActiveAgeTypes() as AgeTypeWithOutsideParentRoom[];
+  const allActiveAgeTypes =
+    (await getAllActiveAgeTypes()) as AgeTypeWithOutsideParentRoom[];
   const activeAgeTypeIds = new Set(allActiveAgeTypes.map((type) => type.id));
 
   // Vérifier que tous les types d'âge dans les associations sont valides
@@ -148,5 +188,39 @@ export async function updateHostingAgeTypeAssociations(
   }
 
   // Mettre à jour les associations
-  return updateHostingAgeTypes(hostingId, associations);
+  return config.updateEntityAgeTypes(entityId, associations);
+}
+
+// === WRAPPER FUNCTIONS POUR COMPATIBILITÉ ===
+
+// Hosting wrappers (pour ne pas casser le code existant)
+export async function getHostingWithAgeTypes(hostingId: string) {
+  return getEntityWithAgeTypes("hosting", hostingId);
+}
+
+export async function getAvailableAgeTypesForHosting(hostingId: string) {
+  return getAvailableAgeTypesForEntity("hosting", hostingId);
+}
+
+export async function updateHostingAgeTypeAssociations(
+  hostingId: string,
+  associations: HostingAgeTypeInput[]
+) {
+  return updateEntityAgeTypeAssociations("hosting", hostingId, associations);
+}
+
+// Flight wrappers (nouvelles fonctions)
+export async function getFlightWithAgeTypes(flightId: string) {
+  return getEntityWithAgeTypes("flight", flightId);
+}
+
+export async function getAvailableAgeTypesForFlight(flightId: string) {
+  return getAvailableAgeTypesForEntity("flight", flightId);
+}
+
+export async function updateFlightAgeTypeAssociations(
+  flightId: string,
+  associations: FlightAgeTypeInput[]
+) {
+  return updateEntityAgeTypeAssociations("flight", flightId, associations);
 }
