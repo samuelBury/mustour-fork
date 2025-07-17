@@ -2,18 +2,37 @@
 import { useEntityAgeTypes } from "@/hooks/useEntityAgeType";
 import { useState } from "react";
 import useSWR from "swr";
-import { searchHostings } from "@/actions/entity-age-types";
+import { searchEntities } from "@/actions/entity-age-types";
 import Link from "next/link";
 import { Hosting } from "@prisma/client";
 import { toast } from "@/components/ui/use-toast";
 import { EntityType, Flight } from "@/types/hosting-age-types";
-import HostingSearchBar from "./components/HostingSearchBar";
 import EntityList from "./components/EntityList";
 import EntityAgeTypeManager from "./components/EntityAgeTypeManager";
+import EntitySearchBar from "./components/EntitySearchBar";
 
 const PageComponent = ({ params }: { params: { type: string } }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const entityType = params.type as EntityType;
+
+  const { data, isLoading } = useSWR([entityType, searchQuery], () =>
+    searchEntities(entityType, searchQuery)
+  );
+
+  const entityAgeTypeHook = useEntityAgeTypes({
+    entityType,
+    entityId: selectedId || "",
+    onSuccess: () => {
+      toast({
+        title: "Associations mises à jour",
+        description: `Les types d'âge ont été associés au ${
+          entityType === "hosting" ? "hébergement" : "vol"
+        } avec succès.`,
+      });
+    },
+  });
 
   // Valider le type d'entité
   if (!["hosting", "flight"].includes(params.type)) {
@@ -29,28 +48,6 @@ const PageComponent = ({ params }: { params: { type: string } }) => {
       </div>
     );
   }
-
-  const entityType = params.type as EntityType;
-
-  // Pour l'instant, la recherche ne fonctionne que pour les hostings
-  // TODO: Ajouter une fonction de recherche générique
-  const { data, isLoading } = useSWR(
-    entityType === "hosting" ? ["hostings", searchQuery] : null,
-    () => searchHostings(searchQuery)
-  );
-
-  const entityAgeTypeHook = useEntityAgeTypes({
-    entityType,
-    entityId: selectedId || "",
-    onSuccess: () => {
-      toast({
-        title: "Associations mises à jour",
-        description: `Les types d'âge ont été associés au ${
-          entityType === "hosting" ? "hébergement" : "vol"
-        } avec succès.`,
-      });
-    },
-  });
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -83,18 +80,12 @@ const PageComponent = ({ params }: { params: { type: string } }) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-1 space-y-4">
-          {entityType === "hosting" ? (
-            <div className="bg-white rounded-lg shadow p-4">
-              <HostingSearchBar onSearch={handleSearch} />
-            </div>
-          ) : (
-            <div className="bg-white rounded-lg shadow p-4">
-              <p className="text-gray-500 text-center">
-                La recherche de {entityLabels[entityType].plural} n'est pas
-                encore implémentée.
-              </p>
-            </div>
-          )}
+          <div className="bg-white rounded-lg shadow p-4">
+            <EntitySearchBar
+              onSearch={handleSearch}
+              placeholder={`Rechercher un ${entityLabels[entityType].singular}...`}
+            />
+          </div>
           <div className="mt-4">
             <EntityList
               entities={data?.success ? data.data : []}

@@ -22,10 +22,23 @@ const ENTITY_CONFIGS = {
   },
   flight: {
     noItemsMessage: "Aucun vol trouvé",
-    getTitle: (entity: Flight) => `${entity.departure} → ${entity.arrival}`,
-    getLocation: (entity: Flight) =>
-      `${entity.departureDate} - ${entity.arrivalDate}`,
-    getCategory: (entity: Flight) => entity.flightType || "Vol",
+    getTitle: (entity: Flight) => {
+      const departure =
+        entity.departureCity || entity.departureAirport || "Départ";
+      const arrival = entity.arrivalCity || entity.arrivalAirport || "Arrivée";
+      return `${departure} → ${arrival}`;
+    },
+    getLocation: (entity: Flight) => {
+      const depDate = entity.departureDate
+        ? new Date(entity.departureDate).toLocaleDateString()
+        : "";
+      const arrDate = entity.arrivalDate
+        ? new Date(entity.arrivalDate).toLocaleDateString()
+        : "";
+      return depDate && arrDate ? `${depDate} - ${arrDate}` : entity.reference;
+    },
+    getCategory: (entity: Flight) =>
+      entity.airline || entity.flightNumber || "Vol",
     getStars: () => 0, // Flights don't have stars
   },
 } as const;

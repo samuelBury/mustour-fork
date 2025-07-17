@@ -2,6 +2,7 @@
 
 import { logger } from "@/utils/logger";
 import { getHostings } from "@/repository/hosting-age-types/queries";
+import { getFlights } from "@/repository/flight-age-types/queries";
 import { HostingAgeTypeInput } from "@/repository/hosting-age-types/mutations";
 import { FlightAgeTypeInput } from "@/repository/flight-age-types/mutations";
 import {
@@ -12,18 +13,37 @@ import {
 } from "@/services/age-type.service";
 import { EntityType } from "@/types/hosting-age-types";
 
-export async function searchHostings(search?: string, organizationId?: string) {
+const ENTITY_SEARCH_HANDLERS = {
+  hosting: getHostings,
+  flight: getFlights,
+} as const;
+
+export async function searchEntities(
+  entityType: EntityType,
+  search?: string,
+  organizationId?: string
+) {
   try {
-    const hostings = await getHostings(organizationId, search);
+    const searchHandler = ENTITY_SEARCH_HANDLERS[entityType];
+
+    if (!searchHandler) {
+      throw new Error(`Type d'entité non supporté: ${entityType}`);
+    }
+
+    const entities = await searchHandler(organizationId, search);
+
     return {
       success: true,
-      data: hostings,
+      data: entities,
     };
   } catch (error) {
-    logger({ message: "Failed to search hostings", context: error }).error();
+    logger({
+      message: `Failed to search ${entityType}s`,
+      context: error,
+    }).error();
     return {
       success: false,
-      error: "Erreur lors de la recherche d'hébergements",
+      error: `Erreur lors de la recherche de ${entityType}s`,
     };
   }
 }

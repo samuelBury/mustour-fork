@@ -3,11 +3,15 @@
 import { useState } from "react";
 import { MagnifyingGlassIcon as SearchIcon } from "@heroicons/react/24/outline";
 
-interface HostingSearchBarProps {
+interface EntitySearchBarProps {
   onSearch: (query: string) => void;
+  placeholder: string;
 }
 
-export default function HostingSearchBar({ onSearch }: HostingSearchBarProps) {
+export default function EntitySearchBar({
+  onSearch,
+  placeholder,
+}: EntitySearchBarProps) {
   const [query, setQuery] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -24,7 +28,7 @@ export default function HostingSearchBar({ onSearch }: HostingSearchBarProps) {
         <input
           type="text"
           className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-teal-500 focus:border-teal-500 sm:text-sm"
-          placeholder="Rechercher un hébergement..."
+          placeholder={placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />

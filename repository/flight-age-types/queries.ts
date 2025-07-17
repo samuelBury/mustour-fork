@@ -1,12 +1,81 @@
 import { db } from "@/lib/database/db";
 
-export async function getFlightById(flightId: string) {
-  return db.flight.findUnique({
-    where: { id: flightId },
-  });
-}
+export const getFlights = async (
+  organizationId?: string,
+  searchQuery?: string
+) => {
+  const whereClause = {
+    ...(organizationId && { organizationId }),
+    ...(searchQuery && {
+      OR: [
+        {
+          departureCity: {
+            contains: searchQuery,
+            mode: "insensitive" as const,
+          },
+        },
+        {
+          arrivalCity: { contains: searchQuery, mode: "insensitive" as const },
+        },
+        {
+          departureCountry: {
+            contains: searchQuery,
+            mode: "insensitive" as const,
+          },
+        },
+        {
+          arrivalCountry: {
+            contains: searchQuery,
+            mode: "insensitive" as const,
+          },
+        },
+        { airline: { contains: searchQuery, mode: "insensitive" as const } },
+        {
+          flightNumber: { contains: searchQuery, mode: "insensitive" as const },
+        },
+      ],
+    }),
+  };
 
-export async function getFlightAgeTypes(flightId: string) {
+  return db.flight.findMany({
+    where: whereClause,
+    select: {
+      id: true,
+      departureCity: true,
+      departureCountry: true,
+      departureAirport: true,
+      arrivalCity: true,
+      arrivalCountry: true,
+      arrivalAirport: true,
+      departureDate: true,
+      arrivalDate: true,
+      airline: true,
+      flightNumber: true,
+      reference: true,
+    },
+    orderBy: {
+      departureDate: "asc",
+    },
+  });
+};
+
+export const getFlightById = async (id: string) => {
+  return db.flight.findUnique({
+    where: { id },
+    include: {
+      ageTypes: {
+        include: {
+          ageType: true,
+        },
+        orderBy: {
+          order: "asc",
+        },
+      },
+    },
+  });
+};
+
+export const getFlightAgeTypes = async (flightId: string) => {
   return db.flightAgeType.findMany({
     where: {
       flightId,
@@ -18,7 +87,7 @@ export async function getFlightAgeTypes(flightId: string) {
       order: "asc",
     },
   });
-}
+};
 
 export async function getFlightAgeTypeById(id: string) {
   return db.flightAgeType.findUnique({

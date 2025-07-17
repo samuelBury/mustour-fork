@@ -15,13 +15,17 @@ export type Hosting = {
 
 export type Flight = {
   id: string;
-  departure: string;
-  arrival: string;
-  departureDate: string;
-  arrivalDate: string;
-  flightType?: string;
-  airline?: string;
-  flightNumber?: string;
+  departureCity: string | null;
+  departureCountry: string | null;
+  departureAirport: string | null;
+  arrivalCity: string | null;
+  arrivalCountry: string | null;
+  arrivalAirport: string | null;
+  departureDate: Date | null;
+  arrivalDate: Date | null;
+  airline: string | null;
+  flightNumber: string | null;
+  reference: string;
 };
 
 export type HostingDetailed = Hosting & {

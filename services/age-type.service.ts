@@ -76,7 +76,9 @@ export async function getAvailableAgeTypesForEntity(
 
   // Identifier les IDs des types d'âge déjà associés
   const associatedIds = new Set(
-    existingAssociations.map((assoc) => assoc.ageTypeId)
+    existingAssociations.map(
+      (assoc: EntityAgeTypeAssociation) => assoc.ageTypeId
+    )
   );
 
   // Filtrer pour obtenir uniquement les types d'âge non associés
