@@ -1,3 +1,5 @@
+import { FlightAgeTypeInput } from "@/repository/flight-age-types/mutations";
+import { HostingAgeTypeInput } from "@/repository/hosting-age-types/mutations";
 import { z } from "zod";
 
 export type Hosting = {
@@ -44,9 +46,24 @@ export type AgeTypeBasic = {
   outsideParentRoom?: boolean;
 };
 
+export type EntityType = "hosting" | "flight";
+
+export interface EntityAgeTypeWithAgeType {
+  id: string;
+  ageTypeId: string;
+  entityId: string;
+  order: number;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  ageType: AgeTypeBasic;
+}
+
+export type EntityAgeTypeInput = HostingAgeTypeInput | FlightAgeTypeInput;
+
 export type AvailableAgeTypesResult = {
   available: AgeTypeBasic[];
-  associated: HostingAgeTypeWithAgeType[];
+  associated: EntityAgeTypeWithAgeType[];
 };
 
 export const hostingAgeTypeSchema = z.object({

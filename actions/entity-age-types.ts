@@ -8,9 +8,9 @@ import {
   getAvailableAgeTypesForEntity,
   getEntityWithAgeTypes,
   updateEntityAgeTypeAssociations,
-  EntityType,
   EntityAgeTypeInput,
 } from "@/services/age-type.service";
+import { EntityType } from "@/types/hosting-age-types";
 
 export async function searchHostings(search?: string, organizationId?: string) {
   try {

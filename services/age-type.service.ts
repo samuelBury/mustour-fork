@@ -16,13 +16,12 @@ import {
 } from "@/repository/flight-age-types/mutations";
 import { getAllActiveAgeTypes } from "@/repository/age-types/queries";
 import { AgeType } from "@prisma/client";
+import { EntityType } from "@/types/hosting-age-types";
 
 // Type étendu pour inclure outsideParentRoom
 type AgeTypeWithOutsideParentRoom = AgeType & {
   outsideParentRoom?: boolean;
 };
-
-export type EntityType = "hosting" | "flight";
 
 export interface EntityAgeTypeAssociation {
   id: string;

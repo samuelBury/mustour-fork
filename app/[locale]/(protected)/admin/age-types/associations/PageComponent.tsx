@@ -1,5 +1,5 @@
 "use client";
-import { useHostingAgeTypes } from "@/hooks/useHostingAgeType";
+import { useEntityAgeTypes } from "@/hooks/useEntityAgeType";
 import { useState } from "react";
 import useSWR from "swr";
 import { searchHostings } from "@/actions/entity-age-types";
@@ -33,8 +33,9 @@ const PageComponent = ({ params }: { params: { type: string } }) => {
     searchHostings(searchQuery)
   );
 
-  const hostingAgeTypeHook = useHostingAgeTypes({
-    hostingId: selectedId || "",
+  const entityAgeTypeHook = useEntityAgeTypes({
+    entityType: "hosting",
+    entityId: selectedId || "",
     onSuccess: () => {
       toast({
         title: "Associations mises à jour",
@@ -87,18 +88,18 @@ const PageComponent = ({ params }: { params: { type: string } }) => {
         <div className="lg:col-span-2">
           {selectedId ? (
             <HostingAgeTypeManager
-              selectedAgeTypes={hostingAgeTypeHook.selectedAgeTypes}
-              availableAgeTypes={hostingAgeTypeHook.availableAgeTypes}
+              selectedAgeTypes={entityAgeTypeHook.selectedAgeTypes}
+              availableAgeTypes={entityAgeTypeHook.availableAgeTypes}
               isLoading={
-                !hostingAgeTypeHook.hostingData || !!hostingAgeTypeHook.error
+                !entityAgeTypeHook.entityData || !!entityAgeTypeHook.error
               }
-              isSubmitting={hostingAgeTypeHook.isSubmitting}
-              overlapError={hostingAgeTypeHook.overlapError}
-              onAddAgeType={hostingAgeTypeHook.handleAddAgeType}
+              isSubmitting={entityAgeTypeHook.isSubmitting}
+              overlapError={entityAgeTypeHook.overlapError}
+              onAddAgeType={entityAgeTypeHook.handleAddAgeType}
               onRemoveAgeType={(association) =>
-                hostingAgeTypeHook.handleRemoveAgeType(association.ageTypeId)
+                entityAgeTypeHook.handleRemoveAgeType(association.ageTypeId)
               }
-              onSubmit={hostingAgeTypeHook.handleSubmit}
+              onSubmit={entityAgeTypeHook.handleSubmit}
             />
           ) : (
             <div className="bg-white rounded-lg shadow p-8 text-center">
