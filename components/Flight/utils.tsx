@@ -402,7 +402,7 @@ const QuantityMaxCell = ({
   );
 };
 
-type AllotmentFieldPrefix = "flightAgencySeatsAllotment" | "flightAgencySeats";
+type AllotmentFieldPrefix = "flightAgencySeatsAllotment" | "flightAgencySeats" | `allotmentAgencies.${number}.flightAgencySeats`;
 
 export const allotmentColumns = ({
   control,

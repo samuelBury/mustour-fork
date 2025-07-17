@@ -243,6 +243,7 @@ const SeatManagement = ({
         seatPurchases: formData.seatPurchases || [],
         flightAgencySeats: formData.flightAgencySeats || [],
         flightAgencySeatsAllotment: formData.flightAgencySeatsAllotment || [],
+        allotmentAgencies: formData.allotmentAgencies || [],
       });
 
       if (!result.success) {

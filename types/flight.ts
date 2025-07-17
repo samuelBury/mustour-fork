@@ -239,6 +239,20 @@ export const flightRaw = z.object({
     )
     .optional()
     .default([]),
+  allotmentAgencies: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        agencyName: z.string().min(1, "Le nom de l'agence est requis"),
+        responsibleName: z.string().optional(),
+        responsibleRole: z.string().optional(),
+        totalSeats: z.coerce.number().min(0),
+        hasAccess: z.boolean().default(false),
+        flightAgencySeats: z.array(flightAgencySeatSchema).default([]),
+      })
+    )
+    .optional()
+    .default([]),
 
   // Agences de voyage
   // flightAgencies: z.array(flightAgencySchema).optional(),
@@ -429,11 +443,22 @@ export type AllotmentBlock = {
   seats: FlightAgencySeatFormData[];
 };
 
+export type AllotmentAgency = {
+  id?: string;
+  agencyName: string;
+  responsibleName?: string;
+  responsibleRole?: string;
+  totalSeats: number;
+  hasAccess: boolean;
+  flightAgencySeats: FlightAgencySeatFormData[];
+};
+
 export type FlightWithMaxBaggageWeight = FlightRawData & {
   flightAgencies: FlightAgencyFormData[];
   maxHandLuggageWeight?: number;
   maxHoldLuggageWeight?: number;
   flightAgencySeats: FlightAgencySeat[];
+  allotmentAgencies?: AllotmentAgency[];
 };
 
 export interface FlightAgencySeat {

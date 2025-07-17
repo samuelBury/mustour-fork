@@ -9,9 +9,15 @@ import {
   FlightAgencySeat,
   Prisma,
   FlightAgencySeatAllocationType,
+  SeatBaggage,
 } from "@prisma/client";
 import { computeCrudOperations } from "@/lib/utils/crud-operations";
-import { BaggageType } from "@/types/seatPurchase";
+import {
+  BaggageType,
+  ClientType,
+  SeatClass,
+  SeatCategory,
+} from "@/types/seatPurchase";
 
 type FlightWithIncludes = Prisma.FlightGetPayload<{
   include: {
@@ -279,7 +285,46 @@ export const flightService = {
       ),
     });
 
-    // Reconstruct allotment blocks from flightAgencySeats
+    // Get allotment agencies (agencies that have allotment seats)
+    const allotmentAgencies = flight.flightAgencies.map((agency) => ({
+      id: agency.id,
+      agencyName: agency.agencyName,
+      responsibleName: agency.responsibleName,
+      responsibleRole: agency.responsibleRole,
+      totalSeats: agency.totalSeats,
+      hasAccess: agency.hasAccess,
+      flightAgencySeats: agency.flightAgencySeats
+        .filter((seat) => seat.allocationType === "ALLOTMENT")
+        .map((seat: FlightAgencySeat & { seatBaggages: SeatBaggage[] }) => ({
+          id: seat.id,
+          clientType: seat.clientType as ClientType,
+          seatClass: seat.seatClass as SeatClass,
+          category: seat.category as SeatCategory,
+          basePrice: seat.basePrice || 0,
+          airportTax: seat.airportTax || 0,
+          sellingPrice: seat.sellingPrice,
+          quantityBase: seat.quantityBase || 0,
+          quantityMax: seat.quantityMax || 0,
+          baggages:
+            seat.seatBaggages?.map((sb: SeatBaggage) => ({
+              id: sb.id,
+              baggageType: sb.baggageType as BaggageType,
+              weight: sb.weight,
+              isIncluded: sb.isIncluded,
+              price: sb.price,
+              customType: sb.customType,
+              info: sb.info,
+              handLuggageIcon: sb.handLuggageIcon,
+            })) || [],
+        })),
+    }));
+
+    console.log(
+      "allotmentAgencies",
+      JSON.stringify(flight.flightAgencies, null, 2)
+    );
+
+    // For backward compatibility, also reconstruct allotment blocks from flightAgencySeats
     const allotmentBlocks = [];
     const allotmentSeats = flight.flightAgencySeats.filter(
       (seat) => seat.allocationType === "ALLOTMENT"
@@ -291,17 +336,17 @@ export const flightService = {
       if (!acc[groupName]) acc[groupName] = [];
       acc[groupName].push({
         id: seat.id,
-        clientType: seat.clientType as any,
-        seatClass: seat.seatClass as any,
-        category: seat.category as any,
+        clientType: seat.clientType as ClientType,
+        seatClass: seat.seatClass as SeatClass,
+        category: seat.category as SeatCategory,
         basePrice: seat.basePrice,
         airportTax: seat.airportTax,
         sellingPrice: seat.sellingPrice,
         quantityBase: seat.quantityBase,
         quantityMax: seat.quantityMax,
-        baggages: seat.seatBaggages.map((sb) => ({
+        baggages: seat.seatBaggages.map((sb: SeatBaggage) => ({
           id: sb.id,
-          baggageType: sb.baggageType as any,
+          baggageType: sb.baggageType as BaggageType,
           weight: sb.weight,
           isIncluded: sb.isIncluded,
           price: sb.price,
@@ -343,6 +388,8 @@ export const flightService = {
       maxHoldLuggageWeight,
       totalAllocatedSeats,
       allotmentBlocks: allotmentBlocks.length > 0 ? allotmentBlocks : undefined,
+      allotmentAgencies:
+        allotmentAgencies.length > 0 ? allotmentAgencies : undefined,
     };
   },
 
@@ -888,6 +935,246 @@ export const flightService = {
     });
   },
 
+  async updateAllotmentAgencies(
+    prisma: typeof db,
+    flightId: string,
+    allotmentAgencies: FlightFormData["allotmentAgencies"],
+    organizationId: string
+  ) {
+    // Get existing allotment agencies with their seats
+    const existingAgencies = await prisma.flightAgency.findMany({
+      where: {
+        flightId,
+      },
+      include: {
+        flightAgencySeats: {
+          where: { allocationType: "ALLOTMENT" },
+          include: { seatBaggages: true },
+        },
+      },
+    });
+
+    // Prepare IDs for comparison
+    const incomingAgencyIds = allotmentAgencies
+      .filter((agency) => agency.id)
+      .map((agency) => agency.id!);
+
+    const existingAgencyIds = existingAgencies.map((agency) => agency.id);
+
+    const newAgencies = allotmentAgencies.filter(
+      (agency) => !existingAgencyIds.includes(agency.id)
+    );
+
+    const agenciesToUpdate = allotmentAgencies.filter((agency) =>
+      existingAgencyIds.includes(agency.id)
+    );
+
+    // Determine agencies to delete
+    const agencyIdsToDelete = existingAgencyIds.filter(
+      (id) => !incomingAgencyIds.includes(id)
+    );
+
+    console.log("existingAgencies", JSON.stringify(existingAgencies, null, 2));
+    console.log("newAgencies", JSON.stringify(newAgencies, null, 2));
+
+    // Process all updates in a single flight update
+    const updatedFlight = await prisma.flight.update({
+      where: { id: flightId },
+      data: {
+        flightAgencies: {
+          // Delete removed agencies
+          deleteMany:
+            agencyIdsToDelete.length > 0
+              ? { id: { in: agencyIdsToDelete } }
+              : undefined,
+
+          // Update existing agencies
+          update: agenciesToUpdate.map((agency) => {
+            const existingAgency = existingAgencies.find(
+              (ea) => ea.id === agency.id
+            );
+            const existingSeatIds =
+              existingAgency?.flightAgencySeats.map((s) => s.id) || [];
+            const incomingSeatIds = agency.flightAgencySeats
+              .filter((s) => s.id)
+              .map((s) => s.id!);
+
+            return {
+              where: { id: agency.id! },
+              data: {
+                agencyName: agency.agencyName,
+                responsibleName: agency.responsibleName,
+                responsibleRole: agency.responsibleRole,
+                totalSeats: agency.totalSeats,
+                hasAccess: agency.hasAccess,
+                flightAgencySeats: {
+                  // Delete removed seats
+                  deleteMany: {
+                    AND: [
+                      { flightAgencyId: agency.id },
+                      { allocationType: "ALLOTMENT" },
+                      existingSeatIds.length > 0
+                        ? {
+                            id: {
+                              notIn:
+                                incomingSeatIds.length > 0
+                                  ? incomingSeatIds
+                                  : [""],
+                            },
+                          }
+                        : {},
+                    ],
+                  },
+                  // Create new seats
+                  create: agency.flightAgencySeats
+                    .filter((seat) => !existingSeatIds.includes(seat.id))
+                    .map((seat) => ({
+                      clientType: seat.clientType,
+                      seatClass: seat.seatClass,
+                      category: seat.category,
+                      basePrice: seat.basePrice,
+                      airportTax: seat.airportTax,
+                      sellingPrice: seat.sellingPrice,
+                      quantityBase: seat.quantityBase,
+                      quantityMax: seat.quantityMax,
+                      allocationType: "ALLOTMENT",
+                      flightId: flightId,
+                      date: seat.date ? new Date(seat.date) : null,
+                      seatBaggages: {
+                        create: (seat.baggages || []).map((baggage) => ({
+                          baggageType: baggage.baggageType,
+                          weight: baggage.weight || 0,
+                          isIncluded: baggage.isIncluded || false,
+                          price: baggage.price || 0,
+                          customType: baggage.customType || null,
+                          info: baggage.info || null,
+                          handLuggageIcon: baggage.handLuggageIcon || null,
+                        })),
+                      },
+                    })),
+                  // Update existing seats
+                  update: agency.flightAgencySeats
+                    .filter(
+                      (seat) => seat.id && existingSeatIds.includes(seat.id)
+                    )
+                    .map((seat) => {
+                      const existingSeat =
+                        existingAgency?.flightAgencySeats.find(
+                          (s) => s.id === seat.id
+                        );
+                      const existingBaggageIds =
+                        existingSeat?.seatBaggages.map((b) => b.id) || [];
+                      const incomingBaggageIds = (seat.baggages || [])
+                        .filter((b) => b.id)
+                        .map((b) => b.id!);
+
+                      return {
+                        where: { id: seat.id! },
+                        data: {
+                          clientType: seat.clientType,
+                          seatClass: seat.seatClass,
+                          category: seat.category,
+                          basePrice: seat.basePrice,
+                          airportTax: seat.airportTax,
+                          sellingPrice: seat.sellingPrice,
+                          quantityBase: seat.quantityBase,
+                          quantityMax: seat.quantityMax,
+                          date: seat.date ? new Date(seat.date) : null,
+                          seatBaggages: {
+                            // Delete removed baggages
+                            deleteMany:
+                              existingBaggageIds.length > 0
+                                ? {
+                                    id: {
+                                      notIn:
+                                        incomingBaggageIds.length > 0
+                                          ? incomingBaggageIds
+                                          : [""],
+                                    },
+                                  }
+                                : {},
+                            // Create new baggages
+                            create: (seat.baggages || [])
+                              .filter((baggage) => !baggage.id)
+                              .map((baggage) => ({
+                                baggageType: baggage.baggageType,
+                                weight: baggage.weight || 0,
+                                isIncluded: baggage.isIncluded || false,
+                                price: baggage.price || 0,
+                                customType: baggage.customType || null,
+                                info: baggage.info || null,
+                                handLuggageIcon:
+                                  baggage.handLuggageIcon || null,
+                              })),
+                            // Update existing baggages
+                            update: (seat.baggages || [])
+                              .filter(
+                                (baggage) =>
+                                  baggage.id &&
+                                  existingBaggageIds.includes(baggage.id)
+                              )
+                              .map((baggage) => ({
+                                where: { id: baggage.id! },
+                                data: {
+                                  baggageType: baggage.baggageType,
+                                  weight: baggage.weight || 0,
+                                  isIncluded: baggage.isIncluded || false,
+                                  price: baggage.price || 0,
+                                  customType: baggage.customType || null,
+                                  info: baggage.info || null,
+                                  handLuggageIcon:
+                                    baggage.handLuggageIcon || null,
+                                },
+                              })),
+                          },
+                        },
+                      };
+                    }),
+                },
+              },
+            };
+          }),
+
+          // Create new agencies
+          create: newAgencies.map((agency) => ({
+            agencyName: agency.agencyName,
+            responsibleName: agency.responsibleName,
+            responsibleRole: agency.responsibleRole,
+            totalSeats: agency.totalSeats,
+            hasAccess: agency.hasAccess,
+            organizationId,
+            flightAgencySeats: {
+              create: agency.flightAgencySeats.map((seat) => ({
+                clientType: seat.clientType,
+                seatClass: seat.seatClass,
+                category: seat.category,
+                basePrice: seat.basePrice,
+                airportTax: seat.airportTax,
+                sellingPrice: seat.sellingPrice,
+                quantityBase: seat.quantityBase,
+                quantityMax: seat.quantityMax,
+                allocationType: "ALLOTMENT",
+                flightId: flightId,
+                date: seat.date ? new Date(seat.date) : null,
+                seatBaggages: {
+                  create: (seat.baggages || []).map((baggage) => ({
+                    baggageType: baggage.baggageType,
+                    weight: baggage.weight || 0,
+                    isIncluded: baggage.isIncluded || false,
+                    price: baggage.price || 0,
+                    customType: baggage.customType || null,
+                    info: baggage.info || null,
+                    handLuggageIcon: baggage.handLuggageIcon || null,
+                  })),
+                },
+              })),
+            },
+          })),
+        },
+      },
+    });
+  },
+
   async updateFlightSeatsOnly(
     flightId: string,
     data: {
@@ -895,6 +1182,7 @@ export const flightService = {
       flightAgencySeats: FlightFormData["flightAgencySeats"];
       flightAgencySeatsAllotment?: FlightFormData["flightAgencySeatsAllotment"];
       allotmentBlocks?: FlightFormData["allotmentBlocks"];
+      allotmentAgencies?: FlightFormData["allotmentAgencies"];
     }
   ) {
     const user = await getCurrentUser();
@@ -916,9 +1204,18 @@ export const flightService = {
         );
       }
 
-      // Handle new allotmentBlocks format
-      if (data.allotmentBlocks && data.allotmentBlocks.length > 0) {
-        // Flatten all seats from all blocks into a single array
+      console.log("data.allotmentAgencies", data.allotmentAgencies);
+
+      // Handle new allotmentAgencies format with FlightAgency
+      if (data.allotmentAgencies && data.allotmentAgencies.length > 0) {
+        await this.updateAllotmentAgencies(
+          prisma,
+          flightId,
+          data.allotmentAgencies,
+          user.organizationId
+        );
+      } else if (data.allotmentBlocks && data.allotmentBlocks.length > 0) {
+        // Handle allotmentBlocks format
         const allAllotmentSeats = data.allotmentBlocks.flatMap(
           (block, blockIndex) =>
             block.seats.map((seat, seatIndex) => ({

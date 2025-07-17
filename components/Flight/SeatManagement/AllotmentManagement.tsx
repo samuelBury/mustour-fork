@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   Control,
   UseFormSetValue,
@@ -8,16 +7,11 @@ import {
   useFieldArray,
   FieldErrors,
 } from "react-hook-form";
-import { FlightAgencySeatFormData, FlightFormData } from "@/types/flight";
-import { TableForm } from "@/components/Form/TableForm";
+import { FlightFormData, AllotmentAgency } from "@/types/flight";
 import Button from "@/components/Button";
-import { Pencil, Plus, Trash2 } from "lucide-react";
-import { allotmentColumns } from "@/components/Flight/utils";
-import { useSetAtom, useAtomValue } from "jotai";
-import { editModesAtom } from "@/atoms/transport";
-import { store } from "@/providers/JotaiProvider";
-import BaggagePolicyModal from "@/components/Flight/Bagages/BaggagePolicyModal";
+import { Plus } from "lucide-react";
 import BlockTitle from "@/components/BlockTitle";
+import AllotmentAgencyBlock from "./AllotmentAgencyBlock";
 
 interface AllotmentManagementProps {
   control: Control<FlightFormData>;
@@ -38,57 +32,34 @@ export const AllotmentManagement = ({
   errors,
   flightInfo,
 }: AllotmentManagementProps) => {
-  const editModes = useAtomValue(editModesAtom, { store });
-  const setEditModesAtom = useSetAtom(editModesAtom, { store });
-  const [baggageRow, setBaggageRow] = useState<number | null>(null);
-
   const {
-    fields: allotmentSeatsFields,
-    append: appendSeat,
-    remove: removeSeat,
+    fields: agencyFields,
+    append: appendAgency,
+    remove: removeAgency,
   } = useFieldArray({
     control,
-    name: "flightAgencySeatsAllotment",
+    name: "allotmentAgencies",
     keyName: "fieldId",
   });
 
-  // Crée une ligne vierge en mode 'allotment'
-  const makeNewAllotmentItem = (
-    businessId?: string
-  ): FlightAgencySeatFormData => ({
-    id: businessId || "",
-    clientType: "adult",
-    seatClass: "economy",
-    category: "standard",
-    basePrice: 0,
-    airportTax: 0,
-    quantityBase: 1,
-    quantityMax: 0,
-    baggages: [],
+  const makeNewAllotmentAgency = (): AllotmentAgency => ({
+    id: crypto.randomUUID(),
+    agencyName: "",
+    responsibleName: "",
+    responsibleRole: "",
+    totalSeats: 0,
+    hasAccess: false,
+    flightAgencySeats: [],
   });
 
-  const handleAddAllotment = () => {
-    const newId = crypto.randomUUID();
-    const newItem = makeNewAllotmentItem(newId);
-    appendSeat(newItem);
-    setEditModesAtom((m) => ({
-      ...m,
-      [newId]: true,
-    }));
+  const handleAddAgency = () => {
+    const newAgency = makeNewAllotmentAgency();
+    appendAgency(newAgency);
   };
 
-  const columns = allotmentColumns({
-    control,
-    flightAgencySeatsFields: allotmentSeatsFields.map((field, idx) => ({
-      ...field,
-      id: field.id || `temp_${idx}`,
-    })) as FlightAgencySeatFormData[],
-    editModes,
-    setBaggageRow,
-    fieldPrefix: "flightAgencySeatsAllotment",
-    setValue,
-    getValues,
-  });
+  const handleRemoveAgency = (index: number) => {
+    removeAgency(index);
+  };
 
   return (
     <BlockTitle
@@ -100,75 +71,37 @@ export const AllotmentManagement = ({
         content: "space-y-4",
       }}
     >
-      <TableForm<FlightAgencySeatFormData>
-        columns={columns}
-        data={allotmentSeatsFields as unknown as FlightAgencySeatFormData[]}
-        onAdd={handleAddAllotment}
-        onRemove={(i) => removeSeat(i)}
-        addButtonText="+ Créer un allotement"
-        classNames={{
-          tableClassName: "w-full",
-          headerClassName: "border text-center",
-          rowClassName: "border-b hover:bg-gray-50",
-          cellClassName: "p-2",
-          addButtonClassName:
-            "mt-4 px-4 py-2 bg-primary-700 text-white rounded",
-        }}
-        errors={errors}
-        arrayFieldName="flightAgencySeatsAllotment"
-        actions={(item, i) => (
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="transparent"
-              onClick={() => removeSeat(i)}
-              className="p-1 text-red-600"
-            >
-              <Trash2 size={16} />
-            </Button>
-            <Button
-              type="button"
-              variant="transparent"
-              onClick={() => {
-                const seatId = allotmentSeatsFields[i]?.id || `temp_${i}`;
-                setEditModesAtom((prev) => ({
-                  ...prev,
-                  [seatId]: !prev[seatId],
-                }));
-              }}
-              className="p-1 text-blue-600"
-            >
-              <Pencil size={16} />
-            </Button>
-            <Button
-              type="button"
-              variant="transparent"
-              onClick={handleAddAllotment}
-              className="p-1 text-green-600"
-            >
-              <Plus size={16} />
-            </Button>
+      <div className="space-y-4">
+        {agencyFields.map((agency, index) => (
+          <AllotmentAgencyBlock
+            key={agency.fieldId}
+            agency={agency as AllotmentAgency}
+            agencyIndex={index}
+            control={control}
+            setValue={setValue}
+            getValues={getValues}
+            errors={errors}
+            onRemoveAgency={handleRemoveAgency}
+            flightInfo={flightInfo}
+          />
+        ))}
+
+        <Button
+          type="button"
+          onClick={handleAddAgency}
+          className="mt-4 px-4 py-2 bg-primary-700 text-white rounded flex items-center gap-2"
+        >
+          <Plus size={20} />
+          Ajouter une agence d'allotement
+        </Button>
+
+        {agencyFields.length === 0 && (
+          <div className="text-center text-gray-500 py-8">
+            Aucune agence d'allotement. Cliquez sur le bouton ci-dessus pour en
+            ajouter une.
           </div>
         )}
-      />
-
-      <BaggagePolicyModal
-        isOpen={baggageRow !== null}
-        setValue={setValue}
-        getValues={getValues}
-        baggageFieldPath={`flightAgencySeatsAllotment.${baggageRow}.baggages`}
-        onClose={() => setBaggageRow(null)}
-        passengerInfo={
-          baggageRow !== null && allotmentSeatsFields[baggageRow]
-            ? {
-                type: allotmentSeatsFields[baggageRow].clientType,
-                category: allotmentSeatsFields[baggageRow].category,
-                seatClass: allotmentSeatsFields[baggageRow].seatClass,
-              }
-            : undefined
-        }
-        flightInfo={flightInfo}
-      />
+      </div>
     </BlockTitle>
   );
 };

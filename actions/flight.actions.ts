@@ -123,6 +123,7 @@ export async function updateFlightSeats(
     seatPurchases: FlightFormData["seatPurchases"];
     flightAgencySeats: FlightFormData["flightAgencySeats"];
     flightAgencySeatsAllotment?: FlightFormData["flightAgencySeatsAllotment"];
+    allotmentAgencies?: FlightFormData["allotmentAgencies"];
   }
 ): Promise<FlightResponse> {
   try {
