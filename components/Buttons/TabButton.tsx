@@ -19,7 +19,7 @@ const TabButtons: React.FC<TabButtonsProps> = ({
   currentTab,
   buttons,
   onTabChange,
-  containerClassName = "flex gap-2",
+  containerClassName = "flex gap-1",
 }) => {
   return (
     <div className={containerClassName}>
@@ -30,9 +30,9 @@ const TabButtons: React.FC<TabButtonsProps> = ({
             key={btn.value}
             type="button"
             onClick={() => onTabChange(btn.value)}
-            className="bg-lightGray hover:bg-lightGray/80 text-black-500 flex flex-col text-sm items-center gap-2 px-2 py-1 rounded-md border border-black-500"
+            className="bg-lightGray hover:bg-lightGray/80 text-black-500 flex flex-col text-xs items-center gap-1 px-1 py-0.5 rounded-md border border-black-500"
           >
-            {btn.icon}
+            <div className="w-3 h-3">{btn.icon}</div>
             {btn.label}
           </Button>
         ))}

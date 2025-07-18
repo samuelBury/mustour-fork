@@ -434,4 +434,14 @@ const tabButtons: TabButtonConfig[] = [
     label: "Périodes tarifaires",
     icon: <DollarSign className="w-4 h-4" />,
   },
+  {
+    value: "retrocession",
+    label: "Rétrocession",
+    icon: <Building2 className="w-4 h-4" />,
+  },
+  {
+    value: "allotment",
+    label: "Allotement",
+    icon: <Building2 className="w-4 h-4" />,
+  },
 ];
