@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { flightSchema, FlightFormData } from "@/types/flight";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "@/components/ui/use-toast";
 import { DocumentsModal } from "@/components/Form/DocumentsModal";
 import FlightInfo from "@/components/Flight/FlightInfo";
@@ -20,6 +20,7 @@ import { editModesAtom } from "@/atoms/transport";
 import { useSetAtom } from "jotai";
 import { store } from "@/providers/JotaiProvider";
 import { luggageCount } from "@/lib/flight/helpers";
+import Button from "@/components/Button";
 
 const FlightForm = ({
   initialData,
@@ -28,11 +29,27 @@ const FlightForm = ({
   isEdit = false,
 }: FlightFormProps) => {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
   const [documentsToDelete, setDocumentsToDelete] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState("form");
+
+  const getCurrentTab = () => {
+    const tab = searchParams.get("flightTab");
+    return tab === "seatManagement" ? "seatManagement" : "form";
+  };
+
+  const handleTabChange = (tab: "form" | "seatManagement") => {
+    const newSearchParams = new URLSearchParams(searchParams);
+    if (tab === "seatManagement") {
+      newSearchParams.set("flightTab", "seatManagement");
+    } else {
+      newSearchParams.delete("flightTab");
+    }
+    router.push(pathname + "?" + newSearchParams.toString());
+  };
 
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
 
@@ -170,17 +187,13 @@ const FlightForm = ({
     0
   );
 
-  if (activeTab === "seats") {
+  if (getCurrentTab() === "seatManagement") {
     return (
       <div className="flex flex-col gap-4">
         <div className="flex gap-4 mb-4">
-          <button
-            type="button"
-            onClick={() => setActiveTab("form")}
-            className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-md"
-          >
+          <Button variant="primary" onClick={() => handleTabChange("form")}>
             ← Retour au formulaire
-          </button>
+          </Button>
         </div>
 
         <SeatManagement
@@ -297,13 +310,12 @@ const FlightForm = ({
 
         {initialData?.id && (
           <div className="flex justify-center">
-            <button
-              type="button"
-              onClick={() => setActiveTab("seats")}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-md"
+            <Button
+              variant="primary"
+              onClick={() => handleTabChange("seatManagement")}
             >
               Gérer les sièges
-            </button>
+            </Button>
           </div>
         )}
 

@@ -8,6 +8,7 @@ import {
   useFieldArray,
   FieldErrors,
 } from "react-hook-form";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { FlightFormData, flightSchema } from "@/types/flight";
 import { SeatPurchaseItem } from "@/types/seatPurchase";
 import { TableForm } from "@/components/Form/TableForm";
@@ -63,6 +64,8 @@ interface SeatManagementProps {
   flightId?: string;
 }
 
+type SeatTab = "purchase" | "sale" | "allotment";
+
 const SeatManagement = ({
   control,
   setValue,
@@ -72,16 +75,29 @@ const SeatManagement = ({
   seatsInfo,
   flightId,
 }: SeatManagementProps) => {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { ageTypes } = useFlightAgeTypes(flightId);
-  const [activeTab, setActiveTab] = useState<"purchase" | "sale" | "allotment">(
-    "purchase"
-  );
   const [baggageRow, setBaggageRow] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
   const editModes = useAtomValue(editModesAtom, { store });
+
+  const getCurrentSeatTab = (): SeatTab => {
+    const seatTab = searchParams.get("seatTab");
+    return seatTab === "sale" || seatTab === "allotment" ? seatTab : "purchase";
+  };
+
+  const handleTabChange = (tab: SeatTab) => {
+    const newSearchParams = new URLSearchParams(searchParams);
+    newSearchParams.set("seatTab", tab);
+    router.push(
+      pathname + window.location.hash + "?" + newSearchParams.toString()
+    );
+  };
 
   const {
     fields: seatPurchasesFields,
@@ -92,8 +108,6 @@ const SeatManagement = ({
     name: "seatPurchases",
     keyName: "fieldId",
   });
-
-  console.log("seatPurchasesFields", seatPurchasesFields);
 
   useEffect(() => {
     seatPurchasesFields.forEach((field, index) => {
@@ -323,11 +337,10 @@ const SeatManagement = ({
           {tabs.map((tab) => (
             <Button
               key={tab.id}
-              type="button"
               variant="transparent"
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabChange(tab.id)}
               className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                activeTab === tab.id
+                getCurrentSeatTab() === tab.id
                   ? "border-teal-500 text-teal-600"
                   : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
               }`}
@@ -350,7 +363,7 @@ const SeatManagement = ({
       )}
 
       <div className="mt-4">
-        {activeTab === "purchase" && (
+        {getCurrentSeatTab() === "purchase" && (
           <TableForm<SeatPurchaseItem>
             columns={purchaseColumns}
             data={seatPurchasesFields as unknown as SeatPurchaseItem[]}
@@ -402,7 +415,7 @@ const SeatManagement = ({
             addButtonText="+ Créer un achat"
           />
         )}
-        {activeTab === "sale" && (
+        {getCurrentSeatTab() === "sale" && (
           <SaleManagement
             errors={errors}
             control={control}
@@ -412,7 +425,7 @@ const SeatManagement = ({
           />
         )}
 
-        {activeTab === "allotment" && (
+        {getCurrentSeatTab() === "allotment" && (
           <AllotmentManagement
             errors={errors}
             control={control}
