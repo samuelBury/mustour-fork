@@ -21,6 +21,16 @@ import {
 } from "@/types/seatPurchase";
 import Button from "@/components/Button";
 import { BaggageSection } from "@/components/Flight/BaggageSection";
+import type { AgeType } from "@/types";
+
+interface FlightAgeType {
+  id: string;
+  flightId: string;
+  ageTypeId: string;
+  order: number;
+  isActive: boolean;
+  ageType: AgeType;
+}
 
 // Constantes visuelles
 export const colorBlockTitle = "#C7B198";
@@ -402,7 +412,10 @@ const QuantityMaxCell = ({
   );
 };
 
-type AllotmentFieldPrefix = "flightAgencySeatsAllotment" | "flightAgencySeats" | `allotmentAgencies.${number}.flightAgencySeats`;
+type AllotmentFieldPrefix =
+  | "flightAgencySeatsAllotment"
+  | "flightAgencySeats"
+  | `allotmentAgencies.${number}.flightAgencySeats`;
 
 export const allotmentColumns = ({
   control,
@@ -412,6 +425,8 @@ export const allotmentColumns = ({
   fieldPrefix = "flightAgencySeatsAllotment",
   setValue,
   getValues,
+  ageTypes = [],
+  formatAgeTypeDisplay,
 }: {
   control: Control<FlightFormData>;
   flightAgencySeatsFields: FlightAgencySeatFormData[];
@@ -420,6 +435,8 @@ export const allotmentColumns = ({
   fieldPrefix?: AllotmentFieldPrefix;
   setValue: UseFormSetValue<FlightFormData>;
   getValues: UseFormGetValues<FlightFormData>;
+  ageTypes?: FlightAgeType[];
+  formatAgeTypeDisplay?: (ageType: AgeType) => string;
 }): Column<FlightAgencySeatFormData>[] => [
   {
     key: "formatedDate",
@@ -460,23 +477,65 @@ export const allotmentColumns = ({
   {
     key: "clientType",
     header: "Type client",
-    cell: (_, index) => (
-      <Controller
-        name={`${fieldPrefix}.${index}.clientType` as Path<FlightFormData>}
-        control={control}
-        render={({ field }) => (
-          <Select
-            {...field}
-            value={field.value as string | number}
-            options={clientTypeOptions}
-            disabled={
-              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
-            }
-            className="w-fit p-2 border rounded"
-          />
-        )}
-      />
-    ),
+    cell: (_, index) => {
+      const isEditMode = editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`];
+      
+      if (!isEditMode) {
+        // Mode lecture
+        const seat = flightAgencySeatsFields[index];
+        if (seat.isAllAges) {
+          return <span>Tous</span>;
+        }
+        if (seat.ageType) {
+          return <span>{formatAgeTypeDisplay?.(seat.ageType) || seat.ageType.label}</span>;
+        }
+        // Fallback pour les données existantes
+        if (seat.ageTypeId) {
+          const matchingAgeType = ageTypes.find(at => at.ageTypeId === seat.ageTypeId);
+          if (matchingAgeType) {
+            return <span>{formatAgeTypeDisplay?.(matchingAgeType.ageType) || matchingAgeType.ageType.label}</span>;
+          }
+        }
+        return <span>-</span>;
+      }
+      
+      // Mode édition
+      return (
+        <Controller
+          name={`${fieldPrefix}.${index}.ageTypeId` as Path<FlightFormData>}
+          control={control}
+          render={({ field }) => {
+            const isAllAges = getValues(`${fieldPrefix}.${index}.isAllAges` as Path<FlightFormData>);
+            const currentValue = isAllAges ? "all" : field.value;
+            
+            return (
+              <Select
+                {...field}
+                value={currentValue as string | number}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === "all") {
+                    setValue(`${fieldPrefix}.${index}.isAllAges` as Path<FlightFormData>, true);
+                    setValue(`${fieldPrefix}.${index}.ageTypeId` as Path<FlightFormData>, undefined);
+                  } else {
+                    setValue(`${fieldPrefix}.${index}.isAllAges` as Path<FlightFormData>, false);
+                    field.onChange(value);
+                  }
+                }}
+                options={[
+                  { label: "Tous", value: "all" },
+                  ...ageTypes.map((at) => ({
+                    label: formatAgeTypeDisplay?.(at.ageType) || at.ageType.label,
+                    value: at.ageTypeId,
+                  }))
+                ]}
+                className="w-fit p-2 border rounded"
+              />
+            );
+          }}
+        />
+      );
+    },
   },
   {
     key: "category",
@@ -523,7 +582,7 @@ export const allotmentColumns = ({
   {
     key: "totalPrice",
     header: "Prix Total",
-    cell: (item, index) => (
+    cell: (_, index) => (
       <TotalPriceCell
         control={control}
         index={index}
@@ -539,7 +598,7 @@ export const allotmentColumns = ({
   {
     key: "basePrice",
     header: "Prix de Base",
-    cell: (item, index) => (
+    cell: (_, index) => (
       <BasePriceCell
         control={control}
         setValue={setValue}
@@ -555,7 +614,7 @@ export const allotmentColumns = ({
   {
     key: "airportTax",
     header: "Taxe Aéroport",
-    cell: (item, index) => (
+    cell: (_, index) => (
       <Controller
         name={`${fieldPrefix}.${index}.airportTax` as Path<FlightFormData>}
         control={control}
@@ -589,7 +648,7 @@ export const allotmentColumns = ({
   {
     key: "sellingPrice",
     header: "Prix de Vente",
-    cell: (item, index) => (
+    cell: (_, index) => (
       <Controller
         name={`${fieldPrefix}.${index}.sellingPrice` as Path<FlightFormData>}
         control={control}
@@ -615,7 +674,7 @@ export const allotmentColumns = ({
   {
     key: "quantity",
     header: "Quantité",
-    cell: (item, index) => (
+    cell: (_, index) => (
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           <span className="text-xs">Base</span>
@@ -723,6 +782,8 @@ export const seatColumns = ({
   setValue,
   getValues,
   seatPurchasesFields,
+  ageTypes = [],
+  formatAgeTypeDisplay,
 }: {
   setBaggageRow: (idx: number) => void;
   control: Control<FlightFormData>;
@@ -730,6 +791,8 @@ export const seatColumns = ({
   setValue: UseFormSetValue<FlightFormData>;
   getValues: UseFormGetValues<FlightFormData>;
   seatPurchasesFields: SeatPurchaseItem[];
+  ageTypes?: FlightAgeType[];
+  formatAgeTypeDisplay?: (ageType: AgeType) => string;
 }): Column<SeatPurchaseItem>[] => [
   {
     key: "date",
@@ -757,20 +820,65 @@ export const seatColumns = ({
   {
     key: "clientType",
     header: "Type client",
-    cell: (_, index) => (
-      <Controller
-        name={`seatPurchases.${index}.clientType`}
-        control={control}
-        render={({ field }) => (
-          <Select
-            {...field}
-            options={clientTypeOptions}
-            disabled={!editModes[seatPurchasesFields[index].id]}
-            className="w-fit p-2 border rounded"
-          />
-        )}
-      />
-    ),
+    cell: (_, index) => {
+      const isEditMode = editModes[seatPurchasesFields[index].id];
+      
+      if (!isEditMode) {
+        // Mode lecture
+        const seat = seatPurchasesFields[index];
+        if (seat.isAllAges) {
+          return <span>Tous</span>;
+        }
+        if (seat.ageType) {
+          return <span>{formatAgeTypeDisplay?.(seat.ageType) || seat.ageType.label}</span>;
+        }
+        // Fallback pour les données existantes
+        if (seat.ageTypeId) {
+          const matchingAgeType = ageTypes.find(at => at.ageTypeId === seat.ageTypeId);
+          if (matchingAgeType) {
+            return <span>{formatAgeTypeDisplay?.(matchingAgeType.ageType) || matchingAgeType.ageType.label}</span>;
+          }
+        }
+        return <span>-</span>;
+      }
+      
+      // Mode édition
+      return (
+        <Controller
+          name={`seatPurchases.${index}.ageTypeId`}
+          control={control}
+          render={({ field }) => {
+            const isAllAges = getValues(`seatPurchases.${index}.isAllAges`);
+            const currentValue = isAllAges ? "all" : field.value;
+            
+            return (
+              <Select
+                {...field}
+                value={currentValue as string | number}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === "all") {
+                    setValue(`seatPurchases.${index}.isAllAges`, true);
+                    setValue(`seatPurchases.${index}.ageTypeId`, undefined);
+                  } else {
+                    setValue(`seatPurchases.${index}.isAllAges`, false);
+                    field.onChange(value);
+                  }
+                }}
+                options={[
+                  { label: "Tous", value: "all" },
+                  ...ageTypes.map((at) => ({
+                    label: formatAgeTypeDisplay?.(at.ageType) || at.ageType.label,
+                    value: at.ageTypeId,
+                  }))
+                ]}
+                className="w-fit p-2 border rounded"
+              />
+            );
+          }}
+        />
+      );
+    },
   },
   {
     key: "category",
@@ -825,7 +933,7 @@ export const seatColumns = ({
   {
     key: "basePrice",
     header: "Prix de Base",
-    cell: (item, index) =>
+    cell: (_, index) =>
       editModes[seatPurchasesFields[index].id] ? (
         <BasePriceCell
           control={control}
@@ -838,13 +946,13 @@ export const seatColumns = ({
           }
         />
       ) : (
-        <span>{item.basePrice != null ? `${item.basePrice} €` : "-"}</span>
+        <span>{seatPurchasesFields[index].basePrice != null ? `${seatPurchasesFields[index].basePrice} €` : "-"}</span>
       ),
   },
   {
     key: "airportTax",
     header: "Taxe Aéroport",
-    cell: (item, index) =>
+    cell: (_, index) =>
       editModes[seatPurchasesFields[index].id] ? (
         <Controller
           name={`seatPurchases.${index}.airportTax`}
@@ -864,7 +972,7 @@ export const seatColumns = ({
           )}
         />
       ) : (
-        <span>{item.airportTax != null ? `${item.airportTax} €` : "-"}</span>
+        <span>{seatPurchasesFields[index].airportTax != null ? `${seatPurchasesFields[index].airportTax} €` : "-"}</span>
       ),
   },
   {
@@ -878,7 +986,7 @@ export const seatColumns = ({
   {
     key: "quantity",
     header: "Nombre places",
-    cell: (item, index) =>
+    cell: (_, index) =>
       editModes[seatPurchasesFields[index].id] ? (
         <Controller
           name={`seatPurchases.${index}.quantity`}
@@ -903,7 +1011,7 @@ export const seatColumns = ({
           )}
         />
       ) : (
-        <span>{item.quantity?.toString() ?? "-"}</span>
+        <span>{seatPurchasesFields[index].quantity?.toString() ?? "-"}</span>
       ),
   },
   {
@@ -960,6 +1068,8 @@ export const saleColumns = ({
   setBaggageRow,
   setValue,
   getValues,
+  ageTypes = [],
+  formatAgeTypeDisplay,
 }: {
   control: Control<FlightFormData>;
   flightAgencySeatsFields: FlightAgencySeatFormData[];
@@ -967,6 +1077,8 @@ export const saleColumns = ({
   setBaggageRow: (idx: number) => void;
   setValue: UseFormSetValue<FlightFormData>;
   getValues: UseFormGetValues<FlightFormData>;
+  ageTypes?: FlightAgeType[];
+  formatAgeTypeDisplay?: (ageType: AgeType) => string;
 }): Column<FlightAgencySeatFormData>[] => [
   {
     key: "date",
@@ -1008,23 +1120,65 @@ export const saleColumns = ({
   {
     key: "clientType",
     header: "Type client",
-    cell: (_, index) => (
-      <Controller
-        name={`flightAgencySeats.${index}.clientType`}
-        control={control}
-        render={({ field }) => (
-          <Select
-            {...field}
-            value={field.value as string | number}
-            options={clientTypeOptions}
-            disabled={
-              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
-            }
-            className="w-fit p-2 border rounded"
-          />
-        )}
-      />
-    ),
+    cell: (_, index) => {
+      const isEditMode = editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`];
+      
+      if (!isEditMode) {
+        // Mode lecture
+        const seat = flightAgencySeatsFields[index];
+        if (seat.isAllAges) {
+          return <span>Tous</span>;
+        }
+        if (seat.ageType) {
+          return <span>{formatAgeTypeDisplay?.(seat.ageType) || seat.ageType.label}</span>;
+        }
+        // Fallback pour les données existantes
+        if (seat.ageTypeId) {
+          const matchingAgeType = ageTypes.find(at => at.ageTypeId === seat.ageTypeId);
+          if (matchingAgeType) {
+            return <span>{formatAgeTypeDisplay?.(matchingAgeType.ageType) || matchingAgeType.ageType.label}</span>;
+          }
+        }
+        return <span>-</span>;
+      }
+      
+      // Mode édition
+      return (
+        <Controller
+          name={`flightAgencySeats.${index}.ageTypeId`}
+          control={control}
+          render={({ field }) => {
+            const isAllAges = getValues(`flightAgencySeats.${index}.isAllAges`);
+            const currentValue = isAllAges ? "all" : field.value;
+            
+            return (
+              <Select
+                {...field}
+                value={currentValue as string | number}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === "all") {
+                    setValue(`flightAgencySeats.${index}.isAllAges`, true);
+                    setValue(`flightAgencySeats.${index}.ageTypeId`, undefined);
+                  } else {
+                    setValue(`flightAgencySeats.${index}.isAllAges`, false);
+                    field.onChange(value);
+                  }
+                }}
+                options={[
+                  { label: "Tous", value: "all" },
+                  ...ageTypes.map((at) => ({
+                    label: formatAgeTypeDisplay?.(at.ageType) || at.ageType.label,
+                    value: at.ageTypeId,
+                  }))
+                ]}
+                className="w-fit p-2 border rounded"
+              />
+            );
+          }}
+        />
+      );
+    },
   },
   {
     key: "category",
@@ -1071,7 +1225,7 @@ export const saleColumns = ({
   {
     key: "totalPrice",
     header: "Prix Total",
-    cell: (item, index) => (
+    cell: (_, index) => (
       <TotalPriceCell
         control={control}
         index={index}
@@ -1087,7 +1241,7 @@ export const saleColumns = ({
   {
     key: "basePrice",
     header: "Prix de Base",
-    cell: (item, index) => (
+    cell: (_, index) => (
       <BasePriceCell
         control={control}
         setValue={setValue}
@@ -1103,7 +1257,7 @@ export const saleColumns = ({
   {
     key: "airportTax",
     header: "Taxe Aéroport",
-    cell: (item, index) => (
+    cell: (_, index) => (
       <Controller
         name={`flightAgencySeats.${index}.airportTax` as Path<FlightFormData>}
         control={control}
@@ -1138,7 +1292,7 @@ export const saleColumns = ({
   {
     key: "quantity",
     header: "Quantité",
-    cell: (item, index) => (
+    cell: (_, index) => (
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           <span className="text-xs">Base</span>

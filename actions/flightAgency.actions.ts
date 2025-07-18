@@ -35,7 +35,11 @@ export async function getFlightAgencies(flightId: string) {
         },
       },
       include: {
-        flightAgencySeats: true,
+        flightAgencySeats: {
+          include: {
+            ageType: true,
+          },
+        },
         flightClients: true,
       },
       orderBy: {
@@ -236,7 +240,9 @@ export async function saveFlightAgency(
                 success: false,
                 error: `Pas assez de sièges disponibles pour le type ${
                   seat.seatClass
-                }/${seat.clientType}/${seat.category}. Disponible: ${
+                }/${seat.isAllAges ? "all" : seat.ageTypeId}/${
+                  seat.category
+                }. Disponible: ${
                   actuallyAvailable + currentSeatQuantity
                 }, Demandé: ${seat.quantityBase}`,
               };
@@ -318,7 +324,8 @@ export async function saveFlightAgency(
             await prisma.flightAgencySeat.update({
               where: { id: seat.id },
               data: {
-                clientType: seat.clientType || "adult",
+                ageTypeId: seat.ageTypeId,
+                isAllAges: seat.isAllAges || false,
                 seatClass: seat.seatClass,
                 category: seat.category || "standard",
                 basePrice: seat.basePrice,
@@ -333,7 +340,8 @@ export async function saveFlightAgency(
             await prisma.flightAgencySeat.create({
               data: {
                 flightAgencyId: agency.id,
-                clientType: seat.clientType || "adult",
+                ageTypeId: seat.ageTypeId,
+                isAllAges: seat.isAllAges || false,
                 seatClass: seat.seatClass,
                 category: seat.category || "standard",
                 basePrice: seat.basePrice,
@@ -360,11 +368,19 @@ export async function saveFlightAgency(
     const completeAgency = await db.flightAgency.findUnique({
       where: { id: agency.id },
       include: {
-        flightAgencySeats: true,
+        flightAgencySeats: {
+          include: {
+            ageType: true,
+          },
+        },
         flightClients: true,
         flight: {
           include: {
-            seatPurchases: true,
+            seatPurchases: {
+              include: {
+                ageType: true,
+              },
+            },
           },
         },
       },

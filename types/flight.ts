@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { documentSchema } from "./index";
+import { AgeType, documentSchema } from "./index";
 import {
   seatPurchaseItemSchema,
   clientTypeSchema,
@@ -69,7 +69,8 @@ export const flightStopoverSchema = z.object({
 export const flightAgencySeatSchema = z.object({
   id: z.string().optional(),
   order: z.number().optional(),
-  clientType: clientTypeSchema.optional().default("adult"),
+  ageTypeId: z.string().optional(),
+  isAllAges: z.boolean().default(false),
   seatClass: seatClassSchema,
   category: seatCategorySchema.optional().default("standard"),
   basePrice: z.coerce
@@ -341,29 +342,39 @@ export const flightSchema = flightRaw
         0
       ) || 0;
 
-    // Calculer les sièges d'allotement
-    const allotmentBaseSeats =
-      data.flightAgencySeatsAllotment?.reduce(
-        (sum, seat) => sum + Number(seat.quantityBase || 0),
+    // Calculer les sièges des agences d'allotement
+    const allotmentAgenciesBaseSeats =
+      data.allotmentAgencies?.reduce(
+        (sum, agency) =>
+          sum +
+          (agency.flightAgencySeats?.reduce(
+            (agencySum, seat) => agencySum + Number(seat.quantityBase || 0),
+            0
+          ) || 0),
         0
       ) || 0;
 
-    const allotmentMaxSeats =
-      data.flightAgencySeatsAllotment?.reduce(
-        (sum, seat) => sum + Number(seat.quantityMax || 0),
+    const allotmentAgenciesMaxSeats =
+      data.allotmentAgencies?.reduce(
+        (sum, agency) =>
+          sum +
+          (agency.flightAgencySeats?.reduce(
+            (agencySum, seat) => agencySum + Number(seat.quantityMax || 0),
+            0
+          ) || 0),
         0
       ) || 0;
 
     // Total des sièges alloués (vente + allotement)
-    const totalBaseSeats = saleBaseSeats + allotmentBaseSeats;
-    const totalMaxSeats = saleMaxSeats + allotmentMaxSeats;
+    const totalBaseSeats = saleBaseSeats + allotmentAgenciesBaseSeats;
+    const totalMaxSeats = saleMaxSeats + allotmentAgenciesMaxSeats;
     const totalAllocatedSeats = totalBaseSeats + totalMaxSeats;
 
     // Vérifier que le total ne dépasse pas les sièges achetés
     if (totalAllocatedSeats > totalPurchasedSeats) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: `Le nombre de sièges alloués et en vente (${totalBaseSeats}) dépasse le nombre de sièges achetés (${totalPurchasedSeats}). Détail: vente ${saleBaseSeats}, allotement ${allotmentBaseSeats}`,
+        message: `Le nombre de sièges alloués et en vente (${totalBaseSeats}) dépasse le nombre de sièges achetés (${totalPurchasedSeats}). Détail: vente ${saleBaseSeats}, allotement ${allotmentAgenciesBaseSeats}`,
         path: ["flightAgencySeats"],
       });
     }
@@ -433,7 +444,9 @@ export type FlightClassFormData = z.infer<typeof flightClassSchema>;
 export type FlightOptionFormData = z.infer<typeof flightOptionSchema>;
 export type FlightStopoverFormData = z.infer<typeof flightStopoverSchema>;
 export type FlightAgencyFormData = z.infer<typeof flightAgencySchema>;
-export type FlightAgencySeatFormData = z.infer<typeof flightAgencySeatSchema>;
+export type FlightAgencySeatFormData = z.infer<
+  typeof flightAgencySeatSchema
+> & { ageType?: AgeType };
 export type FlightClientFormData = z.infer<typeof flightClientSchema>;
 
 export type AllotmentBlock = {
@@ -463,7 +476,8 @@ export type FlightWithMaxBaggageWeight = FlightRawData & {
 
 export interface FlightAgencySeat {
   id: string;
-  clientType: string;
+  ageTypeId?: string;
+  isAllAges: boolean;
   seatClass: string;
   category: string;
   basePrice: number;
@@ -477,4 +491,5 @@ export interface FlightAgencySeat {
   order?: number;
   createdAt?: Date;
   updatedAt?: Date;
+  ageType?: AgeType;
 }

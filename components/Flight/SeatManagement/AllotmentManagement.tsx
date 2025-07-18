@@ -12,6 +12,10 @@ import Button from "@/components/Button";
 import { Plus } from "lucide-react";
 import BlockTitle from "@/components/BlockTitle";
 import AllotmentAgencyBlock from "./AllotmentAgencyBlock";
+import {
+  formatAgeTypeDisplay,
+  useFlightAgeTypes,
+} from "@/hooks/flight/useFlightAgeTypes";
 
 interface AllotmentManagementProps {
   control: Control<FlightFormData>;
@@ -23,6 +27,7 @@ interface AllotmentManagementProps {
     airline: string;
     departureDate: string;
   };
+  flightId?: string;
 }
 
 export const AllotmentManagement = ({
@@ -31,7 +36,11 @@ export const AllotmentManagement = ({
   getValues,
   errors,
   flightInfo,
+  flightId,
 }: AllotmentManagementProps) => {
+  const { ageTypes } = useFlightAgeTypes(flightId);
+  // Fonction pour formater l'affichage des types d'âge
+
   const {
     fields: agencyFields,
     append: appendAgency,
@@ -83,6 +92,9 @@ export const AllotmentManagement = ({
             errors={errors}
             onRemoveAgency={handleRemoveAgency}
             flightInfo={flightInfo}
+            flightId={flightId}
+            ageTypes={ageTypes}
+            formatAgeTypeDisplay={formatAgeTypeDisplay}
           />
         ))}
 

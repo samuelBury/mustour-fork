@@ -26,6 +26,10 @@ import SeatsInfos from "@/components/Flight/SeatInfos";
 import { updateFlightSeats } from "@/actions/flight.actions";
 import { toast } from "@/components/ui/use-toast";
 import { logger } from "@/utils/logger";
+import {
+  useFlightAgeTypes,
+  formatAgeTypeDisplay,
+} from "@/hooks/flight/useFlightAgeTypes";
 
 interface SeatManagementProps {
   control: Control<FlightFormData>;
@@ -68,6 +72,7 @@ const SeatManagement = ({
   seatsInfo,
   flightId,
 }: SeatManagementProps) => {
+  const { ageTypes } = useFlightAgeTypes(flightId);
   const [activeTab, setActiveTab] = useState<"purchase" | "sale" | "allotment">(
     "purchase"
   );
@@ -88,6 +93,8 @@ const SeatManagement = ({
     keyName: "fieldId",
   });
 
+  console.log("seatPurchasesFields", seatPurchasesFields);
+
   useEffect(() => {
     seatPurchasesFields.forEach((field, index) => {
       if (field.order !== index + 1) {
@@ -101,7 +108,6 @@ const SeatManagement = ({
     businessId?: string
   ): SeatPurchaseItem => ({
     id: businessId || "", // ou renommer en businessId
-    clientType: "adult",
     seatClass: "economy",
     category: "standard",
     basePrice: 0,
@@ -138,6 +144,8 @@ const SeatManagement = ({
         seatPurchasesFields,
         setValue,
         getValues,
+        ageTypes,
+        formatAgeTypeDisplay,
       }),
     [
       setBaggageRow,
@@ -146,6 +154,8 @@ const SeatManagement = ({
       seatPurchasesFields,
       setValue,
       getValues,
+      ageTypes,
+      formatAgeTypeDisplay,
     ]
   );
 
@@ -398,6 +408,7 @@ const SeatManagement = ({
             control={control}
             setValue={setValue}
             getValues={getValues}
+            flightId={flightId}
           />
         )}
 
@@ -408,6 +419,7 @@ const SeatManagement = ({
             setValue={setValue}
             getValues={getValues}
             flightInfo={flightInfo}
+            flightId={flightId}
           />
         )}
       </div>
@@ -432,7 +444,9 @@ const SeatManagement = ({
         passengerInfo={
           baggageRow !== null && seatPurchasesFields[baggageRow]
             ? {
-                type: seatPurchasesFields[baggageRow].clientType,
+                type: seatPurchasesFields[baggageRow].isAllAges
+                  ? "all"
+                  : seatPurchasesFields[baggageRow].ageTypeId,
                 category: seatPurchasesFields[baggageRow].category,
                 seatClass: seatPurchasesFields[baggageRow].seatClass,
               }

@@ -204,8 +204,9 @@ export default function FlightAgenciesTab({
       }
       toast({
         title: "Succès",
-        description: `Accès ${!currentAccess ? "accordé" : "retiré"
-          } avec succès`,
+        description: `Accès ${
+          !currentAccess ? "accordé" : "retiré"
+        } avec succès`,
         status: "success",
       });
       setAgencies(
@@ -236,7 +237,6 @@ export default function FlightAgenciesTab({
         flightAgencySeats: data.flightAgencySeats?.map((seat) => ({
           ...seat,
           seatPurchaseId: seat.seatPurchaseId || seat.id,
-          clientType: seat.clientType as "adult" | "child" | "infant",
           seatClass: seat.seatClass as
             | "economy"
             | "business"
@@ -265,29 +265,29 @@ export default function FlightAgenciesTab({
           agencies.map((agency) =>
             agency.id === data.id
               ? {
-                ...agency,
-                ...updatedAgency,
-                flightAgencySeats: updatedAgency.flightAgencySeats?.map(
-                  (seat) => ({
-                    ...seat,
-                    id: seat.id,
-                    seatPurchaseId: seat.seatPurchaseId || seat.id,
-                    clientType: seat.clientType as
-                      | "adult"
-                      | "child"
-                      | "infant",
-                    seatClass: seat.seatClass as
-                      | "economy"
-                      | "business"
-                      | "firstClass"
-                      | "premium",
-                    category: seat.category as
-                      | "premium"
-                      | "standard"
-                      | "flexible",
-                  })
-                ),
-              }
+                  ...agency,
+                  ...updatedAgency,
+                  flightAgencySeats: updatedAgency.flightAgencySeats?.map(
+                    (seat) => ({
+                      ...seat,
+                      id: seat.id,
+                      seatPurchaseId: seat.seatPurchaseId || seat.id,
+                      clientType: seat.clientType as
+                        | "adult"
+                        | "child"
+                        | "infant",
+                      seatClass: seat.seatClass as
+                        | "economy"
+                        | "business"
+                        | "firstClass"
+                        | "premium",
+                      category: seat.category as
+                        | "premium"
+                        | "standard"
+                        | "flexible",
+                    })
+                  ),
+                }
               : agency
           )
         );
@@ -314,8 +314,9 @@ export default function FlightAgenciesTab({
 
       toast({
         title: "Succès",
-        description: `Agence ${data.id ? "mise à jour" : "ajoutée"
-          } avec succès`,
+        description: `Agence ${
+          data.id ? "mise à jour" : "ajoutée"
+        } avec succès`,
         variant: "default",
       });
 
@@ -342,7 +343,6 @@ export default function FlightAgenciesTab({
       setIsSubmitting(false);
     }
   };
-
 
   const availableSeatsPurchases = flight?.seatPurchases.reduce(
     (acc, seat) => acc + seat.quantity,

@@ -191,11 +191,13 @@ export const flightService = {
         seatPurchases: {
           include: {
             seatBaggages: true,
+            ageType: true,
           },
         },
         flightAgencySeats: {
           include: {
             seatBaggages: true,
+            ageType: true,
           },
         },
         flightAgencies: {
@@ -318,11 +320,6 @@ export const flightService = {
             })) || [],
         })),
     }));
-
-    console.log(
-      "allotmentAgencies",
-      JSON.stringify(flight.flightAgencies, null, 2)
-    );
 
     // For backward compatibility, also reconstruct allotment blocks from flightAgencySeats
     const allotmentBlocks = [];
@@ -546,8 +543,9 @@ export const flightService = {
           where: { id: sp.id || "new-seat-purchase" },
           create: {
             flightId,
-            clientType: sp.clientType,
             seatClass: sp.seatClass,
+            isAllAges: sp.isAllAges,
+            ageTypeId: sp.ageTypeId,
             category: sp.category,
             basePrice: sp.basePrice,
             airportTax: sp.airportTax,
@@ -556,6 +554,7 @@ export const flightService = {
             baggage: sp.baggage?.length ? sp.baggage : null,
             commissions: sp.commissions?.length ? sp.commissions : null,
             order: sp.order ?? null,
+
             seatBaggages: {
               create: (sp.seatBaggages || []).map((baggage) => ({
                 baggageType: baggage.baggageType,
@@ -569,7 +568,6 @@ export const flightService = {
             },
           },
           update: {
-            clientType: sp.clientType,
             seatClass: sp.seatClass,
             category: sp.category,
             basePrice: sp.basePrice,
@@ -579,6 +577,8 @@ export const flightService = {
             baggage: sp.baggage?.length ? sp.baggage : null,
             commissions: sp.commissions?.length ? sp.commissions : null,
             order: sp.order ?? null,
+            ageTypeId: sp.ageTypeId,
+            isAllAges: sp.isAllAges,
             seatBaggages: {
               // Delete baggages not in the incoming list
               ...(incomingBaggageIds.length > 0
@@ -622,8 +622,9 @@ export const flightService = {
       const seatPurchase = await prisma.seatPurchase.create({
         data: {
           flightId,
-          clientType: sp.clientType,
           seatClass: sp.seatClass,
+          isAllAges: sp.isAllAges,
+          ageTypeId: sp.ageTypeId,
           category: sp.category,
           basePrice: sp.basePrice,
           airportTax: sp.airportTax,
@@ -864,7 +865,6 @@ export const flightService = {
             return {
               where: { id: seat.id || "new-agency-seat" },
               create: {
-                clientType: seat.clientType,
                 seatClass: seat.seatClass,
                 category: seat.category,
                 basePrice: seat.basePrice,
@@ -888,7 +888,6 @@ export const flightService = {
                 },
               },
               update: {
-                clientType: seat.clientType,
                 seatClass: seat.seatClass,
                 category: seat.category,
                 basePrice: seat.basePrice,
@@ -974,9 +973,6 @@ export const flightService = {
       (id) => !incomingAgencyIds.includes(id)
     );
 
-    console.log("existingAgencies", JSON.stringify(existingAgencies, null, 2));
-    console.log("newAgencies", JSON.stringify(newAgencies, null, 2));
-
     // Process all updates in a single flight update
     const updatedFlight = await prisma.flight.update({
       where: { id: flightId },
@@ -1029,9 +1025,10 @@ export const flightService = {
                   create: agency.flightAgencySeats
                     .filter((seat) => !existingSeatIds.includes(seat.id))
                     .map((seat) => ({
-                      clientType: seat.clientType,
                       seatClass: seat.seatClass,
                       category: seat.category,
+                      isAllAges: seat.isAllAges,
+                      ageTypeId: seat.ageTypeId,
                       basePrice: seat.basePrice,
                       airportTax: seat.airportTax,
                       sellingPrice: seat.sellingPrice,
@@ -1071,9 +1068,10 @@ export const flightService = {
                       return {
                         where: { id: seat.id! },
                         data: {
-                          clientType: seat.clientType,
                           seatClass: seat.seatClass,
                           category: seat.category,
+                          isAllAges: seat.isAllAges,
+                          ageTypeId: seat.ageTypeId,
                           basePrice: seat.basePrice,
                           airportTax: seat.airportTax,
                           sellingPrice: seat.sellingPrice,
@@ -1145,9 +1143,10 @@ export const flightService = {
             organizationId,
             flightAgencySeats: {
               create: agency.flightAgencySeats.map((seat) => ({
-                clientType: seat.clientType,
                 seatClass: seat.seatClass,
                 category: seat.category,
+                isAllAges: seat.isAllAges,
+                ageTypeId: seat.ageTypeId,
                 basePrice: seat.basePrice,
                 airportTax: seat.airportTax,
                 sellingPrice: seat.sellingPrice,
@@ -1190,6 +1189,8 @@ export const flightService = {
       throw new Error("Vous devez être connecté et associé à une organisation");
     }
 
+    console.log("seatPurchases", data.seatPurchases);
+
     await db.$transaction(async (prisma) => {
       if (data.seatPurchases) {
         await this.updateSeatPurchases(prisma, flightId, data.seatPurchases);
@@ -1203,8 +1204,6 @@ export const flightService = {
           "sale"
         );
       }
-
-      console.log("data.allotmentAgencies", data.allotmentAgencies);
 
       // Handle new allotmentAgencies format with FlightAgency
       if (data.allotmentAgencies && data.allotmentAgencies.length > 0) {

@@ -85,12 +85,12 @@ model FlightAgency {
 
 model FlightAgencySeat {
   id             String                         @id @default(cuid())
-  clientType     String?
   seatClass      String?
   category       String?
   basePrice      Float?
   airportTax     Float?
   sellingPrice   Float?
+  clientType     String? 
   quantityBase   Int?
   quantityMax    Int?                           @default(0)
   groupName      String?
@@ -101,14 +101,18 @@ model FlightAgencySeat {
   flightId       String?
   flightAgencyId String?
   seatPurchaseId String?
+  ageTypeId      String?
+  isAllAges      Boolean                        @default(false)
   flightAgency   FlightAgency?                  @relation(fields: [flightAgencyId], references: [id], onDelete: Cascade)
   flight         Flight?                        @relation(fields: [flightId], references: [id], onDelete: Cascade)
   seatPurchase   SeatPurchase?                  @relation(fields: [seatPurchaseId], references: [id], onDelete: Cascade)
+  ageType        AgeType?                       @relation(fields: [ageTypeId], references: [id])
   seatBaggages   SeatBaggage[]
   keyValues      KeyValue[]
 
   @@index([flightAgencyId])
   @@index([seatPurchaseId])
+  @@index([ageTypeId])
 }
 
 model FlightClient {
@@ -155,7 +159,7 @@ model SeatPurchase {
   updatedAt          DateTime            @updatedAt
   flightId           String?
   quotaMode          String?             @default("base")
-  clientType         String
+  clientType         String? 
   seatClass          String
   category           String
   basePrice          Float
@@ -167,14 +171,18 @@ model SeatPurchase {
   commissions        Json?
   order              Int?
   autocarId          String?
+  ageTypeId          String?
+  isAllAges          Boolean             @default(false)
   autocarAgencySeats AutocarAgencySeat[]
   flightAgencySeats  FlightAgencySeat[]
   seatBaggages       SeatBaggage[]
   Autocar            Autocar?            @relation(fields: [autocarId], references: [id])
   flight             Flight?             @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  ageType            AgeType?            @relation(fields: [ageTypeId], references: [id])
 
   @@index([flightId])
   @@index([autocarId])
+  @@index([ageTypeId])
 }
 
 model SeatBaggage {

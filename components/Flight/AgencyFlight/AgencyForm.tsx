@@ -92,9 +92,7 @@ export default function AgencyForm({
       const formattedSeats = initialData.flightAgencySeats.map((seat) => {
         const matchingSeatPurchase = seatPurchases.find(
           (sp) =>
-            sp.clientType === seat.clientType &&
-            sp.seatClass === seat.seatClass &&
-            sp.category === seat.category
+            sp.seatClass === seat.seatClass && sp.category === seat.category
         );
         return {
           ...seat,
@@ -234,9 +232,7 @@ export default function AgencyForm({
                       {/* Ligne principale du siège */}
                       <div className="grid grid-cols-8 items-center border border-black-500 rounded-lg bg-primary-100 font-semibold">
                         <div className="text-center border-r border-gray-300 rounded-md p-2">
-                          {clientTypeOptions.find(
-                            (opt) => opt.value === seat.clientType
-                          )?.label || seat.clientType}
+                          {seat.isAllAges ? "all" : seat.ageTypeId}
                         </div>
                         <div className="text-center border-r border-gray-300 rounded-md p-2">
                           {seatClassOptions.find(
@@ -270,7 +266,8 @@ export default function AgencyForm({
                               type="button"
                               onClick={() =>
                                 appendSeat({
-                                  clientType: seat.clientType,
+                                  isAllAges: seat.isAllAges,
+                                  ageTypeId: seat.ageTypeId,
                                   seatClass: seat.seatClass,
                                   category: seat.category,
                                   basePrice: seat.basePrice,
@@ -331,16 +328,16 @@ export default function AgencyForm({
                                 <Select
                                   className="w-full"
                                   {...register(
-                                    `flightAgencySeats.${fieldIndex}.clientType`
+                                    `flightAgencySeats.${fieldIndex}.isAllAges`
                                   )}
                                   options={clientTypeOptions}
                                 />
                                 {errors.flightAgencySeats?.[fieldIndex]
-                                  ?.clientType && (
+                                  ?.isAllAges && (
                                   <span className="text-red-500 text-xs">
                                     {
                                       errors.flightAgencySeats[fieldIndex]
-                                        .clientType.message
+                                        .isAllAges.message
                                     }
                                   </span>
                                 )}

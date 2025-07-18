@@ -161,6 +161,8 @@ model AgeType {
   flights                   FlightAgeType[]
   restorationMeals          RestorationMeal[]
   RoomPrice                 RoomPrice[]
+  flightAgencySeats         FlightAgencySeat[]
+  seatPurchases             SeatPurchase[]
 }
 
 model HostingAgeType {

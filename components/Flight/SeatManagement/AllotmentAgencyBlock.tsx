@@ -37,6 +37,9 @@ interface AllotmentAgencyBlockProps {
     airline: string;
     departureDate: string;
   };
+  flightId?: string;
+  ageTypes?: any[];
+  formatAgeTypeDisplay?: (ageType: any) => string;
 }
 
 export const AllotmentAgencyBlock = ({
@@ -48,6 +51,9 @@ export const AllotmentAgencyBlock = ({
   errors,
   onRemoveAgency,
   flightInfo,
+  flightId,
+  ageTypes = [],
+  formatAgeTypeDisplay,
 }: AllotmentAgencyBlockProps) => {
   const editModes = useAtomValue(editModesAtom, { store });
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
@@ -65,7 +71,8 @@ export const AllotmentAgencyBlock = ({
 
   const makeNewAllotmentSeat = (): FlightAgencySeatFormData => ({
     id: crypto.randomUUID(),
-    clientType: "adult",
+    ageTypeId: undefined,
+    isAllAges: true, // Par défaut "Tous"
     seatClass: "economy",
     category: "standard",
     basePrice: 0,
@@ -109,6 +116,8 @@ export const AllotmentAgencyBlock = ({
       `allotmentAgencies.${agencyIndex}.flightAgencySeats` as `allotmentAgencies.${number}.flightAgencySeats`,
     setValue,
     getValues,
+    ageTypes,
+    formatAgeTypeDisplay,
   });
 
   return (
@@ -244,7 +253,7 @@ export const AllotmentAgencyBlock = ({
               baggageRow
             ] as unknown as FlightAgencySeatFormData;
             return {
-              type: seat.clientType,
+              type: seat.isAllAges ? "all" : seat.ageTypeId,
               category: seat.category,
               seatClass: seat.seatClass,
             };

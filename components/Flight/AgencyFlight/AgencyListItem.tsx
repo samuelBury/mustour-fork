@@ -154,11 +154,7 @@ export default function AgenciesListItem({
               return (
                 <tr key={seat.id} className="bg-white">
                   <td className="p-2 border text-center font-medium">
-                    {clientTypeOptions.find(
-                      (opt) => opt.value === seat.clientType
-                    )?.label ||
-                      seat.clientType ||
-                      "N/A"}
+                    {seat.isAllAges ? "all" : seat.ageTypeId}
                   </td>
                   <td className="p-2 border text-center font-medium">
                     {seatClassOptions.find(

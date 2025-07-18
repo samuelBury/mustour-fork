@@ -1,7 +1,10 @@
 import { z } from "zod";
 
 // Définition des types de clients
-export const clientTypeSchema = z.enum(["adult", "child", "infant"]);
+export const clientTypeSchema = z
+  .enum(["adult", "child", "infant"])
+  .optional()
+  .nullable();
 
 // Définition des classes de vol
 export const seatClassSchema = z.enum([
@@ -40,6 +43,8 @@ export const seatBaggageSchema = z.object({
 // Schéma pour un achat de siège
 export const seatPurchaseItemSchema = z.object({
   id: z.string().optional(),
+  ageTypeId: z.string().optional().nullable(),
+  isAllAges: z.boolean().default(false),
   clientType: clientTypeSchema,
   seatClass: seatClassSchema,
   category: seatCategorySchema,
@@ -92,7 +97,11 @@ export type SeatClass = z.infer<typeof seatClassSchema>;
 export type SeatCategory = z.infer<typeof seatCategorySchema>;
 export type BaggageType = z.infer<typeof baggageTypeSchema>;
 export type SeatBaggage = z.infer<typeof seatBaggageSchema>;
-export type SeatPurchaseItem = z.infer<typeof seatPurchaseItemSchema>;
+import { AgeType } from "./index";
+
+export type SeatPurchaseItem = z.infer<typeof seatPurchaseItemSchema> & {
+  ageType?: AgeType;
+};
 export type SeatPurchaseFormData = z.infer<typeof seatPurchaseFormSchema>;
 
 // Options pour les types de client

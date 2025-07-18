@@ -15,7 +15,6 @@ import {
   FlightRawData,
 } from "@/types/flight";
 import {
-  BaggageType,
   ClientType,
   SeatClass,
   SeatCategory,
@@ -102,9 +101,10 @@ export const formatFlightData = (
             (fs: FlightAgencySeat) => ({
               id: fs.id,
               dbId: fs.id,
-              clientType: fs.clientType as ClientType,
               seatClass: fs.seatClass as SeatClass,
               category: fs.category as SeatCategory,
+              isAllAges: fs.isAllAges,
+              ageTypeId: fs.ageTypeId,
               basePrice: fs.basePrice,
               sellingPrice: fs.sellingPrice,
               airportTax: fs.airportTax,
@@ -143,9 +143,10 @@ export const formatFlightData = (
         .map((fs) => ({
           id: fs.id,
           flightAgencyId: fs.flightAgencyId,
-          clientType: fs.clientType as ClientType,
           seatClass: fs.seatClass as SeatClass,
           category: fs.category as SeatCategory,
+          isAllAges: fs.isAllAges,
+          ageTypeId: fs.ageTypeId,
           groupName: fs.groupName,
           quantityBase: fs.quantityBase,
           quantityMax: fs.quantityMax,
@@ -161,9 +162,10 @@ export const formatFlightData = (
         .map((fs) => ({
           id: fs.id,
           flightAgencyId: fs.flightAgencyId,
-          clientType: fs.clientType as ClientType,
           seatClass: fs.seatClass as SeatClass,
           category: fs.category as SeatCategory,
+          isAllAges: fs.isAllAges,
+          ageTypeId: fs.ageTypeId,
           groupName: fs.groupName,
           quantityBase: fs.quantityBase,
           quantityMax: fs.quantityMax,
@@ -176,9 +178,10 @@ export const formatFlightData = (
     seatPurchases:
       flightData.seatPurchases?.map((sp) => ({
         id: sp.id,
-        clientType: sp.clientType as ClientType,
         seatClass: sp.seatClass as SeatClass,
         category: sp.category as SeatCategory,
+        isAllAges: sp.isAllAges,
+        ageTypeId: sp.ageTypeId,
         basePrice: sp.basePrice,
         airportTax: sp.airportTax,
         quantity: sp.quantity,

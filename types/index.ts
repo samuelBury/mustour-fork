@@ -155,3 +155,11 @@ export const createOptionalNumberFromString = () => {
       return isNaN(num) ? null : num;
     });
 };
+
+export type AgeType = {
+  id: string;
+  baseType: string;
+  label: string;
+  minAge: number;
+  maxAge: number;
+};

@@ -18,6 +18,10 @@ import { useSetAtom, useAtomValue } from "jotai";
 import { editModesAtom } from "@/atoms/transport";
 import { store } from "@/providers/JotaiProvider";
 import BaggagePolicyModal from "@/components/Flight/Bagages/BaggagePolicyModal";
+import {
+  useFlightAgeTypes,
+  formatAgeTypeDisplay,
+} from "@/hooks/flight/useFlightAgeTypes";
 
 import LabelBlock from "@/components/Form/LabelBlock";
 import BlockTitle from "@/components/BlockTitle";
@@ -34,6 +38,7 @@ interface SaleManagementProps {
     airline: string;
     departureDate: string;
   };
+  flightId?: string;
 }
 
 export const SaleManagement = ({
@@ -42,7 +47,9 @@ export const SaleManagement = ({
   getValues,
   errors,
   flightInfo,
+  flightId,
 }: SaleManagementProps) => {
+  const { ageTypes } = useFlightAgeTypes(flightId);
   const editModes = useAtomValue(editModesAtom, { store });
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
   const [baggageRow, setBaggageRow] = useState<number | null>(null);
@@ -56,15 +63,14 @@ export const SaleManagement = ({
     keyName: "fieldId",
   });
 
-  console.log("flightInfo", flightInfo);
-
   // Crée une ligne vierge en mode 'sale'
   const makeNewSaleItem = (
     order: number,
     businessId?: string
   ): FlightAgencySeatFormData => ({
     id: businessId || "",
-    clientType: "adult",
+    isAllAges: true,
+    ageTypeId: undefined,
     seatClass: "economy",
     category: "standard",
     basePrice: 0,
@@ -95,8 +101,18 @@ export const SaleManagement = ({
         setBaggageRow,
         setValue,
         getValues,
+        ageTypes,
+        formatAgeTypeDisplay,
       }),
-    [control, saleFields, editModes, setBaggageRow, setValue, getValues]
+    [
+      control,
+      saleFields,
+      editModes,
+      setBaggageRow,
+      setValue,
+      getValues,
+      ageTypes,
+    ]
   );
 
   return (
@@ -208,7 +224,9 @@ export const SaleManagement = ({
         passengerInfo={
           baggageRow !== null && saleFields[baggageRow]
             ? {
-                type: saleFields[baggageRow].clientType,
+                type: saleFields[baggageRow].isAllAges
+                  ? "all"
+                  : saleFields[baggageRow].ageTypeId,
                 category: saleFields[baggageRow].category,
                 seatClass: saleFields[baggageRow].seatClass,
               }

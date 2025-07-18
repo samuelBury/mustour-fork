@@ -314,10 +314,7 @@ const AgencySeatsTab: React.FC<AgencySeatsTabProps> = ({
                         return (
                           <tr key={seat.id} className="border-b">
                             <td className="py-2 px-3 text-center">
-                              {getLabelForValue(
-                                seat.clientType || "adult",
-                                clientTypeOptions
-                              )}
+                              {seat.isAllAges ? "all" : seat.ageTypeId}
                             </td>
                             <td className="py-2 px-3 text-center">
                               {getLabelForValue(
