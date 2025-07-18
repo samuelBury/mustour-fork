@@ -1,6 +1,7 @@
 import { twMerge } from "tailwind-merge";
 import Image from "@/components/Image/Image";
 import Button from "@/components/Button";
+import { Calendar } from "lucide-react";
 
 interface SeatsInfoProps {
   totalSeats?: number;
@@ -9,6 +10,21 @@ interface SeatsInfoProps {
   optionSeats?: number;
   remainingSeats?: number;
 }
+
+const buttons = [
+  {
+    label: "Tableau allotement",
+    src: "/icons/seat-alloted.png",
+  },
+  {
+    label: "Tableau Rétrocession",
+    icon: Calendar,
+  },
+  {
+    label: "Plan d'avion",
+    src: "/icons/plane-small.png",
+  },
+];
 
 export default function SeatsInfo({
   totalSeats,
@@ -38,7 +54,7 @@ export default function SeatsInfo({
     },
     {
       label: "Nombre de Places en Option",
-      value: optionSeats,
+      value: optionSeats || 0,
       image: "/icons/options.png",
       colorClass: "text-gray-500",
     },
@@ -78,7 +94,30 @@ export default function SeatsInfo({
         </div>
       ))}
 
-      <div className="right-4 flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
+        {buttons.map((button: (typeof buttons)[number]) => (
+          <Button
+            key={button.label}
+            variant="transparent"
+            className="flex w-full border border-black-500 border-2 bg-white justify-center items-center px-3 py-2 rounded-full"
+          >
+            {button.src ? (
+              <Image
+                src={button.src}
+                alt={button.label}
+                width={16}
+                height={16}
+                className="w-4 h-4 mb-1"
+              />
+            ) : (
+              <button.icon size={16} className="w-4 h-4 mb-1" />
+            )}
+            <span className="text-xs font-medium">{button.label}</span>
+          </Button>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-2">
         <Button
           href="?flightTab=seatManagement&seatTab=sale"
           className="w-full border border-black-500 border-2 text-black bg-white"
