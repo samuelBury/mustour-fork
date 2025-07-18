@@ -1,7 +1,8 @@
 import { ButtonHTMLAttributes, ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
+import Link, { LinkProps } from "next/link";
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface BaseButtonProps {
   icon?: React.ForwardRefExoticComponent<
     Omit<React.SVGProps<SVGSVGElement>, "ref"> & {
       title?: string;
@@ -15,6 +16,21 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   iconClassName?: string;
 }
 
+interface ButtonAsButtonProps
+  extends BaseButtonProps,
+    ButtonHTMLAttributes<HTMLButtonElement> {
+  href?: never;
+}
+
+interface ButtonAsLinkProps
+  extends BaseButtonProps,
+    Omit<LinkProps, "className"> {
+  href: string;
+  type?: never;
+}
+
+type ButtonProps = ButtonAsButtonProps | ButtonAsLinkProps;
+
 const Button = ({
   icon: Icon,
   variant = "primary",
@@ -23,13 +39,14 @@ const Button = ({
   children,
   className = "",
   type = "button",
+  href,
   ...props
 }: ButtonProps) => {
   const baseStyle =
     "inline-flex w-fit border-black border-1 items-center gap-2 rounded-sm font-medium transition-all disabled:opacity-50";
 
   const variants = {
-    primary: "bg-blue-600 text-white hover:bg-blue-700",
+    primary: "bg-primary-950 text-white hover:bg-blue-700",
     secondary: "bg-gray-200 text-gray-800 hover:bg-gray-300",
     outline: "border-2 border-blue-600 text-blue-600 hover:bg-blue-50",
     transparent: "bg-transparent text-black ",
@@ -47,12 +64,15 @@ const Button = ({
     lg: "h-6 w-6",
   };
 
-  return (
-    <button
-      type={type}
-      className={twMerge(baseStyle, variants[variant], sizes[size], className)}
-      {...props}
-    >
+  const combinedClassName = twMerge(
+    baseStyle,
+    variants[variant],
+    sizes[size],
+    className
+  );
+
+  const content = (
+    <>
       {Icon && (
         <Icon
           className={twMerge(iconSizes[size], iconClassName)}
@@ -60,6 +80,28 @@ const Button = ({
         />
       )}
       {children && children}
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className={combinedClassName}
+        {...(props as Omit<LinkProps, "href" | "className">)}
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      type={type}
+      className={combinedClassName}
+      {...(props as ButtonHTMLAttributes<HTMLButtonElement>)}
+    >
+      {content}
     </button>
   );
 };

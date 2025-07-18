@@ -1,5 +1,6 @@
 import { twMerge } from "tailwind-merge";
-import Image from "../Image/Image";
+import Image from "@/components/Image/Image";
+import Button from "@/components/Button";
 
 interface SeatsInfoProps {
   totalSeats?: number;
@@ -50,7 +51,7 @@ export default function SeatsInfo({
   ];
 
   return (
-    <div className="bg-[#D2C0AE] p-4 flex flex-wrap gap-4 justify-around items-center">
+    <div className="bg-[#D2C0AE] p-4 flex flex-wrap gap-4 justify-around items-center relative">
       {seatData.map((item) => (
         <div
           key={item.label}
@@ -76,6 +77,39 @@ export default function SeatsInfo({
           </div>
         </div>
       ))}
+
+      <div className="right-4 flex flex-col gap-2">
+        <Button
+          href="?flightTab=seatManagement&seatTab=sale"
+          className="w-full border border-black-500 border-2 text-black bg-white"
+        >
+          <Image
+            src="/icons/black-sheet.png"
+            alt="Ventes"
+            width={20}
+            height={20}
+            className="w-5 h-5"
+          />
+          <span className="text-sm font-medium">Création tableau ventes</span>
+        </Button>
+
+        <Button
+          href="?flightTab=seatManagement&seatTab=allotment"
+          variant="primary"
+          className="w-full"
+        >
+          <Image
+            src="/icons/blanc-sheet.png"
+            alt="Allotements"
+            width={20}
+            height={20}
+            className="w-5 h-5"
+          />
+          <span className="text-sm font-medium">
+            Création tableau allotements
+          </span>
+        </Button>
+      </div>
     </div>
   );
 }
