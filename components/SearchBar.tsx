@@ -3,6 +3,7 @@ import { useCallback, useState, useRef, useEffect } from "react";
 import { debounce } from "@/utils/debounce";
 import { toast } from "@/components/ui/use-toast";
 import Link from "next/link";
+import { twMerge } from "tailwind-merge";
 
 interface SearchResult {
   id: string;
@@ -16,6 +17,13 @@ interface SearchBarProps<T extends SearchResult> {
   formatLink: (item: T) => string;
   onSelect?: (item: T) => void;
   debounceTime?: number;
+  classNames?: {
+    container?: string;
+    autocomplete?: string;
+    suggestionsContainer?: string;
+    suggestionItem?: string;
+    suggestionLink?: string;
+  };
 }
 
 function SearchBar<T extends SearchResult>({
@@ -25,6 +33,7 @@ function SearchBar<T extends SearchResult>({
   formatLink,
   onSelect,
   debounceTime = 500,
+  classNames,
 }: SearchBarProps<T>) {
   const [suggestions, setSuggestions] = useState<
     Array<{ label: string; link: string; data: T }>
@@ -95,18 +104,37 @@ function SearchBar<T extends SearchResult>({
   }, []);
 
   return (
-    <div ref={containerRef} className="w-full max-w-md">
+    <div
+      ref={containerRef}
+      className={twMerge(
+        "relative w-full max-w-md z-50",
+        classNames?.container
+      )}
+    >
       <Autocomplete
         placeholder={placeholder}
         suggestions={suggestions}
         onSearch={handleSearch}
         onSelect={handleSelectItem}
+        classNames={{
+          container: twMerge("w-full", classNames?.autocomplete),
+        }}
         renderItem={(item: { label: string; link: string }) => (
           <Link
             href={item.link}
-            className="block p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
+            className={twMerge(
+              "block p-2 text-sm rounded-md transition-colors duration-150 hover:bg-gray-100 dark:hover:bg-gray-700 border-b border-gray-100 dark:border-gray-700 last:border-b-0",
+              classNames?.suggestionLink
+            )}
           >
-            {item.label}
+            <span
+              className={twMerge(
+                "text-gray-900 dark:text-gray-100 font-medium",
+                classNames?.suggestionItem
+              )}
+            >
+              {item.label}
+            </span>
           </Link>
         )}
       />

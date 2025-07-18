@@ -29,6 +29,7 @@ import TabButtons, { TabButtonConfig } from "../Buttons/TabButton";
 import PricingPeriodForm from "./pricing/PricingPeriodForm";
 import Select from "@/components/Form/Select";
 import { COUNTRIES } from "@/app/constants/country";
+import Header from "./Header";
 const formColor = "bg-secondary after:bg-secondary";
 
 const Hebergement = ({
@@ -184,230 +185,233 @@ const Hebergement = ({
   const values = watch();
 
   return (
-    <form
-      onSubmit={handleSubmit(onSubmit, (errors) => {
-        console.log("errors", errors);
-        toast({
-          title: "Veuillez corriger les erreurs dans le formulaire.",
-          status: "error",
-        });
-      })}
-      className="flex flex-col gap-6"
-    >
-      <div className="relative w-full h-[300px] bg-sky-100 rounded-md overflow-hidden">
-        {hotelImage ? (
-          <>
-            <Image
-              src={
-                hotelImage instanceof File
-                  ? URL.createObjectURL(hotelImage)
-                  : hotelImage
-              }
-              alt="Image de l'hôtel"
-              fill
-              className="object-cover"
-            />
-            <div className="absolute bottom-4 right-4 flex gap-2 z-20">
+    <>
+      <Header creationDate={hosting?.createdAt?.toLocaleDateString("fr-FR")} />
+      <form
+        onSubmit={handleSubmit(onSubmit, (errors) => {
+          console.log("errors", errors);
+          toast({
+            title: "Veuillez corriger les erreurs dans le formulaire.",
+            status: "error",
+          });
+        })}
+        className="flex flex-col gap-6"
+      >
+        <div className="relative w-full h-[300px] bg-sky-100 rounded-md overflow-hidden">
+          {hotelImage ? (
+            <>
+              <Image
+                src={
+                  hotelImage instanceof File
+                    ? URL.createObjectURL(hotelImage)
+                    : hotelImage
+                }
+                alt="Image de l'hôtel"
+                fill
+                className="object-cover"
+              />
+              <div className="absolute bottom-4 right-4 flex gap-2 z-20">
+                <button
+                  type="button"
+                  onClick={triggerFileInput}
+                  className="bg-white p-2 rounded-full shadow-md"
+                >
+                  <Camera className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteImage}
+                  className="bg-red-500 p-2 rounded-full shadow-md"
+                >
+                  <Trash2 className="w-5 h-5 text-white" />
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="absolute top-0 left-0 w-full h-full flex flex-col items-center justify-center">
+              <p className="text-lg text-gray-500 mb-4">
+                Aucune image sélectionnée
+              </p>
               <button
                 type="button"
                 onClick={triggerFileInput}
-                className="bg-white p-2 rounded-full shadow-md"
+                className="bg-blue-600 text-white px-4 py-2 rounded-md flex items-center gap-2"
               >
-                <Camera className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteImage}
-                className="bg-red-500 p-2 rounded-full shadow-md"
-              >
-                <Trash2 className="w-5 h-5 text-white" />
+                <Upload className="w-5 h-5" />
+                Télécharger une image
               </button>
             </div>
-          </>
-        ) : (
-          <div className="absolute top-0 left-0 w-full h-full flex flex-col items-center justify-center">
-            <p className="text-lg text-gray-500 mb-4">
-              Aucune image sélectionnée
-            </p>
-            <button
-              type="button"
-              onClick={triggerFileInput}
-              className="bg-blue-600 text-white px-4 py-2 rounded-md flex items-center gap-2"
-            >
-              <Upload className="w-5 h-5" />
-              Télécharger une image
-            </button>
+          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleImageUpload}
+            className="hidden"
+          />
+          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center z-10">
+            <h1 className="text-4xl font-bold text-white drop-shadow-lg">
+              {values.title}
+            </h1>
           </div>
-        )}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          onChange={handleImageUpload}
-          className="hidden"
-        />
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center z-10">
-          <h1 className="text-4xl font-bold text-white drop-shadow-lg">
-            {values.title}
-          </h1>
         </div>
-      </div>
-      <BlockSelect
-        icon={<Building className="w-5 h-5" />}
-        color="#C7B198"
-        rightElement={
-          <div className="flex flex-col w-full border border-black-500 rounded-md p-4">
-            <div className="flex justify-between items-center">
-              {values.title && (
-                <span className="text-2xl font-bold">{values.title}</span>
-              )}
-              <div className="flex gap-4 items-center justify-center flex-1">
-                <Rating
-                  name="rating"
-                  value={Number(ratingValue)}
+        <BlockSelect
+          icon={<Building className="w-5 h-5" />}
+          color="#C7B198"
+          rightElement={
+            <div className="flex flex-col w-full border border-black-500 rounded-md p-4">
+              <div className="flex justify-between items-center">
+                {values.title && (
+                  <span className="text-2xl font-bold">{values.title}</span>
+                )}
+                <div className="flex gap-4 items-center justify-center flex-1">
+                  <Rating
+                    name="rating"
+                    value={Number(ratingValue)}
+                    className={{
+                      root: "ml-2",
+                    }}
+                  />
+                  <div className="flex gap-6 text-sm text-gray-600">
+                    {values.address && (
+                      <span className="font-xl font-bold">
+                        <span className="text-gray-500">Adresse : </span>{" "}
+                        {values.address}
+                      </span>
+                    )}
+                    {values.city && (
+                      <span className="font-xl font-bold">
+                        <span className="text-gray-500">Ville : </span>{" "}
+                        {values.city}
+                      </span>
+                    )}
+                    {values.postalCode && (
+                      <span className="font-xl font-bold">
+                        <span className="text-gray-500">Code postal : </span>{" "}
+                        {values.postalCode}
+                      </span>
+                    )}
+                    {values.country && (
+                      <span className="font-xl font-bold">
+                        <span className="text-gray-500">Pays : </span>{" "}
+                        {COUNTRIES.find((c) => c.value === values.country)
+                          ?.name || values.country}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-4 items-center">
+                <LabelBlock
                   className={{
-                    root: "ml-2",
+                    label: formColor,
                   }}
+                  label="Responsable"
+                  error={errors.responsible?.message}
+                  icon={User}
+                >
+                  <Controller
+                    control={control}
+                    name="responsible"
+                    render={({ field }) => (
+                      <Select
+                        {...field}
+                        className="w-full p-2 outline-none bg-white"
+                        options={[
+                          { value: "", label: "Sélectionner un responsable" },
+                          ...(
+                            values.personnel?.filter(
+                              (p) => !p.toDelete && p.name
+                            ) || []
+                          ).map((person) => ({
+                            value: person.name,
+                            label: `${person.name} - ${person.role}`,
+                          })),
+                        ]}
+                      />
+                    )}
+                  />
+                </LabelBlock>
+
+                <PersonnelFields
+                  control={control}
+                  register={register}
+                  errors={errors}
+                  name="personnel"
                 />
-                <div className="flex gap-6 text-sm text-gray-600">
-                  {values.address && (
-                    <span className="font-xl font-bold">
-                      <span className="text-gray-500">Adresse : </span>{" "}
-                      {values.address}
-                    </span>
-                  )}
-                  {values.city && (
-                    <span className="font-xl font-bold">
-                      <span className="text-gray-500">Ville : </span>{" "}
-                      {values.city}
-                    </span>
-                  )}
-                  {values.postalCode && (
-                    <span className="font-xl font-bold">
-                      <span className="text-gray-500">Code postal : </span>{" "}
-                      {values.postalCode}
-                    </span>
-                  )}
-                  {values.country && (
-                    <span className="font-xl font-bold">
-                      <span className="text-gray-500">Pays : </span>{" "}
-                      {COUNTRIES.find((c) => c.value === values.country)
-                        ?.name || values.country}
-                    </span>
-                  )}
+                <div className="p-2">
+                  <TabButtons
+                    currentTab={tab || "global"}
+                    buttons={tabButtons}
+                    onTabChange={handleTabChange}
+                  />
                 </div>
               </div>
             </div>
-            <div className="flex gap-4 items-center">
-              <LabelBlock
-                className={{
-                  label: formColor,
-                }}
-                label="Responsable"
-                error={errors.responsible?.message}
-                icon={User}
-              >
-                <Controller
+          }
+          classNames={{
+            title: "text-black font-bold",
+            subContainer: "justify-start gap-2",
+            container: "p-0",
+            content: "p-0",
+          }}
+          selectOptions={hostingTypeSelectOptions}
+          selectedValue={values.hostingType}
+          onSelectChange={onSelectedHostingType}
+        >
+          {(tab === "global" || tab === null) && (
+            <>
+              <div className="p-4 bg-[#F0ECE3]">
+                <GlobalInfo
+                  values={values}
                   control={control}
-                  name="responsible"
-                  render={({ field }) => (
-                    <Select
-                      {...field}
-                      className="w-full p-2 outline-none bg-white"
-                      options={[
-                        { value: "", label: "Sélectionner un responsable" },
-                        ...(
-                          values.personnel?.filter(
-                            (p) => !p.toDelete && p.name
-                          ) || []
-                        ).map((person) => ({
-                          value: person.name,
-                          label: `${person.name} - ${person.role}`,
-                        })),
-                      ]}
-                    />
-                  )}
-                />
-              </LabelBlock>
-
-              <PersonnelFields
-                control={control}
-                register={register}
-                errors={errors}
-                name="personnel"
-              />
-              <div className="p-2">
-                <TabButtons
-                  currentTab={tab || "global"}
-                  buttons={tabButtons}
-                  onTabChange={handleTabChange}
+                  register={register}
+                  errors={errors}
+                  setValue={setValue}
                 />
               </div>
-            </div>
-          </div>
-        }
-        classNames={{
-          title: "text-black font-bold",
-          subContainer: "justify-start gap-2",
-          container: "p-0",
-          content: "p-0",
-        }}
-        selectOptions={hostingTypeSelectOptions}
-        selectedValue={values.hostingType}
-        onSelectChange={onSelectedHostingType}
-      >
-        {(tab === "global" || tab === null) && (
-          <>
-            <div className="p-4 bg-[#F0ECE3]">
-              <GlobalInfo
-                values={values}
-                control={control}
+
+              <GeneralInfos
                 register={register}
                 errors={errors}
-                setValue={setValue}
+                values={values}
+                control={control}
+                keyOptions={keyOptions}
               />
+
+              <ActivitiesRestaurantsAndSalles
+                errors={errors}
+                setValue={setValue}
+                watch={watch}
+              />
+
+              <div className="flex justify-end mt-4">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting
+                    ? "Enregistrement..."
+                    : isUpdate
+                    ? "Mettre à jour"
+                    : "Enregistrer"}
+                </Button>
+              </div>
+            </>
+          )}
+          {tab === "plan" && <HostingPlan hosting={values} />}
+          {tab === "roomType" && <RoomTypeListing hostingId={values.id} />}
+          {tab === "pricing" && (
+            <div className="py-4">
+              <h2 className="text-2xl font-bold mb-6">Gestion tarifaire</h2>
+              <PricingPeriodForm hostingId={values.id} />
             </div>
-
-            <GeneralInfos
-              register={register}
-              errors={errors}
-              values={values}
-              control={control}
-              keyOptions={keyOptions}
-            />
-
-            <ActivitiesRestaurantsAndSalles
-              errors={errors}
-              setValue={setValue}
-              watch={watch}
-            />
-
-            <div className="flex justify-end mt-4">
-              <Button
-                type="submit"
-                variant="primary"
-                className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={isSubmitting}
-              >
-                {isSubmitting
-                  ? "Enregistrement..."
-                  : isUpdate
-                  ? "Mettre à jour"
-                  : "Enregistrer"}
-              </Button>
-            </div>
-          </>
-        )}
-        {tab === "plan" && <HostingPlan hosting={values} />}
-        {tab === "roomType" && <RoomTypeListing hostingId={values.id} />}
-        {tab === "pricing" && (
-          <div className="py-4">
-            <h2 className="text-2xl font-bold mb-6">Gestion tarifaire</h2>
-            <PricingPeriodForm hostingId={values.id} />
-          </div>
-        )}
-      </BlockSelect>
-    </form>
+          )}
+        </BlockSelect>
+      </form>
+    </>
   );
 };
 
