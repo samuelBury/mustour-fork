@@ -1,5 +1,5 @@
-import { Icon } from "@iconify/react";
 import { twMerge } from "tailwind-merge";
+import Image from "../Image/Image";
 
 interface SeatsInfoProps {
   totalSeats?: number;
@@ -20,31 +20,31 @@ export default function SeatsInfo({
     {
       label: "Nombre de Places Totales",
       value: totalSeats,
-      icon: "mdi:seat", // siège "plein"
+      image: "/icons/seat-total.png",
       colorClass: "text-black",
     },
     {
       label: "Nombre de Places Disponibles",
       value: availableSeats,
-      icon: "mdi:seat-outline", // siège "vide"
+      image: "/icons/seat-free.png",
       colorClass: "text-red-500",
     },
     {
       label: "Nombre de Places Allotées",
       value: allocatedSeats,
-      icon: "mdi:seat",
+      image: "/icons/seat-alloted.png",
       colorClass: "text-blue-500",
     },
     {
       label: "Nombre de Places en Option",
       value: optionSeats,
-      icon: "mdi:seat-outline",
+      image: "/icons/options.png",
       colorClass: "text-gray-500",
     },
     {
       label: "Nombre de Places Restantes",
       value: remainingSeats,
-      icon: "mdi:seat",
+      image: "/icons/seat-left.png",
       colorClass: "text-green-500",
     },
   ];
@@ -56,7 +56,13 @@ export default function SeatsInfo({
           key={item.label}
           className="flex items-center gap-2 bg-white px-4 py-2 rounded-full border border-black"
         >
-          <Icon icon={item.icon} className="w-7 h-7" />
+          <Image
+            src={item.image}
+            alt={item.label}
+            width={28}
+            height={28}
+            className="w-7 h-7"
+          />
           <div>
             <div className="text-xs font-medium">{item.label}</div>
             <div
