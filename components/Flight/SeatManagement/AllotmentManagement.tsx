@@ -101,7 +101,7 @@ export const AllotmentManagement = ({
         <Button
           type="button"
           onClick={handleAddAgency}
-          className="mt-4 px-4 py-2 bg-primary-700 text-white rounded flex items-center gap-2"
+          className="mt-4 px-4 py-2 rounded flex items-center gap-2"
         >
           <Plus size={20} />
           Ajouter une agence d'allotement

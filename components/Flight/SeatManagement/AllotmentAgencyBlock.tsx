@@ -23,6 +23,10 @@ import { store } from "@/providers/JotaiProvider";
 import BaggagePolicyModal from "@/components/Flight/Bagages/BaggagePolicyModal";
 import LabelBlock from "@/components/Form/LabelBlock";
 import BlockTitle from "@/components/BlockTitle";
+import Input from "@/components/Form/Input";
+import Image from "@/components/Image/Image";
+import { contactOptions } from "@/app/constants/hosting";
+import Select from "@/components/Form/Select";
 
 interface AllotmentAgencyBlockProps {
   agency: AllotmentAgency;
@@ -125,7 +129,7 @@ export const AllotmentAgencyBlock = ({
       <BlockTitle
         title={agency.agencyName || "Nouvelle agence"}
         icon={<Building2 className="w-5 h-5" />}
-        color="#5D9C59"
+        color="#C7B198"
         defaultFolded={false}
         classNames={{
           container: "mb-4",
@@ -134,9 +138,6 @@ export const AllotmentAgencyBlock = ({
         }}
         rightElementOutside={
           <div className="flex items-center gap-2 ml-4">
-            <span className="text-sm text-gray-600">
-              Total sièges: {agency.totalSeats || 0}
-            </span>
             <Button
               type="button"
               variant="transparent"
@@ -145,42 +146,79 @@ export const AllotmentAgencyBlock = ({
             >
               <Trash2 size={20} />
             </Button>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="flex items-center gap-2">
+                <LabelBlock
+                  className={{
+                    label: "bg-primary-1000 after:bg-primary-1000",
+                  }}
+                  label="Acheteur"
+                >
+                  <Input
+                    {...control.register(
+                      `allotmentAgencies.${agencyIndex}.agencyName`
+                    )}
+                    placeholder="Nom de l'agence"
+                  />
+                  <Image
+                    src="/svgs/icons/search.svg"
+                    alt="search"
+                    width={20}
+                    height={20}
+                    className="w-8 h-8"
+                  />
+                </LabelBlock>
+                <Image
+                  src="/svgs/icons/creation2.svg"
+                  alt="creation"
+                  width={20}
+                  height={20}
+                  className="w-8 h-8"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <LabelBlock
+                  className={{
+                    label: "bg-primary-1000 after:bg-primary-1000",
+                  }}
+                  label="Responsable"
+                >
+                  <Select
+                    {...control.register(
+                      `allotmentAgencies.${agencyIndex}.responsibleRole`
+                    )}
+                    options={contactOptions}
+                    className="w-fit p-2 border rounded bg-white"
+                  />
+                  <Input
+                    {...control.register(
+                      `allotmentAgencies.${agencyIndex}.responsibleName`
+                    )}
+                    placeholder="Nom du responsable"
+                    className="w-fit p-2 border rounded bg-white"
+                  />
+                </LabelBlock>
+                <Image
+                  src="/svgs/icons/search.svg"
+                  alt="search"
+                  width={20}
+                  height={20}
+                  className="w-8 h-8"
+                />
+                <Image
+                  src="/svgs/icons/creation2.svg"
+                  alt="creation"
+                  width={20}
+                  height={20}
+                  className="w-8 h-8"
+                />
+              </div>
+            </div>
           </div>
         }
       >
         <div className="space-y-6">
-          <div className="grid grid-cols-3 gap-4">
-            <LabelBlock label="Nom de l'agence">
-              <input
-                {...control.register(
-                  `allotmentAgencies.${agencyIndex}.agencyName`
-                )}
-                className="w-full p-2 border rounded"
-                placeholder="Nom de l'agence"
-              />
-            </LabelBlock>
-
-            <LabelBlock label="Responsable">
-              <input
-                {...control.register(
-                  `allotmentAgencies.${agencyIndex}.responsibleName`
-                )}
-                className="w-full p-2 border rounded"
-                placeholder="Nom du responsable"
-              />
-            </LabelBlock>
-
-            <LabelBlock label="Rôle">
-              <input
-                {...control.register(
-                  `allotmentAgencies.${agencyIndex}.responsibleRole`
-                )}
-                className="w-full p-2 border rounded"
-                placeholder="Rôle du responsable"
-              />
-            </LabelBlock>
-          </div>
-
           <div>
             <h4 className="text-lg font-semibold mb-3">Sièges alloués</h4>
             <TableForm<FlightAgencySeatFormData>
@@ -194,8 +232,7 @@ export const AllotmentAgencyBlock = ({
                 headerClassName: "border text-center",
                 rowClassName: "border-b hover:bg-gray-50",
                 cellClassName: "p-2",
-                addButtonClassName:
-                  "mt-4 px-4 py-2 bg-primary-700 text-white rounded",
+                addButtonClassName: "mt-4 ",
               }}
               errors={errors}
               arrayFieldName={`allotmentAgencies.${agencyIndex}.flightAgencySeats`}
