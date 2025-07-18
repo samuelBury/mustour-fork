@@ -299,7 +299,8 @@ export const flightService = {
         .filter((seat) => seat.allocationType === "ALLOTMENT")
         .map((seat: FlightAgencySeat & { seatBaggages: SeatBaggage[] }) => ({
           id: seat.id,
-          clientType: seat.clientType as ClientType,
+          ageTypeId: seat.ageTypeId,
+          isAllAges: seat.isAllAges,
           seatClass: seat.seatClass as SeatClass,
           category: seat.category as SeatCategory,
           basePrice: seat.basePrice || 0,
@@ -875,6 +876,8 @@ export const flightService = {
                 allocationType: allocationTypeUpper,
                 seatPurchaseId: seat.seatPurchaseId,
                 date: seat.date ? new Date(seat.date) : null,
+                ageTypeId: seat.ageTypeId,
+                isAllAges: seat.isAllAges,
                 seatBaggages: {
                   create: (seat.baggages || []).map((baggage) => ({
                     baggageType: baggage.baggageType,
@@ -898,6 +901,8 @@ export const flightService = {
                 allocationType: allocationTypeUpper,
                 seatPurchaseId: seat.seatPurchaseId,
                 date: seat.date ? new Date(seat.date) : null,
+                ageTypeId: seat.ageTypeId,
+                isAllAges: seat.isAllAges,
                 seatBaggages: {
                   // Delete baggages not in the incoming list
                   ...(incomingBaggageIds.length > 0
@@ -1188,8 +1193,6 @@ export const flightService = {
     if (!user || !user.organizationId) {
       throw new Error("Vous devez être connecté et associé à une organisation");
     }
-
-    console.log("seatPurchases", data.seatPurchases);
 
     await db.$transaction(async (prisma) => {
       if (data.seatPurchases) {

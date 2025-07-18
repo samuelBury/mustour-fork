@@ -412,6 +412,64 @@ const QuantityMaxCell = ({
   );
 };
 
+const ClientTypeCell = ({
+  control,
+  index,
+  fieldPrefix,
+  disabled,
+  setValue,
+  getValues,
+  ageTypes,
+  formatAgeTypeDisplay,
+}: {
+  control: Control<FlightFormData>;
+  index: number;
+  fieldPrefix: AllotmentFieldPrefix | "seatPurchases";
+  disabled?: boolean;
+  setValue: UseFormSetValue<FlightFormData>;
+  getValues: UseFormGetValues<FlightFormData>;
+  ageTypes: FlightAgeType[];
+  formatAgeTypeDisplay?: (ageType: AgeType) => string;
+}) => {
+  // Mode édition
+  return (
+    <Controller
+      name={`${fieldPrefix}.${index}.ageTypeId`}
+      control={control}
+      render={({ field }) => {
+        const isAllAges = getValues(`${fieldPrefix}.${index}.isAllAges`);
+        const currentValue = isAllAges ? "all" : field.value;
+
+        return (
+          <Select
+            {...field}
+            value={currentValue as string | number}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value === "all") {
+                setValue(`${fieldPrefix}.${index}.isAllAges`, true);
+                setValue(`${fieldPrefix}.${index}.ageTypeId`, undefined);
+              } else {
+                setValue(`${fieldPrefix}.${index}.isAllAges`, false);
+                field.onChange(value);
+              }
+            }}
+            disabled={disabled}
+            options={[
+              { label: "Tous", value: "all" },
+              ...ageTypes.map((at) => ({
+                label: formatAgeTypeDisplay?.(at.ageType) || at.ageType.label,
+                value: at.ageTypeId,
+              })),
+            ]}
+            className="w-fit p-2 border rounded"
+          />
+        );
+      }}
+    />
+  );
+};
+
 type AllotmentFieldPrefix =
   | "flightAgencySeatsAllotment"
   | "flightAgencySeats"
@@ -478,61 +536,18 @@ export const allotmentColumns = ({
     key: "clientType",
     header: "Type client",
     cell: (_, index) => {
-      const isEditMode = editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`];
-      
-      if (!isEditMode) {
-        // Mode lecture
-        const seat = flightAgencySeatsFields[index];
-        if (seat.isAllAges) {
-          return <span>Tous</span>;
-        }
-        if (seat.ageType) {
-          return <span>{formatAgeTypeDisplay?.(seat.ageType) || seat.ageType.label}</span>;
-        }
-        // Fallback pour les données existantes
-        if (seat.ageTypeId) {
-          const matchingAgeType = ageTypes.find(at => at.ageTypeId === seat.ageTypeId);
-          if (matchingAgeType) {
-            return <span>{formatAgeTypeDisplay?.(matchingAgeType.ageType) || matchingAgeType.ageType.label}</span>;
-          }
-        }
-        return <span>-</span>;
-      }
-      
-      // Mode édition
       return (
-        <Controller
-          name={`${fieldPrefix}.${index}.ageTypeId` as Path<FlightFormData>}
+        <ClientTypeCell
           control={control}
-          render={({ field }) => {
-            const isAllAges = getValues(`${fieldPrefix}.${index}.isAllAges` as Path<FlightFormData>);
-            const currentValue = isAllAges ? "all" : field.value;
-            
-            return (
-              <Select
-                {...field}
-                value={currentValue as string | number}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === "all") {
-                    setValue(`${fieldPrefix}.${index}.isAllAges` as Path<FlightFormData>, true);
-                    setValue(`${fieldPrefix}.${index}.ageTypeId` as Path<FlightFormData>, undefined);
-                  } else {
-                    setValue(`${fieldPrefix}.${index}.isAllAges` as Path<FlightFormData>, false);
-                    field.onChange(value);
-                  }
-                }}
-                options={[
-                  { label: "Tous", value: "all" },
-                  ...ageTypes.map((at) => ({
-                    label: formatAgeTypeDisplay?.(at.ageType) || at.ageType.label,
-                    value: at.ageTypeId,
-                  }))
-                ]}
-                className="w-fit p-2 border rounded"
-              />
-            );
-          }}
+          index={index}
+          fieldPrefix={fieldPrefix}
+          setValue={setValue}
+          getValues={getValues}
+          ageTypes={ageTypes}
+          disabled={
+            !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+          }
+          formatAgeTypeDisplay={formatAgeTypeDisplay}
         />
       );
     },
@@ -821,61 +836,18 @@ export const seatColumns = ({
     key: "clientType",
     header: "Type client",
     cell: (_, index) => {
-      const isEditMode = editModes[seatPurchasesFields[index].id];
-      
-      if (!isEditMode) {
-        // Mode lecture
-        const seat = seatPurchasesFields[index];
-        if (seat.isAllAges) {
-          return <span>Tous</span>;
-        }
-        if (seat.ageType) {
-          return <span>{formatAgeTypeDisplay?.(seat.ageType) || seat.ageType.label}</span>;
-        }
-        // Fallback pour les données existantes
-        if (seat.ageTypeId) {
-          const matchingAgeType = ageTypes.find(at => at.ageTypeId === seat.ageTypeId);
-          if (matchingAgeType) {
-            return <span>{formatAgeTypeDisplay?.(matchingAgeType.ageType) || matchingAgeType.ageType.label}</span>;
-          }
-        }
-        return <span>-</span>;
-      }
-      
-      // Mode édition
       return (
-        <Controller
-          name={`seatPurchases.${index}.ageTypeId`}
+        <ClientTypeCell
           control={control}
-          render={({ field }) => {
-            const isAllAges = getValues(`seatPurchases.${index}.isAllAges`);
-            const currentValue = isAllAges ? "all" : field.value;
-            
-            return (
-              <Select
-                {...field}
-                value={currentValue as string | number}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === "all") {
-                    setValue(`seatPurchases.${index}.isAllAges`, true);
-                    setValue(`seatPurchases.${index}.ageTypeId`, undefined);
-                  } else {
-                    setValue(`seatPurchases.${index}.isAllAges`, false);
-                    field.onChange(value);
-                  }
-                }}
-                options={[
-                  { label: "Tous", value: "all" },
-                  ...ageTypes.map((at) => ({
-                    label: formatAgeTypeDisplay?.(at.ageType) || at.ageType.label,
-                    value: at.ageTypeId,
-                  }))
-                ]}
-                className="w-fit p-2 border rounded"
-              />
-            );
-          }}
+          index={index}
+          fieldPrefix={"seatPurchases"}
+          setValue={setValue}
+          getValues={getValues}
+          ageTypes={ageTypes}
+          disabled={
+            !editModes[seatPurchasesFields[index]?.id || `temp_${index}`]
+          }
+          formatAgeTypeDisplay={formatAgeTypeDisplay}
         />
       );
     },
@@ -946,7 +918,11 @@ export const seatColumns = ({
           }
         />
       ) : (
-        <span>{seatPurchasesFields[index].basePrice != null ? `${seatPurchasesFields[index].basePrice} €` : "-"}</span>
+        <span>
+          {seatPurchasesFields[index].basePrice != null
+            ? `${seatPurchasesFields[index].basePrice} €`
+            : "-"}
+        </span>
       ),
   },
   {
@@ -972,7 +948,11 @@ export const seatColumns = ({
           )}
         />
       ) : (
-        <span>{seatPurchasesFields[index].airportTax != null ? `${seatPurchasesFields[index].airportTax} €` : "-"}</span>
+        <span>
+          {seatPurchasesFields[index].airportTax != null
+            ? `${seatPurchasesFields[index].airportTax} €`
+            : "-"}
+        </span>
       ),
   },
   {
@@ -1121,61 +1101,18 @@ export const saleColumns = ({
     key: "clientType",
     header: "Type client",
     cell: (_, index) => {
-      const isEditMode = editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`];
-      
-      if (!isEditMode) {
-        // Mode lecture
-        const seat = flightAgencySeatsFields[index];
-        if (seat.isAllAges) {
-          return <span>Tous</span>;
-        }
-        if (seat.ageType) {
-          return <span>{formatAgeTypeDisplay?.(seat.ageType) || seat.ageType.label}</span>;
-        }
-        // Fallback pour les données existantes
-        if (seat.ageTypeId) {
-          const matchingAgeType = ageTypes.find(at => at.ageTypeId === seat.ageTypeId);
-          if (matchingAgeType) {
-            return <span>{formatAgeTypeDisplay?.(matchingAgeType.ageType) || matchingAgeType.ageType.label}</span>;
-          }
-        }
-        return <span>-</span>;
-      }
-      
-      // Mode édition
       return (
-        <Controller
-          name={`flightAgencySeats.${index}.ageTypeId`}
+        <ClientTypeCell
           control={control}
-          render={({ field }) => {
-            const isAllAges = getValues(`flightAgencySeats.${index}.isAllAges`);
-            const currentValue = isAllAges ? "all" : field.value;
-            
-            return (
-              <Select
-                {...field}
-                value={currentValue as string | number}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === "all") {
-                    setValue(`flightAgencySeats.${index}.isAllAges`, true);
-                    setValue(`flightAgencySeats.${index}.ageTypeId`, undefined);
-                  } else {
-                    setValue(`flightAgencySeats.${index}.isAllAges`, false);
-                    field.onChange(value);
-                  }
-                }}
-                options={[
-                  { label: "Tous", value: "all" },
-                  ...ageTypes.map((at) => ({
-                    label: formatAgeTypeDisplay?.(at.ageType) || at.ageType.label,
-                    value: at.ageTypeId,
-                  }))
-                ]}
-                className="w-fit p-2 border rounded"
-              />
-            );
-          }}
+          index={index}
+          fieldPrefix={"flightAgencySeats"}
+          setValue={setValue}
+          getValues={getValues}
+          ageTypes={ageTypes}
+          disabled={
+            !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+          }
+          formatAgeTypeDisplay={formatAgeTypeDisplay}
         />
       );
     },
