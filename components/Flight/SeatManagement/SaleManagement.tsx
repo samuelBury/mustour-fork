@@ -28,6 +28,7 @@ import BlockTitle from "@/components/BlockTitle";
 import Select from "@/components/Form/Select";
 import Input from "@/components/Form/Input";
 import { getRowStyleForAgeType } from "@/utils/ageTypeColors";
+import { SeatPurchaseData } from "@/types/seatPurchase";
 
 interface SaleManagementProps {
   control: Control<FlightFormData>;
@@ -40,6 +41,7 @@ interface SaleManagementProps {
     departureDate: string;
   };
   flightId?: string;
+  purchaseData: SeatPurchaseData;
 }
 
 export const SaleManagement = ({
@@ -49,6 +51,7 @@ export const SaleManagement = ({
   errors,
   flightInfo,
   flightId,
+  purchaseData,
 }: SaleManagementProps) => {
   const { ageTypes } = useFlightAgeTypes(flightId);
   const editModes = useAtomValue(editModesAtom, { store });
@@ -104,6 +107,7 @@ export const SaleManagement = ({
         getValues,
         ageTypes,
         formatAgeTypeDisplay,
+        purchaseData,
       }),
     [
       control,
@@ -113,6 +117,7 @@ export const SaleManagement = ({
       setValue,
       getValues,
       ageTypes,
+      purchaseData,
     ]
   );
 
@@ -133,7 +138,7 @@ export const SaleManagement = ({
         content: "space-y-4",
       }}
       rightElementOutside={
-        <div className=" pl-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="pl-4 grid grid-cols-1 md:grid-cols-2 gap-4">
           <LabelBlock
             label="Responsable"
             className={{

@@ -30,6 +30,7 @@ import { contactOptions } from "@/app/constants/hosting";
 import Select from "@/components/Form/Select";
 import { getRowStyleForAgeType } from "@/utils/ageTypeColors";
 import { AgeType, FlightAgeType } from "@/types";
+import { SeatPurchaseData } from "@/types/seatPurchase";
 
 interface AllotmentAgencyBlockProps {
   agency: AllotmentAgency;
@@ -46,6 +47,7 @@ interface AllotmentAgencyBlockProps {
   };
   ageTypes?: FlightAgeType[];
   formatAgeTypeDisplay?: (ageType: AgeType) => string;
+  purchaseData?: SeatPurchaseData;
 }
 
 export const AllotmentAgencyBlock = ({
@@ -59,6 +61,7 @@ export const AllotmentAgencyBlock = ({
   flightInfo,
   ageTypes = [],
   formatAgeTypeDisplay,
+  purchaseData,
 }: AllotmentAgencyBlockProps) => {
   const editModes = useAtomValue(editModesAtom, { store });
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
@@ -123,6 +126,7 @@ export const AllotmentAgencyBlock = ({
     getValues,
     ageTypes,
     formatAgeTypeDisplay,
+    purchaseData,
   });
 
   const getRowStyle = (item: FlightAgencySeatFormData): React.CSSProperties => {

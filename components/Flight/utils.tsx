@@ -22,6 +22,8 @@ import Button from "@/components/Button";
 import { BaggageSection } from "@/components/Flight/BaggageSection";
 import type { AgeType, FlightAgeType } from "@/types";
 import Image from "../Image/Image";
+import { PurchaseCostCell } from "./PurchaseCostCell";
+import { SeatPurchaseData } from "@/types/seatPurchase";
 
 // Constantes visuelles
 export const colorBlockTitle = "#C7B198";
@@ -498,6 +500,7 @@ export const allotmentColumns = ({
   getValues,
   ageTypes = [],
   formatAgeTypeDisplay,
+  purchaseData,
 }: {
   control: Control<FlightFormData>;
   flightAgencySeatsFields: FlightAgencySeatFormData[];
@@ -508,6 +511,7 @@ export const allotmentColumns = ({
   getValues: UseFormGetValues<FlightFormData>;
   ageTypes?: FlightAgeType[];
   formatAgeTypeDisplay?: (ageType: AgeType) => string;
+  purchaseData?: SeatPurchaseData;
 }): Column<FlightAgencySeatFormData>[] => [
   {
     key: "formatedDate",
@@ -672,6 +676,13 @@ export const allotmentColumns = ({
       item.basePrice
         ? `${(item.basePrice + item.airportTax).toFixed(2)} €`
         : "-",
+  },
+  {
+    key: "purchaseCost",
+    header: "Prix d'achat",
+    cell: (item) => (
+      <PurchaseCostCell item={item} purchaseData={purchaseData} />
+    ),
   },
   {
     key: "sellingPrice",
@@ -1063,6 +1074,7 @@ export const saleColumns = ({
   getValues,
   ageTypes = [],
   formatAgeTypeDisplay,
+  purchaseData,
 }: {
   control: Control<FlightFormData>;
   flightAgencySeatsFields: FlightAgencySeatFormData[];
@@ -1072,6 +1084,7 @@ export const saleColumns = ({
   getValues: UseFormGetValues<FlightFormData>;
   ageTypes?: FlightAgeType[];
   formatAgeTypeDisplay?: (ageType: AgeType) => string;
+  purchaseData?: SeatPurchaseData;
 }): Column<FlightAgencySeatFormData>[] => [
   {
     key: "date",
@@ -1238,6 +1251,13 @@ export const saleColumns = ({
       item.basePrice
         ? `${(item.basePrice + item.airportTax).toFixed(2)} €`
         : "-",
+  },
+  {
+    key: "purchaseCost",
+    header: "Prix d'achat",
+    cell: (item) => (
+      <PurchaseCostCell item={item} purchaseData={purchaseData} />
+    ),
   },
   {
     key: "quantity",

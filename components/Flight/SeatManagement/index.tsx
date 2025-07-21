@@ -36,6 +36,7 @@ import useSWR from "swr";
 import { getOrganizations } from "@/actions/user.actions";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
+import { useSeatPurchaseData } from "@/hooks/flight/useSeatPurchaseData";
 
 interface SeatManagementProps {
   control: Control<FlightFormData>;
@@ -92,6 +93,9 @@ const SeatManagement = ({
 
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
   const editModes = useAtomValue(editModesAtom, { store });
+
+  // Utiliser le hook pour récupérer les données d'achat en temps réel
+  const purchaseData = useSeatPurchaseData(control);
 
   const getCurrentSeatTab = (): SeatTab => {
     const seatTab = searchParams.get("seatTab");
@@ -454,6 +458,7 @@ const SeatManagement = ({
             setValue={setValue}
             getValues={getValues}
             flightId={flightId}
+            purchaseData={purchaseData}
           />
         )}
 
@@ -465,6 +470,7 @@ const SeatManagement = ({
             getValues={getValues}
             flightInfo={flightInfo}
             flightId={flightId}
+            purchaseData={purchaseData}
           />
         )}
       </div>

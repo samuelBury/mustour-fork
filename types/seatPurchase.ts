@@ -157,3 +157,26 @@ export const baggageTypeOptions = [
     defaultIncluded: false,
   },
 ];
+
+export interface PurchaseCost {
+  basePrice: number;
+  airportTax: number;
+  totalCost: number;
+  matchType:
+    | "exact"
+    | "partial-class-category"
+    | "partial-class"
+    | "partial-category"
+    | "fallback"
+    | "none";
+  sourcePurchaseId?: string;
+}
+
+export interface SeatPurchaseData {
+  getPurchaseCost: (
+    seatClass: string,
+    category: string,
+    ageTypeId?: string,
+    isAllAges?: boolean
+  ) => PurchaseCost;
+}

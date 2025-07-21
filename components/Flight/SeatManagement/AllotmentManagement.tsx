@@ -16,6 +16,7 @@ import {
   formatAgeTypeDisplay,
   useFlightAgeTypes,
 } from "@/hooks/flight/useFlightAgeTypes";
+import { SeatPurchaseData } from "@/types/seatPurchase";
 
 interface AllotmentManagementProps {
   control: Control<FlightFormData>;
@@ -28,6 +29,7 @@ interface AllotmentManagementProps {
     departureDate: string;
   };
   flightId?: string;
+  purchaseData: SeatPurchaseData;
 }
 
 export const AllotmentManagement = ({
@@ -37,6 +39,7 @@ export const AllotmentManagement = ({
   errors,
   flightInfo,
   flightId,
+  purchaseData,
 }: AllotmentManagementProps) => {
   const { ageTypes } = useFlightAgeTypes(flightId);
   // Fonction pour formater l'affichage des types d'âge
@@ -94,6 +97,7 @@ export const AllotmentManagement = ({
             flightInfo={flightInfo}
             ageTypes={ageTypes}
             formatAgeTypeDisplay={formatAgeTypeDisplay}
+            purchaseData={purchaseData}
           />
         ))}
 
