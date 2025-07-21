@@ -23,6 +23,7 @@ import { BaggageSection } from "@/components/Flight/BaggageSection";
 import type { AgeType, FlightAgeType } from "@/types";
 import Image from "../Image/Image";
 import { PurchaseCostCell } from "./PurchaseCostCell";
+import { AirportTaxCell } from "./AirportTaxCell";
 import { SeatPurchaseData } from "@/types/seatPurchase";
 
 // Constantes visuelles
@@ -646,26 +647,14 @@ export const allotmentColumns = ({
   {
     key: "airportTax",
     header: "Taxe Aéroport",
-    cell: (_, index) => (
-      <Controller
-        name={`${fieldPrefix}.${index}.airportTax` as Path<FlightFormData>}
+    cell: (item, index) => (
+      <AirportTaxCell
+        item={item}
+        index={index}
         control={control}
-        render={({ field }) => (
-          <Input
-            value={(field.value as string | number) || ""}
-            type="number"
-            step="0.01"
-            className="w-20 p-1 border rounded"
-            disabled={
-              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
-            }
-            onChange={(e) =>
-              field.onChange(
-                e.target.value === "" ? "" : parseFloat(e.target.value) || 0
-              )
-            }
-          />
-        )}
+        fieldPrefix={fieldPrefix}
+        purchaseData={purchaseData}
+        disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
       />
     ),
   },
@@ -1220,27 +1209,14 @@ export const saleColumns = ({
   {
     key: "airportTax",
     header: "Taxe Aéroport",
-    cell: (_, index) => (
-      <Controller
-        name={`flightAgencySeats.${index}.airportTax` as Path<FlightFormData>}
+    cell: (item, index) => (
+      <AirportTaxCell
+        item={item}
+        index={index}
         control={control}
-        render={({ field }) => (
-          <Input
-            {...field}
-            value={(field.value as string | number) || ""}
-            type="number"
-            step="0.01"
-            className="w-20 p-1 border rounded"
-            disabled={
-              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
-            }
-            onChange={(e) =>
-              field.onChange(
-                e.target.value === "" ? "" : parseFloat(e.target.value) || 0
-              )
-            }
-          />
-        )}
+        fieldPrefix="flightAgencySeats"
+        purchaseData={purchaseData}
+        disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
       />
     ),
   },
