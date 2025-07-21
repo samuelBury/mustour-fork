@@ -13,6 +13,7 @@ import {
   FlightFormData,
   AllotmentAgency,
 } from "@/types/flight";
+
 import { TableForm } from "@/components/Form/TableForm";
 import Button from "@/components/Button";
 import { Pencil, Plus, Trash2, Building2 } from "lucide-react";
@@ -27,6 +28,8 @@ import Input from "@/components/Form/Input";
 import Image from "@/components/Image/Image";
 import { contactOptions } from "@/app/constants/hosting";
 import Select from "@/components/Form/Select";
+import { getRowStyleForAgeType } from "@/utils/ageTypeColors";
+import { AgeType, FlightAgeType } from "@/types";
 
 interface AllotmentAgencyBlockProps {
   agency: AllotmentAgency;
@@ -41,9 +44,8 @@ interface AllotmentAgencyBlockProps {
     airline: string;
     departureDate: string;
   };
-  flightId?: string;
-  ageTypes?: any[];
-  formatAgeTypeDisplay?: (ageType: any) => string;
+  ageTypes?: FlightAgeType[];
+  formatAgeTypeDisplay?: (ageType: AgeType) => string;
 }
 
 export const AllotmentAgencyBlock = ({
@@ -55,7 +57,6 @@ export const AllotmentAgencyBlock = ({
   errors,
   onRemoveAgency,
   flightInfo,
-  flightId,
   ageTypes = [],
   formatAgeTypeDisplay,
 }: AllotmentAgencyBlockProps) => {
@@ -123,6 +124,13 @@ export const AllotmentAgencyBlock = ({
     ageTypes,
     formatAgeTypeDisplay,
   });
+
+  const getRowStyle = (item: FlightAgencySeatFormData): React.CSSProperties => {
+    return getRowStyleForAgeType(
+      item,
+      ageTypes.map((at) => at.ageType)
+    );
+  };
 
   return (
     <>
@@ -227,6 +235,7 @@ export const AllotmentAgencyBlock = ({
               onAdd={handleAddSeat}
               onRemove={handleRemoveSeat}
               addButtonText="+ Créer un allotment"
+              getRowStyle={getRowStyle}
               classNames={{
                 tableClassName: "w-full",
                 headerClassName: "border text-center",

@@ -14,6 +14,7 @@ export interface TableFormProps<T> {
   actions?: (item: T, index: number) => React.ReactNode;
   errors?: FieldErrors<T>;
   arrayFieldName?: string;
+  getRowStyle?: (item: T) => React.CSSProperties;
   classNames?: {
     tableClassName?: string;
     headerClassName?: string;
@@ -32,6 +33,7 @@ export function TableForm<T>({
   actions,
   errors,
   arrayFieldName = "seatPurchases",
+  getRowStyle,
   classNames: {
     tableClassName,
     headerClassName,
@@ -64,6 +66,9 @@ export function TableForm<T>({
             const rowErrors = errors
               ? get(errors, `${arrayFieldName}.${idx}`)
               : null;
+
+            const rowStyle = getRowStyle ? getRowStyle(item) : {};
+
             return (
               <TableRow
                 key={idx}
@@ -75,6 +80,7 @@ export function TableForm<T>({
                 errors={rowErrors}
                 rowClassName={rowClassName}
                 cellClassName={cellClassName}
+                rowStyle={rowStyle}
               />
             );
           })}

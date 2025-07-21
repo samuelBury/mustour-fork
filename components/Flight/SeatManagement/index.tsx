@@ -31,6 +31,7 @@ import {
   useFlightAgeTypes,
   formatAgeTypeDisplay,
 } from "@/hooks/flight/useFlightAgeTypes";
+import { getRowStyleForAgeType } from "@/utils/ageTypeColors";
 
 interface SeatManagementProps {
   control: Control<FlightFormData>;
@@ -172,6 +173,13 @@ const SeatManagement = ({
       formatAgeTypeDisplay,
     ]
   );
+
+  const getRowStyle = (item: SeatPurchaseItem): React.CSSProperties => {
+    return getRowStyleForAgeType(
+      item,
+      ageTypes.map((at) => at.ageType)
+    );
+  };
 
   const handleSave = async () => {
     if (!flightId) {
@@ -371,6 +379,7 @@ const SeatManagement = ({
             errors={errors}
             arrayFieldName="seatPurchases"
             onRemove={(i) => removeSeatPurchase(i)}
+            getRowStyle={getRowStyle}
             actions={(item, i) => (
               <div className="flex gap-2">
                 <Button

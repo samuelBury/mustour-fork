@@ -21,16 +21,7 @@ import {
 } from "@/types/seatPurchase";
 import Button from "@/components/Button";
 import { BaggageSection } from "@/components/Flight/BaggageSection";
-import type { AgeType } from "@/types";
-
-interface FlightAgeType {
-  id: string;
-  flightId: string;
-  ageTypeId: string;
-  order: number;
-  isActive: boolean;
-  ageType: AgeType;
-}
+import type { AgeType, FlightAgeType } from "@/types";
 
 // Constantes visuelles
 export const colorBlockTitle = "#C7B198";

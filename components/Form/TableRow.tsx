@@ -12,9 +12,10 @@ export function TableRow<T>({
   actions,
   rowClassName,
   cellClassName,
-}: SearchTypeRowProps<T>) {
+  rowStyle = {},
+}: SearchTypeRowProps<T> & { rowStyle?: React.CSSProperties }) {
   return (
-    <tr className={rowClassName}>
+    <tr className={rowClassName} style={rowStyle}>
       {columns.map((col) => {
         const fieldError = errors ? get(errors, col.key) : null;
         return (
@@ -35,9 +36,7 @@ export function TableRow<T>({
       })}
       {(actions || onRemove) && (
         <td className={cellClassName}>
-          {/* affichage des actions custom */}
           {actions && actions(item, index)}
-          {/* bouton de suppression standard */}
           {onRemove && (
             <button onClick={() => onRemove(index)}>Supprimer</button>
           )}

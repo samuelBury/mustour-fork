@@ -163,3 +163,12 @@ export type AgeType = {
   minAge: number;
   maxAge: number;
 };
+
+export interface FlightAgeType {
+  id: string;
+  flightId: string;
+  ageTypeId: string;
+  order: number;
+  isActive: boolean;
+  ageType: AgeType;
+}

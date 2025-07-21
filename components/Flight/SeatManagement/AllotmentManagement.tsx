@@ -92,7 +92,6 @@ export const AllotmentManagement = ({
             errors={errors}
             onRemoveAgency={handleRemoveAgency}
             flightInfo={flightInfo}
-            flightId={flightId}
             ageTypes={ageTypes}
             formatAgeTypeDisplay={formatAgeTypeDisplay}
           />

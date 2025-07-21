@@ -27,6 +27,7 @@ import LabelBlock from "@/components/Form/LabelBlock";
 import BlockTitle from "@/components/BlockTitle";
 import Select from "@/components/Form/Select";
 import Input from "@/components/Form/Input";
+import { getRowStyleForAgeType } from "@/utils/ageTypeColors";
 
 interface SaleManagementProps {
   control: Control<FlightFormData>;
@@ -115,6 +116,13 @@ export const SaleManagement = ({
     ]
   );
 
+  const getRowStyle = (item: FlightAgencySeatFormData): React.CSSProperties => {
+    return getRowStyleForAgeType(
+      item,
+      ageTypes.map((at) => at.ageType)
+    );
+  };
+
   return (
     <BlockTitle
       title="GESTION DES VENTES"
@@ -173,6 +181,7 @@ export const SaleManagement = ({
         onAdd={handleAddSale}
         onRemove={(i) => removeSale(i)}
         addButtonText="+ Créer une vente"
+        getRowStyle={getRowStyle}
         classNames={{
           tableClassName: "w-full",
           headerClassName: "border text-center",
