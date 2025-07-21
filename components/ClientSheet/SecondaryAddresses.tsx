@@ -30,6 +30,8 @@ interface SecondaryAddressesProps {
   control: Control<ClientFormData>;
 }
 
+const labelClassName = "bg-lightBrown2 after:bg-lightBrown2 text-black-500";
+
 export function SecondaryAddresses({
   register,
   errors,
@@ -66,6 +68,9 @@ export function SecondaryAddresses({
                 label="Adresse"
                 icon={House}
                 error={errors.secondaryAddresses?.[index]?.address?.message}
+                className={{
+                  label: labelClassName,
+                }}
               >
                 <Input
                   type="text"
@@ -78,6 +83,9 @@ export function SecondaryAddresses({
                 label="Code postal"
                 icon={MapPinHouse}
                 error={errors.secondaryAddresses?.[index]?.postalCode?.message}
+                className={{
+                  label: labelClassName,
+                }}
               >
                 <Input
                   {...register(`secondaryAddresses.${index}.postalCode`)}
@@ -90,6 +98,9 @@ export function SecondaryAddresses({
                 label="Ville"
                 icon={Building2}
                 error={errors.secondaryAddresses?.[index]?.city?.message}
+                className={{
+                  label: labelClassName,
+                }}
               >
                 <Input
                   {...register(`secondaryAddresses.${index}.city`)}
@@ -103,6 +114,7 @@ export function SecondaryAddresses({
                 icon={Globe}
                 className={{
                   content: "bg-[#e4e4e4]",
+                  label: labelClassName,
                 }}
                 error={errors.secondaryAddresses?.[index]?.country?.message}
               >
@@ -128,6 +140,9 @@ export function SecondaryAddresses({
                 label="Téléphone 2"
                 icon={Phone}
                 error={errors.secondaryAddresses?.[index]?.phone?.message}
+                className={{
+                  label: labelClassName,
+                }}
               >
                 <Input
                   type="tel"
@@ -139,8 +154,11 @@ export function SecondaryAddresses({
               <div className="flex-1 min-w-[250px]">
                 <LabelBlock
                   error={errors.officePhone?.message}
-                  icon={<OldPhone fill="white" width={20} height={20} />}
+                  icon={<OldPhone fill="black" width={20} height={20} />}
                   label="Téléphone bureau 2"
+                  className={{
+                    label: labelClassName,
+                  }}
                 >
                   <Input
                     type="phone"
@@ -154,6 +172,9 @@ export function SecondaryAddresses({
                 label="Email 2"
                 icon={Mail}
                 error={errors.secondaryAddresses?.[index]?.email?.message}
+                className={{
+                  label: labelClassName,
+                }}
               >
                 <Input
                   type="email"
@@ -165,6 +186,9 @@ export function SecondaryAddresses({
               <LabelBlock
                 label="Fax"
                 error={errors.secondaryAddresses?.[index]?.fax?.message}
+                className={{
+                  label: labelClassName,
+                }}
               >
                 <Input
                   {...register(`secondaryAddresses.${index}.fax`)}

@@ -67,7 +67,7 @@ const Floor = ({
         content: "p-4",
       }}
     >
-      <div className="flex flex-wrap bg-lightGray2 p-2 rounded-md justify-around gap-4 mb-6">
+      <div className="flex flex-wrap bg-lightBrown2 p-2 rounded-md justify-around gap-4 mb-6">
         <LabelBlock
           label="Numéro d'étage"
           error={errors?.floors?.[floorIndex]?.number?.message}

@@ -12,7 +12,7 @@ export const formColor = "bg-secondary after:bg-secondary";
 export const blockTitleBaseClassNames = {
   title: "text-black-500",
   content:
-    "bg-lightBrown border border-lightGray2 rounded-b-lg bg-cover bg-center overflow-hidden",
+    "bg-lightBrown border border-lightBrown2 rounded-b-lg bg-cover bg-center overflow-hidden",
 };
 
 export const hoursOptions = Array.from({ length: 24 }, (_, i) =>
@@ -249,7 +249,7 @@ export const RoomDetailsHeader = ({
 }: {
   register: UseFormRegister<RoomTypeFormData>;
 }) => (
-  <div className="ml-2 text-lg font-bold flex w-full justify-around border border-lightGray2 rounded-md p-2 bg-white h-full gap-12">
+  <div className="ml-2 text-lg font-bold flex w-full justify-around border border-lightBrown2 rounded-md p-2 bg-white h-full gap-12">
     <span className="text-black-500">heure d'arrivée</span>
     <Input
       type="time"

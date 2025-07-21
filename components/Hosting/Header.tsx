@@ -28,7 +28,7 @@ const Header = ({
         <LabelBlock
           label="Ref.création"
           className={{
-            label: "bg-lightGray text-black-500 after:bg-lightGray",
+            label: "bg-lightBrown text-black-500 after:bg-lightBrown",
             container: "border-none rounded-none",
           }}
         >
@@ -40,7 +40,7 @@ const Header = ({
         <LabelBlock
           label="Création le"
           className={{
-            label: "bg-lightGray text-black-500 after:bg-lightGray",
+            label: "bg-lightBrown text-black-500 after:bg-lightBrown",
             container: "border-none rounded-none",
           }}
         >

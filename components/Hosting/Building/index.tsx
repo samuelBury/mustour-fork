@@ -147,12 +147,12 @@ const Building = ({
               }
               className={{
                 label: `${formColor} text-sm`,
-                content: "bg-lightGray2 text-sm",
+                content: "bg-lightBrown2 text-sm",
               }}
             >
               <input
                 type={input.type}
-                className="bg-lightGray2 text-black-500 text-sm max-w-[100px] p-2 outline-none"
+                className="bg-lightBrown2 text-black-500 text-sm max-w-[100px] p-2 outline-none"
                 placeholder={input.placeholder}
                 {...register(input.name as keyof BuildingType, {
                   setValueAs:

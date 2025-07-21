@@ -150,7 +150,7 @@ const RoomDetails = ({
         classNames={{
           ...blockTitleBaseClassNames,
           content:
-            "bg-lightBrown flex-row items-center gap-4 border border-lightGray2 rounded-b-lg bg-cover bg-center overflow-hidden",
+            "bg-lightBrown flex-row items-center gap-4 border border-lightBrown2 rounded-b-lg bg-cover bg-center overflow-hidden",
         }}
       >
         <RoomPhotosSection
@@ -167,7 +167,7 @@ const RoomDetails = ({
         classNames={{
           ...blockTitleBaseClassNames,
           content:
-            "bg-lightBrown flex-row items-center gap-4 border border-lightGray2 rounded-b-lg bg-cover bg-center overflow-hidden",
+            "bg-lightBrown flex-row items-center gap-4 border border-lightBrown2 rounded-b-lg bg-cover bg-center overflow-hidden",
         }}
       >
         <RoomDescriptionSection register={register} errors={errors} />
@@ -180,7 +180,7 @@ const RoomDetails = ({
         classNames={{
           ...blockTitleBaseClassNames,
           content:
-            "bg-lightBrown relative flex-row justify-between items-end gap-4 border border-lightGray2 rounded-b-lg bg-cover bg-center overflow-hidden",
+            "bg-lightBrown relative flex-row justify-between items-end gap-4 border border-lightBrown2 rounded-b-lg bg-cover bg-center overflow-hidden",
         }}
       >
         <SettingsLink
@@ -196,7 +196,7 @@ const RoomDetails = ({
         classNames={{
           ...blockTitleBaseClassNames,
           content:
-            "bg-lightBrown flex-row justify-between items-center gap-4 border border-lightGray2 rounded-b-lg bg-cover bg-center overflow-hidden",
+            "bg-lightBrown flex-row justify-between items-center gap-4 border border-lightBrown2 rounded-b-lg bg-cover bg-center overflow-hidden",
         }}
       >
         <EquipmentSection
