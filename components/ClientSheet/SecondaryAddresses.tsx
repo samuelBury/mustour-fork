@@ -5,6 +5,7 @@ import {
   FieldErrors,
   Controller,
   Control,
+  UseFormGetValues,
 } from "react-hook-form";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
@@ -14,12 +15,15 @@ import LabelBlock from "@/components/Form/LabelBlock";
 import {
   House,
   Phone,
+  Smartphone,
   Mail,
   Globe,
   MapPinHouse,
   Building2,
 } from "lucide-react";
 import OldPhone from "@/assets/OldPhone";
+import { useCallback } from "react";
+import Flag from "@/components/Flag";
 
 interface SecondaryAddressesProps {
   register: UseFormRegister<ClientFormData>;
@@ -28,9 +32,14 @@ interface SecondaryAddressesProps {
   secondaryAddresses: SecondaryAddress[];
   removeSecondaryAddress: (index: number) => void;
   control: Control<ClientFormData>;
+  getValues: UseFormGetValues<ClientFormData>;
 }
 
 const labelClassName = "bg-lightBrown2 after:bg-lightBrown2 text-black-500";
+
+const classNames = {
+  containerOuter: "max-w-none",
+};
 
 export function SecondaryAddresses({
   register,
@@ -38,6 +47,7 @@ export function SecondaryAddresses({
   onDelete,
   secondaryAddresses,
   removeSecondaryAddress,
+  getValues,
   control,
 }: SecondaryAddressesProps) {
   const handleDelete = (index: number, field: any) => {
@@ -46,6 +56,13 @@ export function SecondaryAddresses({
     }
     removeSecondaryAddress(index);
   };
+
+  const country = useCallback(
+    (index: number) => {
+      return getValues(`secondaryAddresses.${index}.country`);
+    },
+    [secondaryAddresses, control]
+  );
 
   return (
     <div className="space-y-4">
@@ -58,105 +75,128 @@ export function SecondaryAddresses({
             <button
               type="button"
               onClick={() => handleDelete(index, field)}
-              className="absolute z-10 top-2 right-2 p-1 text-red-500 hover:text-red-700"
+              className="absolute z-10 top-0 right-0 p-1 text-red-500 hover:text-red-700"
             >
               <span className="sr-only">Supprimer</span>✕
             </button>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <LabelBlock
-                label="Adresse"
-                icon={House}
-                error={errors.secondaryAddresses?.[index]?.address?.message}
-                className={{
-                  label: labelClassName,
-                }}
-              >
-                <Input
-                  type="text"
-                  placeholder="Adresse"
-                  {...register(`secondaryAddresses.${index}.address`)}
-                />
-              </LabelBlock>
+            <div className="grid grid-cols-12 gap-4">
+              <div className="col-span-4">
+                <LabelBlock
+                  label="Adresse"
+                  icon={House}
+                  error={errors.secondaryAddresses?.[index]?.address?.message}
+                  className={{
+                    ...classNames,
+                    label: labelClassName,
+                  }}
+                >
+                  <Input
+                    type="text"
+                    placeholder="Adresse"
+                    {...register(`secondaryAddresses.${index}.address`)}
+                  />
+                </LabelBlock>
+              </div>
 
-              <LabelBlock
-                label="Code postal"
-                icon={MapPinHouse}
-                error={errors.secondaryAddresses?.[index]?.postalCode?.message}
-                className={{
-                  label: labelClassName,
-                }}
-              >
-                <Input
-                  {...register(`secondaryAddresses.${index}.postalCode`)}
-                  type="text"
-                  placeholder="Code postal"
-                />
-              </LabelBlock>
+              <div className="col-span-3">
+                <LabelBlock
+                  label="Code postal"
+                  icon={MapPinHouse}
+                  error={
+                    errors.secondaryAddresses?.[index]?.postalCode?.message
+                  }
+                  className={{
+                    ...classNames,
+                    label: labelClassName,
+                  }}
+                >
+                  <Input
+                    {...register(`secondaryAddresses.${index}.postalCode`)}
+                    type="text"
+                    placeholder="Code postal"
+                  />
+                </LabelBlock>
+              </div>
 
-              <LabelBlock
-                label="Ville"
-                icon={Building2}
-                error={errors.secondaryAddresses?.[index]?.city?.message}
-                className={{
-                  label: labelClassName,
-                }}
-              >
-                <Input
-                  {...register(`secondaryAddresses.${index}.city`)}
-                  type="text"
-                  placeholder="Ville"
-                />
-              </LabelBlock>
+              <div className="col-span-2">
+                <LabelBlock
+                  label="Ville"
+                  icon={Building2}
+                  error={errors.secondaryAddresses?.[index]?.city?.message}
+                  className={{
+                    ...classNames,
+                    label: labelClassName,
+                  }}
+                >
+                  <Input
+                    {...register(`secondaryAddresses.${index}.city`)}
+                    type="text"
+                    placeholder="Ville"
+                  />
+                </LabelBlock>
+              </div>
 
-              <LabelBlock
-                label="Pays"
-                icon={Globe}
-                className={{
-                  content: "bg-[#e4e4e4]",
-                  label: labelClassName,
-                }}
-                error={errors.secondaryAddresses?.[index]?.country?.message}
-              >
-                <Controller
-                  name={`secondaryAddresses.${index}.country`}
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value as string}
-                      onChange={field.onChange}
-                      options={nationalities("Selectionner un pays").map(
-                        (nationality) => ({
+              <div className="col-span-3">
+                <LabelBlock
+                  label="Pays"
+                  icon={Globe}
+                  className={{
+                    content: "bg-[#e4e4e4] w-full",
+                    label: `after:bg-[#e4e4e4] ${labelClassName}`,
+                    containerOuter: "max-w-full",
+                  }}
+                  error={errors.secondaryAddresses?.[index]?.country?.message}
+                >
+                  <Controller
+                    name={`secondaryAddresses.${index}.country`}
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value as string}
+                        onChange={field.onChange}
+                        className="w-full bg-[#e4e4e4]"
+                        options={nationalities(
+                          "Selectionner un pays",
+                          true
+                        ).map((nationality) => ({
                           label: nationality.label,
                           value: nationality.value,
-                        })
-                      )}
-                    />
-                  )}
-                />
-              </LabelBlock>
+                        }))}
+                      />
+                    )}
+                  />
+                  {country(index) && <Flag country={country(index)} />}
+                </LabelBlock>
+              </div>
 
-              <LabelBlock
-                label="Téléphone 2"
-                icon={Phone}
-                error={errors.secondaryAddresses?.[index]?.phone?.message}
-                className={{
-                  label: labelClassName,
-                }}
-              >
-                <Input
-                  type="tel"
-                  {...register(`secondaryAddresses.${index}.phone`)}
-                  placeholder="Téléphone 2"
-                />
-              </LabelBlock>
-
-              <div className="flex-1 min-w-[250px]">
+              <div className="col-span-3">
                 <LabelBlock
-                  error={errors.officePhone?.message}
+                  label="Téléphone 2"
+                  icon={Smartphone}
+                  error={errors.secondaryAddresses?.[index]?.phone?.message}
+                  className={{
+                    ...classNames,
+                    label: labelClassName,
+                  }}
+                >
+                  <Input
+                    type="phone"
+                    {...register(`secondaryAddresses.${index}.phone`)}
+                    placeholder="Téléphone 2"
+                  />
+                </LabelBlock>
+              </div>
+
+              <div className="col-span-3">
+                <LabelBlock
+                  error={
+                    errors.secondaryAddresses?.[index]?.officePhone?.message
+                  }
                   icon={<OldPhone fill="black" width={20} height={20} />}
                   label="Téléphone bureau 2"
                   className={{
+                    ...classNames,
                     label: labelClassName,
                   }}
                 >
@@ -168,34 +208,40 @@ export function SecondaryAddresses({
                 </LabelBlock>
               </div>
 
-              <LabelBlock
-                label="Email 2"
-                icon={Mail}
-                error={errors.secondaryAddresses?.[index]?.email?.message}
-                className={{
-                  label: labelClassName,
-                }}
-              >
-                <Input
-                  type="email"
-                  {...register(`secondaryAddresses.${index}.email`)}
-                  placeholder="Email 2"
-                />
-              </LabelBlock>
+              <div className="col-span-3">
+                <LabelBlock
+                  label="Email 2"
+                  icon={Mail}
+                  error={errors.secondaryAddresses?.[index]?.email?.message}
+                  className={{
+                    ...classNames,
+                    label: labelClassName,
+                  }}
+                >
+                  <Input
+                    type="email"
+                    {...register(`secondaryAddresses.${index}.email`)}
+                    placeholder="Email 2"
+                  />
+                </LabelBlock>
+              </div>
 
-              <LabelBlock
-                label="Fax"
-                error={errors.secondaryAddresses?.[index]?.fax?.message}
-                className={{
-                  label: labelClassName,
-                }}
-              >
-                <Input
-                  {...register(`secondaryAddresses.${index}.fax`)}
-                  placeholder="Fax"
-                  type="tel"
-                />
-              </LabelBlock>
+              <div className="col-span-3">
+                <LabelBlock
+                  label="Fax"
+                  error={errors.secondaryAddresses?.[index]?.fax?.message}
+                  className={{
+                    ...classNames,
+                    label: labelClassName,
+                  }}
+                >
+                  <Input
+                    {...register(`secondaryAddresses.${index}.fax`)}
+                    placeholder="Fax"
+                    type="tel"
+                  />
+                </LabelBlock>
+              </div>
             </div>
           </div>
         );

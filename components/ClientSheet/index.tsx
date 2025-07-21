@@ -286,6 +286,7 @@ const ClientSheet = ({
             register={register}
             errors={errors}
             control={control}
+            getValues={getValues}
             secondaryAddresses={secondaryAddresses}
             removeSecondaryAddress={removeSecondaryAddress}
             onDelete={onDeleteSecondaryAddress}
@@ -324,6 +325,9 @@ const ClientSheet = ({
               onClick={() => setIsModalOpen(true)}
             />
           }
+          classNames={{
+            title: "text-black",
+          }}
           icon={<Family fill="black" width={30} height={30} />}
           color="#d8d7c3"
           title="Clients Adjoints"
