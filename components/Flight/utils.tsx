@@ -24,6 +24,8 @@ import type { AgeType, FlightAgeType } from "@/types";
 import Image from "../Image/Image";
 import { PurchaseCostCell } from "./PurchaseCostCell";
 import { AirportTaxCell } from "./AirportTaxCell";
+import { WatchedPurchaseCostCell } from "./WatchedPurchaseCostCell";
+import { WatchedAirportTaxCell } from "./WatchedAirportTaxCell";
 import { SeatPurchaseData } from "@/types/seatPurchase";
 
 // Constantes visuelles
@@ -648,7 +650,7 @@ export const allotmentColumns = ({
     key: "airportTax",
     header: "Taxe Aéroport",
     cell: (item, index) => (
-      <AirportTaxCell
+      <WatchedAirportTaxCell
         item={item}
         index={index}
         control={control}
@@ -669,8 +671,14 @@ export const allotmentColumns = ({
   {
     key: "purchaseCost",
     header: "Prix d'achat",
-    cell: (item) => (
-      <PurchaseCostCell item={item} purchaseData={purchaseData} />
+    cell: (item, index) => (
+      <WatchedPurchaseCostCell
+        item={item}
+        index={index}
+        control={control}
+        fieldPrefix={fieldPrefix}
+        purchaseData={purchaseData}
+      />
     ),
   },
   {
@@ -1210,7 +1218,7 @@ export const saleColumns = ({
     key: "airportTax",
     header: "Taxe Aéroport",
     cell: (item, index) => (
-      <AirportTaxCell
+      <WatchedAirportTaxCell
         item={item}
         index={index}
         control={control}
@@ -1231,8 +1239,14 @@ export const saleColumns = ({
   {
     key: "purchaseCost",
     header: "Prix d'achat",
-    cell: (item) => (
-      <PurchaseCostCell item={item} purchaseData={purchaseData} />
+    cell: (item, index) => (
+      <WatchedPurchaseCostCell
+        item={item}
+        index={index}
+        control={control}
+        fieldPrefix="flightAgencySeats"
+        purchaseData={purchaseData}
+      />
     ),
   },
   {
