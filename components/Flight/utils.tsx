@@ -656,18 +656,13 @@ export const allotmentColumns = ({
         control={control}
         fieldPrefix={fieldPrefix}
         purchaseData={purchaseData}
-        disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+        disabled={
+          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+        }
       />
     ),
   },
-  {
-    key: "pricePerPax",
-    header: "Prix Par Pax",
-    cell: (item) =>
-      item.basePrice
-        ? `${(item.basePrice + item.airportTax).toFixed(2)} €`
-        : "-",
-  },
+
   {
     key: "purchaseCost",
     header: "Prix d'achat",
@@ -977,14 +972,6 @@ export const seatColumns = ({
       ),
   },
   {
-    key: "pricePerPax",
-    header: "Prix Par Pax",
-    cell: (item) =>
-      item.basePrice && item.airportTax
-        ? `${(item.basePrice + item.airportTax).toFixed(2)} €`
-        : "-",
-  },
-  {
     key: "quantity",
     header: "Nombre places",
     cell: (_, index) =>
@@ -1224,18 +1211,13 @@ export const saleColumns = ({
         control={control}
         fieldPrefix="flightAgencySeats"
         purchaseData={purchaseData}
-        disabled={!editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]}
+        disabled={
+          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+        }
       />
     ),
   },
-  {
-    key: "pricePerPax",
-    header: "Prix Par Pax",
-    cell: (item) =>
-      item.basePrice
-        ? `${(item.basePrice + item.airportTax).toFixed(2)} €`
-        : "-",
-  },
+
   {
     key: "purchaseCost",
     header: "Prix d'achat",
