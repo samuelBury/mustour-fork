@@ -14,7 +14,6 @@ import type { Path } from "react-hook-form";
 import { formatDate } from "@/utils/date";
 import { Column } from "@/types";
 import {
-  clientTypeOptions,
   seatCategoryOptions,
   seatClassOptions,
   SeatPurchaseItem,
@@ -433,29 +432,44 @@ const ClientTypeCell = ({
         const currentValue = isAllAges ? "all" : field.value;
 
         return (
-          <Select
-            {...field}
-            value={currentValue as string | number}
-            onChange={(e) => {
-              const value = e.target.value;
-              if (value === "all") {
-                setValue(`${fieldPrefix}.${index}.isAllAges`, true);
-                setValue(`${fieldPrefix}.${index}.ageTypeId`, undefined);
-              } else {
-                setValue(`${fieldPrefix}.${index}.isAllAges`, false);
-                field.onChange(value);
-              }
-            }}
-            disabled={disabled}
-            options={[
-              { label: "Tous", value: "all" },
-              ...ageTypes.map((at) => ({
-                label: formatAgeTypeDisplay?.(at.ageType) || at.ageType.label,
-                value: at.ageTypeId,
-              })),
-            ]}
-            className="w-fit p-2 border rounded"
-          />
+          <div className="relative">
+            <Select
+              {...field}
+              value={currentValue as string | number}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (value === "all") {
+                  setValue(`${fieldPrefix}.${index}.isAllAges`, true);
+                  setValue(`${fieldPrefix}.${index}.ageTypeId`, undefined);
+                } else {
+                  setValue(`${fieldPrefix}.${index}.isAllAges`, false);
+                  field.onChange(value);
+                }
+              }}
+              disabled={disabled}
+              options={[
+                { label: "Tous", value: "all" },
+                ...ageTypes.map((at) => ({
+                  label: formatAgeTypeDisplay?.(at.ageType) || at.ageType.label,
+                  value: at.ageTypeId,
+                })),
+              ]}
+              className="w-fit p-2 border rounded"
+            />
+            <a
+              href="/admin/age-types"
+              target="_blank"
+              className="absolute top-[-20px] right-[0px]"
+            >
+              <Image
+                src="/svgs/icons/creation2.svg"
+                alt="creation"
+                width={20}
+                height={20}
+                className="w-5 h-5"
+              />
+            </a>
+          </div>
         );
       }}
     />
@@ -469,7 +483,7 @@ const PlanCell = () => {
       alt="Plan"
       width={40}
       height={40}
-      className="w-10 h-10 mx-auto"
+      className="w-10 h-10"
     />
   );
 };

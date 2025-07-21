@@ -23,7 +23,7 @@ export function TableRow<T>({
             key={col.key}
             className={twMerge("py-2 px-3 border text-center", cellClassName)}
           >
-            <div className="flex flex-col">
+            <div className="flex flex-col items-center">
               {col.cell(item, index)}
               {fieldError && (
                 <span className="text-red-500 text-xs mt-1">

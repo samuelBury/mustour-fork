@@ -142,7 +142,7 @@ export const AllotmentAgencyBlock = ({
         classNames={{
           container: "mb-4",
           content: "bg-white p-4",
-          title: "text-white ",
+          title: "text-white capitalize",
         }}
         rightElementOutside={
           <div className="flex items-center gap-2 ml-4">

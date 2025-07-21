@@ -32,6 +32,10 @@ import {
   formatAgeTypeDisplay,
 } from "@/hooks/flight/useFlightAgeTypes";
 import { getRowStyleForAgeType } from "@/utils/ageTypeColors";
+import useSWR from "swr";
+import { getOrganizations } from "@/actions/user.actions";
+import BlockTitle from "@/components/BlockTitle";
+import LabelBlock from "@/components/Form/LabelBlock";
 
 interface SeatManagementProps {
   control: Control<FlightFormData>;
@@ -83,6 +87,8 @@ const SeatManagement = ({
   const [baggageRow, setBaggageRow] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
+
+  const { data: organizations } = useSWR("organizations", getOrganizations);
 
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
   const editModes = useAtomValue(editModesAtom, { store });
@@ -372,57 +378,74 @@ const SeatManagement = ({
 
       <div className="mt-4">
         {getCurrentSeatTab() === "purchase" && (
-          <TableForm<SeatPurchaseItem>
-            columns={purchaseColumns}
-            data={seatPurchasesFields as unknown as SeatPurchaseItem[]}
-            onAdd={handleAddPurchase}
-            errors={errors}
-            arrayFieldName="seatPurchases"
-            onRemove={(i) => removeSeatPurchase(i)}
-            getRowStyle={getRowStyle}
-            actions={(item, i) => (
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="transparent"
-                  onClick={() => removeSeatPurchase(i)}
-                  className="p-1 text-red-600"
+          <BlockTitle
+            rightElementOutside={
+              <div className="flex items-center gap-3 ml-4">
+                <LabelBlock
+                  label="Société"
+                  className={{
+                    label: "text-lg bg-primary-950 after:bg-primary-950",
+                    content: "text-lg w-24 justify-center",
+                  }}
                 >
-                  <Trash2 size={16} />
-                </Button>
-                <Button
-                  type="button"
-                  variant="transparent"
-                  onClick={() =>
-                    setEditModesAtom((m) => ({
-                      ...m,
-                      [item.id!]: !m[item.id!],
-                    }))
-                  }
-                  className="p-1 text-blue-600"
-                >
-                  <Pencil size={16} />
-                </Button>
-                <Button
-                  type="button"
-                  variant="transparent"
-                  onClick={handleAddPurchase}
-                  className="p-1 text-green-600"
-                >
-                  <Plus size={16} />
-                </Button>
+                  {organizations?.organizations[0]?.name || "Non définie"}
+                </LabelBlock>
               </div>
-            )}
-            classNames={{
-              tableClassName: "w-full",
-              headerClassName: "border text-center",
-              rowClassName: "border-b hover:bg-gray-50",
-              cellClassName: "p-2",
-              addButtonClassName:
-                "mt-4 px-4 py-2 bg-primary-700 text-white rounded",
-            }}
-            addButtonText="+ Créer un achat"
-          />
+            }
+            title="Gestion des achats de sièges"
+          >
+            <TableForm<SeatPurchaseItem>
+              columns={purchaseColumns}
+              data={seatPurchasesFields as unknown as SeatPurchaseItem[]}
+              onAdd={handleAddPurchase}
+              errors={errors}
+              arrayFieldName="seatPurchases"
+              onRemove={(i) => removeSeatPurchase(i)}
+              getRowStyle={getRowStyle}
+              actions={(item, i) => (
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="transparent"
+                    onClick={() => removeSeatPurchase(i)}
+                    className="p-1 text-red-600"
+                  >
+                    <Trash2 size={16} />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="transparent"
+                    onClick={() =>
+                      setEditModesAtom((m) => ({
+                        ...m,
+                        [item.id!]: !m[item.id!],
+                      }))
+                    }
+                    className="p-1 text-blue-600"
+                  >
+                    <Pencil size={16} />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="transparent"
+                    onClick={handleAddPurchase}
+                    className="p-1 text-green-600"
+                  >
+                    <Plus size={16} />
+                  </Button>
+                </div>
+              )}
+              classNames={{
+                tableClassName: "w-full",
+                headerClassName: "border text-center",
+                rowClassName: "border-b hover:bg-gray-50",
+                cellClassName: "p-2",
+                addButtonClassName:
+                  "mt-4 px-4 py-2 bg-primary-700 text-white rounded",
+              }}
+              addButtonText="+ Créer un achat"
+            />
+          </BlockTitle>
         )}
         {getCurrentSeatTab() === "sale" && (
           <SaleManagement
