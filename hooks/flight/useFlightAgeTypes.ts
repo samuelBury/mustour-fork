@@ -1,5 +1,6 @@
 import useSWR from "swr";
 import { AgeType } from "@/types";
+import { fetcher } from "@/utils/request";
 
 interface FlightAgeType {
   id: string;
@@ -9,14 +10,6 @@ interface FlightAgeType {
   isActive: boolean;
   ageType: AgeType;
 }
-
-const fetcher = async (url: string) => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error("Failed to fetch");
-  }
-  return response.json();
-};
 
 export const useFlightAgeTypes = (flightId: string | undefined) => {
   const { data, error, isLoading, mutate } = useSWR<FlightAgeType[]>(
