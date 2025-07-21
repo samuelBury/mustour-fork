@@ -22,6 +22,7 @@ import {
 import Button from "@/components/Button";
 import { BaggageSection } from "@/components/Flight/BaggageSection";
 import type { AgeType, FlightAgeType } from "@/types";
+import Image from "../Image/Image";
 
 // Constantes visuelles
 export const colorBlockTitle = "#C7B198";
@@ -461,6 +462,18 @@ const ClientTypeCell = ({
   );
 };
 
+const PlanCell = () => {
+  return (
+    <Image
+      src="/images/only-plane.png"
+      alt="Plan"
+      width={40}
+      height={40}
+      className="w-10 h-10 mx-auto"
+    />
+  );
+};
+
 type AllotmentFieldPrefix =
   | "flightAgencySeatsAllotment"
   | "flightAgencySeats"
@@ -712,7 +725,7 @@ export const allotmentColumns = ({
   {
     key: "seatPlan",
     header: "Plan avion",
-    cell: () => "🛫",
+    cell: () => <PlanCell />,
   },
   {
     key: "baggage",
@@ -988,7 +1001,7 @@ export const seatColumns = ({
   {
     key: "seatPlan",
     header: "Plan avion",
-    cell: () => "🛫",
+    cell: () => <PlanCell />,
   },
   {
     key: "baggage",
@@ -1252,7 +1265,7 @@ export const saleColumns = ({
   {
     key: "seatPlan",
     header: "Plan avion",
-    cell: () => "🛫",
+    cell: () => <PlanCell />,
   },
   {
     key: "baggage",
