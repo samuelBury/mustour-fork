@@ -422,7 +422,6 @@ const ClientTypeCell = ({
   ageTypes: FlightAgeType[];
   formatAgeTypeDisplay?: (ageType: AgeType) => string;
 }) => {
-  // Mode édition
   return (
     <Controller
       name={`${fieldPrefix}.${index}.ageTypeId`}
@@ -432,7 +431,16 @@ const ClientTypeCell = ({
         const currentValue = isAllAges ? "all" : field.value;
 
         return (
-          <div className="relative">
+          <div className="flex flex-col items-center gap-1">
+            <a href="/admin/age-types" target="_blank" className="self-end">
+              <Image
+                src="/svgs/icons/creation2.svg"
+                alt="creation"
+                width={20}
+                height={20}
+                className="w-5 h-5"
+              />
+            </a>
             <Select
               {...field}
               value={currentValue as string | number}
@@ -456,19 +464,6 @@ const ClientTypeCell = ({
               ]}
               className="w-fit p-2 border rounded"
             />
-            <a
-              href="/admin/age-types"
-              target="_blank"
-              className="absolute top-[-20px] right-[0px]"
-            >
-              <Image
-                src="/svgs/icons/creation2.svg"
-                alt="creation"
-                width={20}
-                height={20}
-                className="w-5 h-5"
-              />
-            </a>
           </div>
         );
       }}
