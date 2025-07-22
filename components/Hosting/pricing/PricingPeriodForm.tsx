@@ -25,12 +25,13 @@ import SubPricingPeriodForm from "./SubPricingPeriodForm";
 import { RestorationForm } from "@/components/Hosting/restauration/RestaurationForm";
 import PeriodMultiRoomPricing from "./PeriodMultiRoomPricing";
 import PeriodRoomPricingDetails from "./PeriodRoomPricingDetails";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import RoomPricingWithTabs from "@/components/Pricing/RoomPricingWithTabs";
 import { Modal } from "@/components/ui/Modal";
 import RestaurantSummary from "@/components/Hosting/RestaurationSummary";
 import Image from "@/components/Image/Image";
+import { Controller } from "react-hook-form";
 
 interface PricingPeriodFormProps {
   pricingPeriod?: PricingPeriodFormData;
@@ -45,6 +46,8 @@ export default function PricingPeriodForm({
     form: {
       register,
       handleSubmit,
+      watch,
+      control,
       formState: { errors },
       reset,
     },
@@ -83,6 +86,21 @@ export default function PricingPeriodForm({
 
   // Ref pour la modal de pricing
   const roomPricingModalRef = useRef<HTMLDivElement>(null);
+
+  // Calcul du nombre de nuits
+  const startDate = watch("startDate");
+  const endDate = watch("endDate");
+
+  const numberOfNights = useMemo(() => {
+    if (startDate && endDate) {
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+      const diffTime = end.getTime() - start.getTime();
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      return diffDays > 0 ? diffDays : 0;
+    }
+    return 0;
+  }, [startDate, endDate]);
 
   // URL params management
   const router = useRouter();
@@ -175,8 +193,8 @@ export default function PricingPeriodForm({
                 }}
               >
                 <div className="space-y-6">
-                  {/* Première ligne : Nom, Date de début, Date de fin */}
-                  <div className="grid grid-cols-3 gap-4">
+                  {/* Première ligne : Nom, Date de début, Date de fin, Nombre de nuits */}
+                  <div className="grid grid-cols-4 gap-4">
                     <LabelBlock
                       label="Nom de la période"
                       error={errors.name?.message}
@@ -200,6 +218,15 @@ export default function PricingPeriodForm({
                       icon={Calendar}
                     >
                       <Input {...register("endDate")} type="date" />
+                    </LabelBlock>
+                    <LabelBlock label="Nombre de nuits" icon={Clock}>
+                      <div className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md text-sm font-medium text-gray-700">
+                        {numberOfNights > 0
+                          ? `${numberOfNights} nuit${
+                              numberOfNights > 1 ? "s" : ""
+                            }`
+                          : "-"}
+                      </div>
                     </LabelBlock>
                   </div>
 
@@ -240,9 +267,12 @@ export default function PricingPeriodForm({
                         />
                       }
                     >
-                      <Select
-                        {...register("currency")}
-                        options={currencyOptions}
+                      <Controller
+                        name="currency"
+                        control={control}
+                        render={({ field }) => (
+                          <Select {...field} options={currencyOptions} />
+                        )}
                       />
                     </LabelBlock>
                   </div>
