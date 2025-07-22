@@ -61,7 +61,9 @@ export const getHostingAgeTypes = async (hostingId: string) => {
       ageType: true,
     },
     orderBy: {
-      order: "asc",
+      ageType: {
+        minAge: "desc",
+      },
     },
   });
 };

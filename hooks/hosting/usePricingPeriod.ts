@@ -8,7 +8,7 @@ import {
 } from "@/types/hostingPricingPeriod";
 import { toast } from "@/components/ui/use-toast";
 import useSWR from "swr";
-import { AgeType } from "@prisma/client";
+import { useEntityAgeTypes } from "@/hooks/useEntityAgeTypes";
 
 // Type pour les types de chambre
 interface RoomType {
@@ -47,7 +47,7 @@ export function usePricingPeriodForm({
   );
   const [selectedPeriodForSubPeriods, setSelectedPeriodForSubPeriods] =
     useState<PricingPeriodFormData | null>(null);
-  
+
   // State pour la modal de confirmation des chevauchements
   const [overlapModal, setOverlapModal] = useState<{
     isOpen: boolean;
@@ -78,16 +78,10 @@ export function usePricingPeriodForm({
     revalidateOnFocus: false,
   });
 
-  const ageTypesUrl = hostingId
-    ? `/api/hostings/ageTypes?hostingId=${hostingId}`
-    : null;
-  const { data: ageTypes = [], error: ageTypesError } = useSWR<AgeType[]>(
-    ageTypesUrl,
-    fetcher,
-    {
-      revalidateOnFocus: false,
-    }
-  );
+  const { ageTypes, error: ageTypesError } = useEntityAgeTypes({
+    entityType: "hosting",
+    entityId: hostingId,
+  });
 
   // Afficher les erreurs de chargement des périodes
   useEffect(() => {
@@ -195,7 +189,10 @@ export function usePricingPeriodForm({
     }
   };
 
-  async function onSubmit(data: PricingPeriodFormData, forceOverlap: boolean = false) {
+  async function onSubmit(
+    data: PricingPeriodFormData,
+    forceOverlap: boolean = false
+  ) {
     setIsSubmitting(true);
     try {
       const formatted: PricingPeriodFormData = {
@@ -206,8 +203,10 @@ export function usePricingPeriodForm({
       };
       const method = selectedPeriodId ? "PUT" : "POST";
       const url = selectedPeriodId
-        ? `/api/pricing/periods/${selectedPeriodId}${forceOverlap ? '?forceOverlap=true' : ''}`
-        : `/api/pricing/periods${forceOverlap ? '?forceOverlap=true' : ''}`;
+        ? `/api/pricing/periods/${selectedPeriodId}${
+            forceOverlap ? "?forceOverlap=true" : ""
+          }`
+        : `/api/pricing/periods${forceOverlap ? "?forceOverlap=true" : ""}`;
       const response = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
@@ -216,7 +215,7 @@ export function usePricingPeriodForm({
 
       if (response.status === 409) {
         const err = await response.json();
-        
+
         // Vérifier si c'est une erreur de chevauchement nécessitant confirmation
         try {
           const errorData = JSON.parse(err.message);
@@ -251,9 +250,13 @@ export function usePricingPeriodForm({
       setShowForm(false);
       setSelectedPeriodId(null);
       form.reset();
-      
+
       // Fermer la modal si elle était ouverte
-      setOverlapModal({ isOpen: false, overlappingPeriods: [], pendingData: null });
+      setOverlapModal({
+        isOpen: false,
+        overlappingPeriods: [],
+        pendingData: null,
+      });
     } catch (err) {
       toast({
         title: "Erreur",
@@ -264,17 +267,21 @@ export function usePricingPeriodForm({
       setIsSubmitting(false);
     }
   }
-  
+
   // Fonction pour confirmer et sauvegarder malgré le chevauchement
   const confirmOverlap = () => {
     if (overlapModal.pendingData) {
       onSubmit(overlapModal.pendingData, true);
     }
   };
-  
+
   // Fonction pour fermer la modal de chevauchement
   const closeOverlapModal = () => {
-    setOverlapModal({ isOpen: false, overlappingPeriods: [], pendingData: null });
+    setOverlapModal({
+      isOpen: false,
+      overlappingPeriods: [],
+      pendingData: null,
+    });
     setIsSubmitting(false);
   };
 

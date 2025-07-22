@@ -1,7 +1,11 @@
 "use client";
 import useSWR from "swr";
 import { getAgeTypesForEntity } from "@/actions/entity-age-types";
-import { EntityType } from "@/types/hosting-age-types";
+import {
+  EntityType,
+  HostingAgeTypeWithAgeType,
+  FlightAgeTypeWithAgeType,
+} from "@/types/hosting-age-types";
 
 interface UseEntityAgeTypesProps {
   entityType: EntityType;
@@ -19,7 +23,10 @@ export function useEntityAgeTypes({
 
   // Extraire juste les types d'âge associés (les actifs)
   const ageTypes = data?.success
-    ? data.data.associated.map((item) => item.ageType)
+    ? data.data.associated.map(
+        (item: HostingAgeTypeWithAgeType | FlightAgeTypeWithAgeType) =>
+          item.ageType
+      )
     : [];
 
   // Créer un map pour un accès rapide par ID

@@ -84,7 +84,9 @@ export const getFlightAgeTypes = async (flightId: string) => {
       ageType: true,
     },
     orderBy: {
-      order: "asc",
+      ageType: {
+        minAge: "desc",
+      },
     },
   });
 };
