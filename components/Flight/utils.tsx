@@ -22,11 +22,10 @@ import Button from "@/components/Button";
 import { BaggageSection } from "@/components/Flight/BaggageSection";
 import type { AgeType, FlightAgeType } from "@/types";
 import Image from "../Image/Image";
-import { PurchaseCostCell } from "./PurchaseCostCell";
-import { AirportTaxCell } from "./AirportTaxCell";
 import { WatchedPurchaseCostCell } from "./WatchedPurchaseCostCell";
 import { WatchedAirportTaxCell } from "./WatchedAirportTaxCell";
 import { SeatPurchaseData } from "@/types/seatPurchase";
+import { AgeTypeLink } from "@/components/Links";
 
 // Constantes visuelles
 export const colorBlockTitle = "#C7B198";
@@ -437,15 +436,7 @@ const ClientTypeCell = ({
 
         return (
           <div className="flex flex-col items-center gap-1">
-            <a href="/admin/age-types" target="_blank" className="self-end">
-              <Image
-                src="/svgs/icons/creation2.svg"
-                alt="creation"
-                width={20}
-                height={20}
-                className="w-5 h-5"
-              />
-            </a>
+            <AgeTypeLink className="self-end" />
             <Select
               {...field}
               value={currentValue as string | number}

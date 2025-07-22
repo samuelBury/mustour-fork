@@ -6,6 +6,7 @@ import {
   HostingAgeTypeWithAgeType,
   FlightAgeTypeWithAgeType,
 } from "@/types/hosting-age-types";
+import { AgeType } from "@/types";
 
 interface UseEntityAgeTypesProps {
   entityType: EntityType;
@@ -21,11 +22,11 @@ export function useEntityAgeTypes({
     () => getAgeTypesForEntity(entityType, entityId!)
   );
 
-  // Extraire juste les types d'âge associés (les actifs)
-  const ageTypes = data?.success
+  // Extraire juste les types d'âge associés (les actifs) et les caster en AgeType
+  const ageTypes: AgeType[] = data?.success
     ? data.data.associated.map(
         (item: HostingAgeTypeWithAgeType | FlightAgeTypeWithAgeType) =>
-          item.ageType
+          item.ageType as unknown as AgeType
       )
     : [];
 
@@ -33,7 +34,7 @@ export function useEntityAgeTypes({
   const ageTypesMap = ageTypes.reduce((map, ageType) => {
     map[ageType.id] = ageType;
     return map;
-  }, {} as Record<string, (typeof ageTypes)[0]>);
+  }, {} as Record<string, AgeType>);
 
   return {
     ageTypes,

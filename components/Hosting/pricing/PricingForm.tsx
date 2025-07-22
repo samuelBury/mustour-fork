@@ -5,6 +5,8 @@ import { useForm, Controller } from "react-hook-form";
 import Button from "@/components/Button";
 import Input from "@/components/Form/Input";
 import { AgeTypeDisplay } from "@/components/AgeType";
+import { AgeTypeLink } from "@/components/Links";
+
 type PriceItem = {
   id?: string;
   roomTypeId?: string;
@@ -106,6 +108,7 @@ export default function PricingForm({
                 className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
               >
                 Type client
+                <AgeTypeLink className="self-end" />
               </th>
               <th
                 scope="col"

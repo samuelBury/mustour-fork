@@ -1,4 +1,4 @@
-import { AgeType } from "@prisma/client";
+import { AgeType } from "@/types";
 import { RestorationLine, MealData, MEAL_OPTIONS } from "@/types/restoration";
 
 export class RestorationService {
@@ -13,7 +13,10 @@ export class RestorationService {
     return standardMeals.filter((meal) => !currentMeals.includes(meal.key));
   }
 
-  static getUsedMealTypes(restorationLines: RestorationLine[], currentEditingLineId: string | null): string[] {
+  static getUsedMealTypes(
+    restorationLines: RestorationLine[],
+    currentEditingLineId: string | null
+  ): string[] {
     const used = new Set<string>();
     restorationLines.forEach((line) => {
       if (currentEditingLineId && line.id === currentEditingLineId) {
@@ -24,7 +27,10 @@ export class RestorationService {
     return Array.from(used);
   }
 
-  static initializeTempData(ageTypes: AgeType[], meals: string[]): Record<string, Record<string, MealData>> {
+  static initializeTempData(
+    ageTypes: AgeType[],
+    meals: string[]
+  ): Record<string, Record<string, MealData>> {
     const tempData: Record<string, Record<string, MealData>> = {};
     ageTypes.forEach((ageType) => {
       tempData[ageType.id] = {};
@@ -39,10 +45,12 @@ export class RestorationService {
     return tempData;
   }
 
-  static detectCustomMealNames(meals: Record<string, any>): Record<string, string> {
+  static detectCustomMealNames(
+    meals: Record<string, any>
+  ): Record<string, string> {
     const customNames: Record<string, string> = {};
     const standardMealLabels = ["petit-dejeuner", "dejeuner", "diner", "all"];
-    
+
     Object.keys(meals).forEach((mealName) => {
       if (!standardMealLabels.includes(mealName)) {
         customNames[mealName] = mealName
@@ -51,17 +59,17 @@ export class RestorationService {
           .join(" ");
       }
     });
-    
+
     return customNames;
   }
 
   static restructureTempDataByMeals(
-    currentMeals: string[], 
-    tempData: Record<string, Record<string, MealData>>, 
+    currentMeals: string[],
+    tempData: Record<string, Record<string, MealData>>,
     ageTypes: AgeType[]
   ): Record<string, Record<string, MealData>> {
     const mealsByName: Record<string, Record<string, MealData>> = {};
-    
+
     currentMeals.forEach((meal) => {
       mealsByName[meal] = {};
       ageTypes.forEach((ageType) => {
@@ -71,13 +79,15 @@ export class RestorationService {
         }
       });
     });
-    
+
     return mealsByName;
   }
 
-  static loadLineDataIntoTemp(line: RestorationLine): Record<string, Record<string, MealData>> {
+  static loadLineDataIntoTemp(
+    line: RestorationLine
+  ): Record<string, Record<string, MealData>> {
     const tempData: Record<string, Record<string, MealData>> = {};
-    
+
     Object.entries(line.meals).forEach(([mealName, ageTypeData]) => {
       Object.entries(ageTypeData).forEach(([ageTypeId, mealData]) => {
         if (!tempData[ageTypeId]) {
@@ -86,11 +96,14 @@ export class RestorationService {
         tempData[ageTypeId][mealName] = mealData;
       });
     });
-    
+
     return tempData;
   }
 
-  static getMealOptionLabel(selectedMealOption: string, currentMeals: string[]): string {
+  static getMealOptionLabel(
+    selectedMealOption: string,
+    currentMeals: string[]
+  ): string {
     const option = Object.values(MEAL_OPTIONS).find(
       (opt) => opt.value === selectedMealOption
     );
@@ -99,7 +112,7 @@ export class RestorationService {
 
   static createRestorationLine(
     id: string,
-    type: string, 
+    type: string,
     label: string,
     meals: Record<string, Record<string, MealData>>
   ): RestorationLine {

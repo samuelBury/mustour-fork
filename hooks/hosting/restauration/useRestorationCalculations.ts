@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { RestorationLine, MealData } from "@/types/restoration";
-import { AgeType } from "@prisma/client";
+import { AgeType } from "@/types";
 
 interface CalculationProps {
   restorationLines: RestorationLine[];

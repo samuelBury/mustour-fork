@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "@/components/ui/use-toast";
-import { AgeType } from "@prisma/client";
+import { AgeType } from "@/types";
 import { MEAL_OPTIONS, MealData } from "@/types/restoration";
 import { useHostingRestorationData } from "./restauration/useHostingRestorationData";
 import { useRestorationReducer } from "./restauration/useRestorationReducer";

@@ -162,6 +162,8 @@ export type AgeType = {
   label: string;
   minAge: number;
   maxAge: number;
+  iconPath?: string;
+  outsideParentRoom?: boolean;
 };
 
 export interface FlightAgeType {

@@ -4,11 +4,12 @@ import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import Button from "@/components/Button";
 import { Edit3, Trash2 } from "lucide-react";
-import { AgeType } from "@prisma/client";
 import { AgeTypeDisplay } from "@/components/AgeType";
 import { Modal } from "@/components/ui/Modal";
 import { useHostingRestoration } from "@/hooks/hosting/useHostingRestoration";
 import { MEAL_OPTIONS } from "@/types/restoration";
+import { AgeType } from "@/types";
+import { AgeTypeLink } from "@/components/Links";
 
 type Props = {
   ageTypes: AgeType[];
@@ -142,8 +143,9 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
               <table className="w-full border-collapse mb-4">
                 <thead className="bg-blue-600">
                   <tr>
-                    <th className="text-white font-semibold px-4 py-3 text-left border border-white">
+                    <th className="text-white flex items-center gap-2 font-semibold px-4 py-3 text-left border border-white">
                       Type de client
+                      <AgeTypeLink className="self-end" />
                     </th>
                     {currentMeals.map((meal) => (
                       <th
