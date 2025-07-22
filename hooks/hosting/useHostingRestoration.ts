@@ -24,14 +24,15 @@ export function useHostingRestoration({
   const [isSaving, setIsSaving] = useState(false);
 
   // Hooks modulaires
-  const { restorationLines, isLoading, error, mutate } = useHostingRestorationData({
-    periodId,
-    subPeriodId,
-  });
-  
+  const { restorationLines, isLoading, error, mutate } =
+    useHostingRestorationData({
+      periodId,
+      subPeriodId,
+    });
+
   const { state, dispatch } = useRestorationReducer(restorationLines);
   const modalProps = useMealModal();
-  
+
   const methods = useForm<{
     tempData: Record<string, Record<string, MealData>>;
   }>({
@@ -91,10 +92,10 @@ export function useHostingRestoration({
     const option = Object.values(MEAL_OPTIONS).find(
       (opt) => opt.value === line.type
     );
-    
-    dispatch({ 
-      type: "SET_SELECTED_MEAL_OPTION", 
-      payload: option ? option.value : "special" 
+
+    dispatch({
+      type: "SET_SELECTED_MEAL_OPTION",
+      payload: option ? option.value : "special",
     });
     dispatch({ type: "SET_CURRENT_EDITING_TYPE", payload: line.type });
     dispatch({ type: "SET_CURRENT_EDITING_LINE_ID", payload: lineId });
@@ -117,8 +118,11 @@ export function useHostingRestoration({
       return;
     }
 
-    dispatch({ type: "SET_CURRENT_MEALS", payload: [...state.currentMeals, mealKey] });
-    
+    dispatch({
+      type: "SET_CURRENT_MEALS",
+      payload: [...state.currentMeals, mealKey],
+    });
+
     ageTypes.forEach((ageType) => {
       setValue(`tempData.${ageType.id}.${mealKey}`, {
         included: true,
@@ -145,8 +149,14 @@ export function useHostingRestoration({
       return;
     }
 
-    dispatch({ type: "SET_CURRENT_MEALS", payload: [...state.currentMeals, mealKey] });
-    dispatch({ type: "ADD_CUSTOM_MEAL_NAME", payload: { key: mealKey, name: mealLabel } });
+    dispatch({
+      type: "SET_CURRENT_MEALS",
+      payload: [...state.currentMeals, mealKey],
+    });
+    dispatch({
+      type: "ADD_CUSTOM_MEAL_NAME",
+      payload: { key: mealKey, name: mealLabel },
+    });
 
     ageTypes.forEach((ageType) => {
       setValue(`tempData.${ageType.id}.${mealKey}`, {
@@ -170,10 +180,10 @@ export function useHostingRestoration({
     if (!state.currentEditingType || state.currentMeals.length === 0) return;
 
     const label = RestorationService.getMealOptionLabel(
-      state.selectedMealOption, 
+      state.selectedMealOption,
       state.currentMeals
     );
-    
+
     const meals = RestorationService.restructureTempDataByMeals(
       state.currentMeals,
       watchTempData,
@@ -187,9 +197,9 @@ export function useHostingRestoration({
         label,
         meals
       );
-      dispatch({ 
-        type: "UPDATE_RESTORATION_LINE", 
-        payload: { id: state.currentEditingLineId, line: updatedLine } 
+      dispatch({
+        type: "UPDATE_RESTORATION_LINE",
+        payload: { id: state.currentEditingLineId, line: updatedLine },
       });
     } else {
       const newLine = RestorationService.createRestorationLine(
@@ -269,17 +279,20 @@ export function useHostingRestoration({
     error,
     methods,
     register,
-    
+
     // Modal
     ...modalProps,
 
     // Actions
-    setSelectedMealOption: (value: string) => 
+    setSelectedMealOption: (value: string) =>
       dispatch({ type: "SET_SELECTED_MEAL_OPTION", payload: value }),
     setIsEditing,
-    getUsedMealTypes: () => 
-      RestorationService.getUsedMealTypes(state.restorationLines, state.currentEditingLineId),
-    getAvailableStandardMeals: () => 
+    getUsedMealTypes: () =>
+      RestorationService.getUsedMealTypes(
+        state.restorationLines,
+        state.currentEditingLineId
+      ),
+    getAvailableStandardMeals: () =>
       RestorationService.getAvailableStandardMeals(state.currentMeals),
     selectRestorationTypeForEdit,
     editExistingLine,

@@ -189,30 +189,40 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
                           className="px-2 py-3 border border-white"
                         >
                           <div className="flex flex-col gap-2">
-                            <Input
-                              type="number"
-                              step="0.01"
-                              {...register(
-                                `tempData.${ageType.id}.${meal}.buyingPrice`,
-                                {
-                                  valueAsNumber: true,
-                                }
-                              )}
-                              placeholder="Prix achat €"
-                              className="px-2 py-1 text-sm"
-                            />
-                            <Input
-                              type="number"
-                              step="0.01"
-                              {...register(
-                                `tempData.${ageType.id}.${meal}.sellingPrice`,
-                                {
-                                  valueAsNumber: true,
-                                }
-                              )}
-                              placeholder="Prix vente €"
-                              className="px-2 py-1 text-sm"
-                            />
+                            <div className="flex gap-4 items-center">
+                              <label className="text-gray-700 font-medium ">
+                                Achat
+                              </label>
+                              <Input
+                                type="number"
+                                step="0.01"
+                                {...register(
+                                  `tempData.${ageType.id}.${meal}.buyingPrice`,
+                                  {
+                                    valueAsNumber: true,
+                                  }
+                                )}
+                                placeholder="0.00"
+                                className="px-2 py-1 text-sm"
+                              />
+                            </div>
+                            <div className="flex items-center gap-4">
+                              <label className="text-red-600 font-medium ">
+                                Vente
+                              </label>
+                              <Input
+                                type="number"
+                                step="0.01"
+                                {...register(
+                                  `tempData.${ageType.id}.${meal}.sellingPrice`,
+                                  {
+                                    valueAsNumber: true,
+                                  }
+                                )}
+                                placeholder="0.00"
+                                className="px-2 text-red-600 py-1 text-sm"
+                              />
+                            </div>
                           </div>
                         </td>
                       ))}
