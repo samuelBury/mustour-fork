@@ -89,10 +89,26 @@ export type PricingSubPeriodFormData = z.infer<
 // Type avec informations sur les chevauchements
 export type PricingPeriodWithOverlaps = PricingPeriodFormData & {
   hasOverlaps?: boolean;
-  overlappingPeriods?: Array<{ id: string; name: string }>;
+  overlappingPeriods?: Array<{
+    id: string;
+    name: string;
+    startDate: string;
+    endDate: string;
+  }>;
 };
 
 export type PricingSubPeriodWithOverlaps = PricingSubPeriodFormData & {
   hasOverlaps?: boolean;
   overlappingPeriods?: Array<{ id: string; periodType: string }>;
 };
+
+// Type pour le résultat de vérification des chevauchements
+export interface OverlapCheckResult {
+  hasOverlaps: boolean;
+  overlappingPeriods: Array<{
+    id: string;
+    name: string;
+    startDate: string;
+    endDate: string;
+  }>;
+}

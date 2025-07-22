@@ -32,6 +32,7 @@ import { Modal } from "@/components/ui/Modal";
 import RestaurantSummary from "@/components/Hosting/RestaurationSummary";
 import Image from "@/components/Image/Image";
 import { Controller } from "react-hook-form";
+import OverlapConfirmationModal from "./OverlapConfirmationModal";
 
 interface PricingPeriodFormProps {
   pricingPeriod?: PricingPeriodFormData;
@@ -66,6 +67,9 @@ export default function PricingPeriodForm({
     formatDateRange,
     setShowForm,
     ageTypes,
+    overlapModal,
+    confirmOverlap,
+    closeOverlapModal,
   } = usePricingPeriodForm({ pricingPeriod, hostingId });
 
   const [
@@ -290,7 +294,7 @@ export default function PricingPeriodForm({
                     </Button>
                     <Button
                       type="button"
-                      onClick={handleSubmit(onSubmit)}
+                      onClick={handleSubmit((data) => onSubmit(data))}
                       variant="primary"
                       disabled={isSubmitting}
                     >
@@ -531,6 +535,19 @@ export default function PricingPeriodForm({
           </div>
         )}
       </BlockTitle>
+      
+      {/* Modal de confirmation des chevauchements */}
+      <OverlapConfirmationModal
+        isOpen={overlapModal.isOpen}
+        onClose={closeOverlapModal}
+        onConfirm={confirmOverlap}
+        overlappingPeriods={overlapModal.overlappingPeriods}
+        newPeriodDates={{
+          startDate: watch("startDate"),
+          endDate: watch("endDate"),
+          name: watch("name"),
+        }}
+      />
     </div>
   );
 }

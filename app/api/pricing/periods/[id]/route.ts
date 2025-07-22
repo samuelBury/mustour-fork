@@ -2,16 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { pricingService } from "@/services/hosting/pricing.service";
 import { pricingPeriodSchema } from "@/types/hostingPricingPeriod";
 import { pricingMutations } from "@/repository/pricing/mutations";
-import { logger } from "@/utils/logger";
+import { withHandlers } from "@/lib/handlers";
 
 /**
  * Route pour récupérer une période tarifaire spécifique
  */
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
+export const GET = withHandlers(
+  ["checkAuth", "errorHandling"],
+  async (
+    _req: NextRequest,
+    { params }: { params: Promise<{ id: string }> }
+  ) => {
     const { id } = await params;
     const pricingPeriod = await pricingService.getPricingPeriodById(id);
 
@@ -23,32 +24,19 @@ export async function GET(
     }
 
     return NextResponse.json(pricingPeriod);
-  } catch (error) {
-    logger({
-      message: "Erreur lors de la récupération d'une période tarifaire",
-      context: error,
-    }).error();
-
-    return NextResponse.json(
-      {
-        message:
-          "Une erreur est survenue lors de la récupération de la période",
-      },
-      { status: 500 }
-    );
   }
-}
+);
 
 /**
  * Route pour mettre à jour une période tarifaire
  */
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
+export const PUT = withHandlers(
+  ["checkAuth", "errorHandling"],
+  async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
     const { id } = await params;
     const data = await req.json();
+    const url = new URL(req.url);
+    const forceOverlap = url.searchParams.get("forceOverlap") === "true";
 
     // Vérifier que la période existe
     const existingPeriod = await pricingService.getPricingPeriodById(id);
@@ -63,49 +51,48 @@ export async function PUT(
     const validatedData = pricingPeriodSchema.parse(data);
 
     try {
-      // Mise à jour et vérification des chevauchements
+      // Mise à jour avec gestion des chevauchements
       const updatedPeriod = await pricingService.updatePricingPeriod(
         id,
-        validatedData
+        validatedData,
+        forceOverlap
       );
       return NextResponse.json(updatedPeriod);
     } catch (error) {
-      // Gestion des erreurs spécifiques - chevauchement
-      if (error instanceof Error && error.message.includes("chevauche")) {
-        return NextResponse.json({ message: error.message }, { status: 409 });
+      // Gestion des erreurs spécifiques
+      if (error instanceof Error) {
+        // Vérifier si c'est une erreur JSON (chevauchement nécessitant confirmation)
+        try {
+          const errorData = JSON.parse(error.message);
+          if (errorData.type === "OVERLAP_CONFIRMATION_NEEDED") {
+            return NextResponse.json(
+              { message: error.message },
+              { status: 409 }
+            );
+          }
+        } catch (parseError) {
+          // Si ce n'est pas un JSON, traiter comme une erreur normale
+        }
+
+        // Erreur standard de chevauchement ou autre
+        if (error.message.includes("chevauche")) {
+          return NextResponse.json({ message: error.message }, { status: 409 });
+        }
       }
       throw error;
     }
-  } catch (error) {
-    logger({
-      message: "Erreur lors de la mise à jour d'une période tarifaire",
-      context: error,
-    }).error();
-
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { message: `Erreur de validation: ${error.message}` },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json(
-      {
-        message: "Une erreur est survenue lors de la mise à jour de la période",
-      },
-      { status: 500 }
-    );
   }
-}
+);
 
 /**
  * Route pour supprimer une période tarifaire
  */
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
+export const DELETE = withHandlers(
+  ["checkAuth", "errorHandling"],
+  async (
+    _req: NextRequest,
+    { params }: { params: Promise<{ id: string }> }
+  ) => {
     const { id } = await params;
 
     // Vérifier que la période existe
@@ -122,17 +109,5 @@ export async function DELETE(
     return NextResponse.json({
       message: "Période tarifaire supprimée avec succès",
     });
-  } catch (error) {
-    logger({
-      message: "Erreur lors de la suppression d'une période tarifaire",
-      context: error,
-    }).error();
-
-    return NextResponse.json(
-      {
-        message: "Une erreur est survenue lors de la suppression de la période",
-      },
-      { status: 500 }
-    );
   }
-}
+);

@@ -47,6 +47,18 @@ export function usePricingPeriodForm({
   );
   const [selectedPeriodForSubPeriods, setSelectedPeriodForSubPeriods] =
     useState<PricingPeriodFormData | null>(null);
+  
+  // State pour la modal de confirmation des chevauchements
+  const [overlapModal, setOverlapModal] = useState<{
+    isOpen: boolean;
+    overlappingPeriods: Array<{
+      id: string;
+      name: string;
+      startDate: string;
+      endDate: string;
+    }>;
+    pendingData: PricingPeriodFormData | null;
+  }>({ isOpen: false, overlappingPeriods: [], pendingData: null });
 
   // Cache pour les sous-périodes
   const [cachedSubPeriods, setCachedSubPeriods] = useState<
@@ -183,7 +195,7 @@ export function usePricingPeriodForm({
     }
   };
 
-  async function onSubmit(data: PricingPeriodFormData) {
+  async function onSubmit(data: PricingPeriodFormData, forceOverlap: boolean = false) {
     setIsSubmitting(true);
     try {
       const formatted: PricingPeriodFormData = {
@@ -194,8 +206,8 @@ export function usePricingPeriodForm({
       };
       const method = selectedPeriodId ? "PUT" : "POST";
       const url = selectedPeriodId
-        ? `/api/pricing/periods/${selectedPeriodId}`
-        : "/api/pricing/periods";
+        ? `/api/pricing/periods/${selectedPeriodId}${forceOverlap ? '?forceOverlap=true' : ''}`
+        : `/api/pricing/periods${forceOverlap ? '?forceOverlap=true' : ''}`;
       const response = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
@@ -204,12 +216,28 @@ export function usePricingPeriodForm({
 
       if (response.status === 409) {
         const err = await response.json();
-        toast({
-          title: "Période invalide",
-          description: err.message,
-          status: "error",
-        });
-        return;
+        
+        // Vérifier si c'est une erreur de chevauchement nécessitant confirmation
+        try {
+          const errorData = JSON.parse(err.message);
+          if (errorData.type === "OVERLAP_CONFIRMATION_NEEDED") {
+            // Ouvrir la modal de confirmation
+            setOverlapModal({
+              isOpen: true,
+              overlappingPeriods: errorData.overlaps,
+              pendingData: formatted,
+            });
+            return;
+          }
+        } catch (parseError) {
+          // Si ce n'est pas un JSON, afficher l'erreur normalement
+          toast({
+            title: "Période invalide",
+            description: err.message,
+            status: "error",
+          });
+          return;
+        }
       }
       if (!response.ok) throw new Error(`Erreur: ${response.status}`);
 
@@ -223,6 +251,9 @@ export function usePricingPeriodForm({
       setShowForm(false);
       setSelectedPeriodId(null);
       form.reset();
+      
+      // Fermer la modal si elle était ouverte
+      setOverlapModal({ isOpen: false, overlappingPeriods: [], pendingData: null });
     } catch (err) {
       toast({
         title: "Erreur",
@@ -233,6 +264,19 @@ export function usePricingPeriodForm({
       setIsSubmitting(false);
     }
   }
+  
+  // Fonction pour confirmer et sauvegarder malgré le chevauchement
+  const confirmOverlap = () => {
+    if (overlapModal.pendingData) {
+      onSubmit(overlapModal.pendingData, true);
+    }
+  };
+  
+  // Fonction pour fermer la modal de chevauchement
+  const closeOverlapModal = () => {
+    setOverlapModal({ isOpen: false, overlappingPeriods: [], pendingData: null });
+    setIsSubmitting(false);
+  };
 
   function formatDateRange(start: string | Date, end: string | Date) {
     const d1 = new Date(start);
@@ -262,5 +306,9 @@ export function usePricingPeriodForm({
     isLoadingRoomTypes,
     ageTypes,
     ageTypesError,
+    // Propriétés pour la modal de chevauchement
+    overlapModal,
+    confirmOverlap,
+    closeOverlapModal,
   };
 }
