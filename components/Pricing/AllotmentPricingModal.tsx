@@ -6,6 +6,7 @@ import { useRoomPricing } from "@/hooks/useRoomPricing";
 import { PricingType } from "@prisma/client";
 import { useAllotmentContext } from "@/contexts/AllotmentContext";
 import { Room, RoomPricingFormData } from "@/types/hostingPricing";
+import PricingContextHeader from "@/components/Pricing/PricingContextHeader";
 
 interface AllotmentPricingModalProps {
   isOpen: boolean;
@@ -38,8 +39,15 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
   subPeriod,
   availableRooms,
 }) => {
-  const { hostingId, periodId, subPeriodId, handleUpdateRoomPricing } =
-    useAllotmentContext();
+  const {
+    hostingId,
+    periodId,
+    subPeriodId,
+    periodName,
+    periodStartDate,
+    periodEndDate,
+    handleUpdateRoomPricing,
+  } = useAllotmentContext();
   const [isSaving, setIsSaving] = useState(false);
   const formRef = React.useRef<{ submit: () => void }>(null);
 
@@ -174,10 +182,20 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={modalTitle}
+      title={
+        <PricingContextHeader
+          roomInfo={modalTitle}
+          periodName={periodName}
+          periodStartDate={periodStartDate}
+          periodEndDate={periodEndDate}
+          pricingType={PricingType.ALLOTMENT}
+        />
+      }
       classNames={{ content: "max-w-4xl" }}
     >
       <div className="space-y-6">
+        {/* Header contextuel */}
+
         {selectedRooms.length === 0 ? (
           <div className="text-center py-8">
             <p className="text-gray-500">

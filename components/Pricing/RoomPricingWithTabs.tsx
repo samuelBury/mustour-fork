@@ -27,6 +27,7 @@ import {
 import { PricingType } from "@prisma/client";
 import { pricingTypeLabels } from "@/types/hosting";
 import { MessageDisplay } from "./RoomPricingComponents";
+import PricingContextHeader from "./PricingContextHeader";
 
 const RoomPricingWithTabs: React.FC<
   RoomPricingSimpleProps & {
@@ -407,6 +408,7 @@ const RoomPricingWithTabs: React.FC<
             hostingId={hostingId}
             periodId={periodId}
             subPeriodId={subPeriodId}
+            periodName={periodName}
             availableRooms={rooms.map((room) => {
               // Pour les allotements, on récupère les disponibilités depuis toutes les sources
 
@@ -619,10 +621,18 @@ const RoomPricingWithTabs: React.FC<
       <Modal
         isOpen={!!selectedRoomForPricing}
         onClose={handleClosePricingModal}
-        title={`Tarification - ${
-          filteredRooms.find((r) => r.id === selectedRoomForPricing)?.name ||
-          "Chambre"
-        }`}
+        title={
+          <PricingContextHeader
+            roomInfo={`Tarification - ${
+              filteredRooms.find((r) => r.id === selectedRoomForPricing)
+                ?.name || "Chambre"
+            }`}
+            periodName={periodName}
+            periodStartDate={periodDates?.startDate}
+            periodEndDate={periodDates?.endDate}
+            pricingType={activeTab}
+          />
+        }
         classNames={{
           content: "max-w-4xl",
         }}

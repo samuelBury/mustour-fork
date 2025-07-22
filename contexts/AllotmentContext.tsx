@@ -19,6 +19,7 @@ interface AllotmentContextType {
   hostingId: string;
   periodId?: string;
   subPeriodId?: string;
+  periodName?: string;
   availableRooms: Array<{
     id: string;
     name: string;
@@ -92,6 +93,7 @@ interface AllotmentProviderProps {
   hostingId: string;
   periodId?: string;
   subPeriodId?: string;
+  periodName?: string;
   availableRooms: Array<{
     id: string;
     name: string;
@@ -113,6 +115,7 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
   hostingId,
   periodId,
   subPeriodId,
+  periodName,
   availableRooms,
   periodStartDate,
   periodEndDate,
@@ -432,6 +435,7 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
     hostingId,
     periodId,
     subPeriodId,
+    periodName,
     availableRooms,
     periodStartDate,
     periodEndDate,
