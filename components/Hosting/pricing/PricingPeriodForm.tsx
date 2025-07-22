@@ -333,7 +333,7 @@ export default function PricingPeriodForm({
                     <div className="flex-1 p-4 flex flex-col justify-center">
                       <div>
                         {/* Informations en grille */}
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+                        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 mb-4">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
                               <Calendar className="w-5 h-5 text-blue-600" />
@@ -350,7 +350,6 @@ export default function PricingPeriodForm({
                               </div>
                             </div>
                           </div>
-
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
                               <Clock className="w-5 h-5 text-green-600" />
@@ -360,18 +359,58 @@ export default function PricingPeriodForm({
                                 Nombre de nuitées
                               </div>
                               <div className="text-base font-semibold text-gray-900">
-                                {period.minStay} à {period.maxStay} nuits
+                                {Math.ceil(
+                                  (new Date(period.endDate).getTime() -
+                                    new Date(period.startDate).getTime()) /
+                                    (1000 * 60 * 60 * 24)
+                                )}
                               </div>
                             </div>
                           </div>
 
                           <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center">
+                              <DollarSign className="w-5 h-5 text-yellow-600" />
+                            </div>
                             <div>
                               <div className="text-sm font-medium text-gray-500">
                                 Devise
                               </div>
-                              <div className="inline-flex items-center bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-bold">
+                              <div className="text-base font-semibold text-gray-900">
                                 {period.currency}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
+                              <Clock className="w-5 h-5 text-purple-600" />
+                            </div>
+                            <div>
+                              <div className="text-sm font-medium text-gray-500">
+                                Séjour minimal
+                              </div>
+                              <div className="text-base font-semibold text-gray-900">
+                                {period.minStay || 1} nuit
+                                {(period.minStay || 1) > 1 ? "s" : ""}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-teal-100 rounded-full flex items-center justify-center">
+                              <Clock className="w-5 h-5 text-teal-600" />
+                            </div>
+                            <div>
+                              <div className="text-sm font-medium text-gray-500">
+                                Séjour maximal
+                              </div>
+                              <div className="text-base font-semibold text-gray-900">
+                                {period.maxStay
+                                  ? `${period.maxStay} nuit${
+                                      period.maxStay > 1 ? "s" : ""
+                                    }`
+                                  : "Illimité"}
                               </div>
                             </div>
                           </div>
@@ -379,7 +418,15 @@ export default function PricingPeriodForm({
 
                         {/* Informations de restauration */}
                         <div className="mb-4">
-                          <RestaurantSummary periodId={period.id} />
+                          <RestaurantSummary
+                            period={`Période : ${period.name} du ${new Date(
+                              period.startDate
+                            ).toLocaleDateString("fr-FR")} au ${new Date(
+                              period.endDate
+                            ).toLocaleDateString("fr-FR")}`}
+                            periodId={period.id}
+                            entityId={hostingId}
+                          />
                         </div>
                       </div>
                     </div>
@@ -535,7 +582,7 @@ export default function PricingPeriodForm({
           </div>
         )}
       </BlockTitle>
-      
+
       {/* Modal de confirmation des chevauchements */}
       <OverlapConfirmationModal
         isOpen={overlapModal.isOpen}
