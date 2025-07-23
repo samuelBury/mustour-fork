@@ -54,10 +54,20 @@ export default function AgeTypesPage() {
     }
   };
 
+  // TODO: verify associated hosting and flight before deleting and add a confirmation dialog
   const handleDeleteAgeType = async (id: string) => {
-    const result = await deleteAgeType(id);
-    if (result.success) {
-      mutate();
+    if (window.confirm("Voulez-vous vraiment supprimer ce type d'âge ?")) {
+      const result = await deleteAgeType(id);
+
+      if (result.success) {
+        mutate();
+      } else {
+        toast({
+          title: "Erreur",
+          description: result.error,
+          variant: "destructive",
+        });
+      }
     }
   };
 

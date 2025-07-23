@@ -17,10 +17,12 @@ import {
 import { getAllActiveAgeTypes } from "@/repository/age-types/queries";
 import { AgeType } from "@prisma/client";
 import { EntityType } from "@/types/hosting-age-types";
+import { checkOverlapsInList, AgeTypeForOverlap } from "@/utils/age-overlap";
 
-// Type étendu pour inclure outsideParentRoom
+// Type étendu pour inclure outsideParentRoom et ageUnit
 type AgeTypeWithOutsideParentRoom = AgeType & {
   outsideParentRoom?: boolean;
+  ageUnit?: "YEARS" | "MONTHS";
 };
 
 export interface EntityAgeTypeAssociation {
@@ -90,19 +92,6 @@ export async function getAvailableAgeTypesForEntity(
   };
 }
 
-// Vérifie si deux tranches d'âge se chevauchent
-function doAgeRangesOverlap(
-  minAge1: number,
-  maxAge1: number,
-  minAge2: number,
-  maxAge2: number
-): boolean {
-  // Si une plage commence après que l'autre se termine, pas de chevauchement
-  if (minAge1 > maxAge2 || minAge2 > maxAge1) {
-    return false;
-  }
-  return true;
-}
 
 // Vérifie si des tranches d'âge se chevauchent parmi une liste de types d'âge
 export async function checkAgeTypeOverlaps(
@@ -116,43 +105,20 @@ export async function checkAgeTypeOverlaps(
   const allAgeTypes =
     (await getAllActiveAgeTypes()) as AgeTypeWithOutsideParentRoom[];
 
-  // Filtrer pour ne garder que les types d'âge concernés
-  const selectedAgeTypes = allAgeTypes.filter((ageType) =>
-    ageTypeIds.includes(ageType.id)
-  );
+  // Filtrer pour ne garder que les types d'âge concernés et les convertir au bon type
+  const selectedAgeTypes: AgeTypeForOverlap[] = allAgeTypes
+    .filter((ageType) => ageTypeIds.includes(ageType.id))
+    .map((ageType) => ({
+      id: ageType.id,
+      label: ageType.label,
+      minAge: ageType.minAge,
+      maxAge: ageType.maxAge,
+      ageUnit: ageType.ageUnit,
+      outsideParentRoom: ageType.outsideParentRoom
+    }));
 
-  // Vérifier les chevauchements entre chaque paire de types d'âge
-  for (let i = 0; i < selectedAgeTypes.length; i++) {
-    for (let j = i + 1; j < selectedAgeTypes.length; j++) {
-      const type1 = selectedAgeTypes[i];
-      const type2 = selectedAgeTypes[j];
-
-      if (
-        doAgeRangesOverlap(
-          type1.minAge,
-          type1.maxAge,
-          type2.minAge,
-          type2.maxAge
-        )
-      ) {
-        // Vérifier si l'un des types d'âge a outsideParentRoom activé
-        const type1HasOutside = type1.outsideParentRoom === true;
-        const type2HasOutside = type2.outsideParentRoom === true;
-
-        // Autoriser le chevauchement si l'un des deux a outsideParentRoom
-        if (type1HasOutside || type2HasOutside) {
-          continue; // Passer au prochain couple de types d'âge
-        }
-
-        return {
-          hasOverlap: true,
-          message: `Chevauchement détecté: "${type1.label}" (${type1.minAge}-${type1.maxAge} ans) et "${type2.label}" (${type2.minAge}-${type2.maxAge} ans). Le chevauchement n'est autorisé que si l'un des types d'âge a l'option "Hors chambre parent" activée.`,
-        };
-      }
-    }
-  }
-
-  return { hasOverlap: false };
+  // Utiliser la fonction utilitaire pour vérifier les chevauchements
+  return checkOverlapsInList(selectedAgeTypes);
 }
 
 export async function updateEntityAgeTypeAssociations(

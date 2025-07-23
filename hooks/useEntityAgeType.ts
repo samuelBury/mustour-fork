@@ -18,6 +18,8 @@ import {
   EntityAgeTypeInput,
 } from "@/types/hosting-age-types";
 import { logger } from "@/utils/logger";
+import { toast } from "@/components/ui/use-toast";
+import { checkOverlapWithExisting, AgeTypeForOverlap } from "@/utils/age-overlap";
 
 // Types génériques
 
@@ -27,19 +29,6 @@ interface UseEntityAgeTypesParams {
   onSuccess: () => void;
 }
 
-// Fonction pour vérifier si deux tranches d'âge se chevauchent
-function doAgeRangesOverlap(
-  minAge1: number,
-  maxAge1: number,
-  minAge2: number,
-  maxAge2: number
-): boolean {
-  // Si une plage commence après que l'autre se termine, pas de chevauchement
-  if (minAge1 > maxAge2 || minAge2 > maxAge1) {
-    return false;
-  }
-  return true;
-}
 
 export function useEntityAgeTypes({
   entityType,
@@ -130,39 +119,28 @@ export function useEntityAgeTypes({
     (
       newAgeType: AgeTypeBasic
     ): { hasOverlap: boolean; message: string | null } => {
-      // Si aucun type d'âge sélectionné, pas de chevauchement possible
-      if (selectedAgeTypes.length === 0) {
-        return { hasOverlap: false, message: null };
-      }
+      // Convertir le nouveau type d'âge au format AgeTypeForOverlap
+      const newAgeTypeForOverlap: AgeTypeForOverlap = {
+        id: newAgeType.id,
+        label: newAgeType.label,
+        minAge: newAgeType.minAge,
+        maxAge: newAgeType.maxAge,
+        ageUnit: newAgeType.ageUnit,
+        outsideParentRoom: newAgeType.outsideParentRoom
+      };
 
-      // Vérifier pour chaque type d'âge déjà sélectionné
-      for (const selected of selectedAgeTypes) {
-        if (
-          doAgeRangesOverlap(
-            newAgeType.minAge,
-            newAgeType.maxAge,
-            selected.ageType.minAge,
-            selected.ageType.maxAge
-          )
-        ) {
-          // Vérifier si l'un des types d'âge a outsideParentRoom activé
-          const newAgeTypeHasOutside = newAgeType.outsideParentRoom === true;
-          const selectedAgeTypeHasOutside =
-            selected.ageType.outsideParentRoom === true;
+      // Convertir les types d'âge sélectionnés au format AgeTypeForOverlap
+      const existingAgeTypes: AgeTypeForOverlap[] = selectedAgeTypes.map(selected => ({
+        id: selected.ageType.id,
+        label: selected.ageType.label,
+        minAge: selected.ageType.minAge,
+        maxAge: selected.ageType.maxAge,
+        ageUnit: selected.ageType.ageUnit,
+        outsideParentRoom: selected.ageType.outsideParentRoom
+      }));
 
-          // Autoriser le chevauchement si l'un des deux a outsideParentRoom
-          if (newAgeTypeHasOutside || selectedAgeTypeHasOutside) {
-            return { hasOverlap: false, message: null };
-          }
-
-          return {
-            hasOverlap: true,
-            message: `Chevauchement détecté: "${newAgeType.label}" (${newAgeType.minAge}-${newAgeType.maxAge} ans) et "${selected.ageType.label}" (${selected.ageType.minAge}-${selected.ageType.maxAge} ans). Le chevauchement n'est autorisé que si l'un des types d'âge a l'option "Hors chambre parent" activée.`,
-          };
-        }
-      }
-
-      return { hasOverlap: false, message: null };
+      // Utiliser la fonction utilitaire pour vérifier le chevauchement
+      return checkOverlapWithExisting(newAgeTypeForOverlap, existingAgeTypes);
     },
     [selectedAgeTypes]
   );
@@ -224,12 +202,26 @@ export function useEntityAgeTypes({
           message: `Failed to update ${entityType} age types`,
           context: result.error,
         }).error();
+        
+        // Afficher l'erreur dans un toast
+        toast({
+          title: "Erreur",
+          description: result.error || `Erreur lors de la mise à jour des types d'âge`,
+          variant: "destructive",
+        });
       }
     } catch (error) {
       logger({
         message: `Failed to update ${entityType} age types`,
         context: error,
       }).error();
+      
+      // Afficher l'erreur dans un toast
+      toast({
+        title: "Erreur",
+        description: error instanceof Error ? error.message : `Erreur lors de la mise à jour des types d'âge`,
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }

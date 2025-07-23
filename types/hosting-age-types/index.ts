@@ -52,6 +52,7 @@ export type HostingAgeTypeWithAgeType = {
     isActive: boolean;
     iconPath?: string;
     outsideParentRoom?: boolean;
+    ageUnit?: "YEARS" | "MONTHS";
   };
 };
 
@@ -63,6 +64,7 @@ export type AgeTypeBasic = {
   isActive: boolean;
   iconPath?: string;
   outsideParentRoom?: boolean;
+  ageUnit?: "YEARS" | "MONTHS";
 };
 
 export type EntityType = "hosting" | "flight";
