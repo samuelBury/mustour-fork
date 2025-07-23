@@ -38,7 +38,7 @@ export default function AgeTypesList({
   }
 
   return (
-    <div className="bg-white rounded-lg shadow overflow-hidden">
+    <div className="bg-white rounded-lg shadow overflow-x-auto">
       <table className="min-w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
           <tr>
@@ -71,6 +71,12 @@ export default function AgeTypesList({
               className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
               En dehors de la chambre des parents
+            </th>
+            <th
+              scope="col"
+              className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+            >
+              Associations
             </th>
             <th
               scope="col"
@@ -137,6 +143,24 @@ export default function AgeTypesList({
                   ) : (
                     <span className="text-gray-400">N/A</span>
                   )}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <div className="flex gap-2">
+                    {ageType.isGlobalForHostings && (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                        Global Hébergements
+                      </span>
+                    )}
+                    {ageType.isGlobalForFlights && (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                        Global Vols
+                      </span>
+                    )}
+                    {!ageType.isGlobalForHostings &&
+                      !ageType.isGlobalForFlights && (
+                        <span className="text-gray-400">Manuelle</span>
+                      )}
+                  </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                   <Switch

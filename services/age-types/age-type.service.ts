@@ -6,6 +6,7 @@ import {
   deleteAgeType,
 } from "@/repository/age-types/mutations";
 import { AgeTypeFormData } from "@/types/age-types";
+import { handleGlobalAssociations } from "./afterHooks";
 
 export class AgeTypeInvalidRangeError extends Error {
   constructor(message: string) {
@@ -41,10 +42,8 @@ export const createAgeTypeService = async (data: AgeTypeFormData) => {
   // Valider la plage d'âge
   validateAgeTypeRange(data.minAge, data.maxAge);
 
-  // Obtenir le libellé final avec plage d'âge si nécessaire
-  const finalLabel = getFinalLabel(data);
 
-  return createAgeType({
+  const ageType = await createAgeType({
     baseType: data.baseType,
     label: data.label,
     minAge: data.minAge,
@@ -52,9 +51,23 @@ export const createAgeTypeService = async (data: AgeTypeFormData) => {
     ageUnit: data.ageUnit ?? "YEARS",
     includeAgeRange: data.includeAgeRange,
     isActive: data.isActive ?? true,
+    isGlobalForHostings: data.isGlobalForHostings ?? false,
+    isGlobalForFlights: data.isGlobalForFlights ?? false,
     iconPath: data.iconPath,
     outsideParentRoom: data.outsideParentRoom,
   });
+
+
+  // Si des associations globales sont activées, créer les associations
+  if (data.isGlobalForHostings || data.isGlobalForFlights) {
+    await handleGlobalAssociations(
+      ageType.id,
+      data.isGlobalForHostings ?? false,
+      data.isGlobalForFlights ?? false
+    );
+  }
+
+  return ageType;
 };
 
 export const updateAgeTypeService = async (
@@ -76,23 +89,17 @@ export const updateAgeTypeService = async (
     );
   }
 
-  // Vérifier l'unicité du libellé si celui-ci est modifié
-  if (
-    data.label !== undefined ||
-    data.includeAgeRange !== undefined ||
-    data.minAge !== undefined ||
-    data.maxAge !== undefined
-  ) {
-    const finalLabel = getFinalLabel({
-      ...currentAgeType,
-      label: data.label ?? currentAgeType.label,
-      minAge: data.minAge ?? currentAgeType.minAge,
-      maxAge: data.maxAge ?? currentAgeType.maxAge,
-      includeAgeRange: data.includeAgeRange ?? currentAgeType.includeAgeRange,
-    } as AgeTypeFormData);
+  const updatedAgeType = await updateAgeType(id, data);
+
+  if (data.isGlobalForHostings || data.isGlobalForFlights) {
+    await handleGlobalAssociations(
+      updatedAgeType.id,
+      data.isGlobalForHostings ?? false,
+      data.isGlobalForFlights ?? false
+    );
   }
 
-  return updateAgeType(id, data);
+  return updatedAgeType;
 };
 
 export const toggleAgeTypeStatusService = async (

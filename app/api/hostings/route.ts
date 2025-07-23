@@ -11,6 +11,7 @@ import { activityService } from "@/services/activity/activity.service";
 import { restaurantService } from "@/services/restaurant/restaurant.service";
 import { personnelService } from "@/services/hosting/personnel.service";
 import { distanceRepository } from "@/lib/database";
+import { afterHostingCreated } from "@/services/age-types/afterHooks";
 
 export const POST = withErrorHandling(async (request: Request) => {
   try {
@@ -154,6 +155,9 @@ export const POST = withErrorHandling(async (request: Request) => {
         }).error();
       }
     }
+
+    // Appeler le hook après la création de l'hébergement
+    await afterHostingCreated(hosting.id, user.organizationId);
 
     return NextResponse.json(hosting);
   } catch (error) {

@@ -154,6 +154,8 @@ model AgeType {
   ageUnit                   AgeUnit                     @default(YEARS)
   includeAgeRange           Boolean                     @default(false)
   isActive                  Boolean                     @default(true)
+  isGlobalForHostings       Boolean                     @default(false)
+  isGlobalForFlights        Boolean                     @default(false)
   createdAt                 DateTime                    @default(now())
   updatedAt                 DateTime                    @updatedAt
   organizationId            String

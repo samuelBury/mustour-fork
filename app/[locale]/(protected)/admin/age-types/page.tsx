@@ -70,7 +70,7 @@ export default function AgeTypesPage() {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
+    <div className="p-6 mx-auto">
       <div className="flex justify-between items-center mb-6">
         <div className="flex items-center gap-8">
           <h1 className="text-2xl font-semibold">Gestion des Types d'Âge</h1>

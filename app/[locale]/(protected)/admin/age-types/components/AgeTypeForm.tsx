@@ -48,6 +48,8 @@ export default function AgeTypeForm({
       maxAge: 12,
       ageUnit: "YEARS",
       isActive: true,
+      isGlobalForHostings: false,
+      isGlobalForFlights: false,
       includeAgeRange: false,
       iconPath: "/svgs/icons/child.svg",
       outsideParentRoom: false,
@@ -63,6 +65,8 @@ export default function AgeTypeForm({
   const iconPath = watch("iconPath");
   const outsideParentRoom = watch("outsideParentRoom");
   const ageUnit = watch("ageUnit");
+  const isGlobalForHostings = watch("isGlobalForHostings");
+  const isGlobalForFlights = watch("isGlobalForFlights");
 
   // Vérifier si baseType est dans les valeurs prédéfinies
   const isStandardBaseType = CLIENT_TYPE_OPTIONS.includes(
@@ -301,6 +305,46 @@ export default function AgeTypeForm({
           <label htmlFor="isActive" className="text-gray-700">
             Actif
           </label>
+        </div>
+
+        {/* Section Associations Globales */}
+        <div className="border-t pt-4 mt-4">
+          <h3 className="text-sm font-medium text-gray-900 mb-3">
+            Associations automatiques
+          </h3>
+          
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Input
+                type="checkbox"
+                id="isGlobalForHostings"
+                className="w-4 h-4"
+                {...register("isGlobalForHostings")}
+              />
+              <label htmlFor="isGlobalForHostings" className="text-gray-700">
+                Associer automatiquement à tous les hébergements (existants et futurs)
+              </label>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Input
+                type="checkbox"
+                id="isGlobalForFlights"
+                className="w-4 h-4"
+                {...register("isGlobalForFlights")}
+              />
+              <label htmlFor="isGlobalForFlights" className="text-gray-700">
+                Associer automatiquement à tous les vols (existants et futurs)
+              </label>
+            </div>
+
+            {(isGlobalForHostings || isGlobalForFlights) && (
+              <div className="bg-blue-50 p-3 rounded-md text-sm text-blue-700 mt-2">
+                <p className="font-medium">Note:</p>
+                <p>Les associations globales s'appliqueront automatiquement aux éléments créés dans le futur.</p>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="flex justify-end gap-3 pt-4">

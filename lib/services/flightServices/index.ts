@@ -18,6 +18,7 @@ import {
   SeatClass,
   SeatCategory,
 } from "@/types/seatPurchase";
+import { afterFlightCreated } from "@/services/age-types/afterHooks";
 
 type FlightWithIncludes = Prisma.FlightGetPayload<{
   include: {
@@ -154,6 +155,9 @@ export const flightService = {
 
       return flight;
     });
+
+    // Appeler le hook après la création du vol
+    await afterFlightCreated(createdFlight.id, user.organizationId);
 
     return createdFlight;
   },

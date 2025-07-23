@@ -9,6 +9,8 @@ export interface AgeTypeData {
   maxAge: number;
   ageUnit?: AgeUnit;
   isActive?: boolean;
+  isGlobalForHostings?: boolean;
+  isGlobalForFlights?: boolean;
   iconPath?: string; // Changé de iconClass à iconPath
   outsideParentRoom?: boolean;
 }
@@ -52,6 +54,8 @@ export const ageTypeSchema = z
       .min(0, "L'âge maximum doit être supérieur ou égal à 0"),
     ageUnit: z.enum(['YEARS', 'MONTHS']).default('YEARS'),
     isActive: z.boolean().default(true),
+    isGlobalForHostings: z.boolean().default(false),
+    isGlobalForFlights: z.boolean().default(false),
     includeAgeRange: z.boolean().default(false),
     iconPath: z.string().optional(), // Changé de iconClass à iconPath
     outsideParentRoom: z.boolean().optional(),

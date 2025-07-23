@@ -9,6 +9,8 @@ export const createAgeType = async (data: {
   ageUnit?: "YEARS" | "MONTHS";
   includeAgeRange: boolean;
   isActive: boolean;
+  isGlobalForHostings?: boolean;
+  isGlobalForFlights?: boolean;
   iconPath?: string;
   outsideParentRoom?: boolean;
 }) => {
@@ -36,6 +38,8 @@ export const updateAgeType = async (
     ageUnit?: "YEARS" | "MONTHS";
     includeAgeRange?: boolean;
     isActive?: boolean;
+    isGlobalForHostings?: boolean;
+    isGlobalForFlights?: boolean;
     iconPath?: string;
     outsideParentRoom?: boolean;
   }
