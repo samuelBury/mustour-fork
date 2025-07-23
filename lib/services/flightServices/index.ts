@@ -64,6 +64,9 @@ export const flightService = {
       seatPurchases,
       flightAgencySeats,
       responsibleAndNames,
+      flightAgencySeatsAllotment,
+      allotmentAgencies,
+      allotmentBlocks,
       id,
       ...flightData
     } = data;
