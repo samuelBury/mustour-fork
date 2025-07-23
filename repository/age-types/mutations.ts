@@ -6,6 +6,7 @@ export const createAgeType = async (data: {
   label: string;
   minAge: number;
   maxAge: number;
+  ageUnit?: "YEARS" | "MONTHS";
   includeAgeRange: boolean;
   isActive: boolean;
   iconPath?: string;
@@ -32,6 +33,7 @@ export const updateAgeType = async (
     label?: string;
     minAge?: number;
     maxAge?: number;
+    ageUnit?: "YEARS" | "MONTHS";
     includeAgeRange?: boolean;
     isActive?: boolean;
     iconPath?: string;

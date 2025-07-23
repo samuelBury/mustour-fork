@@ -140,12 +140,18 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+enum AgeUnit {
+  YEARS
+  MONTHS
+}
+
 model AgeType {
   id                        String                      @id @default(uuid())
   baseType                  String
   label                     String
   minAge                    Int
   maxAge                    Int
+  ageUnit                   AgeUnit                     @default(YEARS)
   includeAgeRange           Boolean                     @default(false)
   isActive                  Boolean                     @default(true)
   createdAt                 DateTime                    @default(now())

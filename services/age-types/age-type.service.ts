@@ -31,7 +31,8 @@ export const validateAgeTypeRange = (minAge: number, maxAge: number) => {
 
 export const getFinalLabel = (data: AgeTypeFormData) => {
   if (data.includeAgeRange) {
-    return `${data.label} (${data.minAge}-${data.maxAge} ans)`;
+    const unitLabel = data.ageUnit === "MONTHS" ? "mois" : "ans";
+    return `${data.label} (${data.minAge}-${data.maxAge} ${unitLabel})`;
   }
   return data.label;
 };
@@ -48,6 +49,7 @@ export const createAgeTypeService = async (data: AgeTypeFormData) => {
     label: data.label,
     minAge: data.minAge,
     maxAge: data.maxAge,
+    ageUnit: data.ageUnit ?? "YEARS",
     includeAgeRange: data.includeAgeRange,
     isActive: data.isActive ?? true,
     iconPath: data.iconPath,

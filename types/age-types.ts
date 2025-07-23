@@ -1,10 +1,13 @@
 import { z } from "zod";
 
+export type AgeUnit = 'YEARS' | 'MONTHS';
+
 export interface AgeTypeData {
   id?: string;
   label: string;
   minAge: number;
   maxAge: number;
+  ageUnit?: AgeUnit;
   isActive?: boolean;
   iconPath?: string; // Changé de iconClass à iconPath
   outsideParentRoom?: boolean;
@@ -47,6 +50,7 @@ export const ageTypeSchema = z
       .number()
       .int()
       .min(0, "L'âge maximum doit être supérieur ou égal à 0"),
+    ageUnit: z.enum(['YEARS', 'MONTHS']).default('YEARS'),
     isActive: z.boolean().default(true),
     includeAgeRange: z.boolean().default(false),
     iconPath: z.string().optional(), // Changé de iconClass à iconPath

@@ -88,8 +88,9 @@ export default function AgeTypesList({
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
           {ageTypes.map((ageType) => {
+            const unitLabel = ageType.ageUnit === "MONTHS" ? "mois" : "ans";
             const displayLabel = ageType.includeAgeRange
-              ? `${ageType.label} (${ageType.minAge}-${ageType.maxAge} ans)`
+              ? `${ageType.label} (${ageType.minAge}-${ageType.maxAge} ${unitLabel})`
               : ageType.label;
 
             const iconPath = ageType.iconPath || "/svgs/icons/child.svg";
@@ -120,7 +121,7 @@ export default function AgeTypesList({
                   {displayLabel}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {ageType.minAge} - {ageType.maxAge} ans
+                  {ageType.minAge} - {ageType.maxAge} {unitLabel}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                   {canBeOutsideParentRoom ? (

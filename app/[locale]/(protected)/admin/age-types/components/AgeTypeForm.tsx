@@ -9,6 +9,7 @@ import {
   ICON_OPTIONS,
   PARENT_ROOM_TYPES,
   ClientTypeOption,
+  AgeUnit,
 } from "@/types/age-types";
 import { createAgeType, updateAgeType } from "@/actions/age-types";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -45,6 +46,7 @@ export default function AgeTypeForm({
       label: "Enfant",
       minAge: 3,
       maxAge: 12,
+      ageUnit: "YEARS",
       isActive: true,
       includeAgeRange: false,
       iconPath: "/svgs/icons/child.svg",
@@ -60,6 +62,7 @@ export default function AgeTypeForm({
   const baseLabel = watch("label");
   const iconPath = watch("iconPath");
   const outsideParentRoom = watch("outsideParentRoom");
+  const ageUnit = watch("ageUnit");
 
   // Vérifier si baseType est dans les valeurs prédéfinies
   const isStandardBaseType = CLIENT_TYPE_OPTIONS.includes(
@@ -90,6 +93,7 @@ export default function AgeTypeForm({
       setValue("iconPath", "/svgs/icons/child.svg");
     } else if (baseType === "bébé") {
       setValue("iconPath", "/svgs/icons/baby.svg");
+      setValue("ageUnit", "MONTHS");
     }
 
     setValue("outsideParentRoom", false);
@@ -100,7 +104,8 @@ export default function AgeTypeForm({
     let label = baseLabel;
 
     if (includeAgeRange) {
-      label += ` (${minAge}-${maxAge} ans)`;
+      const unitLabel = ageUnit === "MONTHS" ? "mois" : "ans";
+      label += ` (${minAge}-${maxAge} ${unitLabel})`;
     }
 
     if (canBeOutsideParentRoom && outsideParentRoom) {
@@ -205,8 +210,8 @@ export default function AgeTypeForm({
           </div>
         )}
 
-        <div className="flex gap-4">
-          <div className="flex-1">
+        <div className="grid grid-cols-3 gap-4">
+          <div>
             <LabelBlock label="Âge Minimum" error={errors.minAge?.message}>
               <Input
                 type="number"
@@ -217,7 +222,7 @@ export default function AgeTypeForm({
             </LabelBlock>
           </div>
 
-          <div className="flex-1">
+          <div>
             <LabelBlock label="Âge Maximum" error={errors.maxAge?.message}>
               <Input
                 type="number"
@@ -225,6 +230,18 @@ export default function AgeTypeForm({
                 className="w-full p-2 outline-none"
                 {...register("maxAge")}
               />
+            </LabelBlock>
+          </div>
+
+          <div>
+            <LabelBlock label="Unité" error={errors.ageUnit?.message}>
+              <select
+                className="w-full p-2 outline-none border-0"
+                {...register("ageUnit")}
+              >
+                <option value="YEARS">Années</option>
+                <option value="MONTHS">Mois</option>
+              </select>
             </LabelBlock>
           </div>
         </div>
