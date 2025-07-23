@@ -72,6 +72,8 @@ export default function PricingPeriodForm({
     closeOverlapModal,
   } = usePricingPeriodForm({ pricingPeriod, hostingId });
 
+  console.log("showForm", showForm);
+
   const [
     editingMultiRoomPricingForPeriodId,
     setEditingMultiRoomPricingForPeriodId,
@@ -168,9 +170,9 @@ export default function PricingPeriodForm({
           </Button>
         }
       >
-        {isLoading ? (
-          <div className="py-8 text-center">Chargement...</div>
-        ) : pricingPeriods.length === 0 ? (
+        {isLoading && <div className="py-8 text-center">Chargement...</div>}
+
+        {!isLoading && pricingPeriods.length === 0 && !showForm && (
           <div className="py-6 text-center bg-gray-50 rounded-md">
             <p className="text-gray-500">Aucune période tarifaire définie</p>
             <Button
@@ -181,7 +183,9 @@ export default function PricingPeriodForm({
               <Plus className="w-4 h-4" /> Ajouter une période
             </Button>
           </div>
-        ) : (
+        )}
+
+        {!isLoading && (
           <div className="grid gap-6">
             {showForm && (
               <BlockTitle
