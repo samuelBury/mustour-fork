@@ -23,6 +23,7 @@ interface RoomPricingActions {
   ) => void;
   addAgeType: (roomId: string, ageTypeId: string) => void;
   removeAgeType: (roomId: string, ageTypePriceId: string) => void;
+  setAgeTypePrices: (roomId: string, ageTypePrices: AgeTypePrice[]) => void;
 }
 
 // Type de retour du hook
@@ -145,6 +146,13 @@ const useRoomPricingManager = (
           updatedAgeTypePrices
         );
       },
+
+      setAgeTypePrices: (roomId: string, ageTypePrices: AgeTypePrice[]) => {
+        const roomIndex = getRoomIndex(roomId);
+        if (roomIndex === -1) return;
+
+        setValue(`roomsPricing.${roomIndex}.ageTypePrices`, ageTypePrices);
+      },
     }),
     [getRoomIndex, setValue, getValues]
   );
@@ -184,6 +192,12 @@ const useRoomPricingManager = (
       removeAgeType: (roomId: string, ageTypePriceId: string) => {
         mode.roomIds.forEach((targetRoomId) => {
           baseActions.removeAgeType(targetRoomId, ageTypePriceId);
+        });
+      },
+
+      setAgeTypePrices: (roomId: string, ageTypePrices: AgeTypePrice[]) => {
+        mode.roomIds.forEach((targetRoomId) => {
+          baseActions.setAgeTypePrices(targetRoomId, ageTypePrices);
         });
       },
     };

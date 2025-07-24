@@ -1,19 +1,16 @@
 // RoomPricingDisplay.tsx
-import React from "react";
+import React, { useCallback } from "react";
 import { Control } from "react-hook-form";
 import {
   RoomPricing,
   AgeTypeFormData,
   OrganizedAgeTypes,
   RoomPricingFormData,
+  AgeTypePrice,
 } from "@/types/hostingPricing";
 import { RoomPricingActions } from "@/hooks/hosting/useRoomPricing";
-
-// Importer les composants depuis le fichier original ou les fichiers séparés
-import {
-  AgeTypePricingSections,
-  BasePricingFields,
-} from "@/components/Pricing/UnifiedRoomPricingForm";
+import PricingTableDisplay from "./PricingTableDisplay";
+import { BasePricingFields } from "@/components/Pricing/UnifiedRoomPricingForm";
 
 interface RoomPricingDisplayProps {
   roomPricing: RoomPricing;
@@ -52,40 +49,21 @@ const RoomPricingDisplay: React.FC<RoomPricingDisplayProps> = ({
     return <div>Erreur: Control manquant</div>;
   }
 
+  // Callback pour mettre à jour la tarification depuis le tableau
+  const handleUpdatePricing = useCallback(
+    (ageTypePrices: AgeTypePrice[]) => {
+      // Remplacer tous les prix d'âge pour cette chambre
+      actions.setAgeTypePrices(roomPricing.roomId, ageTypePrices);
+    },
+    [actions, roomPricing.roomId]
+  );
+
   return (
     <div className="space-y-6">
-      <AgeTypePricingSections
-        organizedAgeTypes={organizedAgeTypes}
-        roomIndex={roomIndex}
-        control={control} // S'assurer que control est passé
-        roomPricing={roomPricing}
+      <PricingTableDisplay
         ageTypes={ageTypes}
-        actions={{
-          addAgeType: (_, ageTypeId: string) =>
-            actions.addAgeType(roomPricing.roomId, ageTypeId),
-          removeAgeType: (_, ageTypePriceIndex: number) => {
-            const ageTypePrice = roomPricing.ageTypePrices[ageTypePriceIndex];
-            if (ageTypePrice) {
-              actions.removeAgeType(
-                roomPricing.roomId,
-                ageTypePrice.id || ageTypePriceIndex.toString()
-              );
-            }
-          },
-          updateAgeTypePrice: (_, ageTypePriceIndex: number, price: number) => {
-            const ageTypePrice = roomPricing.ageTypePrices[ageTypePriceIndex];
-            if (ageTypePrice) {
-              actions.updateAgeTypePrice(
-                roomPricing.roomId,
-                ageTypePrice.id || ageTypePriceIndex.toString(),
-                price
-              );
-            }
-          },
-        }}
-        getAgeTypeLabel={getAgeTypeLabel}
-        getAgeTypePosition={getAgeTypePosition}
-        canRemove={roomPricing.ageTypePrices.length > 1}
+        roomPricing={roomPricing}
+        onUpdatePricing={handleUpdatePricing}
       />
 
       <BasePricingFields

@@ -191,7 +191,7 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
           pricingType={PricingType.ALLOTMENT}
         />
       }
-      classNames={{ content: "max-w-4xl" }}
+      classNames={{ content: "max-w-6xl" }}
     >
       <div className="space-y-6">
         {/* Header contextuel */}

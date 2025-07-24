@@ -634,7 +634,7 @@ const RoomPricingWithTabs: React.FC<
           />
         }
         classNames={{
-          content: "max-w-4xl",
+          content: "max-w-6xl",
         }}
       >
         {(() => {

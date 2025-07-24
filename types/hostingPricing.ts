@@ -421,3 +421,17 @@ export type AllotmentValidationData = z.infer<typeof allotmentsArraySchema>;
 export const isChild = (ageType: AgeTypeFormData): boolean => {
   return ageType.baseType === "enfant" || ageType.baseType === "bébé";
 };
+
+// Types pour le nouveau système de tableau de tarification
+export interface PricingTableRow {
+  id: string;
+  ageTypeId: string | null;
+  positions: { [key: number]: number }; // position -> price
+}
+
+export interface PricingTableData {
+  adults: PricingTableRow[];
+  children: PricingTableRow[];
+  childrenOutside: PricingTableRow[]; // Enfants hors chambre parents
+  babies: PricingTableRow[];
+}

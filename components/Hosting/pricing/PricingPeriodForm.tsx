@@ -72,8 +72,6 @@ export default function PricingPeriodForm({
     closeOverlapModal,
   } = usePricingPeriodForm({ pricingPeriod, hostingId });
 
-  console.log("showForm", showForm);
-
   const [
     editingMultiRoomPricingForPeriodId,
     setEditingMultiRoomPricingForPeriodId,

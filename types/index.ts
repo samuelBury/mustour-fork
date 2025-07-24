@@ -118,7 +118,7 @@ export type DocumentData = z.infer<typeof documentSchema>;
 
 export interface Column<T> {
   key: string;
-  header: string;
+  header: string | React.ReactNode;
   cell: (item: T, index: number) => React.ReactNode;
 }
 

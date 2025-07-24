@@ -3,12 +3,14 @@ import { Controller, Control } from "react-hook-form";
 import Input from "@/components/Form/Input";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { AgeTypeSection } from "./RoomPricingComponents";
+import PricingTableDisplay from "@/components/Hosting/pricing/PricingTableDisplay";
 import {
   RoomPricingFormData,
   AgeTypeFormData,
   RoomPricing,
   OrganizedAgeTypes,
   RoomPricingMode,
+  AgeTypePrice,
 } from "@/types/hostingPricing";
 import { AgeTypeLink } from "@/components/Links";
 
@@ -431,25 +433,27 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
   const roomIndex = roomsPricing.findIndex(
     (rp) => rp.roomId === roomPricing.roomId
   );
-  const organizedAgeTypes = organizeAgeTypes(roomPricing);
-  const canRemove = roomPricing.ageTypePrices.length > 1;
+
+  // Handler pour mettre à jour tous les prix d'âge d'un coup
+  const handleUpdatePricing = useCallback(
+    (ageTypePrices: AgeTypePrice[]) => {
+      if (isBulkMode) {
+        applyBulkChanges((roomId, rIndex) => {
+          setValue(`roomsPricing.${rIndex}.ageTypePrices`, ageTypePrices);
+        });
+      } else {
+        setValue(`roomsPricing.${roomIndex}.ageTypePrices`, ageTypePrices);
+      }
+    },
+    [isBulkMode, applyBulkChanges, setValue, roomIndex]
+  );
 
   return (
     <div className="space-y-6">
-      <AgeTypePricingSections
-        organizedAgeTypes={organizedAgeTypes}
-        roomIndex={roomIndex}
-        control={control}
-        roomPricing={roomPricing}
+      <PricingTableDisplay
         ageTypes={ageTypes}
-        actions={{
-          addAgeType: handleAddAgeType,
-          removeAgeType: handleRemoveAgeType,
-          updateAgeTypePrice: handleAgeTypePriceChange,
-        }}
-        getAgeTypeLabel={getAgeTypeLabel}
-        getAgeTypePosition={getAgeTypePosition}
-        canRemove={canRemove}
+        roomPricing={roomPricing}
+        onUpdatePricing={handleUpdatePricing}
       />
 
       <BasePricingFields
