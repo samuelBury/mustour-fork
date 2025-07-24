@@ -11,9 +11,10 @@ import {
   AgeTypePrice,
   PricingTableRow,
 } from "@/types/hostingPricing";
-import { CLIENT_TYPE_OPTIONS, BaseType } from "@/types/age-types";
+import { CLIENT_TYPE_OPTIONS, BaseType, ICON_OPTIONS } from "@/types/age-types";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
+import Image from "@/components/Image/Image";
 
 interface PricingTableDisplayProps {
   ageTypes: AgeTypeFormData[];
@@ -52,7 +53,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
       sections.push({
         key: "adults",
         title: "Adultes",
-        icon: "👨",
+        icon: ICON_OPTIONS.find((icon) => icon.label === "Adulte")?.value,
         data: tableData.adults,
       });
     }
@@ -61,7 +62,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
       sections.push({
         key: "children",
         title: "Enfants / Adolescents (dans la chambre)",
-        icon: "🏠",
+        icon: ICON_OPTIONS.find((icon) => icon.label === "Enfant")?.value,
         data: tableData.children,
       });
     }
@@ -70,7 +71,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
       sections.push({
         key: "childrenOutside",
         title: "Enfants / Adolescents (hors chambre parents)",
-        icon: "🚪",
+        icon: ICON_OPTIONS.find((icon) => icon.label === "Enfant")?.value,
         data: tableData.childrenOutside,
       });
     }
@@ -79,7 +80,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
       sections.push({
         key: "babies",
         title: "Bébés",
-        icon: "🍼",
+        icon: ICON_OPTIONS.find((icon) => icon.label === "Bébé")?.value,
         data: tableData.babies,
       });
     }
@@ -361,7 +362,14 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
           >
             <div className="flex items-center justify-between p-4 border-b border-gray-200">
               <div className="flex items-center gap-2">
-                <span className="text-2xl">{section.icon}</span>
+                <span className="text-2xl">
+                  <Image
+                    src={section.icon}
+                    alt={section.title}
+                    width={24}
+                    height={24}
+                  />
+                </span>
                 <h4 className="text-lg font-semibold text-gray-900">
                   {section.title}
                 </h4>

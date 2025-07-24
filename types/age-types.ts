@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export type AgeUnit = 'YEARS' | 'MONTHS';
+export type AgeUnit = "YEARS" | "MONTHS";
 
 export interface AgeTypeData {
   id?: string;
@@ -29,7 +29,7 @@ export const ICON_OPTIONS = [
   { value: "/svgs/icons/adult.svg", label: "Adulte" },
   { value: "/svgs/icons/child.svg", label: "Enfant" },
   { value: "/svgs/icons/baby.svg", label: "Bébé" },
-] as const;
+];
 
 // Types qui peuvent utiliser l'option "chambre des parents"
 export const PARENT_ROOM_TYPES = ["enfant", "adolescent"] as const;
@@ -52,7 +52,7 @@ export const ageTypeSchema = z
       .number()
       .int()
       .min(0, "L'âge maximum doit être supérieur ou égal à 0"),
-    ageUnit: z.enum(['YEARS', 'MONTHS']).default('YEARS'),
+    ageUnit: z.enum(["YEARS", "MONTHS"]).default("YEARS"),
     isActive: z.boolean().default(true),
     isGlobalForHostings: z.boolean().default(false),
     isGlobalForFlights: z.boolean().default(false),
