@@ -15,11 +15,18 @@ interface UsePricingTableProps {
   onUpdatePricing: (ageTypePrices: AgeTypePrice[]) => void;
 }
 
-// Fonction utilitaire pour initialiser les données du tableau
+/**
+ * Fonction utilitaire pour initialiser les données du tableau de tarification
+ * Transforme les données de tarification existantes en structure de tableau organisée par type d'âge
+ * @param roomPricing - Données de tarification de la chambre existantes
+ * @param ageTypes - Types d'âge disponibles
+ * @returns Structure de données initialisée avec les positions maximales
+ */
 const initializeTableData = (
   roomPricing: RoomPricing,
   ageTypes: AgeTypeFormData[]
 ): { data: PricingTableData; maxPositions: Record<string, number> } => {
+  // Structure de données organisée par catégories d'âge
   const tableData: PricingTableData = {
     adults: [],
     children: [],
@@ -27,6 +34,7 @@ const initializeTableData = (
     babies: [],
   };
 
+  // Nombre maximum de positions (colonnes) pour chaque section
   const maxPositions: Record<string, number> = {
     adults: 1,
     children: 1,
@@ -34,14 +42,18 @@ const initializeTableData = (
     babies: 1,
   };
 
+  // Grouper les prix par type d'âge et statut "hors chambre parents"
   const groupedByType: Record<string, PricingTableRow> = {};
 
+  // Parcourir tous les prix existants et les regrouper
   roomPricing.ageTypePrices.forEach((price) => {
     const ageType = ageTypes.find((at) => at.id === price.ageTypeId);
     if (!ageType) return;
 
+    // Clé unique combinant l'ID du type d'âge et le statut "hors chambre"
     const key = `${price.ageTypeId}-${ageType.outsideParentRoom || false}`;
 
+    // Créer une nouvelle ligne si elle n'existe pas
     if (!groupedByType[key]) {
       groupedByType[key] = {
         id: uuidv4(),
@@ -50,10 +62,11 @@ const initializeTableData = (
       };
     }
 
+    // Ajouter le prix à la position correspondante
     groupedByType[key].positions[price.position] = price.price;
   });
 
-  // Répartir dans les bons tableaux et calculer les positions max
+  // Répartir les lignes dans les bonnes sections et calculer les positions max
   Object.values(groupedByType).forEach((row) => {
     const ageType = ageTypes.find((at) => at.id === row.ageTypeId);
     if (!ageType) return;
@@ -61,6 +74,7 @@ const initializeTableData = (
     let section: keyof PricingTableData;
     const [ADULT, CHILD, ADOLESCENT, BABY] = CLIENT_TYPE_OPTIONS;
 
+    // Déterminer la section appropriée selon le type de base
     if (ageType.baseType === ADULT) {
       section = "adults";
       tableData.adults.push(row);
@@ -80,7 +94,7 @@ const initializeTableData = (
       return;
     }
 
-    // Calculer le max pour cette section
+    // Calculer le nombre maximum de positions pour cette section
     Object.keys(row.positions).forEach((pos) => {
       const position = parseInt(pos);
       if (position > maxPositions[section]) {
@@ -92,45 +106,58 @@ const initializeTableData = (
   return { data: tableData, maxPositions };
 };
 
+/**
+ * Hook personnalisé pour gérer la logique du tableau de tarification
+ * Fournit toutes les fonctionnalités nécessaires pour manipuler les données de tarification
+ * organisées par type d'âge et position
+ */
 export const usePricingTable = ({
   ageTypes,
   roomPricing,
   onUpdatePricing,
 }: UsePricingTableProps) => {
-  // État initial basé sur les données existantes
+  // Initialisation des données basée sur les données existantes
   const initialData = useMemo(
     () => initializeTableData(roomPricing, ageTypes),
     [roomPricing, ageTypes]
   );
 
+  // État principal contenant toutes les données du tableau organisées par section
   const [tableData, setTableData] = useState<PricingTableData>(
     initialData.data
   );
+
+  // État pour suivre le nombre maximum de positions (colonnes) par section
   const [maxPositions, setMaxPositions] = useState<Record<string, number>>(
     initialData.maxPositions
   );
 
-  // Utiliser un ref pour savoir si c'est la première fois
+  // Ref pour éviter de notifier le parent lors du premier rendu
   const isFirstRender = useRef(true);
 
-  // Synchroniser avec le parent après les changements
+  // Effet pour synchroniser les changements avec le composant parent
   useEffect(() => {
-    // Ne pas notifier lors du premier rendu
+    // Ignorer le premier rendu pour éviter une notification inutile
     if (isFirstRender.current) {
       isFirstRender.current = false;
       return;
     }
 
-    // Notifier le parent des changements
+    // Convertir les données du tableau en format attendu par le parent
     const newPrices = convertToAgeTypePrices(tableData);
     onUpdatePricing(newPrices);
   }, [tableData]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Get available age types for selection
-  // Filters out already used age types and optionally filters by base type
+  /**
+   * Obtient la liste des types d'âge disponibles pour la sélection
+   * Filtre les types déjà utilisés et optionnellement par type de base
+   * @param currentAgeTypeId - ID du type d'âge actuellement sélectionné (à exclure du filtre)
+   * @param filterByBaseType - Type de base pour filtrer les options (adulte, enfant, bébé)
+   * @returns Liste des types d'âge disponibles
+   */
   const getAvailableAgeTypes = useCallback(
     (currentAgeTypeId?: string | null, filterByBaseType?: BaseType) => {
-      // Collect all used age type IDs except the current one
+      // Collecter tous les IDs de types d'âge déjà utilisés
       const usedAgeTypeIds = new Set<string>();
       const allRows = [
         ...tableData.adults,
@@ -139,15 +166,16 @@ export const usePricingTable = ({
         ...tableData.babies,
       ];
 
+      // Parcourir toutes les lignes pour identifier les types déjà utilisés
       allRows.forEach((row) => {
         if (row.ageTypeId && row.ageTypeId !== currentAgeTypeId) {
           usedAgeTypeIds.add(row.ageTypeId);
         }
       });
 
-      // Filter available age types
+      // Filtrer les types d'âge disponibles
       return ageTypes.filter((ageType) => {
-        // Apply base type filter if provided
+        // Appliquer le filtre par type de base si fourni
         if (filterByBaseType) {
           const [ADULT, CHILD, ADOLESCENT, BABY] = CLIENT_TYPE_OPTIONS;
 
@@ -166,18 +194,24 @@ export const usePricingTable = ({
           }
         }
 
-        // Check if already used
+        // Vérifier si le type n'est pas déjà utilisé
         return !usedAgeTypeIds.has(ageType.id);
       });
     },
     [ageTypes, tableData]
   );
 
-  // Convertir les données du tableau en AgeTypePrice[]
+  /**
+   * Convertit les données du tableau en format AgeTypePrice[] pour le parent
+   * Transforme la structure organisée en liste plate de prix par type d'âge et position
+   * @param data - Données du tableau organisées par section
+   * @returns Liste des prix par type d'âge et position
+   */
   const convertToAgeTypePrices = useCallback(
     (data: PricingTableData): AgeTypePrice[] => {
       const prices: AgeTypePrice[] = [];
 
+      // Combiner toutes les lignes de toutes les sections
       const allRows = [
         ...data.adults,
         ...data.children,
@@ -185,9 +219,11 @@ export const usePricingTable = ({
         ...data.babies,
       ];
 
+      // Parcourir chaque ligne et extraire les prix par position
       allRows.forEach((row) => {
         if (!row.ageTypeId) return;
 
+        // Pour chaque position de cette ligne, créer un objet AgeTypePrice
         Object.entries(row.positions).forEach(([position, price]) => {
           prices.push({
             ageTypeId: row.ageTypeId!,
@@ -202,7 +238,10 @@ export const usePricingTable = ({
     []
   );
 
-  // Ajouter une ligne
+  /**
+   * Ajoute une nouvelle ligne vide à la section spécifiée
+   * @param section - Section où ajouter la ligne (adults, children, etc.)
+   */
   const addRow = useCallback((section: keyof PricingTableData) => {
     setTableData((prev) => ({
       ...prev,
@@ -217,7 +256,11 @@ export const usePricingTable = ({
     }));
   }, []);
 
-  // Supprimer une ligne
+  /**
+   * Supprime une ligne spécifique d'une section
+   * @param section - Section contenant la ligne à supprimer
+   * @param index - Index de la ligne à supprimer
+   */
   const deleteRow = useCallback(
     (section: keyof PricingTableData, index: number) => {
       setTableData((prev) => ({
@@ -228,7 +271,14 @@ export const usePricingTable = ({
     []
   );
 
-  // Update a cell value in the table
+  /**
+   * Met à jour la valeur d'une cellule dans le tableau
+   * Gère les changements de type d'âge et les prix par position
+   * @param section - Section contenant la cellule
+   * @param rowIndex - Index de la ligne
+   * @param columnKey - Clé de la colonne (ageType ou position_X)
+   * @param value - Nouvelle valeur
+   */
   const updateCell = useCallback(
     (
       section: keyof PricingTableData,
@@ -239,22 +289,23 @@ export const usePricingTable = ({
       setTableData((prev) => {
         const newData = { ...prev };
 
-        // Handle age type selection change
+        // Gestion du changement de type d'âge
         if (columnKey === "ageType") {
           const row = { ...newData[section][rowIndex] };
 
           if (value) {
+            // Trouver le type d'âge sélectionné
             const selectedAgeType = ageTypes.find((at) => at.id === value);
             if (!selectedAgeType) return prev;
 
-            // Determine the correct section for this age type
+            // Déterminer la section cible pour ce type d'âge
             const targetSection = determineTargetSection(selectedAgeType);
 
-            // Update row data
+            // Mettre à jour les données de la ligne
             row.ageTypeId = value as string;
-            row.positions = {}; // Reset positions when changing age type
+            row.positions = {}; // Réinitialiser les positions lors du changement de type
 
-            // Move row to different section if needed
+            // Déplacer la ligne vers une autre section si nécessaire
             if (targetSection !== section) {
               newData[section] = newData[section].filter(
                 (_, i) => i !== rowIndex
@@ -264,18 +315,18 @@ export const usePricingTable = ({
               newData[section][rowIndex] = row;
             }
           } else {
-            // Clear age type selection
+            // Effacer la sélection du type d'âge
             row.ageTypeId = null;
             row.positions = {};
             newData[section][rowIndex] = row;
           }
         }
-        // Handle position price update
+        // Gestion de la mise à jour du prix d'une position
         else if (columnKey.startsWith("position_")) {
           const row = { ...newData[section][rowIndex] };
           const position = parseInt(columnKey.split("_")[1]);
 
-          // Convert value to number and update position price
+          // Convertir la valeur en nombre et mettre à jour le prix de la position
           const price =
             typeof value === "string"
               ? parseFloat(value) || 0
@@ -290,7 +341,11 @@ export const usePricingTable = ({
     [ageTypes]
   );
 
-  // Helper function to determine which section an age type belongs to
+  /**
+   * Fonction utilitaire pour déterminer à quelle section appartient un type d'âge
+   * @param ageType - Type d'âge à analyser
+   * @returns Clé de la section appropriée
+   */
   const determineTargetSection = (
     ageType: AgeTypeFormData
   ): keyof PricingTableData => {
@@ -308,11 +363,14 @@ export const usePricingTable = ({
       return "children";
     }
 
-    // Default to adults if base type doesn't match any known type
+    // Par défaut, placer dans la section adultes si le type ne correspond à rien
     return "adults";
   };
 
-  // Add a position (column) for a specific section
+  /**
+   * Ajoute une nouvelle position (colonne) pour une section spécifique
+   * @param section - Section à laquelle ajouter une position
+   */
   const addPosition = useCallback((section: keyof PricingTableData) => {
     setMaxPositions((prev) => ({
       ...prev,
@@ -320,9 +378,14 @@ export const usePricingTable = ({
     }));
   }, []);
 
-  // Remove the last position (column) for a specific section
+  /**
+   * Supprime la dernière position (colonne) d'une section spécifique
+   * Met également à jour toutes les lignes pour supprimer les prix de cette position
+   * @param section - Section de laquelle supprimer une position
+   */
   const removePosition = useCallback(
     (section: keyof PricingTableData) => {
+      // Réduire le nombre maximum de positions si possible
       setMaxPositions((prev) => {
         const newMaxPositions = { ...prev };
         if (newMaxPositions[section] > 1) {
@@ -331,7 +394,7 @@ export const usePricingTable = ({
         return newMaxPositions;
       });
 
-      // Also remove the prices for the removed position from all rows in this section
+      // Supprimer les prix de la position supprimée de toutes les lignes
       setTableData((prev) => {
         const newData = { ...prev };
         const lastPosition = maxPositions[section];
@@ -352,19 +415,25 @@ export const usePricingTable = ({
     [maxPositions]
   );
 
-  // Dupliquer une ligne (pour enfants)
+  /**
+   * Duplique une ligne existante avec un nouveau type d'âge similaire
+   * Utile pour créer rapidement des lignes pour différents enfants/adolescents
+   * @param section - Section contenant la ligne à dupliquer
+   * @param rowIndex - Index de la ligne à dupliquer
+   */
   const duplicateRow = useCallback(
     (section: keyof PricingTableData, rowIndex: number) => {
       setTableData((prev) => {
         const sourceRow = prev[section][rowIndex];
         if (!sourceRow.ageTypeId) return prev;
 
+        // Trouver le type d'âge source
         const sourceAgeType = ageTypes.find(
           (at) => at.id === sourceRow.ageTypeId
         );
         if (!sourceAgeType) return prev;
 
-        // Trouver le prochain type d'âge enfant/ado disponible
+        // Chercher le prochain type d'âge enfant/ado disponible du même type de base
         const availableTypes = getAvailableAgeTypes(
           null,
           sourceAgeType.baseType as BaseType
@@ -376,6 +445,7 @@ export const usePricingTable = ({
 
         if (!nextAgeType) return prev;
 
+        // Créer une nouvelle ligne avec les mêmes prix mais un type d'âge différent
         const newRow: PricingTableRow = {
           id: uuidv4(),
           ageTypeId: nextAgeType.id,
@@ -391,25 +461,19 @@ export const usePricingTable = ({
     [ageTypes, getAvailableAgeTypes]
   );
 
-  // Obtenir le label de position
+  /**
+   * Génère un label lisible pour une position donnée selon le type de base
+   * @param position - Numéro de la position (1, 2, 3, etc.)
+   * @param baseType - Type de base (adulte, enfant, bébé)
+   * @returns Label formaté (ex: "1er adulte", "2ème enfant")
+   */
   const getPositionLabel = useCallback(
     (position: number, baseType: BaseType): string => {
-      const ordinals = [
-        "1er",
-        "2ème",
-        "3ème",
-        "4ème",
-        "5ème",
-        "6ème",
-        "7ème",
-        "8ème",
-        "9ème",
-        "10ème",
-      ];
-      const ordinal = ordinals[position - 1] || `${position}ème`;
+      const ordinal = position === 1 ? "1er" : `${position}ème`;
 
       const [ADULT, CHILD, ADOLESCENT, BABY] = CLIENT_TYPE_OPTIONS;
 
+      // Adapter le label selon le type de base
       switch (baseType) {
         case ADULT:
           return `${ordinal} adulte`;
@@ -425,6 +489,7 @@ export const usePricingTable = ({
     []
   );
 
+  // Retourner toutes les fonctions et données nécessaires au composant
   return {
     tableData,
     maxPositions,

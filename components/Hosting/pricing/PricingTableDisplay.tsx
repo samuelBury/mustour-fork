@@ -1,7 +1,7 @@
 import React, { useMemo, useCallback } from "react";
-import { Plus, Copy, Trash2, Minus } from "lucide-react";
+import { Plus, Copy, Trash2 } from "lucide-react";
 import { usePricingTable } from "@/hooks/hosting/usePricingTable";
-import { getAgeTypeRowStyle } from "@/utils/ageTypeColors";
+import { AGE_TYPE_COLORS, getAgeTypeRowStyle } from "@/utils/ageTypeColors";
 import Button from "@/components/Button";
 import { TableForm } from "@/components/Form/TableForm";
 import { Column } from "@/types";
@@ -22,11 +22,23 @@ interface PricingTableDisplayProps {
   onUpdatePricing: (ageTypePrices: AgeTypePrice[]) => void;
 }
 
+/**
+ * Composant d'affichage du tableau de tarification par type d'âge
+ *
+ * Ce composant permet de gérer la tarification des chambres d'hébergement selon différents critères :
+ * - Types d'âge (adulte, enfant, adolescent, bébé)
+ * - Positions dans la chambre (1er, 2ème, 3ème occupant, etc.)
+ * - Statut "hors chambre parents" pour les enfants/adolescents
+ *
+ * Le tableau est organisé en sections distinctes pour chaque catégorie d'âge,
+ * avec des colonnes dynamiques pour les différentes positions d'occupation.
+ */
 const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
   ageTypes,
   roomPricing,
   onUpdatePricing,
 }) => {
+  // Hook personnalisé qui gère toute la logique métier du tableau de tarification
   const {
     tableData,
     maxPositions,
@@ -40,7 +52,11 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
     getPositionLabel,
   } = usePricingTable({ ageTypes, roomPricing, onUpdatePricing });
 
-  // Déterminer quelles sections afficher
+  /**
+   * Détermine quelles sections du tableau afficher selon les données disponibles
+   * Chaque section correspond à une catégorie d'âge avec son icône et ses données
+   * Les sections vides ne sont pas affichées pour éviter l'encombrement
+   */
   const activeSections = useMemo(() => {
     const sections: Array<{
       key: keyof typeof tableData;
@@ -49,6 +65,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
       data: PricingTableRow[];
     }> = [];
 
+    // Section adultes - affichée si des données adultes existent
     if (tableData.adults.length > 0) {
       sections.push({
         key: "adults",
@@ -58,6 +75,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
       });
     }
 
+    // Section enfants/adolescents dans la chambre des parents
     if (tableData.children.length > 0) {
       sections.push({
         key: "children",
@@ -67,6 +85,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
       });
     }
 
+    // Section enfants/adolescents hors chambre des parents (tarification différente)
     if (tableData.childrenOutside.length > 0) {
       sections.push({
         key: "childrenOutside",
@@ -76,6 +95,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
       });
     }
 
+    // Section bébés - généralement gratuits ou tarif réduit
     if (tableData.babies.length > 0) {
       sections.push({
         key: "babies",
@@ -88,14 +108,20 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
     return sections;
   }, [tableData]);
 
-  // Générer les colonnes pour le tableau
-  // Fonction pour déterminer le type de base selon la section
+  /**
+   * Détermine le type de base autorisé pour une section donnée
+   * Utilisé pour filtrer les types d'âge disponibles dans le sélecteur
+   *
+   * @param sectionKey - Clé de la section (adults, children, etc.)
+   * @param hasAgeTypeId - Si la ligne a déjà un type d'âge sélectionné
+   * @returns Le type de base correspondant ou undefined pour afficher tous les types
+   */
   const getSectionBaseType = useCallback(
     (
       sectionKey: keyof typeof tableData,
       hasAgeTypeId: boolean
     ): BaseType | undefined => {
-      if (!hasAgeTypeId) return undefined; // Show all types for empty rows
+      if (!hasAgeTypeId) return undefined; // Afficher tous les types pour les lignes vides
 
       if (sectionKey === "adults") return CLIENT_TYPE_OPTIONS[0]; // "adulte"
       if (sectionKey === "babies") return CLIENT_TYPE_OPTIONS[3]; // "bébé"
@@ -107,10 +133,17 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
     []
   );
 
-  // Fonction pour créer la cellule de sélection du type d'âge
+  /**
+   * Crée la cellule de sélection du type d'âge pour une section donnée
+   * Inclut un sélecteur filtré et un bouton pour ajouter des positions
+   *
+   * @param sectionKey - Clé de la section pour laquelle créer la cellule
+   * @returns Fonction qui génère la cellule pour une ligne donnée
+   */
   const createAgeTypeCell = useCallback(
     (sectionKey: keyof typeof tableData) => {
       return (row: PricingTableRow, rowIndex: number) => {
+        // Récupère les types d'âge disponibles selon la section et l'état de la ligne
         const availableTypes = getAvailableAgeTypes(
           row.ageTypeId,
           getSectionBaseType(sectionKey, !!row.ageTypeId)
@@ -118,6 +151,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
 
         return (
           <div className="flex items-center gap-2 w-full">
+            {/* Sélecteur de type d'âge avec options filtrées */}
             <Select
               className="flex-1 border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 "
               value={row.ageTypeId || ""}
@@ -142,6 +176,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
               ]}
             />
 
+            {/* Bouton pour ajouter une nouvelle position (colonne) - limité à 10 positions max */}
             {row.ageTypeId && (maxPositions[sectionKey] || 1) < 10 && (
               <Button
                 variant="transparent"
@@ -166,7 +201,14 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
     ]
   );
 
-  // Fonction pour créer l'en-tête des colonnes de position
+  /**
+   * Crée l'en-tête d'une colonne de position avec bouton de suppression
+   * Affiche "1er", "2ème", "3ème", etc. avec possibilité de supprimer la dernière colonne
+   *
+   * @param sectionKey - Clé de la section
+   * @param position - Numéro de la position (1, 2, 3, etc.)
+   * @returns JSX de l'en-tête avec bouton de suppression si applicable
+   */
   const createPositionHeader = useCallback(
     (sectionKey: keyof typeof tableData, position: number) => {
       const sectionMaxPositions = maxPositions[sectionKey] || 1;
@@ -177,6 +219,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
             {position}
             {position === 1 ? "er" : "ème"}
           </span>
+          {/* Bouton de suppression uniquement sur la dernière colonne et s'il y en a plus d'une */}
           {sectionMaxPositions > 1 && position === sectionMaxPositions && (
             <Button
               variant="transparent"
@@ -194,17 +237,27 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
     [maxPositions, removePosition]
   );
 
-  // Fonction pour créer la cellule de prix pour une position
+  /**
+   * Crée une cellule de saisie de prix pour une position donnée
+   * Inclut un champ numérique et un label explicatif selon le type d'âge
+   *
+   * @param sectionKey - Clé de la section
+   * @param position - Numéro de la position
+   * @returns Fonction qui génère la cellule pour une ligne donnée
+   */
   const createPositionCell = useCallback(
     (sectionKey: keyof typeof tableData, position: number) => {
       return (row: PricingTableRow, rowIndex: number) => {
+        // Ne pas afficher de cellule si aucun type d'âge n'est sélectionné
         if (!row.ageTypeId) return null;
 
+        // Récupère le type d'âge pour déterminer le label approprié
         const currentAgeType = ageTypes.find((at) => at.id === row.ageTypeId);
         const baseType = currentAgeType?.baseType as BaseType;
 
         return (
           <div className="flex flex-col items-center">
+            {/* Champ de saisie du prix avec validation numérique */}
             <Input
               type="number"
               min="0"
@@ -221,6 +274,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
               }
               placeholder="0.00"
             />
+            {/* Label explicatif selon le type d'âge et la position */}
             <div className="text-xs text-gray-500 mt-1">
               {getPositionLabel(position, baseType)}
             </div>
@@ -231,7 +285,12 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
     [ageTypes, updateCell, getPositionLabel]
   );
 
-  // Fonction pour créer la colonne du type d'âge
+  /**
+   * Crée la colonne principale de sélection du type d'âge
+   *
+   * @param sectionKey - Clé de la section
+   * @returns Configuration de colonne pour le type d'âge
+   */
   const createAgeTypeColumn = useCallback(
     (sectionKey: keyof typeof tableData): Column<PricingTableRow> => {
       return {
@@ -243,12 +302,19 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
     [createAgeTypeCell]
   );
 
-  // Fonction pour créer les colonnes de position
+  /**
+   * Crée toutes les colonnes de position pour une section
+   * Le nombre de colonnes dépend du maxPositions de la section
+   *
+   * @param sectionKey - Clé de la section
+   * @returns Tableau des colonnes de position
+   */
   const createPositionColumns = useCallback(
     (sectionKey: keyof typeof tableData): Column<PricingTableRow>[] => {
       const columns: Column<PricingTableRow>[] = [];
       const sectionMaxPositions = maxPositions[sectionKey] || 1;
 
+      // Génère une colonne pour chaque position (1er, 2ème, 3ème, etc.)
       for (let i = 1; i <= sectionMaxPositions; i++) {
         columns.push({
           key: `position_${i}`,
@@ -262,15 +328,21 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
     [maxPositions, createPositionHeader, createPositionCell]
   );
 
-  // Générer les colonnes pour le tableau
+  /**
+   * Génère la configuration complète des colonnes pour une section
+   * Combine la colonne type d'âge avec toutes les colonnes de position
+   *
+   * @param sectionKey - Clé de la section
+   * @returns Configuration complète des colonnes
+   */
   const generateColumns = useCallback(
     (sectionKey: keyof typeof tableData): Column<PricingTableRow>[] => {
       const columns: Column<PricingTableRow>[] = [];
 
-      // Ajouter la colonne du type d'âge
+      // Ajouter la colonne du type d'âge en première position
       columns.push(createAgeTypeColumn(sectionKey));
 
-      // Ajouter les colonnes de position
+      // Ajouter toutes les colonnes de position
       columns.push(...createPositionColumns(sectionKey));
 
       return columns;
@@ -278,7 +350,13 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
     [createAgeTypeColumn, createPositionColumns]
   );
 
-  // Fonction pour obtenir le style d'une ligne
+  /**
+   * Détermine le style CSS d'une ligne selon le type d'âge sélectionné
+   * Utilise les couleurs définies dans les utilitaires pour différencier visuellement les types
+   *
+   * @param row - Ligne du tableau
+   * @returns Styles CSS à appliquer à la ligne
+   */
   const getRowStyle = useCallback(
     (row: PricingTableRow): React.CSSProperties => {
       if (!row.ageTypeId) return {};
@@ -288,10 +366,17 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
     [ageTypes]
   );
 
-  // Actions pour chaque ligne
+  /**
+   * Génère les actions disponibles pour chaque ligne (duplication, suppression)
+   * La duplication n'est disponible que pour les types enfant/adolescent
+   *
+   * @param sectionKey - Clé de la section
+   * @returns Fonction qui génère les actions pour une ligne donnée
+   */
   const renderActions = useCallback(
     (sectionKey: keyof typeof tableData) => {
       const actions = (row: PricingTableRow, rowIndex: number) => {
+        // Détermine si c'est un type enfant/adolescent pour afficher le bouton de duplication
         const currentAgeType = row.ageTypeId
           ? ageTypes.find((at) => at.id === row.ageTypeId)
           : null;
@@ -302,6 +387,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
 
         return (
           <div className="flex items-center gap-2">
+            {/* Bouton de duplication - uniquement pour les enfants/adolescents */}
             {isChildType && row.ageTypeId && (
               <Button
                 variant="transparent"
@@ -312,6 +398,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
                 <Copy className="h-4 w-4" />
               </Button>
             )}
+            {/* Bouton de suppression - toujours disponible */}
             <Button
               variant="transparent"
               size="sm"
@@ -329,7 +416,8 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
   );
 
   return (
-    <div className="space-y-6 overflow-auto max-h-[calc(100vh-300px)]">
+    <div className="space-y-6 overflow-auto">
+      {/* En-tête du composant */}
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-medium text-gray-900">
           Tarification par type d'âge
@@ -337,7 +425,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
       </div>
 
       {activeSections.length === 0 ? (
-        // Tableau unique initial
+        // État initial - tableau vide pour commencer la saisie
         <div className="bg-white rounded-lg shadow-sm border border-gray-200">
           <TableForm
             columns={generateColumns("adults")}
@@ -354,12 +442,13 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
           />
         </div>
       ) : (
-        // Tableaux séparés par type
+        // Affichage des sections actives - un tableau par catégorie d'âge
         activeSections.map((section) => (
           <div
             key={section.key}
             className="bg-white rounded-lg shadow-sm border border-gray-200"
           >
+            {/* En-tête de section avec icône et titre */}
             <div className="flex items-center justify-between p-4 border-b border-gray-200">
               <div className="flex items-center gap-2">
                 <span className="text-2xl">
@@ -376,6 +465,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
               </div>
             </div>
 
+            {/* Contenu du tableau avec données et actions */}
             <div className="p-4">
               <TableForm
                 columns={generateColumns(section.key)}
@@ -386,17 +476,17 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
                 getRowStyle={getRowStyle}
                 classNames={{
                   tableClassName: "w-full",
+                  // Couleurs d'en-tête différentes selon la section
                   headerClassName:
-                    section.key === "adults"
-                      ? "bg-blue-600 text-white"
-                      : section.key === "children"
-                      ? "bg-green-600 text-white"
+                    section.key === "children"
+                      ? `bg-${AGE_TYPE_COLORS.enfant} text-white`
                       : section.key === "childrenOutside"
-                      ? "bg-orange-600 text-white"
-                      : "bg-pink-600 text-white",
+                      ? `bg-${AGE_TYPE_COLORS.adolescent} text-white`
+                      : `bg-${AGE_TYPE_COLORS.bébé} text-white`,
                   cellClassName: "border-gray-200 text-center",
                   addButtonClassName: "mt-4 w-full border-dashed",
                 }}
+                // Texte du bouton d'ajout adapté à la section
                 addButtonText={`Ajouter un ${
                   section.key === "adults"
                     ? "adulte"

@@ -1,7 +1,7 @@
 import { AgeType } from "@/types";
 
 // Configuration des couleurs par type d'âge
-const AGE_TYPE_COLORS = {
+export const AGE_TYPE_COLORS = {
   adulte: "white",
   enfant: "#E3F7FB",
   adolescent: "#E3F7FB",
