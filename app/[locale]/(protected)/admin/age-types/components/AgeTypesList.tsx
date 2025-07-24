@@ -5,6 +5,7 @@ import { PencilIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { AgeType } from "@prisma/client";
 import Image from "next/image";
 import { PARENT_ROOM_TYPES } from "@/types/age-types";
+import { getAgeTypeRowStyle } from "@/utils/ageTypeColors";
 
 interface AgeTypesListProps {
   ageTypes: AgeType[];
@@ -105,11 +106,12 @@ export default function AgeTypesList({
               ageType.baseType as any
             );
 
+            const rowStyle = getAgeTypeRowStyle(ageType);
+            const inactiveOverlay = !ageType.isActive ? { opacity: 0.6 } : {};
+            const combinedStyle = { ...rowStyle, ...inactiveOverlay };
+
             return (
-              <tr
-                key={ageType.id}
-                className={!ageType.isActive ? "bg-gray-50" : ""}
-              >
+              <tr key={ageType.id} style={combinedStyle}>
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                   {ageType.baseType.charAt(0).toUpperCase() +
                     ageType.baseType.slice(1)}

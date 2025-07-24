@@ -7,7 +7,7 @@ export const getAllAgeTypes = async () => {
   return db.ageType.findMany({
     where: { organizationId },
     orderBy: {
-      minAge: "asc",
+      minAge: "desc",
     },
   });
 };
