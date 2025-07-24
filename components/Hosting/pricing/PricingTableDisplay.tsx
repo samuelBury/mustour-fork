@@ -142,7 +142,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
    */
   const createAgeTypeCell = useCallback(
     (sectionKey: keyof typeof tableData) => {
-      return (row: PricingTableRow, rowIndex: number) => {
+      const AgeTypeCell = (row: PricingTableRow, rowIndex: number) => {
         // Récupère les types d'âge disponibles selon la section et l'état de la ligne
         const availableTypes = getAvailableAgeTypes(
           row.ageTypeId,
@@ -191,6 +191,8 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
           </div>
         );
       };
+      AgeTypeCell.displayName = `AgeTypeCell_${sectionKey}`;
+      return AgeTypeCell;
     },
     [
       getAvailableAgeTypes,
@@ -247,7 +249,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
    */
   const createPositionCell = useCallback(
     (sectionKey: keyof typeof tableData, position: number) => {
-      return (row: PricingTableRow, rowIndex: number) => {
+      const PositionCell = (row: PricingTableRow, rowIndex: number) => {
         // Ne pas afficher de cellule si aucun type d'âge n'est sélectionné
         if (!row.ageTypeId) return null;
 
@@ -281,6 +283,8 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
           </div>
         );
       };
+      PositionCell.displayName = `PositionCell_${sectionKey}_${position}`;
+      return PositionCell;
     },
     [ageTypes, updateCell, getPositionLabel]
   );

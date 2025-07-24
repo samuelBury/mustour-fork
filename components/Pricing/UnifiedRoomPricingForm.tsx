@@ -422,20 +422,12 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
     [isBulkMode, applyBulkChanges, setValue, roomsPricing, actions]
   );
 
-  if (!roomPricing) {
-    return (
-      <div className="text-center py-8 text-gray-500">
-        Aucune chambre sélectionnée pour la tarification
-      </div>
-    );
-  }
-
   const roomIndex = roomsPricing.findIndex(
-    (rp) => rp.roomId === roomPricing.roomId
+    (rp) => rp.roomId === roomPricing?.roomId
   );
 
   // Handler pour mettre à jour tous les prix d'âge d'un coup
-  const handleUpdatePricing = useCallback(
+  const handleUpdatePricing = React.useCallback(
     (ageTypePrices: AgeTypePrice[]) => {
       if (isBulkMode) {
         applyBulkChanges((roomId, rIndex) => {
@@ -447,6 +439,14 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
     },
     [isBulkMode, applyBulkChanges, setValue, roomIndex]
   );
+
+  if (!roomPricing) {
+    return (
+      <div className="text-center py-8 text-gray-500">
+        Aucune chambre sélectionnée pour la tarification
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

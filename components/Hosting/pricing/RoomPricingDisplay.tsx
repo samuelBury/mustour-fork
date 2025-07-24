@@ -18,36 +18,19 @@ interface RoomPricingDisplayProps {
   organizedAgeTypes: OrganizedAgeTypes;
   actions: RoomPricingActions;
   isBulk: boolean;
-  getAgeTypeLabel: (
-    ageType: AgeTypeFormData,
-    roomPricing: RoomPricing,
-    currentIndex: number
-  ) => string;
-  getAgeTypePosition?: (
-    ageTypeId: string,
-    roomPricing: RoomPricing,
-    currentIndex: number
-  ) => number;
+
   control: Control<RoomPricingFormData>; // Control requis
 }
 
 const RoomPricingDisplay: React.FC<RoomPricingDisplayProps> = ({
   roomPricing,
   ageTypes,
-  organizedAgeTypes,
   actions,
   isBulk,
-  getAgeTypeLabel,
-  getAgeTypePosition,
   control,
 }) => {
   // Trouver l'index de la chambre (vous pourriez le passer en prop si nécessaire)
   const roomIndex = 0;
-
-  if (!control) {
-    console.error("Control is undefined in RoomPricingDisplay");
-    return <div>Erreur: Control manquant</div>;
-  }
 
   // Callback pour mettre à jour la tarification depuis le tableau
   const handleUpdatePricing = useCallback(

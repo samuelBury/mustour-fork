@@ -101,8 +101,6 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
         organizedAgeTypes={getOrganizedAgeTypes(displayRoom.roomId)}
         actions={actions}
         isBulk={mode.type === "bulk"}
-        getAgeTypeLabel={getAgeTypeLabel}
-        getAgeTypePosition={getAgeTypePosition}
         control={control} // Passer le control ici
       />
     </form>
