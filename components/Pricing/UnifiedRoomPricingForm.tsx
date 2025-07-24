@@ -10,6 +10,7 @@ import {
   OrganizedAgeTypes,
   RoomPricingMode,
 } from "@/types/hostingPricing";
+import { AgeTypeLink } from "@/components/Links";
 
 interface PricingActions {
   updateBasePrice: (roomId: string, price: number) => void;
@@ -212,6 +213,7 @@ export const AgeTypePricingSections: React.FC<{
         bgColor="bg-blue-50"
         borderColor="border-blue-200"
       >
+        <AgeTypeLink className="mb-2" />
         <AgeTypeSection
           items={adultTypes}
           roomIndex={roomIndex}
@@ -236,6 +238,7 @@ export const AgeTypePricingSections: React.FC<{
         bgColor="bg-green-50"
         borderColor="border-green-200"
       >
+        <AgeTypeLink className="mb-2" />
         <AgeTypeSection
           items={regularTypes}
           roomIndex={roomIndex}
@@ -261,6 +264,7 @@ export const AgeTypePricingSections: React.FC<{
           bgColor="bg-orange-50"
           borderColor="border-orange-300"
         >
+          <AgeTypeLink className="mb-2" />
           <AgeTypeSection
             items={outsideParentRoomTypes}
             isVertical

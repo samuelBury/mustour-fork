@@ -2,7 +2,12 @@ import Image from "next/image";
 
 export const AgeTypeLink = ({ className }: { className?: string }) => {
   return (
-    <a href="/admin/age-types" target="_blank" className={className}>
+    <a
+      href="/admin/age-types"
+      title="Gérer les types d'âge"
+      target="_blank"
+      className={className}
+    >
       <Image
         src="/svgs/icons/creation2.svg"
         alt="creation"
