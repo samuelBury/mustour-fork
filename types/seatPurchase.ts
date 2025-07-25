@@ -127,8 +127,10 @@ export const seatClassOptions = [
 
 // Options pour les catégories
 export const seatCategoryOptions = [
-  { value: "standard", label: "Standard" },
-  { value: "flexible", label: "Flexible" },
+  { value: "all", label: "Tous" },
+  { value: "economy", label: "Économique" },
+  { value: "business", label: "Business" },
+  { value: "firstClass", label: "Première Classe" },
   { value: "premium", label: "Premium" },
 ];
 

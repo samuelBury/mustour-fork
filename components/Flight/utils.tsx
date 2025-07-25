@@ -489,6 +489,34 @@ const PlanCell = () => {
   );
 };
 
+const CategoryCell = ({
+  control,
+  index,
+  fieldPrefix,
+  disabled,
+}: {
+  control: Control<FlightFormData>;
+  index: number;
+  fieldPrefix: AllotmentFieldPrefix | "seatPurchases";
+  disabled?: boolean;
+}) => {
+  return (
+    <Controller
+      name={`${fieldPrefix}.${index}.category`}
+      control={control}
+      render={({ field }) => (
+        <Select
+          {...field}
+          value={field.value as string | number}
+          options={seatCategoryOptions}
+          disabled={disabled}
+          className="w-fit p-2 border rounded"
+        />
+      )}
+    />
+  );
+};
+
 export type AllotmentFieldPrefix =
   | "flightAgencySeatsAllotment"
   | "flightAgencySeats"
@@ -577,20 +605,13 @@ export const allotmentColumns = ({
     key: "category",
     header: "Catégorie",
     cell: (_, index) => (
-      <Controller
-        name={`${fieldPrefix}.${index}.category` as Path<FlightFormData>}
+      <CategoryCell
         control={control}
-        render={({ field }) => (
-          <Select
-            value={String(field.value || "")}
-            onChange={field.onChange}
-            options={seatCategoryOptions}
-            disabled={
-              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
-            }
-            className="w-fit p-2 border rounded"
-          />
-        )}
+        index={index}
+        fieldPrefix={fieldPrefix}
+        disabled={
+          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+        }
       />
     ),
   },
@@ -617,7 +638,7 @@ export const allotmentColumns = ({
   },
   {
     key: "totalPrice",
-    header: "Prix Total",
+    header: "Prix Global",
     cell: (_, index) => (
       <TotalPriceCell
         control={control}
@@ -892,17 +913,11 @@ export const seatColumns = ({
     key: "category",
     header: "Catégorie",
     cell: (_, index) => (
-      <Controller
-        name={`seatPurchases.${index}.category`}
+      <CategoryCell
         control={control}
-        render={({ field }) => (
-          <Select
-            {...field}
-            options={seatCategoryOptions}
-            disabled={!editModes[seatPurchasesFields[index].id]}
-            className="w-fit p-2 border rounded"
-          />
-        )}
+        index={index}
+        fieldPrefix={"seatPurchases"}
+        disabled={!editModes[seatPurchasesFields[index].id]}
       />
     ),
   },
@@ -926,7 +941,7 @@ export const seatColumns = ({
   },
   {
     key: "totalPrice",
-    header: "Prix Total",
+    header: "Prix Global",
     cell: (_, index) => (
       <TotalPriceCell
         control={control}
@@ -1177,20 +1192,13 @@ export const saleColumns = ({
     key: "category",
     header: "Catégorie",
     cell: (_, index) => (
-      <Controller
-        name={`flightAgencySeats.${index}.category`}
+      <CategoryCell
         control={control}
-        render={({ field }) => (
-          <Select
-            {...field}
-            value={field.value as string | number}
-            options={seatCategoryOptions}
-            disabled={
-              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
-            }
-            className="w-fit p-2 border rounded"
-          />
-        )}
+        index={index}
+        fieldPrefix={"flightAgencySeats"}
+        disabled={
+          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+        }
       />
     ),
   },
@@ -1217,7 +1225,7 @@ export const saleColumns = ({
   },
   {
     key: "totalPrice",
-    header: "Prix Total",
+    header: "Prix Global",
     cell: (_, index) => (
       <TotalPriceCell
         control={control}
