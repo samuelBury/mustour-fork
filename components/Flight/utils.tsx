@@ -361,9 +361,6 @@ const QuantityBaseCell = ({
       name={`${fieldPrefix}.${index}.quantityBase`}
       control={control}
       render={({ field }) => {
-        const basePrice = Number(
-          getValues(`${fieldPrefix}.${index}.basePrice`) || 0
-        );
         return (
           <Input
             {...field}
@@ -371,8 +368,12 @@ const QuantityBaseCell = ({
             className="w-20 p-1 border rounded"
             disabled={disabled}
             onChange={(e) => {
+              const basePrice = Number(
+                getValues(`${fieldPrefix}.${index}.basePrice`) || 0
+              );
               const qty = parseInt(e.target.value, 10) || 1;
               field.onChange(qty);
+              console.log("basePrice", basePrice, qty);
               setValue(
                 `${fieldPrefix}.${index}.totalPrice`,
                 parseFloat((basePrice * qty).toFixed(2))
