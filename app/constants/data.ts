@@ -179,6 +179,12 @@ export const menuItems = [
         childlink: "personnel-job-types",
         role: ["ADMIN"],
       },
+      {
+        childtitle: "Vol",
+        // icon: "heroicons-outline:map",
+        childlink: "flight",
+        role: ["ADMIN"],
+      },
     ],
   },
 

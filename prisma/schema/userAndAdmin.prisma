@@ -68,10 +68,20 @@ model Settings {
   personnelJobTypes   SettingValue_personnelJobTypes[]
   roomType            SettingValue_roomType[]
   variousInfosHosting SettingValue_variousInfosHosting[]
+  reservationClasses  SettingValue_reservationClass[]
   organization        Organization                       @relation(fields: [organizationId], references: [id])
   clientRelationTypes ClientRelationType[]
 
   @@unique([organizationId, key])
+}
+
+model SettingValue_reservationClass {
+  id         String   @id @default(uuid())
+  code       String   // Ex: "J" "K"
+  settingsId String
+  settings   Settings @relation(fields: [settingsId], references: [id])
+
+  @@unique([settingsId, code])
 }
 
 model SettingValue_roomType {
