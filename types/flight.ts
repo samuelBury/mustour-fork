@@ -84,6 +84,12 @@ export const flightAgencySeatSchema = z.object({
       invalid_type_error: "La taxe d'aéroport doit être un nombre",
     })
     .min(0, "La taxe ne peut pas être négative"),
+  pricePerPax: z.coerce
+    .number({
+      invalid_type_error: "Le prix par PAX doit être un nombre",
+    })
+    .min(0, "Le prix par PAX ne peut pas être négatif")
+    .optional(),
   sellingPrice: z.coerce
     .number()
     .min(0, "Le prix de vente ne peut pas être négatif")

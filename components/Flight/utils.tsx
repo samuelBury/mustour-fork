@@ -26,7 +26,7 @@ import { WatchedPurchaseCostCell } from "./WatchedPurchaseCostCell";
 import { WatchedAirportTaxCell } from "./WatchedAirportTaxCell";
 import { SeatPurchaseData } from "@/types/seatPurchase";
 import { AgeTypeLink } from "@/components/Links";
-
+import { WatchedPriceByPaxCell } from "./WatchedPriceByPaxCell";
 // Constantes visuelles
 export const colorBlockTitle = "#C7B198";
 export const colorLabelBlock = "bg-primary-950 after:bg-primary-950";
@@ -247,12 +247,14 @@ const TotalPriceCell = ({
           ) || 1
         );
   const totalPrice = basePrice * quantity;
+  const airportTax = Number(getValues(`${prefix}.${index}.airportTax`) || 0);
 
   const onTotalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newTotal = parseFloat(e.target.value) || 0;
+    const newTotal = parseFloat(e.target.value);
     const newBase = quantity > 0 ? newTotal / quantity : 0;
     setValue(`${prefix}.${index}.basePrice`, parseFloat(newBase.toFixed(2)));
     setValue(`${prefix}.${index}.totalPrice`, newTotal);
+    setValue(`${prefix}.${index}.pricePerPax`, newBase + airportTax);
   };
 
   return (
@@ -322,6 +324,14 @@ const BasePriceCell = ({
                 `${fieldPrefix}.${index}.totalPrice`,
                 parseFloat((bp * quantity).toFixed(2))
               );
+              // Mise à jour du prix par PAX
+              const airportTax = Number(
+                getValues(`${fieldPrefix}.${index}.airportTax`) || 0
+              );
+              setValue(
+                `${fieldPrefix}.${index}.pricePerPax`,
+                parseFloat((bp + airportTax).toFixed(2))
+              );
             }}
             disabled={disabled}
           />
@@ -363,7 +373,6 @@ const QuantityBaseCell = ({
             onChange={(e) => {
               const qty = parseInt(e.target.value, 10) || 1;
               field.onChange(qty);
-              console.log("basePrice * qty", basePrice, qty);
               setValue(
                 `${fieldPrefix}.${index}.totalPrice`,
                 parseFloat((basePrice * qty).toFixed(2))
@@ -479,7 +488,7 @@ const PlanCell = () => {
   );
 };
 
-type AllotmentFieldPrefix =
+export type AllotmentFieldPrefix =
   | "flightAgencySeatsAllotment"
   | "flightAgencySeats"
   | `allotmentAgencies.${number}.flightAgencySeats`;
@@ -623,7 +632,7 @@ export const allotmentColumns = ({
   },
   {
     key: "basePrice",
-    header: "Prix de Base",
+    header: "Prix de Base H.T",
     cell: (_, index) => (
       <BasePriceCell
         control={control}
@@ -647,6 +656,25 @@ export const allotmentColumns = ({
         control={control}
         fieldPrefix={fieldPrefix}
         purchaseData={purchaseData}
+        setValue={setValue}
+        getValues={getValues}
+        disabled={
+          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+        }
+      />
+    ),
+  },
+  {
+    key: "pricePerPax",
+    header: "Prix par PAX",
+    cell: (item, index) => (
+      <WatchedPriceByPaxCell
+        item={item}
+        index={index}
+        control={control}
+        fieldPrefix={fieldPrefix}
+        setValue={setValue}
+        getValues={getValues}
         disabled={
           !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
         }
@@ -911,7 +939,7 @@ export const seatColumns = ({
   },
   {
     key: "basePrice",
-    header: "Prix de Base",
+    header: "Prix de Base H.T",
     cell: (_, index) =>
       editModes[seatPurchasesFields[index].id] ? (
         <BasePriceCell
@@ -946,11 +974,22 @@ export const seatColumns = ({
               type="number"
               step="0.01"
               className="w-20 p-1 border rounded"
-              onChange={(e) =>
-                field.onChange(
-                  e.target.value === "" ? "" : parseFloat(e.target.value) || 0
-                )
-              }
+              onChange={(e) => {
+                const newTax =
+                  e.target.value === "" ? "" : parseFloat(e.target.value) || 0;
+                field.onChange(newTax);
+
+                // Mise à jour du prix par PAX
+                if (typeof newTax === "number") {
+                  const basePrice = Number(
+                    getValues(`seatPurchases.${index}.basePrice`) || 0
+                  );
+                  setValue(
+                    `seatPurchases.${index}.pricePerPax`,
+                    parseFloat((basePrice + newTax).toFixed(2))
+                  );
+                }
+              }}
             />
           )}
         />
@@ -961,6 +1000,21 @@ export const seatColumns = ({
             : "-"}
         </span>
       ),
+  },
+  {
+    key: "pricePerPax",
+    header: "Prix par PAX",
+    cell: (item, index) => (
+      <WatchedPriceByPaxCell
+        control={control}
+        item={item}
+        index={index}
+        setValue={setValue}
+        getValues={getValues}
+        fieldPrefix={"seatPurchases"}
+        disabled={!editModes[seatPurchasesFields[index]?.id || `temp_${index}`]}
+      />
+    ),
   },
   {
     key: "quantity",
@@ -1178,7 +1232,7 @@ export const saleColumns = ({
   },
   {
     key: "basePrice",
-    header: "Prix de Base",
+    header: "Prix de Base H.T",
     cell: (_, index) => (
       <BasePriceCell
         control={control}
@@ -1202,6 +1256,25 @@ export const saleColumns = ({
         control={control}
         fieldPrefix="flightAgencySeats"
         purchaseData={purchaseData}
+        setValue={setValue}
+        getValues={getValues}
+        disabled={
+          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+        }
+      />
+    ),
+  },
+  {
+    key: "pricePerPax",
+    header: "Prix par PAX",
+    cell: (item, index) => (
+      <WatchedPriceByPaxCell
+        item={item}
+        index={index}
+        control={control}
+        fieldPrefix={"flightAgencySeats"}
+        getValues={getValues}
+        setValue={setValue}
         disabled={
           !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
         }

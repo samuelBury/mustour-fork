@@ -135,12 +135,20 @@ export const flightService = {
       }
 
       if (seatPurchases?.length) {
-        await this.createNewSeatPurchases(prisma, flight.id, seatPurchases);
+        const cleanSeatPurchases = seatPurchases.map((sp) =>
+          this.cleanSeatPurchase(sp)
+        );
+        await this.createNewSeatPurchases(
+          prisma,
+          flight.id,
+          cleanSeatPurchases
+        );
       }
 
       if (flightAgencySeats?.length) {
         for (const seat of flightAgencySeats) {
-          await this.createFlightAgencySeat(prisma, flight.id, seat);
+          const cleanSeat = this.cleanFlightAgencySeat(seat);
+          await this.createFlightAgencySeat(prisma, flight.id, cleanSeat);
         }
       }
 
@@ -504,6 +512,54 @@ export const flightService = {
     };
   },
 
+  // Fonction helper pour nettoyer les sièges d'agence (retirer pricePerPax)
+  cleanFlightAgencySeat(seat: FlightAgencySeatFormData) {
+    const { pricePerPax, ...cleanSeat } = seat;
+    return cleanSeat;
+  },
+
+  // Fonction helper pour nettoyer les achats de sièges (retirer pricePerPax)
+  cleanSeatPurchase(purchase: SeatPurchaseFormData) {
+    const { pricePerPax, ...cleanPurchase } = purchase;
+    return cleanPurchase;
+  },
+
+  async createFlightAgencySeat(
+    prisma: typeof db,
+    flightId: string,
+    seat: Omit<FlightAgencySeatFormData, "pricePerPax">
+  ) {
+    const agencySeat = await prisma.flightAgencySeat.create({
+      data: {
+        flightId,
+        seatClass: seat.seatClass,
+        category: seat.category,
+        basePrice: seat.basePrice,
+        airportTax: seat.airportTax,
+        sellingPrice: seat.sellingPrice,
+        quantityBase: seat.quantityBase,
+        quantityMax: seat.quantityMax,
+        ageTypeId: seat.ageTypeId,
+        isAllAges: seat.isAllAges,
+        seatPurchaseId: seat.seatPurchaseId,
+        date: seat.date ? new Date(seat.date) : null,
+        allocationType: "SALE",
+      },
+    });
+
+    // Créer les bagages associés si présents
+    if (seat.baggages?.length > 0) {
+      await this.createSeatBaggages(
+        prisma,
+        agencySeat.id,
+        seat.baggages,
+        "flightAgencySeat"
+      );
+    }
+
+    return agencySeat;
+  },
+
   async updateFlightCore(
     prisma: typeof db,
     id: string,
@@ -520,8 +576,13 @@ export const flightService = {
     flightId: string,
     seatPurchases: SeatPurchaseFormData[]
   ) {
+    // Nettoyer les achats de sièges (retirer pricePerPax)
+    const cleanSeatPurchases = seatPurchases.map((sp) =>
+      this.cleanSeatPurchase(sp)
+    );
+
     // Get IDs of seatPurchases that should remain
-    const incomingSeatPurchaseIds = seatPurchases
+    const incomingSeatPurchaseIds = cleanSeatPurchases
       .filter((sp) => sp.id)
       .map((sp) => sp.id!);
 
@@ -542,7 +603,7 @@ export const flightService = {
 
     // Upsert all seatPurchases
     await Promise.all(
-      seatPurchases.map((sp) => {
+      cleanSeatPurchases.map((sp) => {
         const incomingBaggageIds = (sp.seatBaggages || [])
           .filter((baggage) => baggage.id)
           .map((baggage) => baggage.id!);
@@ -845,8 +906,13 @@ export const flightService = {
     const allocationTypeUpper =
       allocationType.toUpperCase() as FlightAgencySeatAllocationType;
 
+    // Nettoyer les sièges (retirer pricePerPax)
+    const cleanSeats = flightAgencySeats.map((seat) =>
+      this.cleanFlightAgencySeat(seat)
+    );
+
     // Get IDs of flightAgencySeats that should remain
-    const incomingSeatIds = flightAgencySeats
+    const incomingSeatIds = cleanSeats
       .filter((seat) => seat.id)
       .map((seat) => seat.id!);
 
@@ -865,7 +931,7 @@ export const flightService = {
               }
             : { deleteMany: { allocationType: allocationTypeUpper } }),
           // Upsert all incoming seats
-          upsert: flightAgencySeats.map((seat) => {
+          upsert: cleanSeats.map((seat) => {
             const incomingBaggageIds = (seat.baggages || [])
               .filter((baggage) => baggage.id)
               .map((baggage) => baggage.id!);
@@ -952,6 +1018,14 @@ export const flightService = {
     allotmentAgencies: FlightFormData["allotmentAgencies"],
     organizationId: string
   ) {
+    // Nettoyer toutes les agences et leurs sièges (retirer pricePerPax)
+    const cleanAllotmentAgencies =
+      allotmentAgencies?.map((agency) => ({
+        ...agency,
+        flightAgencySeats: agency.flightAgencySeats.map((seat) =>
+          this.cleanFlightAgencySeat(seat)
+        ),
+      })) || [];
     // Get existing allotment agencies with their seats
     const existingAgencies = await prisma.flightAgency.findMany({
       where: {
@@ -966,17 +1040,17 @@ export const flightService = {
     });
 
     // Prepare IDs for comparison
-    const incomingAgencyIds = allotmentAgencies
+    const incomingAgencyIds = cleanAllotmentAgencies
       .filter((agency) => agency.id)
       .map((agency) => agency.id!);
 
     const existingAgencyIds = existingAgencies.map((agency) => agency.id);
 
-    const newAgencies = allotmentAgencies.filter(
+    const newAgencies = cleanAllotmentAgencies.filter(
       (agency) => !existingAgencyIds.includes(agency.id)
     );
 
-    const agenciesToUpdate = allotmentAgencies.filter((agency) =>
+    const agenciesToUpdate = cleanAllotmentAgencies.filter((agency) =>
       existingAgencyIds.includes(agency.id)
     );
 

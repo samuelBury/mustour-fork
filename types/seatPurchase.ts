@@ -59,6 +59,12 @@ export const seatPurchaseItemSchema = z.object({
       invalid_type_error: "La taxe doit être un nombre",
     })
     .min(0, "La taxe ne peut pas être négative"),
+  pricePerPax: z.coerce
+    .number({
+      invalid_type_error: "Le prix par PAX doit être un nombre",
+    })
+    .min(0, "Le prix par PAX ne peut pas être négatif")
+    .optional(),
   quantity: z.coerce
     .number({
       invalid_type_error: "Le nombre de sièges doit être un nombre",
@@ -170,6 +176,7 @@ export interface PurchaseCost {
     | "fallback"
     | "none";
   sourcePurchaseId?: string;
+  totalPrice?: number;
 }
 
 export interface SeatPurchaseData {
