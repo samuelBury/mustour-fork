@@ -10,7 +10,12 @@ export const GET = withHandlers(["checkAuth", "errorHandling"], async () => {
 
   const reservationClasses = settings?.reservationClasses || [];
 
-  return NextResponse.json({ reservationClasses }, { status: 200 });
+  const reservationClassesMapped = reservationClasses.map((item) => item.code);
+
+  return NextResponse.json(
+    { reservationClasses: reservationClassesMapped },
+    { status: 200 }
+  );
 });
 
 export const POST = withHandlers(

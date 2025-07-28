@@ -2,8 +2,6 @@ import { z } from "zod";
 import { AgeType, documentSchema } from "./index";
 import {
   seatPurchaseItemSchema,
-  clientTypeSchema,
-  seatClassSchema,
   seatCategorySchema,
   seatBaggageSchema,
 } from "./seatPurchase";
@@ -71,7 +69,7 @@ export const flightAgencySeatSchema = z.object({
   order: z.number().optional(),
   ageTypeId: z.string().optional(),
   isAllAges: z.boolean().default(false),
-  seatClass: seatClassSchema,
+  seatClass: z.string().optional().nullable(),
   category: seatCategorySchema.optional().default("standard"),
   basePrice: z.coerce
     .number({

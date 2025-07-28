@@ -42,6 +42,7 @@ interface SaleManagementProps {
   };
   flightId?: string;
   purchaseData: SeatPurchaseData;
+  reservationClasses: { label: string; value: string }[];
 }
 
 export const SaleManagement = ({
@@ -52,6 +53,7 @@ export const SaleManagement = ({
   flightInfo,
   flightId,
   purchaseData,
+  reservationClasses,
 }: SaleManagementProps) => {
   const { ageTypes } = useFlightAgeTypes(flightId);
   const editModes = useAtomValue(editModesAtom, { store });
@@ -75,7 +77,7 @@ export const SaleManagement = ({
     id: businessId || "",
     isAllAges: true,
     ageTypeId: undefined,
-    seatClass: "economy",
+    seatClass: "all",
     category: "standard",
     basePrice: 0,
     airportTax: 0,
@@ -108,6 +110,7 @@ export const SaleManagement = ({
         ageTypes,
         formatAgeTypeDisplay,
         purchaseData,
+        reservationClasses,
       }),
     [
       control,
@@ -118,6 +121,7 @@ export const SaleManagement = ({
       getValues,
       ageTypes,
       purchaseData,
+      reservationClasses,
     ]
   );
 

@@ -37,6 +37,7 @@ import { getOrganizations } from "@/actions/user.actions";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { useSeatPurchaseData } from "@/hooks/flight/useSeatPurchaseData";
+import { fetcher } from "@/utils/request";
 
 interface SeatManagementProps {
   control: Control<FlightFormData>;
@@ -88,6 +89,21 @@ const SeatManagement = ({
   const [baggageRow, setBaggageRow] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
+
+  const { data: { reservationClasses } = { reservationClasses: [] } } = useSWR<{
+    reservationClasses: string[];
+  }>(flightId ? `/api/settings/flight/reservationClass` : null, fetcher, {
+    revalidateOnFocus: true,
+  });
+
+  const reservationClassesOptions = useMemo(
+    () =>
+      ["Toutes", ...reservationClasses]?.map((item) => ({
+        label: item,
+        value: item,
+      })),
+    [reservationClasses]
+  );
 
   const { data: organizations } = useSWR("organizations", getOrganizations);
 
@@ -170,6 +186,7 @@ const SeatManagement = ({
         setValue,
         getValues,
         ageTypes,
+        reservationClasses: reservationClassesOptions,
         formatAgeTypeDisplay,
       }),
     [
@@ -180,6 +197,7 @@ const SeatManagement = ({
       setValue,
       getValues,
       ageTypes,
+      reservationClassesOptions,
       formatAgeTypeDisplay,
     ]
   );
@@ -458,6 +476,7 @@ const SeatManagement = ({
             setValue={setValue}
             getValues={getValues}
             flightId={flightId}
+            reservationClasses={reservationClassesOptions}
             purchaseData={purchaseData}
           />
         )}
@@ -470,6 +489,7 @@ const SeatManagement = ({
             getValues={getValues}
             flightInfo={flightInfo}
             flightId={flightId}
+            reservationClasses={reservationClassesOptions}
             purchaseData={purchaseData}
           />
         )}

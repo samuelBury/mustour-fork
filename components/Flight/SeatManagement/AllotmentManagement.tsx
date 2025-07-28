@@ -30,6 +30,7 @@ interface AllotmentManagementProps {
   };
   flightId?: string;
   purchaseData: SeatPurchaseData;
+  reservationClasses: { label: string; value: string }[];
 }
 
 export const AllotmentManagement = ({
@@ -40,6 +41,7 @@ export const AllotmentManagement = ({
   flightInfo,
   flightId,
   purchaseData,
+  reservationClasses,
 }: AllotmentManagementProps) => {
   const { ageTypes } = useFlightAgeTypes(flightId);
   // Fonction pour formater l'affichage des types d'âge
@@ -98,6 +100,7 @@ export const AllotmentManagement = ({
             ageTypes={ageTypes}
             formatAgeTypeDisplay={formatAgeTypeDisplay}
             purchaseData={purchaseData}
+            reservationClasses={reservationClasses}
           />
         ))}
 

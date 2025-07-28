@@ -56,7 +56,7 @@ export const autocarStopoverSchema = z.object({
 export const autocarAgencySeatSchema = z.object({
   id: z.string().optional(),
   clientType: clientTypeSchema.optional().default("adult"),
-  seatClass: seatClassSchema,
+  seatClass: z.string().optional().nullable(),
   category: seatCategorySchema.optional().default("standard"),
   basePrice: z.coerce
     .number({

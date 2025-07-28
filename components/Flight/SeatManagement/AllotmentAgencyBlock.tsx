@@ -48,6 +48,7 @@ interface AllotmentAgencyBlockProps {
   ageTypes?: FlightAgeType[];
   formatAgeTypeDisplay?: (ageType: AgeType) => string;
   purchaseData?: SeatPurchaseData;
+  reservationClasses: { label: string; value: string }[];
 }
 
 export const AllotmentAgencyBlock = ({
@@ -62,6 +63,7 @@ export const AllotmentAgencyBlock = ({
   ageTypes = [],
   formatAgeTypeDisplay,
   purchaseData,
+  reservationClasses,
 }: AllotmentAgencyBlockProps) => {
   const editModes = useAtomValue(editModesAtom, { store });
   const setEditModesAtom = useSetAtom(editModesAtom, { store });
@@ -127,6 +129,7 @@ export const AllotmentAgencyBlock = ({
     ageTypes,
     formatAgeTypeDisplay,
     purchaseData,
+    reservationClasses,
   });
 
   const getRowStyle = (item: FlightAgencySeatFormData): React.CSSProperties => {

@@ -46,7 +46,7 @@ export const seatPurchaseItemSchema = z.object({
   ageTypeId: z.string().optional().nullable(),
   isAllAges: z.boolean().default(false),
   clientType: clientTypeSchema,
-  seatClass: seatClassSchema,
+  seatClass: z.string().optional().nullable(),
   category: seatCategorySchema,
   basePrice: z.coerce
     .number({

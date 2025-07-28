@@ -533,6 +533,7 @@ export const allotmentColumns = ({
   ageTypes = [],
   formatAgeTypeDisplay,
   purchaseData,
+  reservationClasses,
 }: {
   control: Control<FlightFormData>;
   flightAgencySeatsFields: FlightAgencySeatFormData[];
@@ -544,6 +545,7 @@ export const allotmentColumns = ({
   ageTypes?: FlightAgeType[];
   formatAgeTypeDisplay?: (ageType: AgeType) => string;
   purchaseData?: SeatPurchaseData;
+  reservationClasses?: { label: string; value: string }[];
 }): Column<FlightAgencySeatFormData>[] => [
   {
     key: "formatedDate",
@@ -626,7 +628,7 @@ export const allotmentColumns = ({
           <Select
             value={String(field.value || "")}
             onChange={field.onChange}
-            options={seatClassOptions}
+            options={reservationClasses || []}
             disabled={
               !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
             }
@@ -856,6 +858,7 @@ export const seatColumns = ({
   seatPurchasesFields,
   ageTypes = [],
   formatAgeTypeDisplay,
+  reservationClasses,
 }: {
   setBaggageRow: (idx: number) => void;
   control: Control<FlightFormData>;
@@ -865,6 +868,7 @@ export const seatColumns = ({
   seatPurchasesFields: SeatPurchaseItem[];
   ageTypes?: FlightAgeType[];
   formatAgeTypeDisplay?: (ageType: AgeType) => string;
+  reservationClasses?: { label: string; value: string }[];
 }): Column<SeatPurchaseItem>[] => [
   {
     key: "date",
@@ -931,7 +935,7 @@ export const seatColumns = ({
         render={({ field }) => (
           <Select
             {...field}
-            options={seatClassOptions}
+            options={reservationClasses || []}
             disabled={!editModes[seatPurchasesFields[index].id]}
             className="w-fit p-2 border rounded"
           />
@@ -1120,6 +1124,7 @@ export const saleColumns = ({
   ageTypes = [],
   formatAgeTypeDisplay,
   purchaseData,
+  reservationClasses,
 }: {
   control: Control<FlightFormData>;
   flightAgencySeatsFields: FlightAgencySeatFormData[];
@@ -1130,6 +1135,7 @@ export const saleColumns = ({
   ageTypes?: FlightAgeType[];
   formatAgeTypeDisplay?: (ageType: AgeType) => string;
   purchaseData?: SeatPurchaseData;
+  reservationClasses?: { label: string; value: string }[];
 }): Column<FlightAgencySeatFormData>[] => [
   {
     key: "date",
@@ -1213,7 +1219,7 @@ export const saleColumns = ({
           <Select
             {...field}
             value={field.value as string | number}
-            options={seatClassOptions}
+            options={reservationClasses || []}
             disabled={
               !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
             }
