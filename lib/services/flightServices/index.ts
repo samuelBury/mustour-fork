@@ -543,6 +543,7 @@ export const flightService = {
         isAllAges: seat.isAllAges,
         seatPurchaseId: seat.seatPurchaseId,
         date: seat.date ? new Date(seat.date) : null,
+        currency: seat.currency || "EUR",
         allocationType: "SALE",
       },
     });
@@ -620,6 +621,7 @@ export const flightService = {
             airportTax: sp.airportTax,
             quantity: sp.quantity,
             date: sp.date ? new Date(sp.date) : null,
+            currency: sp.currency || "EUR",
             baggage: sp.baggage?.length ? sp.baggage : null,
             commissions: sp.commissions?.length ? sp.commissions : null,
             order: sp.order ?? null,
@@ -643,6 +645,7 @@ export const flightService = {
             airportTax: sp.airportTax,
             quantity: sp.quantity,
             date: sp.date ? new Date(sp.date) : null,
+            currency: sp.currency || "EUR",
             baggage: sp.baggage?.length ? sp.baggage : null,
             commissions: sp.commissions?.length ? sp.commissions : null,
             order: sp.order ?? null,
@@ -699,6 +702,7 @@ export const flightService = {
           airportTax: sp.airportTax,
           quantity: sp.quantity,
           date: sp.date ? new Date(sp.date) : null,
+          currency: sp.currency || "EUR",
           baggage: sp.baggage?.length ? sp.baggage : null,
           commissions: sp.commissions?.length ? sp.commissions : null,
           order: sp.order ?? null,
@@ -949,6 +953,7 @@ export const flightService = {
                 allocationType: allocationTypeUpper,
                 seatPurchaseId: seat.seatPurchaseId,
                 date: seat.date ? new Date(seat.date) : null,
+                currency: seat.currency || "EUR",
                 ageTypeId: seat.ageTypeId,
                 isAllAges: seat.isAllAges,
                 seatBaggages: {
@@ -974,6 +979,7 @@ export const flightService = {
                 allocationType: allocationTypeUpper,
                 seatPurchaseId: seat.seatPurchaseId,
                 date: seat.date ? new Date(seat.date) : null,
+                currency: seat.currency || "EUR",
                 ageTypeId: seat.ageTypeId,
                 isAllAges: seat.isAllAges,
                 seatBaggages: {
@@ -1123,6 +1129,7 @@ export const flightService = {
                       allocationType: "ALLOTMENT",
                       flightId: flightId,
                       date: seat.date ? new Date(seat.date) : null,
+                      currency: seat.currency || "EUR",
                       seatBaggages: {
                         create: (seat.baggages || []).map((baggage) => ({
                           baggageType: baggage.baggageType,
@@ -1164,6 +1171,7 @@ export const flightService = {
                           quantityBase: seat.quantityBase,
                           quantityMax: seat.quantityMax,
                           date: seat.date ? new Date(seat.date) : null,
+                          currency: seat.currency || "EUR",
                           seatBaggages: {
                             // Delete removed baggages
                             deleteMany:
@@ -1241,6 +1249,7 @@ export const flightService = {
                 allocationType: "ALLOTMENT",
                 flightId: flightId,
                 date: seat.date ? new Date(seat.date) : null,
+                currency: seat.currency || "EUR",
                 seatBaggages: {
                   create: (seat.baggages || []).map((baggage) => ({
                     baggageType: baggage.baggageType,

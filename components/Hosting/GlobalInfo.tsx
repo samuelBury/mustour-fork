@@ -25,13 +25,13 @@ import { nationalities } from "@/app/constants/country";
 import Flag from "@/components/Flag";
 import {
   typeOfPlaceOptions,
-  exchangeRateOptions,
   starsOptions,
   contactOptions,
 } from "@/app/constants/hosting";
 
 import GoogleAutocompletCustom from "@/components/GoogleAutocompletCustom";
 import Input from "@/components/Form/Input";
+import { currencyOptions } from "@/app/constants/currencies";
 const formColor = "bg-secondary after:bg-secondary";
 
 type GlobalInfoProps = {
@@ -338,7 +338,7 @@ const GlobalInfo = ({
               <Select
                 {...field}
                 className="w-full p-2 outline-none"
-                options={exchangeRateOptions}
+                options={currencyOptions}
               />
             )}
           />

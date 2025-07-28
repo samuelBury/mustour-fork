@@ -95,6 +95,7 @@ model FlightAgencySeat {
   quantityMax    Int?                           @default(0)
   groupName      String?
   date               DateTime?
+  currency       String                         @default("EUR")
   allocationType FlightAgencySeatAllocationType @default(ALLOTMENT)
   createdAt      DateTime                       @default(now())
   updatedAt      DateTime                       @updatedAt
@@ -166,6 +167,7 @@ model SeatPurchase {
   airportTax         Float
   quantity           Int
   date               DateTime?
+  currency           String              @default("EUR")
   seatPlan           String?
   baggage            Json?
   commissions        Json?

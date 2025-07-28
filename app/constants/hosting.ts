@@ -19,15 +19,6 @@ export const typeOfPlaceOptions = [
   { label: "Budget", value: "budget" },
 ];
 
-export const exchangeRateOptions = [
-  { label: "Euro", value: "EUR" },
-  { label: "Dollar", value: "USD" },
-  { label: "Pound", value: "GBP" },
-  { label: "Yen", value: "JPY" },
-  { label: "Dinar", value: "DZD" },
-  { label: "Dirham", value: "MAD" },
-];
-
 export const contactOptions = [
   { label: "Selectionner un type de ", value: "" },
   { label: "Manager", value: "Manager" },

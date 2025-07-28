@@ -108,6 +108,7 @@ export const flightAgencySeatSchema = z.object({
   baggages: z.array(seatBaggageSchema).default([]),
   handLuggageIcon: z.string().optional(),
   date: z.string().optional().nullable(),
+  currency: z.string().default("EUR"),
 });
 
 // Schéma pour les clients d'un vol
@@ -489,6 +490,7 @@ export interface FlightAgencySeat {
   sellingPrice: number;
   quantityBase: number;
   quantityMax: number;
+  currency: string;
   allocationType?: FlightAgencySeatAllocationType;
   groupName?: string;
   flightAgencyId: string;

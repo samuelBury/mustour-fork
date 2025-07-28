@@ -27,6 +27,7 @@ import { WatchedAirportTaxCell } from "./WatchedAirportTaxCell";
 import { SeatPurchaseData } from "@/types/seatPurchase";
 import { AgeTypeLink } from "@/components/Links";
 import { WatchedPriceByPaxCell } from "./WatchedPriceByPaxCell";
+import { currencyOptions } from "@/app/constants/currencies";
 // Constantes visuelles
 export const colorBlockTitle = "#C7B198";
 export const colorLabelBlock = "bg-primary-950 after:bg-primary-950";
@@ -489,6 +490,34 @@ const PlanCell = () => {
   );
 };
 
+const CurrencyCell = ({
+  control,
+  index,
+  fieldPrefix,
+  disabled,
+}: {
+  control: Control<FlightFormData>;
+  index: number;
+  fieldPrefix: AllotmentFieldPrefix | "seatPurchases" | "flightAgencySeats";
+  disabled?: boolean;
+}) => {
+  return (
+    <Controller
+      name={`${fieldPrefix}.${index}.currency` as Path<FlightFormData>}
+      control={control}
+      render={({ field }) => (
+        <Select
+          {...field}
+          value={field.value as string || "EUR"}
+          options={currencyOptions}
+          disabled={disabled}
+          className="w-fit p-2 border rounded"
+        />
+      )}
+    />
+  );
+};
+
 const CategoryCell = ({
   control,
   index,
@@ -608,6 +637,20 @@ export const allotmentColumns = ({
     header: "Catégorie",
     cell: (_, index) => (
       <CategoryCell
+        control={control}
+        index={index}
+        fieldPrefix={fieldPrefix}
+        disabled={
+          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+        }
+      />
+    ),
+  },
+  {
+    key: "currency",
+    header: "Devise",
+    cell: (_, index) => (
+      <CurrencyCell
         control={control}
         index={index}
         fieldPrefix={fieldPrefix}
@@ -926,6 +969,18 @@ export const seatColumns = ({
     ),
   },
   {
+    key: "currency",
+    header: "Devise",
+    cell: (_, index) => (
+      <CurrencyCell
+        control={control}
+        index={index}
+        fieldPrefix={"seatPurchases"}
+        disabled={!editModes[seatPurchasesFields[index].id]}
+      />
+    ),
+  },
+  {
     key: "seatClass",
     header: "Classe",
     cell: (_, index) => (
@@ -1199,6 +1254,20 @@ export const saleColumns = ({
     header: "Catégorie",
     cell: (_, index) => (
       <CategoryCell
+        control={control}
+        index={index}
+        fieldPrefix={"flightAgencySeats"}
+        disabled={
+          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+        }
+      />
+    ),
+  },
+  {
+    key: "currency",
+    header: "Devise",
+    cell: (_, index) => (
+      <CurrencyCell
         control={control}
         index={index}
         fieldPrefix={"flightAgencySeats"}
