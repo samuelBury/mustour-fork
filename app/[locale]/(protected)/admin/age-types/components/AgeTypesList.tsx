@@ -6,6 +6,7 @@ import { AgeType } from "@prisma/client";
 import Image from "next/image";
 import { PARENT_ROOM_TYPES } from "@/types/age-types";
 import { getAgeTypeRowStyle } from "@/utils/ageTypeColors";
+import { getAgeTypeDisplayLabel } from "@/utils/ageTypeLabels";
 
 interface AgeTypesListProps {
   ageTypes: AgeType[];
@@ -96,9 +97,7 @@ export default function AgeTypesList({
         <tbody className="bg-white divide-y divide-gray-200">
           {ageTypes.map((ageType) => {
             const unitLabel = ageType.ageUnit === "MONTHS" ? "mois" : "ans";
-            const displayLabel = ageType.includeAgeRange
-              ? `${ageType.label} (${ageType.minAge}-${ageType.maxAge} ${unitLabel})`
-              : ageType.label;
+            const displayLabel = getAgeTypeDisplayLabel(ageType);
 
             const iconPath = ageType.iconPath || "/svgs/icons/child.svg";
 

@@ -13,6 +13,7 @@ export const createAgeType = async (data: {
   isGlobalForFlights?: boolean;
   iconPath?: string;
   outsideParentRoom?: boolean;
+  isSingleRoom?: boolean;
 }) => {
   const user = await getCurrentUser();
   const { organizationId } = user;
@@ -42,6 +43,7 @@ export const updateAgeType = async (
     isGlobalForFlights?: boolean;
     iconPath?: string;
     outsideParentRoom?: boolean;
+    isSingleRoom?: boolean;
   }
 ) => {
   const user = await getCurrentUser();

@@ -55,6 +55,7 @@ export const createAgeTypeService = async (data: AgeTypeFormData) => {
     isGlobalForFlights: data.isGlobalForFlights ?? false,
     iconPath: data.iconPath,
     outsideParentRoom: data.outsideParentRoom,
+    isSingleRoom: data.isSingleRoom,
   });
 
 

@@ -7,6 +7,7 @@ import {
   FlightAgeTypeWithAgeType,
 } from "@/types/hosting-age-types";
 import { AgeType } from "@/types";
+import { enrichAgeType, EnrichedAgeType } from "@/utils/ageTypeLabels";
 
 interface UseEntityAgeTypesProps {
   entityType: EntityType;
@@ -30,14 +31,17 @@ export function useEntityAgeTypes({
       )
     : [];
 
+  // Enrichir les ageTypes avec un displayLabel
+  const ageTypesWithDisplay = ageTypes.map(enrichAgeType);
+
   // Créer un map pour un accès rapide par ID
-  const ageTypesMap = ageTypes.reduce((map, ageType) => {
+  const ageTypesMap = ageTypesWithDisplay.reduce((map, ageType) => {
     map[ageType.id] = ageType;
     return map;
-  }, {} as Record<string, AgeType>);
+  }, {} as Record<string, EnrichedAgeType>);
 
   return {
-    ageTypes,
+    ageTypes: ageTypesWithDisplay,
     ageTypesMap,
     isLoading,
     error,

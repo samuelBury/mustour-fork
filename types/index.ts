@@ -164,6 +164,9 @@ export type AgeType = {
   maxAge: number;
   iconPath?: string;
   outsideParentRoom?: boolean;
+  ageUnit?: "YEARS" | "MONTHS";
+  includeAgeRange?: boolean;
+  isSingleRoom?: boolean;
 };
 
 export interface FlightAgeType {

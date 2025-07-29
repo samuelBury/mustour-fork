@@ -19,6 +19,7 @@ import {
 } from "@/repository/room-pricing/mutations";
 import { RoomPricingFormData, RoomPricing } from "@/types/hostingPricing";
 import { RoomPrice } from "@prisma/client";
+import { enrichAgeTypes } from "@/utils/ageTypeLabels";
 
 export class RoomPricingService {
   private queriesRepo: RoomPricingQueriesRepository;
@@ -187,8 +188,9 @@ export class RoomPricingService {
     // Récupérer les chambres
     const rooms = await this.queriesRepo.getRoomTypes(hostingId);
 
-    // Récupérer les types d'âge
+    // Récupérer les types d'âge et les enrichir avec displayLabel
     const ageTypes = await this.queriesRepo.getAgeTypes(hostingId);
+    const enrichedAgeTypes = enrichAgeTypes(ageTypes);
 
     // Récupérer les prix existants pour toutes les chambres
     const roomTypeIds = rooms.map((room) => room.id);
@@ -231,7 +233,7 @@ export class RoomPricingService {
 
     return {
       rooms,
-      ageTypes,
+      ageTypes: enrichedAgeTypes,
       roomsPricing,
     };
   }

@@ -172,6 +172,7 @@ model AgeType {
   roomTypeId                String?
   outsideParentRoom         Boolean?                    @default(false)
   iconPath                  String?
+  isSingleRoom              Boolean?                    @default(false)
   organization              Organization                @relation(fields: [organizationId], references: [id])
   RoomType                  RoomType?                   @relation(fields: [roomTypeId], references: [id])
   AgeTypeCombinationAgeType AgeTypeCombinationAgeType[]

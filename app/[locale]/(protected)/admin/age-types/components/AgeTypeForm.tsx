@@ -9,7 +9,6 @@ import {
   ICON_OPTIONS,
   PARENT_ROOM_TYPES,
   ClientTypeOption,
-  AgeUnit,
 } from "@/types/age-types";
 import { createAgeType, updateAgeType } from "@/actions/age-types";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -18,6 +17,7 @@ import Button from "@/components/Button";
 import Input from "@/components/Form/Input";
 import { logger } from "@/utils/logger";
 import Image from "next/image";
+import Select from "@/components/Form/Select";
 
 interface AgeTypeFormProps {
   initialData: AgeTypeFormData | null;
@@ -53,6 +53,7 @@ export default function AgeTypeForm({
       includeAgeRange: false,
       iconPath: "/svgs/icons/child.svg",
       outsideParentRoom: false,
+      isSingleRoom: false,
     },
   });
 
@@ -67,6 +68,7 @@ export default function AgeTypeForm({
   const ageUnit = watch("ageUnit");
   const isGlobalForHostings = watch("isGlobalForHostings");
   const isGlobalForFlights = watch("isGlobalForFlights");
+  const isSingleRoom = watch("isSingleRoom") ? "true" : "false";
 
   // Vérifier si baseType est dans les valeurs prédéfinies
   const isStandardBaseType = CLIENT_TYPE_OPTIONS.includes(
@@ -114,6 +116,10 @@ export default function AgeTypeForm({
 
     if (canBeOutsideParentRoom && outsideParentRoom) {
       label += " - En dehors de la chambre des parents";
+    }
+
+    if (baseType === "adulte" && isSingleRoom) {
+      label += " (individuel)";
     }
 
     return label;
@@ -276,6 +282,24 @@ export default function AgeTypeForm({
           </div>
         )}
 
+        {baseType === "adulte" && (
+          <div>
+            <LabelBlock
+              label="Type de chambre"
+              error={errors.isSingleRoom?.message}
+            >
+              <Select
+                className="w-full p-2 outline-none border-0"
+                {...register("isSingleRoom")}
+                options={[
+                  { value: "false", label: "Chambre double" },
+                  { value: "true", label: "Chambre individuelle" },
+                ]}
+              />
+            </LabelBlock>
+          </div>
+        )}
+
         {/* Aperçu du libellé final */}
         <div className="bg-gray-50 p-3 rounded-md">
           <div className="text-sm text-gray-600 mb-1">
@@ -312,7 +336,7 @@ export default function AgeTypeForm({
           <h3 className="text-sm font-medium text-gray-900 mb-3">
             Associations automatiques
           </h3>
-          
+
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <Input
@@ -322,7 +346,8 @@ export default function AgeTypeForm({
                 {...register("isGlobalForHostings")}
               />
               <label htmlFor="isGlobalForHostings" className="text-gray-700">
-                Associer automatiquement à tous les hébergements (existants et futurs)
+                Associer automatiquement à tous les hébergements (existants et
+                futurs)
               </label>
             </div>
 
@@ -341,7 +366,10 @@ export default function AgeTypeForm({
             {(isGlobalForHostings || isGlobalForFlights) && (
               <div className="bg-blue-50 p-3 rounded-md text-sm text-blue-700 mt-2">
                 <p className="font-medium">Note:</p>
-                <p>Les associations globales s'appliqueront automatiquement aux éléments créés dans le futur.</p>
+                <p>
+                  Les associations globales s'appliqueront automatiquement aux
+                  éléments créés dans le futur.
+                </p>
               </div>
             )}
           </div>

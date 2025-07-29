@@ -378,7 +378,13 @@ export const useRoomPricing = (
   );
 
   const formatAgeTypeInfo = useCallback((ageType: AgeTypeFormData): string => {
-    return `(${ageType.minAge} - ${ageType.maxAge} ans)`;
+    // Si displayLabel est disponible, l'utiliser directement
+    if (ageType.displayLabel) {
+      return ageType.displayLabel;
+    }
+    // Sinon, fallback sur l'ancien format simple
+    const unitLabel = ageType.ageUnit === "MONTHS" ? "mois" : "ans";
+    return `${ageType.label} (${ageType.minAge} - ${ageType.maxAge} ${unitLabel})`;
   }, []);
 
   const getAgeTypeLabel = useCallback(
@@ -394,9 +400,11 @@ export const useRoomPricing = (
         roomPricing,
         currentIndex
       );
-      const ageInfo = formatAgeTypeInfo(ageType);
+      
+      // Utiliser displayLabel s'il est disponible, sinon utiliser formatAgeTypeInfo
+      const label = ageType.displayLabel || formatAgeTypeInfo(ageType);
 
-      return `${position} ${ageInfo}`;
+      return `${position} ${label}`;
     },
     [getAgeTypePosition, formatAgeTypeInfo]
   );

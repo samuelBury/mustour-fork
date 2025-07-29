@@ -170,7 +170,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
                 { value: "", label: "-- Sélectionner --" },
                 ...availableTypes.map((ageType) => ({
                   value: ageType.id,
-                  label: `${ageType.label} (${ageType.minAge}-${
+                  label: ageType.displayLabel || `${ageType.label} (${ageType.minAge}-${
                     ageType.maxAge
                   } ans)${
                     ageType.outsideParentRoom ? " - Hors chambre parents" : ""
@@ -520,7 +520,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
                         getSectionBaseType(section.key, false)
                       ).map((ageType) => ({
                         value: ageType.id,
-                        label: `${ageType.label} (${ageType.minAge}-${ageType.maxAge} ans)`,
+                        label: ageType.displayLabel || `${ageType.label} (${ageType.minAge}-${ageType.maxAge} ans)`,
                       })),
                     ]}
                   />

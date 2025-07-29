@@ -23,16 +23,6 @@ interface UnifiedRoomPricingFormProps {
   ageTypes: AgeTypeFormData[];
   initialData: RoomPricingFormData;
   onSubmit: (data: RoomPricingFormData) => void;
-  getAgeTypeLabel: (
-    ageType: AgeTypeFormData,
-    roomPricing: RoomPricing,
-    currentIndex: number
-  ) => string;
-  getAgeTypePosition?: (
-    ageTypeId: string,
-    roomPricing: RoomPricing,
-    currentIndex: number
-  ) => number;
   organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
   formRef: React.RefObject<{ submit: () => void }>;
 }
@@ -42,23 +32,14 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
   ageTypes,
   initialData,
   onSubmit,
-  getAgeTypeLabel,
-  getAgeTypePosition,
   organizeAgeTypes,
   formRef,
 }) => {
-  // Initialiser le formulaire AVANT d'utiliser le hook manager
-  const {
-    control,
-    handleSubmit,
-    setValue,
-    getValues,
-    watch,
-    formState: { errors },
-  } = useForm<RoomPricingFormData>({
-    values: initialData, // Utiliser values au lieu de defaultValues
-    mode: "onChange",
-  });
+  const { control, handleSubmit, setValue, getValues, watch } =
+    useForm<RoomPricingFormData>({
+      values: initialData,
+      mode: "onChange",
+    });
 
   const watchedRoomsPricing = watch("roomsPricing");
 
@@ -69,8 +50,12 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
   }, [watchedRoomsPricing, mode.roomIds]);
 
   // Utiliser le hook manager avec les données du formulaire
-  const { actions, getRoomPricing, getOrganizedAgeTypes } =
-    useRoomPricingManager(mode, organizeAgeTypes, setValue, getValues);
+  const { actions, getOrganizedAgeTypes } = useRoomPricingManager(
+    mode,
+    organizeAgeTypes,
+    setValue,
+    getValues
+  );
 
   useImperativeHandle(formRef, () => ({
     submit: () => {

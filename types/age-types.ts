@@ -13,6 +13,7 @@ export interface AgeTypeData {
   isGlobalForFlights?: boolean;
   iconPath?: string; // Changé de iconClass à iconPath
   outsideParentRoom?: boolean;
+  isSingleRoom?: boolean;
 }
 
 // Types de client prédéfinis
@@ -59,6 +60,15 @@ export const ageTypeSchema = z
     includeAgeRange: z.boolean().default(false),
     iconPath: z.string().optional(), // Changé de iconClass à iconPath
     outsideParentRoom: z.boolean().optional(),
+    isSingleRoom: z
+      .union([z.boolean(), z.string()])
+      .transform((val) => {
+        if (typeof val === "string") {
+          return val === "true";
+        }
+        return val;
+      })
+      .optional(),
   })
   .refine((data) => data.minAge <= data.maxAge, {
     message: "L'âge minimum doit être inférieur ou égal à l'âge maximum",

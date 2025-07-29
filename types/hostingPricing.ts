@@ -11,6 +11,10 @@ export interface AgeTypeFormData {
   iconPath?: string;
   baseType: string;
   outsideParentRoom?: boolean;
+  displayLabel?: string;
+  ageUnit?: "YEARS" | "MONTHS";
+  includeAgeRange?: boolean;
+  isSingleRoom?: boolean;
 }
 
 export interface RoomPricingMode {
