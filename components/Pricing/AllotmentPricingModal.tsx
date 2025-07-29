@@ -6,7 +6,9 @@ import { useRoomPricing } from "@/hooks/useRoomPricing";
 import { PricingType } from "@prisma/client";
 import { useAllotmentContext } from "@/contexts/AllotmentContext";
 import { Room, RoomPricingFormData } from "@/types/hostingPricing";
-import PricingContextHeader from "@/components/Pricing/PricingContextHeader";
+import BlockTitle from "@/components/BlockTitle";
+import { Package, ShoppingCart, Building } from "lucide-react";
+import { pricingTypeLabels } from "@/types/hosting";
 
 interface AllotmentPricingModalProps {
   isOpen: boolean;
@@ -157,6 +159,14 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
     formRef.current?.submit();
   };
 
+  const formatDate = (date: Date) => {
+    return new Intl.DateTimeFormat("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    }).format(date);
+  };
+
   const modalTitle =
     mode.type === "single" && selectedRooms.length > 0
       ? `Tarification - ${selectedRooms[0].name}`
@@ -182,76 +192,92 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={
-        <PricingContextHeader
-          roomInfo={modalTitle}
-          periodName={periodName}
-          periodStartDate={periodStartDate}
-          periodEndDate={periodEndDate}
-          pricingType={PricingType.ALLOTMENT}
-        />
-      }
+      title=""
       classNames={{ content: "max-w-6xl" }}
     >
-      <div className="space-y-6">
-        {/* Header contextuel */}
-
-        {selectedRooms.length === 0 ? (
-          <div className="text-center py-8">
-            <p className="text-gray-500">
-              Aucune chambre trouvée pour la tarification.
-            </p>
+      <BlockTitle
+        title={modalTitle}
+        icon={<Building className="w-5 h-5" />}
+        color="#1B4965"
+        defaultFolded={false}
+        forceCanBeFolded={false}
+        rightElementOutside={
+          <div className="flex gap-2 text-sm ml-4 text-gray-600">
+            <div className="flex items-center gap-2">
+              <span className="text-lg">📅</span>
+              <span className="font-medium">Période : {periodName}</span>
+              {periodStartDate && periodEndDate && (
+                <span>
+                  ({formatDate(periodStartDate)} - {formatDate(periodEndDate)})
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="font-medium">
+                Mode : {pricingTypeLabels[PricingType.ALLOTMENT]}
+              </span>
+            </div>
           </div>
-        ) : (
-          <>
-            {mode.type === "bulk" && selectedRooms.length > 1 && (
-              <div className="p-4 bg-blue-50 rounded-lg">
-                <h3 className="font-semibold text-blue-900 mb-2">
-                  Chambres sélectionnées pour la tarification groupée :
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {selectedRooms.map((room) => (
-                    <span
-                      key={room.id}
-                      className="px-3 py-1 bg-white rounded-full text-sm"
-                    >
-                      {room.name}
-                    </span>
-                  ))}
+        }
+      >
+        <div className="space-y-6">
+          {selectedRooms.length === 0 ? (
+            <div className="text-center py-8">
+              <p className="text-gray-500">
+                Aucune chambre trouvée pour la tarification.
+              </p>
+            </div>
+          ) : (
+            <>
+              {mode.type === "bulk" && selectedRooms.length > 1 && (
+                <div className="p-4 bg-blue-50 rounded-lg">
+                  <h3 className="font-semibold text-blue-900 mb-2">
+                    Chambres sélectionnées pour la tarification groupée :
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedRooms.map((room) => (
+                      <span
+                        key={room.id}
+                        className="px-3 py-1 bg-white rounded-full text-sm"
+                      >
+                        {room.name}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-sm text-blue-700 mt-2">
+                    Les tarifs définis s'appliqueront à toutes ces chambres
+                  </p>
                 </div>
-                <p className="text-sm text-blue-700 mt-2">
-                  Les tarifs définis s'appliqueront à toutes ces chambres
-                </p>
-              </div>
-            )}
+              )}
 
-            <UnifiedRoomPricingForm
-              mode={{ type: mode.type, roomIds: mode.roomIds }}
-              ageTypes={ageTypes}
-              initialData={initialData}
-              onSubmit={handleSave}
-              getAgeTypeLabel={getAgeTypeLabel}
-              getAgeTypePosition={getAgeTypePosition}
-              organizeAgeTypes={organizeAgeTypes}
-              formRef={formRef}
-            />
-          </>
-        )}
+              <UnifiedRoomPricingForm
+                mode={{ type: mode.type, roomIds: mode.roomIds }}
+                ageTypes={ageTypes}
+                initialData={initialData}
+                onSubmit={handleSave}
+                getAgeTypeLabel={getAgeTypeLabel}
+                getAgeTypePosition={getAgeTypePosition}
+                organizeAgeTypes={organizeAgeTypes}
+                formRef={formRef}
+              />
+            </>
+          )}
 
-        <div className="flex justify-end gap-3 pt-4 border-t">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Annuler
-          </Button>
-          <Button
-            type="button"
-            onClick={triggerSubmit}
-            disabled={isSaving || selectedRooms.length === 0}
-            className="bg-green-600 hover:bg-green-700 disabled:opacity-50"
-          >
-            {isSaving ? "Sauvegarde..." : "Appliquer la tarification"}
-          </Button>
+          <div className="flex justify-end gap-3 pt-4 border-t">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Annuler
+            </Button>
+            <Button
+              type="button"
+              onClick={triggerSubmit}
+              disabled={isSaving || selectedRooms.length === 0}
+              className="bg-green-600 hover:bg-green-700 disabled:opacity-50"
+            >
+              {isSaving ? "Sauvegarde..." : "Appliquer la tarification"}
+            </Button>
+          </div>
         </div>
-      </div>
+      </BlockTitle>
     </Modal>
   );
 };

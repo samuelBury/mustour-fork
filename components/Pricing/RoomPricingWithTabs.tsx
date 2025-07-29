@@ -27,7 +27,7 @@ import {
 import { PricingType } from "@prisma/client";
 import { pricingTypeLabels } from "@/types/hosting";
 import { MessageDisplay } from "./RoomPricingComponents";
-import PricingContextHeader from "./PricingContextHeader";
+import BlockTitle from "@/components/BlockTitle";
 
 const RoomPricingWithTabs: React.FC<
   RoomPricingSimpleProps & {
@@ -136,6 +136,14 @@ const RoomPricingWithTabs: React.FC<
     } else {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
+  };
+
+  const formatDate = (date: Date) => {
+    return new Intl.DateTimeFormat("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    }).format(date);
   };
 
   const handleSave = async (data: RoomPricingFormData) => {
@@ -621,18 +629,7 @@ const RoomPricingWithTabs: React.FC<
       <Modal
         isOpen={!!selectedRoomForPricing}
         onClose={handleClosePricingModal}
-        title={
-          <PricingContextHeader
-            roomInfo={`Tarification - ${
-              filteredRooms.find((r) => r.id === selectedRoomForPricing)
-                ?.name || "Chambre"
-            }`}
-            periodName={periodName}
-            periodStartDate={periodDates?.startDate}
-            periodEndDate={periodDates?.endDate}
-            pricingType={activeTab}
-          />
-        }
+        title=""
         classNames={{
           content: "max-w-6xl",
         }}
@@ -640,6 +637,9 @@ const RoomPricingWithTabs: React.FC<
         {(() => {
           const roomPricing = roomsPricing.find(
             (rp) => rp.roomId === selectedRoomForPricing
+          );
+          const selectedRoom = filteredRooms.find(
+            (r) => r.id === selectedRoomForPricing
           );
 
           if (!roomPricing) {
@@ -651,44 +651,70 @@ const RoomPricingWithTabs: React.FC<
           }
 
           return (
-            <div className="space-y-6">
-              <UnifiedRoomPricingForm
-                mode={{ type: "single", roomIds: [selectedRoomForPricing] }}
-                ageTypes={ageTypes}
-                roomsPricing={roomsPricing}
-                control={control}
-                setValue={setValue}
-                actions={{
-                  updateBasePrice,
-                  updateMinimumPrice,
-                  addAgeType,
-                  removeAgeType,
-                  updateAgeTypePrice,
-                }}
-                getAgeTypeLabel={getAgeTypeLabel}
-                getAgeTypePosition={getAgeTypePosition}
-                organizeAgeTypes={organizeAgeTypes}
-              />
+            <BlockTitle
+              title={`Tarification - ${selectedRoom?.name || "Chambre"}`}
+              color="#1B4965"
+              defaultFolded={false}
+              forceCanBeFolded={false}
+              rightElementOutside={
+                <div className="flex gap-2 text-sm ml-4 text-gray-600">
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg">📅</span>
+                    <span className="font-medium">Période : {periodName}</span>
+                    {periodDates?.startDate && periodDates?.endDate && (
+                      <span>
+                        ({formatDate(periodDates.startDate)} -{" "}
+                        {formatDate(periodDates.endDate)})
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">
+                      Mode : {pricingTypeLabels[activeTab]}
+                    </span>
+                  </div>
+                </div>
+              }
+            >
+              <div className="space-y-6">
+                <UnifiedRoomPricingForm
+                  mode={{ type: "single", roomIds: [selectedRoomForPricing] }}
+                  ageTypes={ageTypes}
+                  roomsPricing={roomsPricing}
+                  control={control}
+                  setValue={setValue}
+                  actions={{
+                    updateBasePrice,
+                    updateMinimumPrice,
+                    addAgeType,
+                    removeAgeType,
+                    updateAgeTypePrice,
+                  }}
+                  getAgeTypeLabel={getAgeTypeLabel}
+                  getAgeTypePosition={getAgeTypePosition}
+                  organizeAgeTypes={organizeAgeTypes}
+                />
 
-              {/* Actions */}
-              <div className="flex justify-end gap-3 pt-4 border-t">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleClosePricingModal}
-                >
-                  Fermer
-                </Button>
-                <Button
-                  type="button"
-                  onClick={handleSubmit(handleSave, handleFormError)}
-                  disabled={isSaving}
-                  className="bg-green-600 hover:bg-green-700 disabled:opacity-50"
-                >
-                  {isSaving ? "Sauvegarde..." : "Sauvegarder"}
-                </Button>
+                {/* Actions */}
+                <div className="flex justify-end gap-3 pt-4 border-t">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleClosePricingModal}
+                  >
+                    Fermer
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={handleSubmit(handleSave, handleFormError)}
+                    disabled={isSaving}
+                    className="bg-green-600 hover:bg-green-700 disabled:opacity-50"
+                  >
+                    {isSaving ? "Sauvegarde..." : "Sauvegarder"}
+                  </Button>
+                </div>
               </div>
-            </div>
+            </BlockTitle>
           );
         })()}
       </Modal>

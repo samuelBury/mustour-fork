@@ -15,6 +15,7 @@ import { CLIENT_TYPE_OPTIONS, BaseType, ICON_OPTIONS } from "@/types/age-types";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import Image from "@/components/Image/Image";
+import { AgeTypeLink } from "@/components/Links";
 
 interface PricingTableDisplayProps {
   ageTypes: AgeTypeFormData[];
@@ -494,6 +495,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
                 }}
               />
               <div className="flex items-center gap-2 mt-4">
+                <AgeTypeLink />
                 {activeAddSelect === section.key ? (
                   <Select
                     value=""
