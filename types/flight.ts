@@ -67,7 +67,7 @@ export const flightStopoverSchema = z.object({
 export const flightAgencySeatSchema = z.object({
   id: z.string().optional(),
   order: z.number().optional(),
-  ageTypeId: z.string().optional(),
+  ageTypeId: z.string().optional().nullable().default(null),
   isAllAges: z.boolean().default(false),
   seatClass: z.string().optional().nullable(),
   category: seatCategorySchema.optional().default("standard"),

@@ -16,7 +16,7 @@ import {
 
 import { TableForm } from "@/components/Form/TableForm";
 import Button from "@/components/Button";
-import { Pencil, Plus, Trash2, Building2 } from "lucide-react";
+import { Building2, Trash2 } from "lucide-react";
 import { allotmentColumns } from "@/components/Flight/utils";
 import { useSetAtom, useAtomValue } from "jotai";
 import { editModesAtom } from "@/atoms/transport";
@@ -26,6 +26,7 @@ import LabelBlock from "@/components/Form/LabelBlock";
 import BlockTitle from "@/components/BlockTitle";
 import Input from "@/components/Form/Input";
 import Image from "@/components/Image/Image";
+import { DeleteIcon, EditIcon, NewFolderIcon } from "@/components/icons";
 import { contactOptions } from "@/app/constants/hosting";
 import Select from "@/components/Form/Select";
 import { getRowStyleForAgeType } from "@/utils/ageTypeColors";
@@ -178,16 +179,16 @@ export const AllotmentAgencyBlock = ({
                   <Image
                     src="/svgs/icons/search.svg"
                     alt="search"
-                    width={20}
-                    height={20}
+                    width={32} // Correspond à w-8 (32px)
+                    height={32} // Correspond à h-8 (32px)
                     className="w-8 h-8"
                   />
                 </LabelBlock>
                 <Image
                   src="/svgs/icons/creation2.svg"
                   alt="creation"
-                  width={20}
-                  height={20}
+                  width={32} // Correspond à w-8
+                  height={32} // Correspond à h-8
                   className="w-8 h-8"
                 />
               </div>
@@ -217,15 +218,15 @@ export const AllotmentAgencyBlock = ({
                 <Image
                   src="/svgs/icons/search.svg"
                   alt="search"
-                  width={20}
-                  height={20}
+                  width={32} // Correspond à w-8
+                  height={32} // Correspond à h-8
                   className="w-8 h-8"
                 />
                 <Image
                   src="/svgs/icons/creation2.svg"
                   alt="creation"
-                  width={20}
-                  height={20}
+                  width={32} // Correspond à w-8
+                  height={32} // Correspond à h-8
                   className="w-8 h-8"
                 />
               </div>
@@ -233,65 +234,62 @@ export const AllotmentAgencyBlock = ({
           </div>
         }
       >
-        <div className="space-y-6">
-          <div>
-            <h4 className="text-lg font-semibold mb-3">Sièges alloués</h4>
-            <TableForm<FlightAgencySeatFormData>
-              columns={columns}
-              data={seatsFields as unknown as FlightAgencySeatFormData[]}
-              onAdd={handleAddSeat}
-              onRemove={handleRemoveSeat}
-              addButtonText="+ Créer un allotment"
-              getRowStyle={getRowStyle}
-              classNames={{
-                tableClassName: "w-full",
-                headerClassName: "border text-center",
-                rowClassName: "border-b hover:bg-gray-50",
-                cellClassName: "p-2",
-                addButtonClassName: "mt-4 ",
-              }}
-              errors={errors}
-              arrayFieldName={`allotmentAgencies.${agencyIndex}.flightAgencySeats`}
-              actions={(_, i) => (
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="transparent"
-                    onClick={() => handleRemoveSeat(i)}
-                    className="p-1 text-red-600"
-                  >
-                    <Trash2 size={16} />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="transparent"
-                    onClick={() => {
-                      const seat = seatsFields[
-                        i
-                      ] as unknown as FlightAgencySeatFormData;
-                      const seatId = seat?.id || `temp_${i}`;
-                      setEditModesAtom((prev) => ({
-                        ...prev,
-                        [seatId]: !prev[seatId],
-                      }));
-                    }}
-                    className="p-1 text-blue-600"
-                  >
-                    <Pencil size={16} />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="transparent"
-                    onClick={handleAddSeat}
-                    className="p-1 text-green-600"
-                  >
-                    <Plus size={16} />
-                  </Button>
-                </div>
-              )}
-            />
-          </div>
-        </div>
+        <>
+          <h4 className="text-lg font-semibold mb-3">Sièges alloués</h4>
+          <TableForm<FlightAgencySeatFormData>
+            columns={columns}
+            data={seatsFields as unknown as FlightAgencySeatFormData[]}
+            onAdd={handleAddSeat}
+            onRemove={handleRemoveSeat}
+            addButtonText="+ Créer un allotment"
+            getRowStyle={getRowStyle}
+            classNames={{
+              // tableClassName: "w-full",
+              headerClassName: "border text-center",
+              rowClassName: "border-b hover:bg-gray-50",
+              cellClassName: "p-2",
+              addButtonClassName: "mt-4 ",
+            }}
+            errors={errors}
+            arrayFieldName={`allotmentAgencies.${agencyIndex}.flightAgencySeats`}
+            actions={(_, i) => (
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="transparent"
+                  onClick={() => handleRemoveSeat(i)}
+                  className="p-1 text-red-600"
+                >
+                  <DeleteIcon size="md" />
+                </Button>
+                <Button
+                  variant="transparent"
+                  onClick={handleAddSeat}
+                  className="p-1 text-green-600"
+                >
+                  <NewFolderIcon size="md" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="transparent"
+                  onClick={() => {
+                    const seat = seatsFields[
+                      i
+                    ] as unknown as FlightAgencySeatFormData;
+                    const seatId = seat?.id || `temp_${i}`;
+                    setEditModesAtom((prev) => ({
+                      ...prev,
+                      [seatId]: !prev[seatId],
+                    }));
+                  }}
+                  className="p-1 text-blue-600"
+                >
+                  <EditIcon size="md" />
+                </Button>
+              </div>
+            )}
+          />
+        </>
       </BlockTitle>
 
       <BaggagePolicyModal

@@ -29,6 +29,9 @@ import Select from "@/components/Form/Select";
 import Input from "@/components/Form/Input";
 import { getRowStyleForAgeType } from "@/utils/ageTypeColors";
 import { SeatPurchaseData } from "@/types/seatPurchase";
+import { DeleteIcon } from "@/components/icons";
+import { EditIcon } from "@/components/icons";
+import { NewFolderIcon } from "@/components/icons";
 
 interface SaleManagementProps {
   control: Control<FlightFormData>;
@@ -208,7 +211,7 @@ export const SaleManagement = ({
               onClick={() => removeSale(i)}
               className="p-1 text-red-600"
             >
-              <Trash2 size={16} />
+              <DeleteIcon size="md" />
             </Button>
             <Button
               variant="transparent"
@@ -220,14 +223,14 @@ export const SaleManagement = ({
               }
               className="p-1 text-blue-600"
             >
-              <Pencil size={16} />
+              <EditIcon size="md" />
             </Button>
             <Button
               variant="transparent"
               onClick={handleAddSale}
               className="p-1 text-green-600"
             >
-              <Plus size={16} />
+              <NewFolderIcon size="md" />
             </Button>
           </div>
         )}

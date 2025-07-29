@@ -45,47 +45,60 @@ export function TableForm<T>({
 }: TableFormProps<T>) {
   return (
     <div>
-      <table className={tableClassName}>
-        <thead className="bg-primary-950 text-white">
-          <tr>
-            {columns.map((col) => (
-              <th
-                key={col.key}
-                className={twMerge("p-2 border text-center", headerClassName)}
-              >
-                {col.header}
-              </th>
-            ))}
-            {(actions || onRemove) && (
-              <th className={headerClassName}>Actions</th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((item, idx) => {
-            const rowErrors = errors
-              ? get(errors, `${arrayFieldName}.${idx}`)
-              : null;
+      {/* Conteneur avec scroll horizontal - plus spécifique */}
+      <div className="overflow-x-auto w-full">
+        <table
+          className={twMerge(
+            "min-w-max table-auto whitespace-nowrap",
+            tableClassName
+          )}
+        >
+          <thead className="bg-primary-950 text-white">
+            <tr>
+              {columns.map((col) => (
+                <th
+                  key={col.key}
+                  className={twMerge(
+                    "p-2 border text-center min-w-[100px]",
+                    headerClassName
+                  )}
+                >
+                  {col.header}
+                </th>
+              ))}
+              {(actions || onRemove) && (
+                <th className={twMerge("min-w-[120px]", headerClassName)}>
+                  Actions
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((item, idx) => {
+              const rowErrors = errors
+                ? get(errors, `${arrayFieldName}.${idx}`)
+                : null;
 
-            const rowStyle = getRowStyle ? getRowStyle(item) : {};
+              const rowStyle = getRowStyle ? getRowStyle(item) : {};
 
-            return (
-              <TableRow
-                key={idx}
-                item={item}
-                index={idx}
-                columns={columns}
-                onRemove={onRemove}
-                actions={actions}
-                errors={rowErrors}
-                rowClassName={rowClassName}
-                cellClassName={cellClassName}
-                rowStyle={rowStyle}
-              />
-            );
-          })}
-        </tbody>
-      </table>
+              return (
+                <TableRow
+                  key={idx}
+                  item={item}
+                  index={idx}
+                  columns={columns}
+                  onRemove={onRemove}
+                  actions={actions}
+                  errors={rowErrors}
+                  rowClassName={rowClassName}
+                  cellClassName={cellClassName}
+                  rowStyle={rowStyle}
+                />
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       {addButtonText && (
         <Button onClick={onAdd} className={addButtonClassName}>
           {addButtonText}
