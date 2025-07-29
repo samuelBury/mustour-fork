@@ -140,7 +140,10 @@ export const AddButton: React.FC<AddButtonProps> = ({
           Choisir un type d'âge :
         </p>
         <Select
-          options={[{ label: "Choisir un type d'age", value: "" }, ...options]}
+          options={[
+            { label: "Choisir un type de personne", value: "" },
+            ...options,
+          ]}
           onChange={(e) => handleSelect(e.target.value)}
           value=""
           className="border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"

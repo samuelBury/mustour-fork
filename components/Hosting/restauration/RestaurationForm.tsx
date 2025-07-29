@@ -144,7 +144,7 @@ export function RestorationForm({ ageTypes, periodId, subPeriodId }: Props) {
                 <thead className="bg-blue-600">
                   <tr>
                     <th className="text-white flex items-center gap-2 font-semibold px-4 py-3 text-left border border-white">
-                      Type de client
+                      Type de personne
                       <AgeTypeLink className="self-end" />
                     </th>
                     {currentMeals.map((meal) => (

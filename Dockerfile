@@ -1,21 +1,23 @@
-# Use a specific Node.js 20.10 image
-FROM node:20.10-alpine 
+# 1. Base légère
+FROM node:20-slim
 
-# Create working directory 
+# 2. Installer les dépendances système nécessaires
+RUN apt-get update && apt-get install -y openssl
+
+# 3. Dossier de travail
 WORKDIR /app
 
-# Copy your project files
-COPY package*.json ./
-COPY ./ ./
+# 4. Copier uniquement les fichiers nécessaires
+COPY package.json package-lock.json* yarn.lock* ./
 
-# Install dependencies
-RUN npm install
+# 5. Installer les dépendances (ignorer les peer deps)
+RUN npm install --legacy-peer-deps
 
-# Build your Next.js application
+# 6. Copier le reste du code
+COPY . .
+
+# 7. Construire l'app Next.js
 RUN npm run build
 
-# Expose the port Next will use
-EXPOSE 3000
-
-# Command to start your application
-CMD ["npm", "run", "dev"]
+# 8. Lancer le serveur en production
+CMD ["npm", "start"]

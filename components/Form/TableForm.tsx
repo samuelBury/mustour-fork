@@ -86,9 +86,11 @@ export function TableForm<T>({
           })}
         </tbody>
       </table>
-      <Button onClick={onAdd} className={addButtonClassName}>
-        {addButtonText}
-      </Button>
+      {addButtonText && (
+        <Button onClick={onAdd} className={addButtonClassName}>
+          {addButtonText}
+        </Button>
+      )}
     </div>
   );
 }

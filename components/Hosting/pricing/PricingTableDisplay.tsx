@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback } from "react";
+import React, { useMemo, useCallback, useState } from "react";
 import { Plus, Copy, Trash2 } from "lucide-react";
 import { usePricingTable } from "@/hooks/hosting/usePricingTable";
 import { AGE_TYPE_COLORS, getAgeTypeRowStyle } from "@/utils/ageTypeColors";
@@ -51,6 +51,8 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
     duplicateRow,
     getPositionLabel,
   } = usePricingTable({ ageTypes, roomPricing, onUpdatePricing });
+
+  const [activeAddSelect, setActiveAddSelect] = useState<string | null>(null);
 
   /**
    * Détermine quelles sections du tableau afficher selon les données disponibles
@@ -299,7 +301,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
     (sectionKey: keyof typeof tableData): Column<PricingTableRow> => {
       return {
         key: "ageType",
-        header: "Type d'âge",
+        header: "Type de personne",
         cell: createAgeTypeCell(sectionKey),
       };
     },
@@ -424,7 +426,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
       {/* En-tête du composant */}
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-medium text-gray-900">
-          Tarification par type d'âge
+          Tarification par type de personne
         </h3>
       </div>
 
@@ -442,7 +444,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
               cellClassName: "border-gray-200",
               addButtonClassName: "mt-4 w-full border-dashed",
             }}
-            addButtonText="Ajouter un type d'âge"
+            addButtonText="Ajouter un type de personne"
           />
         </div>
       ) : (
@@ -490,16 +492,42 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
                   cellClassName: "border-gray-200 text-center",
                   addButtonClassName: "mt-4 w-full border-dashed",
                 }}
-                // Texte du bouton d'ajout adapté à la section
-                addButtonText={`Ajouter un ${
-                  section.key === "adults"
-                    ? "adulte"
-                    : section.key === "children" ||
-                      section.key === "childrenOutside"
-                    ? "enfant/adolescent"
-                    : "bébé"
-                }`}
               />
+              <div className="flex items-center gap-2 mt-4">
+                {activeAddSelect === section.key ? (
+                  <Select
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        // Ajouter une ligne vide puis mettre à jour avec le type sélectionné
+                        addRow(section.key);
+                        const newRowIndex = section.data.length;
+                        updateCell(
+                          section.key,
+                          newRowIndex,
+                          "ageType",
+                          e.target.value
+                        );
+                        setActiveAddSelect(null);
+                      }
+                    }}
+                    options={[
+                      { value: "", label: "-- Choisir un type --" },
+                      ...getAvailableAgeTypes(
+                        null,
+                        getSectionBaseType(section.key, false)
+                      ).map((ageType) => ({
+                        value: ageType.id,
+                        label: `${ageType.label} (${ageType.minAge}-${ageType.maxAge} ans)`,
+                      })),
+                    ]}
+                  />
+                ) : (
+                  <Button onClick={() => setActiveAddSelect(section.key)}>
+                    Ajouter un type de personne
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         ))
