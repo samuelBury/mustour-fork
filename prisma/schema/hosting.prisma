@@ -292,6 +292,7 @@ model PricingSubPeriod {
   restorationLines   RestorationLine[]
   RoomAvailability   RoomAvailability[]
   RoomPrice          RoomPrice[]
+  tripPartialPricings TripAccommodationPartialPricing[]
 
   @@index([pricingPeriodId])
 }

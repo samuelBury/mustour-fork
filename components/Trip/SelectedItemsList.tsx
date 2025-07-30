@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { ChevronUp, ChevronDown, Search } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -6,6 +6,7 @@ import BlockTitle from "@/components/BlockTitle";
 import { OrganigrammeItem } from "@/types/trip";
 import Button from "@/components/Button";
 import OrganigrammeModal from "./OrganigrammeModal";
+import PeriodSelectionModal from "./PeriodSelectionModal";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 import { BaggageSection } from "@/components/Flight/BaggageSection";
 import {
@@ -70,8 +71,11 @@ export default function SelectedItemsList({
   onReorderItems,
 }: SelectedItemsListProps) {
   const hasItems = items.length > 0;
-  const { selectedItems, addItem, removeItem } = useOrganigramme();
-
+  const { selectedItems, addItem, removeItem, updateAccommodationPeriod } =
+    useOrganigramme();
+  const [periodModalOpen, setPeriodModalOpen] = useState(false);
+  const [selectedAccommodation, setSelectedAccommodation] =
+    useState<OrganigrammeItem | null>(null);
   // Hooks from useSelectedItems
   const {
     modalState: { isOpen: modalOpen, linkedItem, close: closeModal },
@@ -139,6 +143,14 @@ export default function SelectedItemsList({
 
   const groupKeys = React.useMemo(() => Object.keys(grouped), [grouped]);
 
+  // Helper pour afficher le statut de tarification
+  const getPeriodDisplay = (item: OrganigrammeItem) => {
+    if (!item.pricingPeriodId) return "Aucune";
+    const partialCount =
+      item.partialPricings?.filter((p) => p.isPartial).length || 0;
+    return partialCount > 0 ? `${partialCount} partielle(s)` : "Complète";
+  };
+
   if (!hasItems) return null;
 
   return (
@@ -176,6 +188,7 @@ export default function SelectedItemsList({
               <th className="p-2 border">Arrivée</th>
               <th className="p-2 border">Aéroport</th>
               <th className="p-2 border">Bagages</th>
+              <th className="p-2 border">Periode</th>
               <th className="p-2 border">Nbre de places</th>
               <th className="p-2 border"></th>
             </tr>
@@ -330,6 +343,19 @@ export default function SelectedItemsList({
                           )}
                         </td>
                         <td className="p-2 border">
+                          {item.section === "hebergement" && (
+                            <div
+                              onClick={() => {
+                                setSelectedAccommodation(item);
+                                setPeriodModalOpen(true);
+                              }}
+                              className="cursor-pointer hover:text-blue-600"
+                            >
+                              {getPeriodDisplay(item)}
+                            </div>
+                          )}
+                        </td>
+                        <td className="p-2 border">
                           {(item.pax as number) || 0}
                         </td>
                         <td className="p-2 border">
@@ -385,6 +411,26 @@ export default function SelectedItemsList({
           </tbody>
         </table>
       </BlockTitle>
+
+      {selectedAccommodation && (
+        <PeriodSelectionModal
+          isOpen={periodModalOpen}
+          onClose={() => setPeriodModalOpen(false)}
+          hostingId={
+            selectedAccommodation.hostingId || selectedAccommodation.id
+          }
+          pricingPeriodId={selectedAccommodation.pricingPeriodId || null}
+          partialPricings={selectedAccommodation.partialPricings || []}
+          onSave={(periodId, partialPricings) => {
+            updateAccommodationPeriod(
+              selectedAccommodation.id!,
+              periodId,
+              partialPricings
+            );
+            setPeriodModalOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }

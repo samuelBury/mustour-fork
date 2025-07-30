@@ -36,6 +36,14 @@ const formatTripData = (data: {
   accommodations?: (TripAccommodation & {
     hosting: Hosting;
     pricingPeriod: PricingPeriod | null;
+    partialPricings?: {
+      id: string;
+      tripAccommodationId: string;
+      subPeriodId: string;
+      isPartial: boolean;
+      createdAt: Date;
+      updatedAt: Date;
+    }[];
   })[];
 }) => {
   return {
@@ -94,6 +102,14 @@ const formatTripData = (data: {
                 generalInfos: GeneralInfos;
               };
               pricingPeriod: PricingPeriod;
+              partialPricings?: {
+                id: string;
+                tripAccommodationId: string;
+                subPeriodId: string;
+                isPartial: boolean;
+                createdAt: Date;
+                updatedAt: Date;
+              }[];
             }
           ) => ({
             ...accommodation,
@@ -103,6 +119,7 @@ const formatTripData = (data: {
             city: accommodation.hosting.city,
             country: accommodation.hosting.country,
             pax: accommodation.hosting?.generalInfos?.numberOfMaxPeople,
+            partialPricings: accommodation.partialPricings || [],
           })
         )
       : [],

@@ -4,6 +4,7 @@ import {
   Direction,
   OrganigrammeItem,
   TripFormData,
+  TripAccommodationPartialPricing,
 } from "@/types/trip";
 
 export function useOrganigramme(initialTripData?: TripFormData) {
@@ -27,7 +28,17 @@ export function useOrganigramme(initialTripData?: TripFormData) {
   >({
     transport: initialTripData?.flights || [],
     transfert: initialTripData?.transfers || [],
-    hebergement: initialTripData?.accommodations || [],
+    hebergement: (initialTripData?.accommodations || []).map(acc => ({
+      ...acc,
+      partialPricings: acc.partialPricings?.map(pp => ({
+        id: pp.id || "",
+        tripAccommodationId: pp.tripAccommodationId || "",
+        subPeriodId: pp.subPeriodId || "",
+        isPartial: pp.isPartial || false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })) || [],
+    })) as OrganigrammeItem[],
     restaurations: [],
     activites: [],
     other: [],
@@ -186,6 +197,31 @@ export function useOrganigramme(initialTripData?: TripFormData) {
     // globalOrder sera mis à jour par l'effet useEffect
   };
 
+  // Fonction pour mettre à jour la période et les tarifications partielles d'un hébergement
+  const updateAccommodationPeriod = (
+    itemId: string,
+    periodId: string,
+    partialPricings: TripAccommodationPartialPricing[]
+  ) => {
+    setSelectedItems((prev) => {
+      const updatedItems = {
+        ...prev,
+        hebergement: prev.hebergement.map((item) => {
+          if (item.id === itemId) {
+            const updated = {
+              ...item,
+              pricingPeriodId: periodId || null, // Convertir chaîne vide en null
+              partialPricings,
+            };
+            return updated;
+          }
+          return item;
+        }),
+      };
+      return updatedItems;
+    });
+  };
+
   return {
     transport,
     setTransport,
@@ -211,5 +247,6 @@ export function useOrganigramme(initialTripData?: TripFormData) {
     removeItem,
     globalOrder,
     onReorderAllItems,
+    updateAccommodationPeriod,
   };
 }

@@ -1,7 +1,8 @@
 import React from "react";
 import { twMerge } from "tailwind-merge";
 
-interface CheckboxProps {
+interface CheckboxProps
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "className"> {
   label: string;
   className?: {
     container?: string;
@@ -9,7 +10,6 @@ interface CheckboxProps {
     input?: string;
   };
   icon?: React.ReactNode;
-  props?: React.HTMLAttributes<HTMLInputElement>;
 }
 
 const Checkbox: React.FC<CheckboxProps> = ({

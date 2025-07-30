@@ -324,28 +324,66 @@ export async function createOrUpdateTripAccommodations({
       accommodation.dbId &&
       existingAccommodationIds.includes(accommodation.dbId)
     ) {
+      // Mettre à jour l'hébergement
       await client.tripAccommodation.update({
         where: { id: accommodation.dbId },
         data: {
           hostingId: accommodation.hostingId,
           pricingPeriodId: accommodation.pricingPeriodId
             ? accommodation.pricingPeriodId
-            : undefined,
+            : null,
           order: accommodation.order || 0,
         },
       });
+
+      // Gérer les tarifications partielles
+      if (
+        accommodation.partialPricings &&
+        "tripAccommodationPartialPricing" in client
+      ) {
+        // Supprimer les anciennes tarifications partielles
+        await client.tripAccommodationPartialPricing.deleteMany({
+          where: { tripAccommodationId: accommodation.dbId },
+        });
+
+        // Créer les nouvelles tarifications partielles
+        if (accommodation.partialPricings.length > 0) {
+          await client.tripAccommodationPartialPricing.createMany({
+            data: accommodation.partialPricings.map((pp) => ({
+              tripAccommodationId: accommodation.dbId!,
+              subPeriodId: pp.subPeriodId,
+              isPartial: pp.isPartial,
+            })),
+          });
+        }
+      }
     } else {
-      console.log("create accommodation", accommodation, id);
-      await client.tripAccommodation.create({
+      // Créer le nouvel hébergement
+      const newAccommodation = await client.tripAccommodation.create({
         data: {
           hostingId: accommodation.id,
           pricingPeriodId: accommodation.pricingPeriodId
             ? accommodation.pricingPeriodId
-            : undefined,
+            : null,
           tripId: id,
           order: accommodation.order || 0,
         },
       });
+
+      // Gérer les tarifications partielles pour le nouvel hébergement
+      if (
+        accommodation.partialPricings &&
+        accommodation.partialPricings.length > 0 &&
+        "tripAccommodationPartialPricing" in client
+      ) {
+        await client.tripAccommodationPartialPricing.createMany({
+          data: accommodation.partialPricings.map((pp) => ({
+            tripAccommodationId: newAccommodation.id,
+            subPeriodId: pp.subPeriodId,
+            isPartial: pp.isPartial,
+          })),
+        });
+      }
     }
   }
 }

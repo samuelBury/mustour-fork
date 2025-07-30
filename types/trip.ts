@@ -7,6 +7,7 @@ import {
   Flight,
   TripTransfer,
   TripFlight,
+  TripAccommodationPartialPricing as PrismaTripAccommodationPartialPricing,
 } from "@prisma/client";
 import { z } from "zod";
 
@@ -82,8 +83,18 @@ export const TripAccommodationSchema = z.object({
   dbId: z.string().uuid().optional(),
   tripId: z.string().uuid().optional(),
   hostingId: z.string().uuid().optional(),
-  pricingPeriodId: z.string().uuid().optional().nullish(),
+  pricingPeriodId: z.string().optional().nullable(),
   order: z.number().default(0),
+  partialPricings: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        tripAccommodationId: z.string().optional(),
+        subPeriodId: z.string().optional(),
+        isPartial: z.boolean().optional(),
+      })
+    )
+    .optional(),
 });
 
 export const TripFormSchema = z.object({
@@ -134,9 +145,18 @@ export interface OrganigrammeItem {
     | "RESTAURATION"
     | "ACTIVITE"
     | "OTHER";
+  partialPricings?: TripAccommodationPartialPricing[];
 
-  [key: string]: string | number | undefined | Date | DirectionSchema;
+  [key: string]:
+    | string
+    | number
+    | undefined
+    | Date
+    | DirectionSchema
+    | TripAccommodationPartialPricing[];
 }
+
+export type TripAccommodationPartialPricing = PrismaTripAccommodationPartialPricing;
 
 export type TripWithAllRelations = Trip & {
   flights: (TripFlight & {
@@ -148,5 +168,6 @@ export type TripWithAllRelations = Trip & {
   accommodations: (TripAccommodation & {
     hosting: Hosting;
     pricingPeriod: PricingPeriod | null;
+    partialPricings?: TripAccommodationPartialPricing[];
   })[];
 };

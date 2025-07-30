@@ -38,6 +38,7 @@ export async function findTripById(id: string): Promise<TripWithAllRelations> {
             },
           },
           pricingPeriod: true,
+          partialPricings: true,
         },
       },
     },
@@ -104,6 +105,7 @@ export async function getTripAccommodations(tripId: string) {
     include: {
       hosting: true, // Inclure les détails de l'hébergement
       pricingPeriod: true, // Inclure les détails de la période tarifaire
+      partialPricings: true, // Inclure les tarifications partielles
     },
   });
 }
