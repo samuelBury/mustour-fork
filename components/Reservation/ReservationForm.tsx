@@ -36,6 +36,8 @@ export default function ReservationForm({ initialData }: ReservationFormProps) {
     initialData?.temporaryClient ? true : false
   );
 
+  const isNewReservation = !initialData?.id;
+
   const {
     register,
     handleSubmit,
@@ -60,16 +62,16 @@ export default function ReservationForm({ initialData }: ReservationFormProps) {
 
   const onSubmit = async (data: ReservationFormData) => {
     try {
-      const result = initialData?.id
+      const result = isNewReservation
         ? await createReservation(data)
-        : await updateReservation(initialData!.id, data);
-
+        : await updateReservation(initialData?.id, data);
+      console.log("result", result, initialData);
       if (result.success && result.data) {
         toast({
-          title: initialData?.id
+          title: isNewReservation
             ? "Réservation créée!"
             : "Réservation mise à jour!",
-          description: initialData?.id
+          description: isNewReservation
             ? "La réservation a été créée avec succès"
             : "La réservation a été mise à jour avec succès",
         });
@@ -82,6 +84,7 @@ export default function ReservationForm({ initialData }: ReservationFormProps) {
         });
       }
     } catch (error) {
+      console.error("Error in ReservationForm", error);
       toast({
         title: "Erreur",
         description: "Une erreur inattendue est survenue",
@@ -137,7 +140,7 @@ export default function ReservationForm({ initialData }: ReservationFormProps) {
       <form onSubmit={handleSubmit(onSubmit)}>
         <BlockTitle
           title={
-            initialData?.id
+            isNewReservation
               ? "Nouvelle Réservation"
               : `Réservation #${initialData?.id.slice(0, 8)}`
           }
@@ -331,12 +334,12 @@ export default function ReservationForm({ initialData }: ReservationFormProps) {
           >
             <Save className="w-4 h-4" />
             {isSubmitting
-              ? initialData?.id
-                ? "Mise à jour en cours..."
-                : "Création en cours..."
-              : initialData?.id
-              ? "Mettre à jour"
-              : "Créer la réservation"}
+              ? isNewReservation
+                ? "Création en cours..."
+                : "Mise à jour en cours..."
+              : isNewReservation
+              ? "Créer la réservation"
+              : "Mettre à jour la réservation"}
           </Button>
         </div>
       </form>

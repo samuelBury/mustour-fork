@@ -52,10 +52,7 @@ export async function createReservation(formData: ReservationFormData) {
     }).error();
     return {
       success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Erreur lors de la création de la réservation",
+      error: "Erreur lors de la création de la réservation",
     };
   }
 }
