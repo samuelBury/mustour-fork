@@ -1,0 +1,189 @@
+import * as reservationQueries from "@/repository/reservation/queries";
+import * as reservationMutations from "@/repository/reservation/mutations";
+import { searchClients } from "@/repository/client/queries";
+import { searchActiveTrips, getTripByIdWithDetails } from "@/repository/trip/queries";
+import { Prisma, ReservationStatus } from "@prisma/client";
+import { ReservationFormData } from "@/types/reservation";
+
+export const reservationService = {
+  async createReservation(data: {
+    tripId: string;
+    clientId?: string;
+    temporaryClient?: {
+      firstName: string;
+      lastName: string;
+      email?: string;
+      phone?: string;
+    };
+    organizationId: string;
+  }) {
+    // Verify that the trip exists and is active
+    const trip = await getTripByIdWithDetails(
+      data.tripId,
+      data.organizationId
+    );
+    if (!trip) {
+      throw new Error("Voyage introuvable");
+    }
+
+    const now = new Date();
+    if (trip.endDate < now) {
+      throw new Error("Ce voyage est expiré");
+    }
+
+    // Create temporary client if needed
+    let temporaryClientId: string | undefined;
+    if (!data.clientId && data.temporaryClient) {
+      const tempClient = await reservationMutations.createTemporaryClient({
+        firstName: data.temporaryClient.firstName,
+        lastName: data.temporaryClient.lastName,
+        email: data.temporaryClient.email,
+        phone: data.temporaryClient.phone,
+      });
+      temporaryClientId = tempClient.id;
+    }
+
+    if (!data.clientId && !temporaryClientId) {
+      throw new Error("Un client doit être sélectionné ou créé");
+    }
+
+    // Prepare reservation data
+    const reservationData: Prisma.ReservationCreateInput = {
+      trip: { connect: { id: data.tripId } },
+      organization: { connect: { id: data.organizationId } },
+      currency: trip.currency || "EUR",
+      status: ReservationStatus.REQUEST,
+    };
+
+    if (data.clientId) {
+      reservationData.client = { connect: { id: data.clientId } };
+    }
+    if (temporaryClientId) {
+      reservationData.temporaryClient = { connect: { id: temporaryClientId } };
+    }
+
+    // Create reservation without automatic trip items
+    return reservationMutations.createReservation(reservationData);
+  },
+
+  async searchClients(organizationId: string, search: string) {
+    return searchClients(organizationId, search);
+  },
+
+  async searchTrips(organizationId: string, search: string) {
+    return searchActiveTrips(organizationId, search);
+  },
+
+  async getReservations(
+    organizationId: string,
+    filters?: {
+      status?: ReservationStatus;
+      tripId?: string;
+      clientId?: string;
+    }
+  ) {
+    return reservationQueries.getReservations(organizationId, filters);
+  },
+
+  async getReservationById(id: string, organizationId: string) {
+    const reservation = await reservationQueries.getReservationById(
+      id,
+      organizationId
+    );
+    if (!reservation) {
+      throw new Error("Réservation introuvable");
+    }
+    return reservation;
+  },
+
+  async updateReservationStatus(
+    id: string,
+    status: ReservationStatus,
+    organizationId: string
+  ) {
+    return reservationMutations.updateReservationStatus(
+      id,
+      status,
+      organizationId
+    );
+  },
+
+  async deleteReservation(id: string, organizationId: string) {
+    return reservationMutations.deleteReservation(id, organizationId);
+  },
+
+  async updateReservation(
+    id: string,
+    data: ReservationFormData & { organizationId: string }
+  ) {
+    // Verify that the trip exists and is active
+    const trip = await getTripByIdWithDetails(
+      data.tripId,
+      data.organizationId
+    );
+    if (!trip) {
+      throw new Error("Voyage introuvable");
+    }
+
+    const now = new Date();
+    if (trip.endDate < now) {
+      throw new Error("Ce voyage est expiré");
+    }
+
+    // Get existing reservation
+    const existingReservation = await reservationQueries.getReservationById(
+      id,
+      data.organizationId
+    );
+    if (!existingReservation) {
+      throw new Error("Réservation introuvable");
+    }
+
+    // Handle temporary client update/creation
+    let temporaryClientId: string | undefined =
+      existingReservation.temporaryClientId || undefined;
+
+    if (!data.clientId && data.temporaryClient) {
+      if (existingReservation.temporaryClientId) {
+        // Update existing temporary client
+        await reservationMutations.updateTemporaryClient(
+          existingReservation.temporaryClientId,
+          {
+            firstName: data.temporaryClient.firstName,
+            lastName: data.temporaryClient.lastName,
+            email: data.temporaryClient.email,
+            phone: data.temporaryClient.phone,
+          }
+        );
+      } else {
+        // Create new temporary client
+        const tempClient = await reservationMutations.createTemporaryClient({
+          firstName: data.temporaryClient.firstName,
+          lastName: data.temporaryClient.lastName,
+          email: data.temporaryClient.email,
+          phone: data.temporaryClient.phone,
+        });
+        temporaryClientId = tempClient.id;
+      }
+    }
+
+    const updateData: Prisma.ReservationUpdateInput = {
+      trip: { connect: { id: data.tripId } },
+      currency: trip.currency || "EUR",
+    };
+
+    if (data.clientId) {
+      updateData.client = { connect: { id: data.clientId } };
+      updateData.temporaryClient = { disconnect: true };
+    } else if (temporaryClientId) {
+      updateData.temporaryClient = { connect: { id: temporaryClientId } };
+      updateData.client = { disconnect: true };
+    }
+
+    return reservationMutations.updateReservation(
+      id,
+      data.organizationId,
+      updateData
+    );
+  },
+};

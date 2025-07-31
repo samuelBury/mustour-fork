@@ -1,6 +1,7 @@
+"use client";
 import { MapPin, ChevronDown, ChevronRight } from "lucide-react";
 import { twMerge } from "tailwind-merge";
-import { useState, Children, useEffect } from "react";
+import { useState, Children } from "react";
 import Button from "./Button";
 
 interface BlockTitleProps {
@@ -44,10 +45,6 @@ const BlockTitle = ({
     forceCanBeFolded !== undefined
       ? forceCanBeFolded
       : Children.count(children) > 0;
-
-  useEffect(() => {
-    setIsFolded(defaultFolded);
-  }, [defaultFolded]);
 
   return (
     <>

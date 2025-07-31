@@ -24,65 +24,69 @@ model Trip {
   accommodations  TripAccommodation[]
   flights         TripFlight[]
   transfers       TripTransfer[]
+  Reservation     Reservation[]
 }
 
 /// ------------------------------------------------
 /// 2. Les vols
 model TripFlight {
-  id        String           @id @default(uuid())
-  tripId    String
-  flightId  String
-  direction FlightDirection? @default(ALLER)
-  order     Int              @default(0)
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
-  flight    Flight           @relation(fields: [flightId], references: [id], onDelete: Cascade)
-  trip      Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  id                String              @id @default(uuid())
+  tripId            String
+  flightId          String
+  direction         FlightDirection?    @default(ALLER)
+  order             Int                 @default(0)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  flight            Flight              @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  trip              Trip                @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  ReservationFlight ReservationFlight[]
 }
 
 /// ------------------------------------------------
 /// 3. Les transferts — on utilise Autocar
 model TripTransfer {
-  id        String            @id @default(uuid())
-  tripId    String
-  autocarId String
-  direction TransferDirection @default(ALLER)
-  order     Int               @default(0)
-  createdAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
-  autocar   Autocar           @relation(fields: [autocarId], references: [id], onDelete: Cascade)
-  trip      Trip              @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  id                  String                @id @default(uuid())
+  tripId              String
+  autocarId           String
+  direction           TransferDirection     @default(ALLER)
+  order               Int                   @default(0)
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  autocar             Autocar               @relation(fields: [autocarId], references: [id], onDelete: Cascade)
+  trip                Trip                  @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  ReservationTransfer ReservationTransfer[]
 }
 
 /// ------------------------------------------------
 /// 4. Les hébergements — on référence une période tarifaire
 model TripAccommodation {
-  id              String         @id @default(uuid())
-  tripId          String
-  hostingId       String
-  pricingPeriodId String?
-  order           Int            @default(0)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  hosting         Hosting        @relation(fields: [hostingId], references: [id], onDelete: Cascade)
-  pricingPeriod   PricingPeriod? @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
-  trip            Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  partialPricings TripAccommodationPartialPricing[]
+  id                       String                            @id @default(uuid())
+  tripId                   String
+  hostingId                String
+  pricingPeriodId          String?
+  order                    Int                               @default(0)
+  createdAt                DateTime                          @default(now())
+  updatedAt                DateTime                          @updatedAt
+  hosting                  Hosting                           @relation(fields: [hostingId], references: [id], onDelete: Cascade)
+  pricingPeriod            PricingPeriod?                    @relation(fields: [pricingPeriodId], references: [id], onDelete: Cascade)
+  trip                     Trip                              @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  partialPricings          TripAccommodationPartialPricing[]
+  ReservationAccommodation ReservationAccommodation[]
 }
 
 /// ------------------------------------------------
 /// 5. Tarification partielle des sous-périodes
 model TripAccommodationPartialPricing {
-  id                  String            @id @default(uuid())
+  id                  String   @id @default(uuid())
   tripAccommodationId String
   subPeriodId         String
-  isPartial           Boolean           @default(false)
-  createdAt           DateTime          @default(now())
-  updatedAt           DateTime          @updatedAt
-  
-  tripAccommodation   TripAccommodation @relation(fields: [tripAccommodationId], references: [id], onDelete: Cascade)
-  subPeriod           PricingSubPeriod  @relation(fields: [subPeriodId], references: [id])
-  
+  isPartial           Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tripAccommodation TripAccommodation @relation(fields: [tripAccommodationId], references: [id], onDelete: Cascade)
+  subPeriod         PricingSubPeriod  @relation(fields: [subPeriodId], references: [id])
+
   @@unique([tripAccommodationId, subPeriodId])
   @@index([tripAccommodationId])
 }

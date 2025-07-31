@@ -109,6 +109,7 @@ model Client {
   payers             PayerLink[]          @relation("ClientPayers")
   paying_for         PayerLink[]          @relation("PayingForClients")
   secondaryAddresses SecondaryAddress[]
+  Reservation        Reservation[]
 
   @@unique([firstName, lastName, address, postalCode, city, country])
   @@map("clients")

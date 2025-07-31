@@ -58,6 +58,7 @@ model Organization {
   Trip               Trip[]
   users              User[]
   clients            Client[]
+  Reservation        Reservation[]
 }
 
 model Settings {
@@ -77,7 +78,7 @@ model Settings {
 
 model SettingValue_reservationClass {
   id         String   @id @default(uuid())
-  code       String   // Ex: "J" "K"
+  code       String // Ex: "J" "K"
   settingsId String
   settings   Settings @relation(fields: [settingsId], references: [id])
 

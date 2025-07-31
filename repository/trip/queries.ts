@@ -109,3 +109,50 @@ export async function getTripAccommodations(tripId: string) {
     },
   });
 }
+
+// Functions for reservation module
+export async function searchActiveTrips(organizationId: string, search: string) {
+  if (!search || search.length < 2) return [];
+
+  const now = new Date();
+  
+  return db.trip.findMany({
+    where: {
+      organizationId,
+      endDate: {
+        gte: now // Only active trips
+      },
+      OR: [
+        { code: { contains: search, mode: "insensitive" } },
+        { name: { contains: search, mode: "insensitive" } },
+        { city: { contains: search, mode: "insensitive" } }
+      ]
+    },
+    take: 10,
+    orderBy: { startDate: "asc" }
+  });
+}
+
+export async function getTripByIdWithDetails(id: string, organizationId: string) {
+  return db.trip.findFirst({
+    where: { id, organizationId },
+    include: {
+      accommodations: {
+        include: {
+          hosting: true,
+          pricingPeriod: true
+        }
+      },
+      flights: {
+        include: {
+          flight: true
+        }
+      },
+      transfers: {
+        include: {
+          autocar: true
+        }
+      }
+    }
+  });
+}

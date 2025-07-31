@@ -90,11 +90,11 @@ model FlightAgencySeat {
   basePrice      Float?
   airportTax     Float?
   sellingPrice   Float?
-  clientType     String? 
+  clientType     String?
   quantityBase   Int?
   quantityMax    Int?                           @default(0)
   groupName      String?
-  date               DateTime?
+  date           DateTime?
   currency       String                         @default("EUR")
   allocationType FlightAgencySeatAllocationType @default(ALLOTMENT)
   createdAt      DateTime                       @default(now())
@@ -160,7 +160,7 @@ model SeatPurchase {
   updatedAt          DateTime            @updatedAt
   flightId           String?
   quotaMode          String?             @default("base")
-  clientType         String? 
+  clientType         String?
   seatClass          String
   category           String
   basePrice          Float

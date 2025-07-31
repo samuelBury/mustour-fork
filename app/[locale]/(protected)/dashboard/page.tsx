@@ -32,6 +32,14 @@ export default async function Dashboard() {
     where: { organizationId: user.organizationId },
   });
 
+  const tripsCount = await db.trip.count({
+    where: { organizationId: user.organizationId },
+  });
+
+  const reservationsCount = await db.reservation.count({
+    where: { organizationId: user.organizationId },
+  });
+
   // Récupération des données pour les features spécifiques
   const hasCreateClientFeature = features.includes(FEATURES.CREATE_CLIENT);
   const hasCreateHostingFeature = features.includes(FEATURES.CREATE_HOSTING);
@@ -97,11 +105,21 @@ export default async function Dashboard() {
     },
     {
       title: "Voyages",
-      // count: tripsCount,
+      count: tripsCount,
       icon: "🚗",
       link: "/dashboard/trip",
       createLink: hasCreateTripFeature ? "/dashboard/trip/add" : null,
       createText: "Nouveau voyage",
+      color: "bg-purple-100 dark:bg-purple-900",
+    },
+    {
+      title: "Réservations",
+      count: reservationsCount,
+      icon: "📋",
+      link: "/dashboard/reservation",
+      createLink: "/dashboard/reservation/add",
+      createText: "Nouvelle réservation",
+      color: "bg-indigo-100 dark:bg-indigo-900",
     },
   ];
 
