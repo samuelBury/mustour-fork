@@ -2,23 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "@/components/ui/use-toast";
+import { useReservation } from "@/hooks/useReservation";
 import BlockTitle from "@/components/BlockTitle";
 import Button from "@/components/Button";
+import ClientForm from "@/components/Reservation/ClientForm";
 import { TripSelector } from "@/components/Reservation/TripSelector";
-import { ClientSelector } from "@/components/Reservation/ClientSelector";
-import { TemporaryClientForm } from "@/components/Reservation/TemporaryClientForm";
-import {
-  ReservationFormSchema,
-  ReservationFormData,
-  ReservationStatus,
-} from "@/types/reservation";
-import { createReservation } from "@/actions/createReservation";
-import { updateReservation } from "@/actions/updateReservation";
-import { Save, ArrowLeft } from "lucide-react";
+import { Save, ArrowLeft, MapPin, Calendar } from "lucide-react";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
+import { format } from "date-fns";
+import { fr } from "date-fns/locale";
 
 type ReservationWithRelations = Reservation & {
   trip: Trip;
@@ -28,103 +20,53 @@ type ReservationWithRelations = Reservation & {
 
 interface ReservationFormProps {
   initialData?: ReservationWithRelations;
+  initialTrip?: Trip | null;
 }
 
-export default function ReservationForm({ initialData }: ReservationFormProps) {
+export default function ReservationForm({
+  initialData,
+  initialTrip,
+}: ReservationFormProps) {
   const router = useRouter();
-  const [showTemporaryClient, setShowTemporaryClient] = useState(
-    initialData?.temporaryClient ? true : false
+  const [selectedTripId, setSelectedTripId] = useState<string>(
+    initialData?.tripId || initialTrip?.id || ""
   );
 
-  const isNewReservation = !initialData?.id;
-
   const {
+    control,
     register,
-    handleSubmit,
-    setValue,
+    errors,
     watch,
-    formState: { errors, isSubmitting },
-  } = useForm<ReservationFormData>({
-    resolver: zodResolver(ReservationFormSchema),
-    defaultValues: {
-      tripId: initialData?.tripId || "",
-      clientId: initialData?.clientId || undefined,
-      temporaryClient: initialData?.temporaryClient
-        ? {
-            firstName: initialData.temporaryClient.firstName,
-            lastName: initialData.temporaryClient.lastName,
-            email: initialData.temporaryClient.email || "",
-            phone: initialData.temporaryClient.phone || "",
-          }
-        : undefined,
-    },
+    setValue,
+    submitReservation,
+    isSubmitting,
+    isNewReservation,
+    selectedTrip,
+  } = useReservation({
+    initialData,
+    initialTrip,
   });
 
-  const onSubmit = async (data: ReservationFormData) => {
-    try {
-      const result = isNewReservation
-        ? await createReservation(data)
-        : await updateReservation(initialData?.id, data);
-      console.log("result", result, initialData);
-      if (result.success && result.data) {
-        toast({
-          title: isNewReservation
-            ? "Réservation créée!"
-            : "Réservation mise à jour!",
-          description: isNewReservation
-            ? "La réservation a été créée avec succès"
-            : "La réservation a été mise à jour avec succès",
-        });
-        router.push(`/dashboard/reservation/${result.data.id}`);
-      } else {
-        toast({
-          title: "Erreur",
-          description: result.error || "Une erreur est survenue",
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      console.error("Error in ReservationForm", error);
-      toast({
-        title: "Erreur",
-        description: "Une erreur inattendue est survenue",
-        variant: "destructive",
-      });
-    }
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitReservation(selectedTripId);
   };
 
-  const handleClientChange = (clientId: string | undefined) => {
-    setValue("clientId", clientId);
-    if (clientId) {
-      setValue("temporaryClient", undefined);
-      setShowTemporaryClient(false);
-    }
+  const formatDateRange = (startDate: Date, endDate: Date) => {
+    const start = format(new Date(startDate), "d MMMM", { locale: fr });
+    const end = format(new Date(endDate), "d MMMM yyyy", { locale: fr });
+    return `Du ${start} au ${end}`;
   };
 
-  const handleCreateTemporary = () => {
-    setShowTemporaryClient(true);
-    setValue("clientId", undefined);
+  const formatLocation = (trip: Trip) => {
+    const parts = [];
+    if (trip.city) parts.push(trip.city);
+    if (trip.country) parts.push(trip.country);
+    return parts.join(", ") || "Non spécifié";
   };
-
-  const handleCancelTemporary = () => {
-    setShowTemporaryClient(false);
-    setValue("temporaryClient", undefined);
-  };
-
-  const formatDate = (date: Date | string) => {
-    return new Date(date).toLocaleDateString("fr-FR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-  };
-
-  const statusInfo = initialData
-    ? ReservationStatus[initialData.status]
-    : ReservationStatus.REQUEST;
 
   return (
-    <div className="container mx-auto p-6 max-w-4xl">
+    <div className="container mx-auto p-6 ">
       <div className="mb-6">
         <Button
           type="button"
@@ -137,190 +79,66 @@ export default function ReservationForm({ initialData }: ReservationFormProps) {
         </Button>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit}>
         <BlockTitle
-          title={
-            isNewReservation
-              ? "Nouvelle Réservation"
-              : `Réservation #${initialData?.id.slice(0, 8)}`
-          }
-          icon={<span className="text-2xl">📋</span>}
+          title={selectedTrip ? selectedTrip.name : "Nouvelle Réservation"}
+          icon={<MapPin className="w-5 h-5" />}
           color="#1B4965"
           defaultFolded={false}
+          rightElementOutside={
+            selectedTrip && (
+              <div className="flex gap-3 ml-4">
+                <div className="flex items-center gap-3 text-gray-700">
+                  <div className="flex-shrink-0">
+                    <Calendar className="w-5 h-5 text-blue-600" />
+                  </div>
+                  <span className="font-medium">
+                    {formatDateRange(
+                      selectedTrip.startDate,
+                      selectedTrip.endDate
+                    )}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 text-gray-700">
+                  <div className="flex-shrink-0">
+                    <MapPin className="w-5 h-5 text-blue-600" />
+                  </div>
+                  <span className="font-medium">
+                    {formatLocation(selectedTrip)}
+                  </span>
+                </div>
+              </div>
+            )
+          }
         >
           <div className="space-y-6">
-            {/* Trip selection */}
-            <div>
-              <TripSelector
-                onChange={(tripId) => setValue("tripId", tripId)}
-                error={errors.tripId?.message}
-              />
-            </div>
-
-            {/* Client selection or creation */}
-            <div>
-              {!showTemporaryClient ? (
-                <ClientSelector
-                  value={watch("clientId")}
-                  onChange={handleClientChange}
-                  onCreateTemporary={handleCreateTemporary}
-                  error={errors.clientId?.message}
+            {/* Show trip selector only if no trip is pre-selected */}
+            {!selectedTrip && (
+              <div>
+                <TripSelector
+                  onChange={(tripId) => setSelectedTripId(tripId)}
+                  error={
+                    !selectedTripId && isSubmitting
+                      ? "Veuillez sélectionner un voyage"
+                      : undefined
+                  }
                 />
-              ) : (
-                <TemporaryClientForm
-                  register={register}
-                  errors={errors}
-                  onCancel={handleCancelTemporary}
-                />
-              )}
-            </div>
-
-            {/* Reservation information */}
-            <div className="bg-blue-50 p-4 rounded-lg">
-              <h3 className="font-semibold text-gray-800 mb-3">
-                Informations de la réservation
-              </h3>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600">Statut:</span>
-                  <span
-                    className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${statusInfo.bgLight} ${statusInfo.textColor}`}
-                  >
-                    {statusInfo.label}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600">Devise:</span>
-                  <span className="font-medium">
-                    {initialData?.currency || "EUR"}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600">Date de réservation:</span>
-                  <span className="font-medium">
-                    {initialData
-                      ? formatDate(initialData.bookingDate)
-                      : formatDate(new Date())}
-                  </span>
-                </div>
-                {initialData?.totalPrice !== undefined && (
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Prix total:</span>
-                    <span className="font-medium">
-                      {initialData.totalPrice
-                        ? `${initialData.totalPrice.toFixed(2)} ${
-                            initialData.currency
-                          }`
-                        : "Non défini"}
-                    </span>
-                  </div>
-                )}
-
-                {/* Trip information */}
-                {initialData?.trip && (
-                  <>
-                    <div className="border-t border-blue-200 pt-2 mt-3">
-                      <h4 className="font-medium text-gray-700 mb-2">
-                        Voyage sélectionné
-                      </h4>
-                      <div className="space-y-1">
-                        <div className="flex justify-between items-center">
-                          <span className="text-gray-600">Nom:</span>
-                          <span className="font-medium">
-                            {initialData.trip.name}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-gray-600">Dates:</span>
-                          <span className="font-medium">
-                            {formatDate(initialData.trip.startDate)} -{" "}
-                            {formatDate(initialData.trip.endDate)}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {/* Client information */}
-                {(initialData?.client || initialData?.temporaryClient) && (
-                  <>
-                    <div className="border-t border-blue-200 pt-2 mt-3">
-                      <h4 className="font-medium text-gray-700 mb-2">
-                        {initialData.client ? "Client" : "Client temporaire"}
-                      </h4>
-                      <div className="space-y-1">
-                        {initialData.client ? (
-                          <>
-                            <div className="flex justify-between items-center">
-                              <span className="text-gray-600">Nom:</span>
-                              <span className="font-medium">
-                                {initialData.client.civility}{" "}
-                                {initialData.client.firstName}{" "}
-                                {initialData.client.lastName}
-                              </span>
-                            </div>
-                            {initialData.client.reference && (
-                              <div className="flex justify-between items-center">
-                                <span className="text-gray-600">
-                                  Référence:
-                                </span>
-                                <span className="font-medium">
-                                  {initialData.client.reference}
-                                </span>
-                              </div>
-                            )}
-                            {initialData.client.email && (
-                              <div className="flex justify-between items-center">
-                                <span className="text-gray-600">Email:</span>
-                                <span className="font-medium">
-                                  {initialData.client.email}
-                                </span>
-                              </div>
-                            )}
-                            {initialData.client.phone && (
-                              <div className="flex justify-between items-center">
-                                <span className="text-gray-600">
-                                  Téléphone:
-                                </span>
-                                <span className="font-medium">
-                                  {initialData.client.phone}
-                                </span>
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          initialData.temporaryClient && (
-                            <>
-                              <div className="flex justify-between items-center">
-                                <span className="text-gray-600">Nom:</span>
-                                <span className="font-medium">
-                                  {initialData.temporaryClient.firstName}{" "}
-                                  {initialData.temporaryClient.lastName}
-                                </span>
-                              </div>
-                              {initialData.temporaryClient.email && (
-                                <div className="flex justify-between items-center">
-                                  <span className="text-gray-600">Email:</span>
-                                  <span className="font-medium">
-                                    {initialData.temporaryClient.email}
-                                  </span>
-                                </div>
-                              )}
-                            </>
-                          )
-                        )}
-                      </div>
-                    </div>
-                  </>
-                )}
               </div>
-            </div>
+            )}
+
+            {/* Client form with React Hook Form */}
+            <ClientForm
+              register={register}
+              control={control}
+              errors={errors}
+              watch={watch}
+            />
           </div>
         </BlockTitle>
 
         <div className="mt-6 flex justify-end gap-4">
           <Button
+            type="button"
             variant="secondary"
             onClick={() => router.back()}
             disabled={isSubmitting}

@@ -1,16 +1,35 @@
 import { z } from "zod";
 
+export const ExtendedTemporaryClientSchema = z.object({
+  civility: z.string().optional(),
+  firstName: z.string().min(1, "Le prénom est requis"),
+  lastName: z.string().min(1, "Le nom est requis"),
+  birthDate: z.string().optional(),
+  birthPlace: z.string().optional(),
+  nationality: z.string().optional(),
+  profession: z.string().optional(),
+  rating: z.number().min(0).max(5).optional(),
+  info: z.string().optional(),
+  company: z.string().optional(),
+  email: z.string().email("Email invalide").optional().or(z.literal("")),
+  phone: z.string().optional(),
+});
+
+export type ExtendedTemporaryClientData = z.infer<
+  typeof ExtendedTemporaryClientSchema
+>;
+
 export const ReservationFormSchema = z.object({
   tripId: z.string().min(1, "Veuillez sélectionner un voyage"),
   clientId: z.string().optional(),
   temporaryClient: z
     .object({
-      firstName: z.string().min(1, "Prénom requis"),
-      lastName: z.string().min(1, "Nom requis"),
+      firstName: z.string().min(1, "Le prénom est requis"),
+      lastName: z.string().default(""),
       email: z.string().email("Email invalide").optional().or(z.literal("")),
       phone: z.string().optional(),
     })
-    .optional(),
+    .default({ firstName: "", lastName: "", email: "", phone: "" }),
 });
 
 export type ReservationFormData = z.infer<typeof ReservationFormSchema>;

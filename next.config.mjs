@@ -19,6 +19,11 @@ const nextConfig = {
   sassOptions: {
     includePaths: ["./app"],
   },
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "3mb",
+    },
+  },
   webpack(config) {
     const fileLoaderRule = config.module.rules.find((rule) =>
       rule.test?.test?.(".svg")
