@@ -35,6 +35,7 @@ export const TripSchema = z
     hostingType: z.string().optional().nullish(),
     hostingName: z.string().optional().nullish(),
     information: z.string().optional().nullish(),
+    photo: z.string().optional().nullish(),
     startDate: z.union([
       z.string({
         required_error: "La date de départ est requise",
@@ -111,6 +112,11 @@ export type TripTransferSchemaData = z.infer<typeof TripTransferSchema>;
 export type TripAccommodationSchemaData = z.infer<
   typeof TripAccommodationSchema
 >;
+
+export interface TripFormDataWithPhoto extends TripFormData {
+  photoFile?: File | null;
+  photoToRemove?: boolean;
+}
 
 export type OrganigrammeSection =
   | "transport"

@@ -1,13 +1,13 @@
 import { TripRepository } from "@/repository/trip";
-import {
-  TripAccommodationSchemaData,
-  TripFlightSchemaData,
-  TripFormData,
-  TripTransferSchemaData,
-} from "@/types/trip";
+import { TripFormDataWithPhoto } from "@/types/trip";
 import formatTripData from "@/lib/trip/helpers";
 import { db } from "@/lib/database/db";
 import { getCurrentUser } from "@/lib/lucia";
+import {
+  uploadPhoto,
+  deleteAndUploadPhoto,
+} from "@/lib/storageUtilities/photo";
+import { PrismaClient } from "@prisma/client";
 
 export class TripService {
   private repository: TripRepository;
@@ -16,12 +16,13 @@ export class TripService {
     this.repository = new TripRepository();
   }
 
-  async createTrip(data: TripFormData) {
+  async createTrip(data: TripFormDataWithPhoto) {
     const user = await getCurrentUser();
 
     if (!user || !user.organizationId) {
       throw new Error("User not found");
     }
+
     // Utiliser une transaction pour créer tout en une seule opération atomique
     return await db.$transaction(async (tx) => {
       // Créer le voyage principal via le repository
@@ -37,6 +38,24 @@ export class TripService {
         transfers: data.transfers,
         accommodations: data.accommodations,
       });
+
+      // Gérer l'upload de la photo après création du trip
+      if (data.photoFile) {
+        const photoUrl = await uploadPhoto({
+          photoFile: data.photoFile,
+          entityId: trip.id,
+          entityType: "trip",
+          createdBy: user.id,
+        });
+
+        // Mettre à jour le trip avec l'URL de la photo
+        await tx.trip.update({
+          where: { id: trip.id },
+          data: { photo: photoUrl },
+        });
+
+        trip.photo = photoUrl;
+      }
 
       return trip;
     });
@@ -83,7 +102,12 @@ export class TripService {
     );
   }
 
-  async updateTrip(id: string, data: TripFormData) {
+  async updateTrip(id: string, data: TripFormDataWithPhoto) {
+    const user = await getCurrentUser();
+    if (!user || !user.organizationId) {
+      throw new Error("User not found");
+    }
+
     // Utiliser une transaction pour mettre à jour tout en une seule opération atomique
     return await db.$transaction(async (tx) => {
       // Récupérer le voyage existant avec ses relations
@@ -93,6 +117,27 @@ export class TripService {
         throw new Error(`Voyage avec l'ID ${id} non trouvé`);
       }
 
+      // Gérer la photo
+      let photoUrl = existingTrip.photo;
+
+      // Si on doit gérer la photo (suppression ou upload)
+      if (data.photoToRemove || data.photoFile) {
+        const photoFileToProcess =
+          data.photoToRemove && !data.photoFile ? "TO_DELETE" : data.photoFile;
+
+        if (photoFileToProcess) {
+          const result = await deleteAndUploadPhoto({
+            photoFile: photoFileToProcess,
+            entityId: id,
+            entityType: "trip",
+            createdBy: user.id,
+            prisma: tx as PrismaClient,
+          });
+
+          photoUrl = result || null;
+        }
+      }
+
       // Mettre à jour le voyage principal via le repository
       const updatedTrip = await this.repository.updateTrip(
         id,
@@ -100,6 +145,7 @@ export class TripService {
           ...data.trip,
           startDate: new Date(data.trip.startDate),
           endDate: new Date(data.trip.endDate),
+          photo: photoUrl,
         },
         tx,
         data.flights,

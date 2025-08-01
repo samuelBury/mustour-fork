@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import { FormProvider } from "react-hook-form";
 import TripInfoSection from "./TripInfoSection";
 import TripOrganigramme from "./TripOrganigramme";
+import TripPhotoUpload from "./TripPhotoUpload";
 import { useTrip } from "@/hooks/organigram/useTrip";
 import Button from "@/components/Button";
 import { TripFormData } from "@/types/trip";
@@ -30,47 +32,37 @@ function TripContent({
   const { onSubmit, ...methods } = useTrip(initialTripData);
 
   const orderedItems = getAllItemsOrdered();
+
   return (
-    <>
-      <div className="relative w-full h-96">
-        <Image
-          src="/images/trip.jpg"
-          alt="autobus"
-          fill
-          className="object-cover"
-          priority
+    <FormProvider {...methods}>
+      <form
+        onSubmit={methods.handleSubmit(onSubmit, (errors) => {
+          console.log(errors);
+        })}
+        className="space-y-6"
+      >
+        <TripPhotoUpload currentPhoto={initialTripData?.trip?.photo} />
+        <TripInfoSection />
+
+        <TripOrganigramme />
+
+        <SelectedItemsList
+          items={orderedItems}
+          onRemoveItem={removeItem}
+          onReorderItems={onReorderAllItems}
         />
-      </div>
 
-      <FormProvider {...methods}>
-        <form
-          onSubmit={methods.handleSubmit(onSubmit, (errors) => {
-            console.log(errors);
-          })}
-          className="space-y-6"
-        >
-          <TripInfoSection />
-
-          <TripOrganigramme />
-
-          <SelectedItemsList
-            items={orderedItems}
-            onRemoveItem={removeItem}
-            onReorderItems={onReorderAllItems}
-          />
-
-          <div className="flex justify-end">
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={methods.formState.isSubmitting}
-            >
-              {isEditing ? "Mettre à jour" : "Enregistrer"}
-            </Button>
-          </div>
-        </form>
-      </FormProvider>
-    </>
+        <div className="flex justify-end">
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={methods.formState.isSubmitting}
+          >
+            {isEditing ? "Mettre à jour" : "Enregistrer"}
+          </Button>
+        </div>
+      </form>
+    </FormProvider>
   );
 }
 

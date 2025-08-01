@@ -1,17 +1,23 @@
 "use server";
 
 import { TripService } from "@/services/TripService";
-import { TripFormData, TripFormSchema } from "@/types/trip";
+import { TripFormSchema, TripFormDataWithPhoto } from "@/types/trip";
 import { logger } from "@/utils/logger";
 import { revalidatePath } from "next/cache";
 
-export async function createTrip(data: TripFormData) {
+export async function createTrip(data: TripFormDataWithPhoto) {
   try {
-    // Valider les données
-    const validatedData = TripFormSchema.parse(data);
-    // Créer le voyage
+    // Valider les données de base (sans la photo)
+    const { photoFile, photoToRemove, ...baseData } = data;
+    const validatedData = TripFormSchema.parse(baseData);
+    // Créer le voyage avec la photo
     const tripService = new TripService();
-    const result = await tripService.createTrip(validatedData);
+
+    const result = await tripService.createTrip({
+      ...validatedData,
+      photoFile,
+      photoToRemove,
+    });
 
     // Revalider le chemin pour mettre à jour les données
     revalidatePath("/dashboard/trips");
@@ -96,14 +102,18 @@ export async function getTripsByPage(page: number = 1, size: number = 10) {
   }
 }
 
-export async function updateTrip(id: string, data: TripFormData) {
+export async function updateTrip(id: string, data: TripFormDataWithPhoto) {
   try {
-    // Valider les données
-    const validatedData = TripFormSchema.parse(data);
-
-    // Mise à jour du voyage
+    // Valider les données de base (sans la photo)
+    const { photoFile, photoToRemove, ...baseData } = data;
+    const validatedData = TripFormSchema.parse(baseData);
+    // Mise à jour du voyage avec la photo
     const tripService = new TripService();
-    const result = await tripService.updateTrip(id, validatedData);
+    const result = await tripService.updateTrip(id, {
+      ...validatedData,
+      photoFile,
+      photoToRemove,
+    });
 
     // Revalider le chemin pour mettre à jour les données
     revalidatePath(`/dashboard/trip/${id}`);

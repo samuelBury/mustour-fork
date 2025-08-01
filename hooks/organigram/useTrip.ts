@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { TripFormData, TripFormSchema, TripSchemaData } from "@/types/trip";
+import {
+  TripFormData,
+  TripFormSchema,
+  TripSchemaData,
+  TripFormDataWithPhoto,
+} from "@/types/trip";
 import { createTrip, updateTrip } from "@/actions/tripActions";
 import { toast } from "@/components/ui/use-toast";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
@@ -25,12 +30,31 @@ export function useTrip(initialTripData?: TripFormData) {
     accommodations: initialTripData?.accommodations || [],
   };
 
-  const methods = useForm<TripFormData>({
-    resolver: zodResolver(TripFormSchema),
+  const methods = useForm<TripFormDataWithPhoto>({
+    resolver: (data) => {
+      // Extraire les champs photo avant la validation
+      const { photoFile, photoToRemove, ...baseData } = data;
+
+      // Valider seulement les données de base
+      const result = TripFormSchema.safeParse(baseData);
+
+      if (!result.success) {
+        return {
+          values: {},
+          errors: result.error.formErrors.fieldErrors,
+        };
+      }
+
+      // Retourner toutes les données incluant photoFile et photoToRemove
+      return {
+        values: data,
+        errors: {},
+      };
+    },
     defaultValues,
   });
 
-  const onSubmit = async (data: TripFormData) => {
+  const onSubmit = async (data: TripFormDataWithPhoto) => {
     try {
       setIsSubmitting(true);
       console.log("data", data);
@@ -43,6 +67,8 @@ export function useTrip(initialTripData?: TripFormData) {
           flights: selectedItems.transport,
           transfers: selectedItems.transfert,
           accommodations: selectedItems.hebergement,
+          photoFile: data.photoFile,
+          photoToRemove: data.photoToRemove,
         });
 
         if (result.success) {
@@ -50,12 +76,14 @@ export function useTrip(initialTripData?: TripFormData) {
             title: "Succès",
             description: "Le voyage a été mis à jour avec succès",
           });
+          return result;
         } else {
           toast({
             title: "Erreur",
             description: result.error,
             variant: "destructive",
           });
+          return result;
         }
       } else {
         // Création d'un nouveau voyage
@@ -64,6 +92,8 @@ export function useTrip(initialTripData?: TripFormData) {
           flights: selectedItems.transport,
           transfers: selectedItems.transfert,
           accommodations: selectedItems.hebergement,
+          photoFile: data.photoFile,
+          photoToRemove: data.photoToRemove,
         });
 
         if (result.success) {
@@ -73,12 +103,14 @@ export function useTrip(initialTripData?: TripFormData) {
           });
 
           methods.reset();
+          return result;
         } else {
           toast({
             title: "Erreur",
             description: result.error,
             variant: "destructive",
           });
+          return result;
         }
       }
     } catch (error) {
@@ -87,6 +119,7 @@ export function useTrip(initialTripData?: TripFormData) {
         description: "Une erreur est survenue lors du traitement du voyage",
         variant: "destructive",
       });
+      return { success: false, error: "Une erreur est survenue" };
     } finally {
       setIsSubmitting(false);
     }
