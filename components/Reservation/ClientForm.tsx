@@ -12,7 +12,6 @@ import {
   UseFormRegister,
   FieldErrors,
   UseFormWatch,
-  UseFormSetValue,
   Controller,
 } from "react-hook-form";
 import { ExtendedTemporaryClientData } from "@/types/reservation";
@@ -87,27 +86,30 @@ const ClientForm = ({
           error={errors.nationality?.message}
           className={{ content: "bg-[#e4e4e4]" }}
         >
-          <Controller
-            name="nationality"
-            control={control}
-            render={({ field }) => (
-              <Select
-                onChange={(e) => {
-                  const val = e.target.value;
-                  field.onChange(val === "_empty" ? "" : val);
-                }}
-                value={field.value || "_empty"}
-                options={[
-                  { label: "Sélectionner une nationalité", value: "_empty" },
-                  ...nationalities().map((nat) => ({
-                    label: nat.label,
-                    value: nat.value,
-                  })),
-                ]}
-              />
-            )}
-          />
-          {nationality && <Flag country={nationality} />}
+          <div className="flex items-center gap-2">
+            <Controller
+              name="nationality"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    field.onChange(val === "_empty" ? "" : val);
+                  }}
+                  className="max-w-[70%]"
+                  value={field.value || "_empty"}
+                  options={[
+                    { label: "Sélectionner une nationalité", value: "_empty" },
+                    ...nationalities().map((nat) => ({
+                      label: nat.label,
+                      value: nat.value,
+                    })),
+                  ]}
+                />
+              )}
+            />
+            {nationality && <Flag country={nationality} />}
+          </div>
         </LabelBlock>
       </div>
 
@@ -135,20 +137,27 @@ const ClientForm = ({
           />
         </LabelBlock>
 
-        <div className="grid grid-cols-2 gap-4">
-          <LabelBlock label="Né à" error={errors.birthPlace?.message}>
-            <Input
-              type="text"
-              placeholder="Paris"
-              className="text-left"
-              {...register("birthPlace")}
-            />
-          </LabelBlock>
-          <LabelBlock label="Age">
-            <div className="flex items-center justify-center h-full">
-              <span className="text-black font-bold">{age || "-"}</span>
-            </div>
-          </LabelBlock>
+        <div className="grid grid-cols-6 gap-4">
+          <div className="col-span-3">
+            <LabelBlock label="Né à" error={errors.birthPlace?.message}>
+              <Input
+                type="text"
+                placeholder="Paris"
+                className="text-left"
+                {...register("birthPlace")}
+              />
+            </LabelBlock>
+          </div>
+          <div className="col-span-3">
+            <LabelBlock
+              className={{
+                containerOuter: "max-w-none",
+              }}
+              label="Age"
+            >
+              <span className="text-black w-full font-bold">{age}</span>
+            </LabelBlock>
+          </div>
         </div>
 
         <LabelBlock label="Profession" error={errors.profession?.message}>
