@@ -1,5 +1,7 @@
 import { db } from "@/lib/database/db";
 import { TripWithAllRelations } from "@/types/trip";
+import { Prisma } from "@prisma/client";
+
 export async function findAllTrips() {
   return db.trip.findMany({
     orderBy: {
@@ -111,48 +113,68 @@ export async function getTripAccommodations(tripId: string) {
 }
 
 // Functions for reservation module
-export async function searchActiveTrips(organizationId: string, search: string) {
-  if (!search || search.length < 2) return [];
-
+export async function searchActiveTrips(
+  organizationId: string,
+  search?: string,
+  options?: {
+    orderBy?: "startDate" | "createdAt";
+    orderDirection?: "asc" | "desc";
+    limit?: number;
+  }
+) {
   const now = new Date();
-  
-  return db.trip.findMany({
-    where: {
-      organizationId,
-      endDate: {
-        gte: now // Only active trips
-      },
-      OR: [
-        { code: { contains: search, mode: "insensitive" } },
-        { name: { contains: search, mode: "insensitive" } },
-        { city: { contains: search, mode: "insensitive" } }
-      ]
+  const {
+    orderBy = "startDate",
+    orderDirection = "asc",
+    limit = 10,
+  } = options || {};
+
+  const whereClause: Prisma.TripWhereInput = {
+    organizationId,
+    endDate: {
+      gte: now, // Only active trips
     },
-    take: 10,
-    orderBy: { startDate: "asc" }
+  };
+
+  // Only add search conditions if search is provided and has at least 2 characters
+  if (search && search.length >= 2) {
+    whereClause.OR = [
+      { code: { contains: search, mode: "insensitive" } },
+      { name: { contains: search, mode: "insensitive" } },
+      { city: { contains: search, mode: "insensitive" } },
+    ];
+  }
+
+  return db.trip.findMany({
+    where: whereClause,
+    take: limit,
+    orderBy: { [orderBy]: orderDirection },
   });
 }
 
-export async function getTripByIdWithDetails(id: string, organizationId: string) {
+export async function getTripByIdWithDetails(
+  id: string,
+  organizationId: string
+) {
   return db.trip.findFirst({
     where: { id, organizationId },
     include: {
       accommodations: {
         include: {
           hosting: true,
-          pricingPeriod: true
-        }
+          pricingPeriod: true,
+        },
       },
       flights: {
         include: {
-          flight: true
-        }
+          flight: true,
+        },
       },
       transfers: {
         include: {
-          autocar: true
-        }
-      }
-    }
+          autocar: true,
+        },
+      },
+    },
   });
 }

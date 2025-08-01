@@ -5,8 +5,9 @@ import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import GroupGrid from "./GroupGrid";
 import { Trip } from "@prisma/client";
-import { searchTrips } from "@/actions/createReservation";
+import { searchTrips, getLatestTrips } from "@/actions/createReservation";
 import { Loader2, Search } from "lucide-react";
+import useSWR from "swr";
 
 interface GroupSelectorProps {
   onTripSelect: (trip: Trip) => void;
@@ -17,6 +18,22 @@ export default function GroupSelector({ onTripSelect }: GroupSelectorProps) {
   const [isSearching, setIsSearching] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Fetch latest trips on mount
+  const { data: latestTrips, isLoading: isLoadingLatest } = useSWR(
+    "latest-trips",
+    async () => {
+      const result = await getLatestTrips();
+      return result.success ? result.data : [];
+    }
+  );
+
+  // Set initial trips when latest trips are loaded
+  useEffect(() => {
+    if (latestTrips && searchValue === "") {
+      setTrips(latestTrips);
+    }
+  }, [latestTrips, searchValue]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -29,7 +46,8 @@ export default function GroupSelector({ onTripSelect }: GroupSelectorProps) {
 
   const handleSearch = async (value: string) => {
     if (value.length < 2) {
-      setTrips([]);
+      // Restore latest trips when search is cleared
+      setTrips(latestTrips || []);
       return;
     }
 
@@ -92,7 +110,7 @@ export default function GroupSelector({ onTripSelect }: GroupSelectorProps) {
         </div>
       </LabelBlock>
 
-      <GroupGrid trips={trips} onTripSelect={onTripSelect} isLoading={false} />
+      <GroupGrid trips={trips} onTripSelect={onTripSelect} isLoading={isLoadingLatest && searchValue === ""} />
     </BlockTitle>
   );
 }

@@ -74,6 +74,14 @@ export const reservationService = {
     return searchActiveTrips(organizationId, search);
   },
 
+  async getLatestTrips(organizationId: string) {
+    return searchActiveTrips(organizationId, undefined, {
+      orderBy: "createdAt",
+      orderDirection: "desc",
+      limit: 10
+    });
+  },
+
   async getReservations(
     organizationId: string,
     filters?: {

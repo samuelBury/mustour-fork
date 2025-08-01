@@ -111,3 +111,29 @@ export async function searchTrips(search: string) {
     };
   }
 }
+
+export async function getLatestTrips() {
+  try {
+    const { user } = await validateSession();
+    if (!user?.organizationId) {
+      return { success: false, error: "Non autorisé" };
+    }
+
+    const organizationId = user.organizationId;
+    const trips = await reservationService.getLatestTrips(organizationId);
+
+    return {
+      success: true,
+      data: trips,
+    };
+  } catch (error) {
+    logger({
+      message: "Failed to get latest trips",
+      context: error,
+    }).error();
+    return {
+      success: false,
+      error: "Erreur lors de la récupération des derniers voyages",
+    };
+  }
+}
