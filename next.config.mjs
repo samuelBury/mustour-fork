@@ -24,7 +24,26 @@ const nextConfig = {
       bodySizeLimit: "3mb",
     },
   },
+  turbopack: {
+    rules: {
+      "*.svg": {
+        loaders: [
+          {
+            loader: "@svgr/webpack",
+            options: {},
+          },
+        ],
+        as: "*.js",
+      },
+    },
+  },
   webpack(config) {
+    // Only apply webpack config when not using turbopack
+    // Check for turbopack usage via environment or dev mode flags
+    if (process.env.TURBOPACK || process.argv.includes('--turbopack')) {
+      return config;
+    }
+
     const fileLoaderRule = config.module.rules.find((rule) =>
       rule.test?.test?.(".svg")
     );

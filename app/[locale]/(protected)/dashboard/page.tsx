@@ -14,31 +14,34 @@ export default async function Dashboard() {
 
   // Récupération des features de l'utilisateur
   const { features } = await getUserFeatures();
-
   // Récupération des statistiques de l'utilisateur
-  const clientsCount = await db.client.count({
-    where: { organizationId: user.organizationId },
-  });
-
-  const hostingsCount = await db.hosting.count({
-    where: { organizationId: user.organizationId },
-  });
-
-  const flightsCount = await db.flight.count({
-    where: { organizationId: user.organizationId },
-  });
-
-  const autocarsCount = await db.autocar.count({
-    where: { organizationId: user.organizationId },
-  });
-
-  const tripsCount = await db.trip.count({
-    where: { organizationId: user.organizationId },
-  });
-
-  const reservationsCount = await db.reservation.count({
-    where: { organizationId: user.organizationId },
-  });
+  const [
+    clientsCount,
+    hostingsCount,
+    flightsCount,
+    autocarsCount,
+    tripsCount,
+    reservationsCount
+  ] = await Promise.all([
+    db.client.count({
+      where: { organizationId: user.organizationId },
+    }),
+    db.hosting.count({
+      where: { organizationId: user.organizationId },
+    }),
+    db.flight.count({
+      where: { organizationId: user.organizationId },
+    }),
+    db.autocar.count({
+      where: { organizationId: user.organizationId },
+    }),
+    db.trip.count({
+      where: { organizationId: user.organizationId },
+    }),
+    db.reservation.count({
+      where: { organizationId: user.organizationId },
+    })
+  ]);
 
   // Récupération des données pour les features spécifiques
   const hasCreateClientFeature = features.includes(FEATURES.CREATE_CLIENT);
