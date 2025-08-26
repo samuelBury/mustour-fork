@@ -134,12 +134,13 @@ function PersonnelFields({
 
   const handleCloseContactModal = () => {
     setModalState({ isOpen: false, fieldIndex: null });
+    console.log("Modal closed")
   };
 
   const handleSaveContact = (data: { name: string; email?: string; phone?: string }) => {
     if (modalState.fieldIndex !== null) {
       const field = fields[modalState.fieldIndex];
-      
+      console.log("Saving contact for field:", field, "with data:", data);
       // Mettre à jour le field avec toutes les données
       update(modalState.fieldIndex, {
         ...field,

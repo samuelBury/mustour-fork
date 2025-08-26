@@ -19,6 +19,8 @@ class PersonnelServiceImpl implements PersonnelService {
         id: p.id,
         name: p.name,
         role: p.role,
+        email: p.email || undefined,
+        phone: p.phone || undefined,
         dbId: p.id,
         toDelete: false,
       }));
@@ -62,6 +64,8 @@ class PersonnelServiceImpl implements PersonnelService {
               data: {
                 name: personnel.name,
                 role: personnel.role,
+                email: personnel.email || null,
+                phone: personnel.phone || null,
               },
             });
           } else if (personnel.name && personnel.role) {
@@ -70,6 +74,8 @@ class PersonnelServiceImpl implements PersonnelService {
               data: {
                 name: personnel.name,
                 role: personnel.role,
+                email: personnel.email || null,
+                phone: personnel.phone || null,
                 hostingId,
               },
             });
