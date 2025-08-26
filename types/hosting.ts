@@ -189,6 +189,7 @@ const personnelArraySchema = z.preprocess((data) => {
 export const hostingSchema = z.object({
   id: z.string().optional(),
   createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
   title: z.string().min(1, "Le nom est requis"),
   address: z.string().min(1, "L'adresse est requise"),
   city: z.string().min(1, "La ville est requise"),

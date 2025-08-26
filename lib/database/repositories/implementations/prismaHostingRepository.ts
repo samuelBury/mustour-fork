@@ -217,6 +217,8 @@ export class PrismaHostingRepository implements HostingRepository {
     const sanitized = { ...data };
 
     delete sanitized.deletePhoto;
+    delete sanitized.createdAt;
+    delete sanitized.updatedAt;
 
     if (sanitized.hostingType) {
       sanitized.hostingType = sanitized.hostingType as unknown as any;
