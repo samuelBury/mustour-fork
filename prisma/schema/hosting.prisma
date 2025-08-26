@@ -474,6 +474,8 @@ model Personnel {
   id        String   @id @default(uuid())
   name      String
   role      String
+  email     String?
+  phone     String?
   hostingId String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

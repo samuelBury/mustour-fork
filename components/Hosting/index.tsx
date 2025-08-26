@@ -302,7 +302,7 @@ const Hebergement = ({
                 </div>
               </div>
               <div className="flex gap-4 items-center">
-                <LabelBlock
+                <div className="flex flex-col gap-2"><LabelBlock
                   className={{
                     label: formColor,
                   }}
@@ -338,7 +338,7 @@ const Hebergement = ({
                   register={register}
                   errors={errors}
                   name="personnel"
-                />
+                /></div>
                 <div className="p-2">
                   <TabButtons
                     currentTab={tab || "global"}

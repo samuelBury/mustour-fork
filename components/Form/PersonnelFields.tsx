@@ -8,7 +8,6 @@ import {
 } from "react-hook-form";
 import { twMerge } from "tailwind-merge";
 import LabelBlock from "./LabelBlock";
-import Input from "./Input";
 import Select from "./Select";
 import Button from "@/components/Button";
 import { contactOptions as contactOptionsDefault } from "@/app/constants/hosting";
@@ -16,10 +15,13 @@ import Image from "next/image";
 import Link from "next/link";
 import useSWR from "swr";
 import { fetcher } from "@/utils/request";
+import PersonnelContactModal from "./PersonnelContactModal";
 
 interface PersonnelField {
   name: string;
   role: string;
+  email?: string;
+  phone?: string;
   id?: string;
   dbId?: string;
   toDelete?: boolean;
@@ -49,7 +51,14 @@ function PersonnelFields({
   name,
   className,
 }: PersonnelFieldsProps) {
-  const [isCollapsed, setIsCollapsed] = useState(true);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [modalState, setModalState] = useState<{
+    isOpen: boolean;
+    fieldIndex: number | null;
+  }>({
+    isOpen: false,
+    fieldIndex: null
+  });
 
   // Charger les types de métiers avec SWR
   const { data: jobTypesData, isLoading } = useSWR(
@@ -78,10 +87,6 @@ function PersonnelFields({
     name,
   });
 
-  /**
-   * visibleIndices contient les indices (dans `fields`) des entrées
-   * dont `toDelete !== true`, dans l'ordre.
-   */
   const visibleIndices: number[] = fields.reduce<number[]>((acc, field, i) => {
     if (!field.toDelete) {
       acc.push(i);
@@ -98,17 +103,18 @@ function PersonnelFields({
     append({
       name: "",
       role: contactOptions[0]?.value || "",
+      email: "",
+      phone: "",
       toDelete: false,
     });
-    setIsCollapsed(false);
+    // Ouvrir la modal pour le nouveau personnel
+    const newIndex = fields.length; // Le nouvel index sera à la fin
+    setTimeout(() => {
+      setModalState({ isOpen: true, fieldIndex: newIndex });
+    }, 100);
   };
 
   const handleRemoveField = (realIndex: number) => {
-    // Avant de supprimer, on regarde si c'est le dernier champ visible
-    const isLastVisible =
-      visibleIndices.length === 1 && visibleIndices[0] === realIndex;
-
-    // Récupération du champ “réel” dans fields
     const field = fields[realIndex];
 
     if (!field.dbId) {
@@ -118,39 +124,84 @@ function PersonnelFields({
       // Sinon, on marque toDelete = true
       update(realIndex, { ...field, toDelete: true });
     }
-
-    // S’il s’agissait du dernier champ visible, on ajoute un champ vide
-    if (isLastVisible) {
-      append({
-        name: "",
-        role: contactOptions[0]?.value || "",
-        toDelete: false,
-      });
-    }
   };
 
   const toggleCollapse = () => setIsCollapsed((prev) => !prev);
 
-  return (
-    <div className={twMerge("space-y-2", className?.container)}>
-      {/* ─────────────── PREMIER CHAMP (ou placeholder) ─────────────── */}
-      {shouldShowPlaceholder ? (
-        // Si aucun champ visible, on affiche un “placeholder” toujours à l’index 0
+  const handleOpenContactModal = (index: number) => {
+    setModalState({ isOpen: true, fieldIndex: index });
+  };
+
+  const handleCloseContactModal = () => {
+    setModalState({ isOpen: false, fieldIndex: null });
+  };
+
+  const handleSaveContact = (data: { name: string; email?: string; phone?: string }) => {
+    if (modalState.fieldIndex !== null) {
+      const field = fields[modalState.fieldIndex];
+      
+      // Mettre à jour le field avec toutes les données
+      update(modalState.fieldIndex, {
+        ...field,
+        name: data.name,
+        email: data.email || "",
+        phone: data.phone || ""
+      });
+    }
+    handleCloseContactModal();
+  };
+
+  const handleCancelContact = () => {
+    handleCloseContactModal();
+  };
+
+  const renderPersonnelContent = (field: PersonnelField, realIndex: number) => {
+    return (
+      <div className="flex gap-2 items-center w-full">
+        <Controller
+          control={control}
+          name={`${name}.${realIndex}.role`}
+          defaultValue={field.role}
+          render={({ field: controllerField }) => (
+            <Select
+              {...controllerField}
+              options={contactOptions}
+              className="p-2"
+              disabled={isLoading}
+            />
+          )}
+        />
+        <div className="flex-1">
+          {field.name ? (
+            <div 
+              className="px-3 cursor-pointer hover:bg-gray-50 rounded"
+              onClick={() => handleOpenContactModal(realIndex)}
+            >
+              <span className="font-medium text-blue-600 hover:text-blue-800">{field.name}</span>
+             
+            </div>
+          ) : (
+            <div 
+              className="px-3 text-gray-400 italic cursor-pointer hover:bg-gray-50 rounded"
+              onClick={() => handleOpenContactModal(realIndex)}
+            >
+              Cliquez ici pour ajouter les coordonnées
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+
+
+  if (shouldShowPlaceholder) {
+    return (
+      <div className={twMerge("space-y-2", className?.container)}>
         <div
           key="initial"
           className={twMerge("flex items-center gap-2", className?.content)}
         >
-          {/* Si plus d’un champ (auparavant), on pourra dérouler/plier */}
-          {visibleIndices.length > 1 && (
-            <Button
-              onClick={toggleCollapse}
-              variant="transparent"
-              size="sm"
-              className="p-1 hover:bg-gray-100 rounded self-center"
-              icon={isCollapsed ? ChevronRight : ChevronDown}
-            />
-          )}
-
           <div className="flex w-full">
             <LabelBlock
               className={{
@@ -158,48 +209,16 @@ function PersonnelFields({
                 containerOuter: "w-full",
               }}
               label="Personnels"
-              error={
-                errors?.[name]?.[0]?.name?.message ||
-                errors?.[name]?.[0]?.role?.message
-              }
+              error={errors?.[name]?.[0]?.name?.message}
               icon={User}
             >
-              <div className="flex gap-2">
-                {/* Note : on se “branche” toujours sur le .0, même si ce champ n’existe
-                     pas encore dans fields (c’est un “placeholder”). */}
-                <Controller
-                  control={control}
-                  name={`${name}.0.role`}
-                  render={({ field }) => (
-                    <Select
-                      {...field}
-                      options={contactOptions}
-                      className="w-1/2 p-3 outline-none"
-                      disabled={isLoading}
-                    />
-                  )}
-                />
-                <Input
-                  {...register(`${name}.0.name`)}
-                  type="text"
-                  className="w-1/2 outline-none"
-                  placeholder="Nom complet"
-                />
+              <div className="flex items-center justify-between w-full">
+                <div className="flex-1 py-3 px-2 text-gray-400 italic">
+                  Aucun personnel ajouté. Cliquez sur + pour ajouter.
+                </div>
               </div>
             </LabelBlock>
           </div>
-
-          <input type="hidden" {...register(`${name}.0.dbId`)} />
-          <input type="hidden" {...register(`${name}.0.toDelete`)} />
-
-          <Button
-            type="button"
-            onClick={() => handleRemoveField(0)}
-            variant="transparent"
-            size="sm"
-            className="text-red-500 hover:text-red-700 p-2"
-            icon={Trash2}
-          />
 
           <Image
             src="/svgs/icons/plus.svg"
@@ -210,88 +229,103 @@ function PersonnelFields({
             onClick={handleAddField}
           />
         </div>
-      ) : (
-        // Un champ visible existe : on l'affiche
-        (() => {
-          const realIndex = visibleIndices[0];
-          const field = fields[realIndex];
+      </div>
+    );
+  }
 
-          return (
-            <div
-              key={field.id ?? `field-${realIndex}`}
-              className={twMerge("flex items-center gap-2", className?.content)}
-            >
-              {visibleIndices.length > 1 && (
-                <Button
-                  onClick={toggleCollapse}
-                  variant="transparent"
-                  size="sm"
-                  className="p-1 hover:bg-gray-100 rounded self-center"
-                  icon={isCollapsed ? ChevronRight : ChevronDown}
-                />
-              )}
+  // Déterminer les indices à afficher
+  const indicesToShow = isCollapsed && visibleIndices.length > 1 
+    ? [visibleIndices[0]] // Si collapsed, montrer seulement le premier
+    : visibleIndices; // Sinon montrer tous
 
-              <div className="flex w-full">
-                <LabelBlock
-                  className={{
-                    label: formColor,
-                    containerOuter: "w-full",
-                  }}
-                  label="Personnels"
-                  error={
-                    errors?.[name]?.[realIndex]?.name?.message ||
-                    errors?.[name]?.[realIndex]?.role?.message
-                  }
-                  icon={User}
-                >
-                  <div className="flex gap-2">
-                    <Controller
-                      control={control}
-                      name={`${name}.${realIndex}.role`}
-                      render={({ field: controllerField }) => (
-                        <Select
-                          {...controllerField}
-                          options={contactOptions}
-                          className="w-1/2 p-3 outline-none"
-                          disabled={isLoading}
-                        />
-                      )}
-                    />
-                    <Input
-                      {...register(`${name}.${realIndex}.name`)}
-                      type="text"
-                      className="w-1/2 outline-none"
-                      placeholder="Nom complet"
-                      defaultValue={field.name}
-                    />
-                  </div>
-                </LabelBlock>
-              </div>
+  return (
+    <div className={twMerge("space-y-2", className?.container)}>
+      {indicesToShow.map((realIndex,) => {
+        const field = fields[realIndex];
+        const actualIdx = visibleIndices.indexOf(realIndex);
+        const isFirst = actualIdx === 0;
 
-              <input type="hidden" {...register(`${name}.${realIndex}.dbId`)} />
-              <input
-                type="hidden"
-                {...register(`${name}.${realIndex}.toDelete`)}
-              />
-
+        return (
+          <div
+            key={field.id || `field-${realIndex}`}
+            className={twMerge(
+              "flex items-center gap-2",
+              !isFirst && !isCollapsed && "pl-8",
+              className?.content
+            )}
+          >
+            {isFirst && visibleIndices.length > 1 && (
               <Button
                 type="button"
-                onClick={() => handleRemoveField(realIndex)}
+                onClick={toggleCollapse}
                 variant="transparent"
                 size="sm"
-                className="text-red-500 hover:text-red-700 p-2"
-                icon={Trash2}
+                className="p-1 hover:bg-gray-100 rounded self-center"
+                icon={isCollapsed ? ChevronRight : ChevronDown}
               />
+            )}
 
-              <Image
-                src="/svgs/icons/plus.svg"
-                alt="Ajouter personnel"
-                width={20}
-                height={20}
-                className="cursor-pointer"
-                onClick={handleAddField}
-              />
+            <div className="flex w-full">
+              <LabelBlock
+                className={{
+                  label: formColor,
+                  containerOuter: "w-full",
+                }}
+                label="Personnels"
+                error={errors?.[name]?.[realIndex]?.role?.message}
+                icon={User}
+              >
+                {renderPersonnelContent(field, realIndex)}
+              </LabelBlock>
+            </div>
 
+            {/* Hidden inputs for form data */}
+            <Controller
+              control={control}
+              name={`${name}.${realIndex}.name`}
+              defaultValue={field.name}
+              render={({ field: { value } }) => (
+                <input type="hidden" value={value || ""} {...register(`${name}.${realIndex}.name`)} />
+              )}
+            />
+            <Controller
+              control={control}
+              name={`${name}.${realIndex}.email`}
+              defaultValue={field.email}
+              render={({ field: { value } }) => (
+                <input type="hidden" value={value || ""} {...register(`${name}.${realIndex}.email`)} />
+              )}
+            />
+            <Controller
+              control={control}
+              name={`${name}.${realIndex}.phone`}
+              defaultValue={field.phone}
+              render={({ field: { value } }) => (
+                <input type="hidden" value={value || ""} {...register(`${name}.${realIndex}.phone`)} />
+              )}
+            />
+            <input type="hidden" {...register(`${name}.${realIndex}.dbId`)}  />
+            <input type="hidden" {...register(`${name}.${realIndex}.toDelete`)} />
+
+            <Button
+              type="button"
+              onClick={() => handleRemoveField(realIndex)}
+              variant="transparent"
+              size="sm"
+              className="text-red-500 hover:text-red-700 p-2"
+              icon={Trash2}
+            />
+
+            <Image
+              src="/svgs/icons/plus.svg"
+              alt="Ajouter personnel"
+              width={20}
+              height={20}
+              className="cursor-pointer"
+              onClick={handleAddField}
+            />
+
+            {isFirst && (
               <Link
                 href="/admin/personnel-job-types"
                 target="_blank"
@@ -306,90 +340,26 @@ function PersonnelFields({
                   className="w-5 h-5"
                 />
               </Link>
-            </div>
-          );
-        })()
-      )}
-
-      {/* ─────────────── CHAMPS SUIVANTS (si déplié) ─────────────── */}
-      {!isCollapsed &&
-        visibleIndices.slice(1).map((realIndex) => {
-          const field = fields[realIndex];
-
-          return (
-            <div
-              key={field.id ?? `field-${realIndex}`}
-              className={twMerge(
-                "flex items-center gap-2 pl-8",
-                className?.content
-              )}
-            >
-              <div className="flex w-full">
-                <LabelBlock
-                  className={{
-                    label: formColor,
-                    containerOuter: "w-full",
-                  }}
-                  label="Personnels"
-                  error={
-                    errors?.[name]?.[realIndex]?.name?.message ||
-                    errors?.[name]?.[realIndex]?.role?.message
-                  }
-                  icon={User}
-                >
-                  <div className="flex gap-2">
-                    <Controller
-                      control={control}
-                      name={`${name}.${realIndex}.role`}
-                      render={({ field: controllerField }) => (
-                        <Select
-                          {...controllerField}
-                          options={contactOptions}
-                          className="w-1/2 p-3 outline-none"
-                          disabled={isLoading}
-                        />
-                      )}
-                    />
-                    <Input
-                      {...register(`${name}.${realIndex}.name`)}
-                      type="text"
-                      className="w-1/2 outline-none"
-                      placeholder="Nom complet"
-                      defaultValue={field.name}
-                    />
-                  </div>
-                </LabelBlock>
-              </div>
-
-              <input type="hidden" {...register(`${name}.${realIndex}.dbId`)} />
-              <input
-                type="hidden"
-                {...register(`${name}.${realIndex}.toDelete`)}
-              />
-
-              <Button
-                type="button"
-                onClick={() => handleRemoveField(realIndex)}
-                variant="transparent"
-                size="sm"
-                className="text-red-500 hover:text-red-700 p-2"
-                icon={Trash2}
-              />
-
-              <Image
-                src="/svgs/icons/plus.svg"
-                alt="Ajouter personnel"
-                width={20}
-                height={20}
-                className="cursor-pointer"
-                onClick={handleAddField}
-              />
-            </div>
-          );
-        })}
+            )}
+          </div>
+        );
+      })}
 
       {errors?.[name]?.message && (
         <span className="text-red-500 text-sm">{errors[name].message}</span>
+      )}
+
+      {modalState.isOpen && modalState.fieldIndex !== null && (
+        <PersonnelContactModal
+          isOpen={modalState.isOpen}
+          onClose={handleCancelContact}
+          onSave={handleSaveContact}
+          initialData={{
+            name: fields[modalState.fieldIndex]?.name || "",
+            email: fields[modalState.fieldIndex]?.email || "",
+            phone: fields[modalState.fieldIndex]?.phone || ""
+          }}
+        />
       )}
     </div>
   );
