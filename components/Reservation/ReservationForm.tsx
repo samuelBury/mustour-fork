@@ -42,6 +42,7 @@ export default function ReservationForm({
     isSubmitting,
     isNewReservation,
     selectedTrip,
+    reset,
   } = useReservation({
     initialData,
     initialTrip,
@@ -132,6 +133,7 @@ export default function ReservationForm({
               control={control}
               errors={errors}
               watch={watch}
+              setValue={setValue}
             />
           </div>
         </BlockTitle>

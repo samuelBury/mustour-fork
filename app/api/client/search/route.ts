@@ -1,52 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/database/db";
+import { searchClients } from "@/repository/client/queries";
+import { withHandlers } from "@/lib/handlers";
 import { validateSession } from "@/lib/lucia";
 
-export async function GET(req: NextRequest) {
-  try {
-    const { user } = await validateSession();
+const handler = async (req: NextRequest) => {
+  const { user } = await validateSession();
 
-    if (!user) {
-      return new NextResponse(JSON.stringify({ error: "Non autorisé" }), {
-        status: 401,
-      });
-    }
+  const searchParams = req.nextUrl.searchParams;
+  const query = searchParams.get("q");
+  const field = searchParams.get("field") as
+    | "firstName"
+    | "lastName"
+    | "email"
+    | "phone"
+    | "all"
+    | null;
 
-    const searchParams = req.nextUrl.searchParams;
-    const query = searchParams.get("q");
-
-    if (!query || query.length < 2) {
-      return NextResponse.json([]);
-    }
-
-    const clients = await db.client.findMany({
-      where: {
-        organizationId: user.organizationId,
-        OR: [
-          { firstName: { contains: query, mode: "insensitive" } },
-          { lastName: { contains: query, mode: "insensitive" } },
-          { email: { contains: query, mode: "insensitive" } },
-          { phone: { contains: query, mode: "insensitive" } },
-          { reference: { contains: query, mode: "insensitive" } },
-        ],
-      },
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        email: true,
-        phone: true,
-        reference: true,
-      },
-      take: 10,
-    });
-
-    return NextResponse.json(clients);
-  } catch (error) {
-    console.error("Erreur lors de la recherche de clients:", error);
-    return new NextResponse(
-      JSON.stringify({ error: "Erreur lors de la recherche de clients" }),
-      { status: 500 }
-    );
+  if (!query || query.length < 2) {
+    return NextResponse.json([]);
   }
-}
+
+  const clients = await searchClients(
+    user.organizationId,
+    query,
+    field || "all"
+  );
+
+  return NextResponse.json(clients);
+};
+
+export const GET = withHandlers(["checkAuth", "errorHandling"], handler);

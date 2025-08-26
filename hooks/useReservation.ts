@@ -6,9 +6,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/components/ui/use-toast";
 import { createReservation } from "@/actions/createReservation";
 import { updateReservation } from "@/actions/updateReservation";
-import { 
-  ExtendedTemporaryClientSchema, 
-  ExtendedTemporaryClientData 
+import {
+  ExtendedTemporaryClientSchema,
+  ExtendedTemporaryClientData,
 } from "@/types/reservation";
 import { Trip, Reservation, Client, TemporaryClient } from "@prisma/client";
 
@@ -36,6 +36,7 @@ export const useReservation = ({
     handleSubmit,
     watch,
     setValue,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<ExtendedTemporaryClientData>({
     resolver: zodResolver(ExtendedTemporaryClientSchema),
@@ -119,5 +120,6 @@ export const useReservation = ({
     isSubmitting,
     isNewReservation,
     selectedTrip: initialData?.trip || initialTrip,
+    reset,
   };
 };

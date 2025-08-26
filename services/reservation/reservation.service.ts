@@ -1,7 +1,10 @@
 import * as reservationQueries from "@/repository/reservation/queries";
 import * as reservationMutations from "@/repository/reservation/mutations";
 import { searchClients } from "@/repository/client/queries";
-import { searchActiveTrips, getTripByIdWithDetails } from "@/repository/trip/queries";
+import {
+  searchActiveTrips,
+  getTripByIdWithDetails,
+} from "@/repository/trip/queries";
 import { Prisma, ReservationStatus } from "@prisma/client";
 import { ReservationFormData } from "@/types/reservation";
 
@@ -18,10 +21,7 @@ export const reservationService = {
     organizationId: string;
   }) {
     // Verify that the trip exists and is active
-    const trip = await getTripByIdWithDetails(
-      data.tripId,
-      data.organizationId
-    );
+    const trip = await getTripByIdWithDetails(data.tripId, data.organizationId);
     if (!trip) {
       throw new Error("Voyage introuvable");
     }
@@ -78,7 +78,7 @@ export const reservationService = {
     return searchActiveTrips(organizationId, undefined, {
       orderBy: "createdAt",
       orderDirection: "desc",
-      limit: 10
+      limit: 10,
     });
   },
 
@@ -125,17 +125,9 @@ export const reservationService = {
     data: ReservationFormData & { organizationId: string }
   ) {
     // Verify that the trip exists and is active
-    const trip = await getTripByIdWithDetails(
-      data.tripId,
-      data.organizationId
-    );
+    const trip = await getTripByIdWithDetails(data.tripId, data.organizationId);
     if (!trip) {
       throw new Error("Voyage introuvable");
-    }
-
-    const now = new Date();
-    if (trip.endDate < now) {
-      throw new Error("Ce voyage est expiré");
     }
 
     // Get existing reservation
