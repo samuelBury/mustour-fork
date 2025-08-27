@@ -47,6 +47,8 @@ const RoomTypeCard = ({
   onDelete,
   onDuplicate,
 }: RoomTypeCardProps) => {
+  const hasOptionsWithValue = options.some(option => option.value);
+  
   return (
     <div className="border rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow">
       <div className="flex">
@@ -146,7 +148,7 @@ const RoomTypeCard = ({
                   </LabelBlock>
                 )}
               </div>
-              {(options.length > 0 || babyBed) && (
+              {(hasOptionsWithValue || babyBed) && (
                 <div className="flex border border-gray-500 p-2 w-fit rounded-md flex-wrap gap-2 mt-3">
                   {options.map((option, index) => {
                     if (!option.value) return null;
