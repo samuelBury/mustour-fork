@@ -58,13 +58,13 @@ export const RoomDetailsForm = ({
   const { settings } = useHostingContext();
 
   return (
-    <div className="flex flex gap-8">
+    <div className="flex gap-6">
       <Photo
         photo={roomPhoto}
         setPhoto={setRoomPhoto}
         classNames={{
-          container: "w-[15%]",
-          image: "max-h-[200px]",
+          container: "w-[180px] flex-shrink-0",
+          image: "max-h-[180px]",
         }}
         maxSize={1024 * 1024 * 5} // 1 MB maximum
         onSizeError={(_, maxSize: number) => {
@@ -79,95 +79,100 @@ export const RoomDetailsForm = ({
         label="Photo principale"
       />
 
-      <div className="flex flex-col justify-around gap-10">
-        <div className="flex justify-between gap-4">
-          <FormInput
-            register={register}
-            errors={errors}
-            name="name"
-            label="Nom de la chambre"
-            placeholder="Nom de la chambre"
-            className="w-full min-w-400 h-full border-none outline-none"
-            containerClassName="lg:w-[700px]"
-          />
-
-          <LabelBlock
-            className={{
-              label: formColor,
-              container: "lg:w-[500px]",
-            }}
-            label="Type de la chambre"
-            error={errors.type?.message}
-          >
-            <SettingsLink title="Ajouter un type de chambre" />
-            <Controller
-              control={control}
-              name="type"
-              render={({ field }) => (
-                <Select
-                  className="bg-white w-full"
-                  value={field.value || ""}
-                  onChange={(e) => field.onChange(e.target.value)}
-                  options={
-                    settings?.roomTypes?.map((type) => ({
-                      label: type.label,
-                      value: type.value,
-                    })) || []
-                  }
-                />
-              )}
-            />
-          </LabelBlock>
-        </div>
-
-        <div className="flex justify-between gap-4">
-          <FormInput
-            register={register}
-            errors={errors}
-            name="totalRooms"
-            label="N de chambres total dans l'hotel"
-            placeholder="12"
-            isNumber
-          />
-
-          <FormInput
-            register={register}
-            errors={errors}
-            name="numberOfRoomsAllocated"
-            label="N de chambres allotés"
-            placeholder="12"
-            isNumber
-          />
-
-          <FormInput
-            register={register}
-            errors={errors}
-            name="size"
-            label="Taille de la chambre"
-            placeholder="12"
-            isNumber
-            suffix="m²"
-          />
-
-          <TimeSelector
-            register={register}
-            errors={errors}
-            startName="cleaningTimeStart"
-            endName="cleaningTimeEnd"
-          />
-        </div>
-
-        <div className="flex justify-between gap-4">
-          {roomTypeOptions.occupancyInputs.map((input) => (
+      <div className="flex-1">
+        <div className="grid grid-cols-12 gap-10">
+          {/* Première ligne */}
+          <div className="col-span-5">
             <FormInput
-              key={input.label}
               register={register}
               errors={errors}
-              name={input.name}
-              label={input.label}
-              placeholder={input.placeholder}
-              isNumber
+              name="name"
+              label="Nom de la chambre"
+              placeholder="Nom de la chambre"
+              className="w-full h-full border-none outline-none"
+              containerClassName="w-full"
             />
+          </div>
+
+          <div className="col-span-4">
+            <LabelBlock
+              className={{
+                label: formColor,
+                containerOuter: "w-full max-w-none",
+              }}
+              label="Type de la chambre"
+              error={errors.type?.message}
+            >
+              <SettingsLink title="Ajouter un type de chambre" />
+              <Controller
+                control={control}
+                name="type"
+                render={({ field }) => (
+                  <Select
+                    className="bg-white w-full p-2 rounded"
+                    value={field.value || ""}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    options={[
+                      { label: "Sélectionnez un type de chambre", value: "" },
+                      ...(settings?.roomTypes?.map((type) => ({
+                      label: type.label,
+                      value: type.value,
+                      })) || [])
+                    ]}
+                  />
+                )}
+              />
+            </LabelBlock>
+          </div>
+
+          {/* Deuxième ligne */}
+          <div className="col-span-3">
+            <FormInput
+              register={register}
+              errors={errors}
+              name="totalRooms"
+              label="Chambres total"
+              placeholder="12"
+              isNumber
+              containerClassName="w-full"
+            />
+          </div>
+
+          <div className="col-span-2">
+            <FormInput
+              register={register}
+              errors={errors}
+              name="size"
+              label="Taille"
+              placeholder="12"
+              isNumber
+              suffix="m²"
+              containerClassName="w-full"
+            />
+          </div>
+
+          <div className="col-span-4">
+            <TimeSelector
+              register={register}
+              errors={errors}
+              startName="cleaningTimeStart"
+              endName="cleaningTimeEnd"
+            />
+          </div>
+
+          {/* Troisième ligne - Capacités */}
+          {roomTypeOptions.occupancyInputs.map((input, index) => (
+            <div key={input.label} className="col-span-3">
+              <FormInput
+                register={register}
+                errors={errors}
+                name={input.name}
+                label={input.label}
+                placeholder={input.placeholder}
+                isNumber
+                containerClassName="w-full"
+              />
+            </div>
           ))}
         </div>
       </div>

@@ -46,8 +46,8 @@ export const FormInput = ({
   label,
   placeholder = "",
   isNumber = false,
-  className = "w-24 text-center font-bold h-full border-none outline-none",
-  containerClassName,
+  className = "w-full p-2 outline-none",
+  containerClassName = "w-full max-w-none",
   suffix,
 }: FormInputProps) => {
   const error = name.includes(".")
@@ -59,7 +59,7 @@ export const FormInput = ({
     <LabelBlock
       className={{
         label: formColor,
-        container: containerClassName,
+        containerOuter: containerClassName,
       }}
       label={label}
       error={error as string}
@@ -175,7 +175,11 @@ export const TimeSelector = ({
   endName,
 }: TimeSelectProps) => (
   <LabelBlock
-    className={{ label: formColor }}
+    className={{ 
+      label: formColor,
+      containerOuter: "w-full max-w-none",
+      content: "flex items-center gap-2"
+    }}
     label="Heure de nettoyage"
     error={
       (errors[startName as keyof RoomTypeFormData]?.message ||
@@ -183,18 +187,16 @@ export const TimeSelector = ({
     }
   >
     <Select
-      className="bg-white w-16"
+      className="bg-white w-20 p-2 rounded"
       {...register(startName as keyof RoomTypeFormData)}
       options={hoursOptions.map((hour) => ({
         label: hour,
         value: hour,
       }))}
     />
-    <span className="text-black-500 bg-lightBrown h-full flex items-center justify-center px-2">
-      à
-    </span>
+    <span className="text-black-500">à</span>
     <Select
-      className="bg-white w-16"
+      className="bg-white w-20 p-2 rounded"
       {...register(endName as keyof RoomTypeFormData)}
       options={minutesOptions.map((minute) => ({
         label: minute,
@@ -249,35 +251,43 @@ export const RoomDetailsHeader = ({
 }: {
   register: UseFormRegister<RoomTypeFormData>;
 }) => (
-  <div className="ml-2 text-lg font-bold flex w-full justify-around border border-lightBrown2 rounded-md p-2 bg-white h-full gap-12">
-    <span className="text-black-500">heure d'arrivée</span>
-    <Input
-      type="time"
-      className="border border-black-500 rounded-md"
-      {...register("arrivalTime")}
-    />
-    <span className="text-black-500">heure de départ</span>
-    <Input
-      type="time"
-      className="border border-black-500 rounded-md"
-      {...register("departureTime")}
-    />
-    <span className="text-black-500">Nuit minimum</span>
-    <Input
-      type="text"
-      className="border max-w-24 border-black-500 rounded-md"
-      {...register("minStay", {
-        setValueAs: convertToNumber,
-      })}
-    />
-    <span className="text-black-500">Nuit maximum</span>
-    <Input
-      type="text"
-      className="border max-w-24 border-black-500 rounded-md"
-      {...register("maxStay", {
-        setValueAs: convertToNumber,
-      })}
-    />
+  <div className="ml-2 flex items-center gap-4 border border-lightBrown2 rounded-md p-3 bg-white">
+    <div className="flex items-center gap-2">
+      <span className="text-sm font-semibold text-black-500 whitespace-nowrap">Heure d'arrivée</span>
+      <Input
+        type="time"
+        className="border border-gray-300 rounded-md px-2 py-1"
+        {...register("arrivalTime")}
+      />
+    </div>
+    <div className="flex items-center gap-2">
+      <span className="text-sm font-semibold text-black-500 whitespace-nowrap">Heure de départ</span>
+      <Input
+        type="time"
+        className="border border-gray-300 rounded-md px-2 py-1"
+        {...register("departureTime")}
+      />
+    </div>
+    <div className="flex items-center gap-2">
+      <span className="text-sm font-semibold text-black-500 whitespace-nowrap">Nuit minimum</span>
+      <Input
+        type="text"
+        className="border border-gray-300 rounded-md px-2 py-1 w-16 text-center"
+        {...register("minStay", {
+          setValueAs: convertToNumber,
+        })}
+      />
+    </div>
+    <div className="flex items-center gap-2">
+      <span className="text-sm font-semibold text-black-500 whitespace-nowrap">Nuit maximum</span>
+      <Input
+        type="text"
+        className="border border-gray-300 rounded-md px-2 py-1 w-16 text-center"
+        {...register("maxStay", {
+          setValueAs: convertToNumber,
+        })}
+      />
+    </div>
   </div>
 );
 
