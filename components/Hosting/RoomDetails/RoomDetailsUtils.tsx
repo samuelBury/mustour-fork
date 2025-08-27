@@ -1,11 +1,11 @@
-import { UseFormRegister, FieldErrors } from "react-hook-form";
+import { UseFormRegister, FieldErrors, Controller, Control } from "react-hook-form";
 import { RoomTypeFormData } from "@/types/hosting";
 import LabelBlock from "@/components/Form/LabelBlock";
 import Select from "@/components/Form/Select";
 import Link from "next/link";
-import { Settings } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 import Input from "@/components/Form/Input";
+import Image from "@/components/Image/Image";
 // Constants
 export const formColor = "bg-secondary after:bg-secondary";
 
@@ -82,6 +82,7 @@ export type BedRowProps = {
   errors: FieldErrors<RoomTypeFormData>;
   index: number;
   prefix: "regularBeds" | "extraBeds";
+  control: Control<RoomTypeFormData>;
   bedTypeOptions: { label: string; value: string }[];
 };
 
@@ -90,6 +91,7 @@ export const BedRow = ({
   errors,
   index,
   prefix,
+  control,
   bedTypeOptions,
 }: BedRowProps) => (
   <div className="flex items-end gap-4 w-full">
@@ -98,10 +100,19 @@ export const BedRow = ({
       label={prefix === "regularBeds" ? "Type de lits" : "Autre types"}
       className={{ label: formColor }}
     >
-      <Select
+      <Controller
+      name={`${prefix}.${index}.bedType` as const}
+      control={control}
+      render={({ field }) => (
+        <Select
         className="bg-white w-full"
-        {...register(`${prefix}.${index}.bedType` as const)}
-        options={bedTypeOptions}
+        {...field}
+        options={[
+          { label: "Veuillez sélectionner un type de lit", value: "" },
+          ...bedTypeOptions
+        ]}
+        />
+      )}
       />
     </LabelBlock>
 
@@ -213,6 +224,7 @@ export type SelectOptionsProps = {
   label: string;
   className?: string;
   index: number;
+  control: Control<RoomTypeFormData>;
   prefix: "options" | "supplyEquipment";
   errors: FieldErrors<RoomTypeFormData>;
   children?: React.ReactNode;
@@ -225,6 +237,7 @@ export const SelectOptions = ({
   label,
   index,
   prefix,
+  control,
   className,
   errors,
   children,
@@ -235,13 +248,25 @@ export const SelectOptions = ({
     className={{ label: formColor }}
   >
     {children}
-    <Select
-      {...register(name as keyof RoomTypeFormData)}
-      className={`bg-white w-full ${className || ""}`}
-      options={options?.map((option) => ({
-        label: option.label,
-        value: option.value,
-      }))}
+    <Controller
+      control={control}
+      name={name as keyof RoomTypeFormData}
+      render={({ field }) => (
+        <Select
+          {...field}
+          value={typeof field.value === 'string' || typeof field.value === 'number' ? field.value : ''}
+          className={`bg-white w-full ${className || ""}`}
+          options={
+            [
+              {label: "veuillez sélectionner une option", value: ""},
+                  ...options?.map((option) => ({
+                label: option.label,
+                value: option.value,
+              }))
+            ]
+          }
+        />
+      )}
     />
   </LabelBlock>
 );
@@ -301,9 +326,9 @@ export const SettingsLink = ({
   <Link
     target="_blank"
     href="/admin/room-type-settings"
-    className={twMerge("bg-white p-2 rounded-md", className)}
+    className={twMerge("p-2 rounded-md", className)}
     title={title}
   >
-    <Settings className="w-4 h-4" />
+   <Image width={30} height={30} src="/svgs/icons/creation2.svg" alt={title} />
   </Link>
 );

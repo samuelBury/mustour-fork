@@ -23,6 +23,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
     useState<RoomTypeFormData | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [isSubmited, setIsSubmited] = useState(false);
+  const [key, setKey] = useState(0);
   const [formChanged, setFormChanged] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -100,7 +101,6 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
       name: roomType.name || "",
       type: roomType.type || "",
       totalRooms: roomType.totalRooms,
-      numberOfRoomsAllocated: roomType.numberOfRoomsAllocated,
       size: roomType.size,
       cleaningTimeStart: roomType.cleaningTimeStart || "",
       cleaningTimeEnd: roomType.cleaningTimeEnd || "",
@@ -147,8 +147,14 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
 
   const handleAddNew = () => {
     setSelectedRoomType(null);
-    setShowForm(true);
-    setFormChanged(true);
+    setShowForm(false);
+    setFormChanged(false);
+    setIsSubmited(false);
+    // Force un re-render en affichant le formulaire après un court délai
+    setTimeout(() => {
+      setShowForm(true);
+      setFormChanged(true);
+    }, 0);
   };
 
   const handleBackToList = async () => {
@@ -199,10 +205,15 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
         </div>
         <div onChange={handleFormChange}>
           <RoomDetails
+            key={key}
             setIsSubmited={setIsSubmited}
             hostingId={hostingId}
             defaultValues={selectedRoomType || undefined}
             photo={selectedRoomType?.photo || null}
+            handleAddNew={() => {
+              setKey(prev => prev + 1);
+              handleAddNew();
+            }}
           />
         </div>
       </div>
@@ -277,7 +288,6 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
                   type={roomType.type || ""}
                   photo={roomType.photo as string | null}
                   totalRooms={roomType.totalRooms || 0}
-                  allocatedRooms={roomType.numberOfRoomsAllocated || 0}
                   leftRoomsToAssign={roomType.leftRoomsToAssign || 0}
                   regularBed={regularBed}
                   extraBed={extraBed}

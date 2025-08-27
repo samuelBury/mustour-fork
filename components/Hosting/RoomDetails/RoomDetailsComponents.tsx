@@ -247,6 +247,7 @@ export const BedRow = ({
   errors,
   index,
   prefix,
+  control,
   bedTypeOptions,
 }: BedRowProps) => (
   <UtilsBedRow
@@ -254,6 +255,7 @@ export const BedRow = ({
     errors={errors}
     index={index}
     prefix={prefix}
+    control={control}
     bedTypeOptions={bedTypeOptions}
   />
 );
@@ -293,6 +295,7 @@ export const BedsSection = ({ register, errors, control }: FormProps) => {
             register={register}
             errors={errors}
             index={index}
+            control={control}
             prefix="regularBeds"
             bedTypeOptions={bedTypeOptions}
           />
@@ -315,6 +318,7 @@ export const BedsSection = ({ register, errors, control }: FormProps) => {
             register={register}
             errors={errors}
             index={index}
+            control={control}
             prefix="extraBeds"
             bedTypeOptions={extraBedTypeOptions}
           />
@@ -402,6 +406,7 @@ export const EquipmentSection = ({
                 errors={errors}
                 prefix="options"
                 index={index}
+                control={control}
                 name={`options.${index}.label`}
                 options={settings?.options}
                 label="Options"
@@ -422,6 +427,7 @@ export const EquipmentSection = ({
                 errors={errors}
                 prefix="supplyEquipment"
                 index={index}
+                control={control}
                 name={`supplyEquipment.${index}.label`}
                 options={settings?.supplyEquipment}
                 label="Equipements supplémentaires"

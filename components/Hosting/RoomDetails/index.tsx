@@ -1,10 +1,20 @@
-import BlockTitle from "@/components/BlockTitle";
-import { useState } from "react";
+// React/Next.js imports
+import { useState, useCallback } from "react";
 import { useForm } from "react-hook-form";
+
+// Third-party libraries
 import { zodResolver } from "@hookform/resolvers/zod";
-import { RoomTypeFormData, roomTypeSchema } from "@/types/hosting";
-import { toast } from "@/components/ui/use-toast";
+
+// Internal imports
+import BlockTitle from "@/components/BlockTitle";
 import Button from "@/components/Button";
+import RoomTypeCard from "@/components/Hosting/RoomTypeCard";
+import { toast } from "@/components/ui/use-toast";
+
+// Types
+import { RoomTypeFormData, roomTypeSchema } from "@/types/hosting";
+
+// Local imports
 import {
   createFormData,
   saveRoomType,
@@ -21,23 +31,53 @@ import {
 import { blockTitleBaseClassNames, SettingsLink } from "./RoomDetailsUtils";
 import { isEmpty } from "@/utils/checker";
 
+// Type definitions for the component
+interface RoomTypeApiResponse {
+  id: string;
+  name?: string;
+  type?: string;
+  photo?: string;
+  totalCount?: number;
+  numberOfRoomsAllocated?: number;
+  equipmentOptions?: Record<string, boolean>;
+  regularBeds?: Array<{
+    bedType: string;
+    bedCount: number;
+    adultCount: number;
+    childCount: number;
+  }>;
+  extraBeds?: Array<{
+    bedType: string;
+    bedCount: number;
+    adultCount: number;
+    childCount: number;
+  }>;
+  [key: string]: unknown;
+}
+
+interface RoomDetailsProps {
+  photo?: File | string | null;
+  defaultValues?: RoomTypeFormData;
+  hostingId?: string;
+  setIsSubmited: (isSubmited: boolean) => void;
+  handleAddNew?: () => void;
+}
+
 const RoomDetails = ({
   photo,
   defaultValues,
   hostingId,
   setIsSubmited,
-}: {
-  photo?: File | string | null;
-  defaultValues?: RoomTypeFormData;
-  hostingId?: string;
-  setIsSubmited: (isSubmited: boolean) => void;
-}) => {
+  handleAddNew,
+}: RoomDetailsProps) => {
   const [roomPhoto, setRoomPhoto] = useState<File | string | null>(
     photo || defaultValues?.photo || null
   );
   const [roomPlanPhoto, setRoomPlanPhoto] = useState<File | string | null>(
     defaultValues?.roomPlanPhoto || null
   );
+  const [savedRoomData, setSavedRoomData] = useState<RoomTypeApiResponse | null>(null);
+  const [showCard, setShowCard] = useState(false);
 
   const isUpdate = !!defaultValues?.id;
 
@@ -47,6 +87,7 @@ const RoomDetails = ({
     handleSubmit,
     control,
     formState: { errors, isSubmitting },
+    reset
   } = useForm<RoomTypeFormData>({
     resolver: zodResolver(roomTypeSchema),
     defaultValues: {
@@ -109,20 +150,96 @@ const RoomDetails = ({
         );
       }
 
+      let responseData: RoomTypeApiResponse;
+      try {
+        responseData = await response.json();
+      } catch (error) {
+        throw new Error("Erreur lors de la lecture de la réponse du serveur");
+      }
+      
+      setSavedRoomData(responseData);
+      setShowCard(true);
+      reset();
+
       toast({
         title: isUpdate
           ? "Chambre mise à jour avec succès"
           : "Chambre enregistrée avec succès",
-        status: "success",
       });
       setIsSubmited(true);
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Une erreur est survenue lors de l'enregistrement.";
       toast({
-        title: "Une erreur est survenue lors de l'enregistrement.",
-        status: "error",
+        title: errorMessage,
       });
     }
   };
+
+  const handleCreateNew = useCallback(() => {
+    console.log("handleCreateNew"); 
+    if (handleAddNew) {
+      handleAddNew();
+    }
+  }, [handleAddNew]);
+
+  const transformRoomDataForCard = useCallback((data: RoomTypeApiResponse | null) => {
+    if (!data) return null;
+
+    const regularBed = data.regularBeds?.[0] ? {
+      bedType: data.regularBeds[0].bedType || '',
+      bedCount: data.regularBeds[0].bedCount || 1,
+      adultCount: data.regularBeds[0].adultCount || 0,
+      childCount: data.regularBeds[0].childCount || 0,
+    } : null;
+
+    const extraBed = data.extraBeds?.[0] ? {
+      bedType: data.extraBeds[0].bedType || '',
+      bedCount: data.extraBeds[0].bedCount || 1,
+      adultCount: data.extraBeds[0].adultCount || 0,
+      childCount: data.extraBeds[0].childCount || 0,
+    } : null;
+
+    const options = [];
+    if (data.equipmentOptions) {
+      Object.entries(data.equipmentOptions).forEach(([key, value]) => {
+        if (value) {
+          options.push({ label: key, value: key });
+        }
+      });
+    }
+
+    return {
+      id: data.id || 'temp-id',
+      name: data.name || 'Sans nom',
+      type: data.type || 'Non spécifié',
+      photo: typeof data.photo === 'string' ? data.photo : (roomPhoto instanceof File ? URL.createObjectURL(roomPhoto) : null),
+      totalRooms: data.totalCount || data.numberOfRoomsAllocated || 0,
+      babyBed: data.equipmentOptions?.babyBed || false,
+      regularBed,
+      extraBed,
+      options,
+    };
+  }, [roomPhoto]);
+
+  if (showCard && savedRoomData) {
+    const cardData = transformRoomDataForCard(savedRoomData);
+    return (
+      <div className="flex flex-col gap-6 my-10">
+        <h2 className="text-2xl font-bold text-gray-800">Type de chambre enregistré avec succès</h2>
+        {cardData && <RoomTypeCard {...cardData} />}
+        <div className="flex justify-center mt-4">
+          <Button
+            variant="primary"
+            type="button"
+            onClick={handleCreateNew}
+            className="px-6 py-3"
+          >
+            Créer un nouveau type de chambre
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-10 my-10">
@@ -182,11 +299,13 @@ const RoomDetails = ({
           content:
             "bg-lightBrown relative flex-row justify-between items-end gap-4 border border-lightBrown2 rounded-b-lg bg-cover bg-center overflow-hidden",
         }}
+        rightElement={
+          <SettingsLink
+            className="w-10"
+            title="Ajouter un type de lit"
+          />
+        }
       >
-        <SettingsLink
-          className="absolute top-2 left-2"
-          title="Ajouter un type de lit"
-        />
         <BedsSection register={register} errors={errors} control={control} />
       </BlockTitle>
 
