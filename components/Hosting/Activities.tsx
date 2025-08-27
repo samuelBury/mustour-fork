@@ -21,6 +21,8 @@ interface ActivitiesProps {
 
 type ActivityCategory = "inside" | "outside";
 
+const TOGGLE_ACTIVITY = false
+
 const Activities = ({ errors, setValue, watch }: ActivitiesProps) => {
   const {
     activeTab,
@@ -252,7 +254,7 @@ const Activities = ({ errors, setValue, watch }: ActivitiesProps) => {
                 <span className="font-medium">
                   {categoryActivities[0].name}
                 </span>
-                {categoryActivities.length > 1 && (
+                {categoryActivities.length > 1 && TOGGLE_ACTIVITY && (
                   <Button
                     type="button"
                     variant="transparent"
@@ -303,7 +305,7 @@ const Activities = ({ errors, setValue, watch }: ActivitiesProps) => {
               categoryActivities.slice(1).map((activity) => (
                 <div
                   key={activity.name}
-                  className={`flex items-center justify-between p-3 rounded-lg ml-4 cursor-pointer transition-colors ${
+                  className={`flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors ${
                     selectedActivity === activity.name
                       ? "bg-amber-100 border-2 border-amber-300"
                       : "bg-gray-50 hover:bg-gray-100"

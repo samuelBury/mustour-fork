@@ -12,7 +12,10 @@ export const useActivities = (
   const [activeTab, setActiveTab] = useState<ActivityCategory>("inside");
   const [expandedActivities, setExpandedActivities] = useState<
     Record<string, boolean>
-  >({});
+  >({
+    inside: true,
+    outside: true,
+  });
   const [showAddForm, setShowAddForm] = useState<Record<string, boolean>>({});
   const [showInfoForm, setShowInfoForm] = useState<string>("");
   const [newActivityName, setNewActivityName] = useState("");
