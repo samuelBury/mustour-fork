@@ -391,6 +391,24 @@ const GlobalInfo = ({
           />
         </LabelBlock>
       </div>
+       <div className="col-span-4">
+        <LabelBlock
+          className={{
+            label: formColor,
+            containerOuter: "w-full max-w-none",
+          }}
+          label="email"
+          error={errors.email?.message}
+          icon={Globe}
+        >
+          <Input
+            {...register("email")}
+            type="email"
+            className="w-full p-2 outline-none"
+            placeholder="email@example.com"
+          />
+        </LabelBlock>
+      </div>
     </div>
   );
 };

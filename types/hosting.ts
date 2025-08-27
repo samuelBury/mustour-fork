@@ -159,7 +159,11 @@ export type GeneralInfosFormData = z.infer<typeof generalInfosSchema>;
 export const personnelSchema = z.object({
   name: z.string().min(1, "Le nom est requis"),
   role: z.string().min(1, "Le rôle est requis"),
-  email: z.string().email("Email invalide").optional().or(z.literal("")),
+ email: z.union([
+    z.string().email("Email invalide"),
+    z.literal(""),
+    z.null()
+  ]).optional(),
   phone: z.string()
     .regex(/^[+]?[(]?[0-9]{1,4}[)]?[-\s.]?[(]?[0-9]{1,4}[)]?[-\s.]?[0-9]{1,9}$/, "Numéro de téléphone invalide")
     .optional().or(z.literal("")),
@@ -200,6 +204,11 @@ export const hostingSchema = z.object({
   postalCode: z.string().min(1, "Le code postal est requis"),
   region: z.string().min(1, "La région est requise"),
   country: z.string().min(1, "Le pays est requis"),
+ email: z.union([
+    z.string().email("Email invalide"),
+    z.literal(""),
+    z.null()
+  ]).optional(),
   latitude: z.union([z.number(), z.null()]).optional(),
   longitude: z.union([z.number(), z.null()]).optional(),
   phone1: z.string().optional(),
