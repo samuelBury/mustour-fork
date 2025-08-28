@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
       user.id
     );
 
-    const roomTypeService = new RoomTypeService(db);
+    const roomTypeService = new RoomTypeService();
     const result = await roomTypeService.saveRoomType(roomTypeInput);
 
     return NextResponse.json(result, { status: 201 });
@@ -86,6 +86,7 @@ export async function GET(request: NextRequest) {
     }
 
     const roomTypeId = request.nextUrl.searchParams.get("id");
+
     if (roomTypeId) {
       const roomType = await db.roomType.findFirst({
         where: {
@@ -100,8 +101,16 @@ export async function GET(request: NextRequest) {
           equipmentOptions: true,
           options: true,
           supplyEquipment: true,
+          sections: {
+            include: {
+              regularBeds: true,
+              extraBeds: true,
+            },
+          },
         },
       });
+
+      console.log("roomType", roomType);
       if (!roomType) {
         return NextResponse.json(
           { error: ERRORS.ROOM_TYPE_NOT_FOUND },
@@ -194,6 +203,12 @@ export async function GET(request: NextRequest) {
         equipmentOptions: true,
         options: true,
         supplyEquipment: true,
+        sections: {
+          include: {
+            regularBeds: true,
+            extraBeds: true,
+          },
+        },
       },
     });
 
@@ -297,7 +312,7 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const roomTypeService = new RoomTypeService(db);
+    const roomTypeService = new RoomTypeService();
     await roomTypeService.deleteRoomType(roomTypeId);
 
     return NextResponse.json({ success: true });
@@ -367,7 +382,7 @@ export async function PUT(request: NextRequest) {
 
     roomTypeInput.formData.id = roomTypeId;
 
-    const roomTypeService = new RoomTypeService(db);
+    const roomTypeService = new RoomTypeService();
     const result = await roomTypeService.saveRoomType(roomTypeInput);
 
     return NextResponse.json(result);
@@ -422,7 +437,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const roomTypeService = new RoomTypeService(db);
+    const roomTypeService = new RoomTypeService();
     const duplicatedRoomType = await roomTypeService.duplicateRoomType(
       roomTypeId,
       user.id

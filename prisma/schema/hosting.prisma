@@ -118,6 +118,7 @@ model RoomType {
   hosting                    Hosting                      @relation(fields: [hostingId], references: [id], onDelete: Cascade)
   supplyEquipment            SupplyEquipment[]
   allotmentRoomsAvailable    AllotmentRoomAvailable[]
+  sections                   RoomSection[]
 }
 
 model Bed {
@@ -128,10 +129,14 @@ model Bed {
   childCount        Int?
   roomTypeRegularId String?
   roomTypeExtraId   String?
+  roomSectionRegularId String?
+  roomSectionExtraId   String?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
   roomTypeExtra     RoomType? @relation("ExtraBeds", fields: [roomTypeExtraId], references: [id], onDelete: Cascade)
   roomTypeRegular   RoomType? @relation("RegularBeds", fields: [roomTypeRegularId], references: [id], onDelete: Cascade)
+  roomSectionRegular RoomSection? @relation("SectionRegularBeds", fields: [roomSectionRegularId], references: [id], onDelete: Cascade)
+  roomSectionExtra   RoomSection? @relation("SectionExtraBeds", fields: [roomSectionExtraId], references: [id], onDelete: Cascade)
 }
 
 model RoomPhoto {
@@ -557,4 +562,23 @@ enum PricingType {
   PURCHASE
   SALE
   ALLOTMENT
+}
+
+model RoomSection {
+  id           String   @id @default(uuid())
+  roomTypeId   String   
+  type         RoomSectionType
+  view         String?
+  regularBeds  Bed[]    @relation("SectionRegularBeds")
+  extraBeds    Bed[]    @relation("SectionExtraBeds")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  roomType     RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  
+  @@index([roomTypeId])
+}
+
+enum RoomSectionType {
+  BEDROOM
+  LIVING_ROOM
 }

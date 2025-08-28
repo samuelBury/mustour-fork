@@ -20,8 +20,19 @@ export const createFormData = (
     formData.append("id", data.id);
   }
 
+  // Nettoyer les sections avant de les envoyer
+  const cleanedData = {
+    ...data,
+    // Nettoyer les sections en filtrant les lits vides
+    sections: data.sections?.map(section => ({
+      ...section,
+      regularBeds: section.regularBeds?.filter(bed => bed.bedType) || [],
+      extraBeds: section.extraBeds?.filter(bed => bed.bedType) || []
+    })) || []
+  };
+  
   // Convertir les données principales en JSON et les ajouter au FormData
-  formData.append("data", JSON.stringify(data));
+  formData.append("data", JSON.stringify(cleanedData));
 
   // Gestion des photos principales
   if (roomPhoto instanceof File) {

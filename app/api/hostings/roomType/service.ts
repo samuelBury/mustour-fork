@@ -1,5 +1,5 @@
-import { PrismaClient, RoomPhoto } from "@prisma/client";
-import { FirebaseStorageService } from "@/lib/storage/FirebaseStorageService";
+import { RoomPhoto } from "@prisma/client";
+import { db } from "@/lib/database/db";
 import { logger } from "@/utils/logger";
 import { RoomTypeFormData, RoomTypeServiceInput } from "@/types/hosting";
 import { fileUtils } from "@/lib/utils/fileUtils";
@@ -13,18 +13,14 @@ export const TO_DELETE = "TO_DELETE";
  * pour maintenir la compatibilité avec le code existant
  */
 export class RoomTypeService {
-  private prisma: PrismaClient;
-
-  constructor(prisma: PrismaClient) {
-    this.prisma = prisma;
-  }
+  constructor() {}
 
   /**
    * Duplique un type de chambre existant avec toutes ses données et fichiers
    */
   async duplicateRoomType(roomTypeId: string, userId: string) {
     try {
-      const originalRoomType = await this.prisma.roomType.findUnique({
+      const originalRoomType = await db.roomType.findUnique({
         where: { id: roomTypeId },
         include: {
           regularBeds: true,
@@ -33,6 +29,12 @@ export class RoomTypeService {
           options: true,
           supplyEquipment: true,
           photos: true,
+          sections: {
+            include: {
+              regularBeds: true,
+              extraBeds: true,
+            },
+          },
         },
       });
 
@@ -65,7 +67,7 @@ export class RoomTypeService {
         },
       };
 
-      const newRoomType = await this.prisma.roomType.create({
+      const newRoomType = await db.roomType.create({
         data: newRoomTypeData,
       });
 
@@ -92,7 +94,7 @@ export class RoomTypeService {
       }
 
       if (originalRoomType.regularBeds.length > 0) {
-        await this.prisma.bed.createMany({
+        await db.bed.createMany({
           data: originalRoomType.regularBeds.map((bed) => ({
             bedType: bed.bedType,
             bedCount: bed.bedCount,
@@ -104,7 +106,7 @@ export class RoomTypeService {
       }
 
       if (originalRoomType.extraBeds.length > 0) {
-        await this.prisma.bed.createMany({
+        await db.bed.createMany({
           data: originalRoomType.extraBeds.map((bed: any) => ({
             bedType: bed.bedType,
             bedCount: bed.bedCount,
@@ -116,7 +118,7 @@ export class RoomTypeService {
       }
 
       if (originalRoomType.equipmentOptions.length > 0) {
-        await this.prisma.equipmentOption.createMany({
+        await db.equipmentOption.createMany({
           data: originalRoomType.equipmentOptions.map((option) => ({
             name: option.name,
             value: option.value,
@@ -126,7 +128,7 @@ export class RoomTypeService {
       }
 
       if (originalRoomType.options.length > 0) {
-        await this.prisma.option.createMany({
+        await db.option.createMany({
           data: originalRoomType.options.map((option) => ({
             label: option.label,
             roomTypeId: newRoomType.id,
@@ -135,7 +137,7 @@ export class RoomTypeService {
       }
 
       if (originalRoomType.supplyEquipment.length > 0) {
-        await this.prisma.supplyEquipment.createMany({
+        await db.supplyEquipment.createMany({
           data: originalRoomType.supplyEquipment.map((equipment) => ({
             label: equipment.label,
             roomTypeId: newRoomType.id,
@@ -143,7 +145,46 @@ export class RoomTypeService {
         });
       }
 
-      return await this.prisma.roomType.findUnique({
+      // Duplicate sections if they exist
+      if (originalRoomType.sections && originalRoomType.sections.length > 0) {
+        for (const section of originalRoomType.sections) {
+          const newSection = await db.roomSection.create({
+            data: {
+              roomTypeId: newRoomType.id,
+              type: section.type,
+              view: section.view,
+            },
+          });
+
+          // Duplicate section regular beds
+          if (section.regularBeds && section.regularBeds.length > 0) {
+            await db.bed.createMany({
+              data: section.regularBeds.map((bed: any) => ({
+                bedType: bed.bedType,
+                bedCount: bed.bedCount,
+                adultCount: bed.adultCount ?? 0,
+                childCount: bed.childCount ?? 0,
+                roomSectionRegularId: newSection.id,
+              })),
+            });
+          }
+
+          // Duplicate section extra beds
+          if (section.extraBeds && section.extraBeds.length > 0) {
+            await db.bed.createMany({
+              data: section.extraBeds.map((bed: any) => ({
+                bedType: bed.bedType,
+                bedCount: bed.bedCount,
+                adultCount: bed.adultCount ?? 0,
+                childCount: bed.childCount ?? 0,
+                roomSectionExtraId: newSection.id,
+              })),
+            });
+          }
+        }
+      }
+
+      return await db.roomType.findUnique({
         where: { id: newRoomType.id },
         include: {
           regularBeds: true,
@@ -152,6 +193,12 @@ export class RoomTypeService {
           options: true,
           supplyEquipment: true,
           photos: true,
+          sections: {
+            include: {
+              regularBeds: true,
+              extraBeds: true,
+            },
+          },
         },
       });
     } catch (error) {
@@ -182,18 +229,12 @@ export class RoomTypeService {
             type: blob.type || "image/jpeg",
           });
 
-          await photoUtils.uploadMainPhoto(
-            this.prisma,
-            file,
-            newRoomTypeId,
-            userId,
-            {
-              entityType: "roomType",
-              field: field,
-              folder: "rooms",
-              modelName: "roomType",
-            }
-          );
+          await photoUtils.uploadMainPhoto(db, file, newRoomTypeId, userId, {
+            entityType: "roomType",
+            field: field,
+            folder: "rooms",
+            modelName: "roomType",
+          });
         });
     } catch (error) {
       logger({
@@ -222,7 +263,7 @@ export class RoomTypeService {
           });
 
           await photoUtils.uploadAdditionalPhoto(
-            this.prisma,
+            db,
             file,
             newRoomTypeId,
             userId,
@@ -265,7 +306,7 @@ export class RoomTypeService {
 
       if (roomPhoto instanceof File) {
         await photoUtils.uploadMainPhoto(
-          this.prisma,
+          db,
           roomPhoto,
           roomTypeData.id,
           userId,
@@ -277,7 +318,7 @@ export class RoomTypeService {
           }
         );
       } else if (roomPhoto === TO_DELETE) {
-        await photoUtils.deleteMainPhoto(this.prisma, roomTypeData.id, {
+        await photoUtils.deleteMainPhoto(db, roomTypeData.id, {
           field: "photo",
           modelName: "roomType",
         });
@@ -285,7 +326,7 @@ export class RoomTypeService {
 
       if (roomPlanPhoto instanceof File) {
         await photoUtils.uploadMainPhoto(
-          this.prisma,
+          db,
           roomPlanPhoto,
           roomTypeData.id,
           userId,
@@ -297,7 +338,7 @@ export class RoomTypeService {
           }
         );
       } else if (roomPlanPhoto === TO_DELETE) {
-        await photoUtils.deleteMainPhoto(this.prisma, roomTypeData.id, {
+        await photoUtils.deleteMainPhoto(db, roomTypeData.id, {
           field: "roomPlanPhoto",
           modelName: "roomType",
         });
@@ -309,7 +350,7 @@ export class RoomTypeService {
         .filter(Boolean) as string[];
 
       for (const photoId of photosToDelete) {
-        await photoUtils.deleteAdditionalPhoto(this.prisma, photoId, {
+        await photoUtils.deleteAdditionalPhoto(db, photoId, {
           photoModel: "roomPhoto",
         });
       }
@@ -322,7 +363,7 @@ export class RoomTypeService {
         if (photo.file instanceof File) {
           try {
             await photoUtils.uploadAdditionalPhoto(
-              this.prisma,
+              db,
               photo.file,
               roomTypeData.id,
               userId,
@@ -343,12 +384,13 @@ export class RoomTypeService {
         }
       }
 
+      await this.handleSections(roomTypeData.id, formData);
       await this.handleBeds(roomTypeData.id, formData);
       await this.handleEquipmentOptions(roomTypeData.id, formData);
       await this.handleOptions(roomTypeData.id, formData);
       await this.handleSupplyEquipment(roomTypeData.id, formData);
 
-      return await this.prisma.roomType.findUnique({
+      return await db.roomType.findUnique({
         where: { id: roomTypeData.id },
         include: {
           regularBeds: true,
@@ -357,6 +399,12 @@ export class RoomTypeService {
           options: true,
           supplyEquipment: true,
           photos: true,
+          sections: {
+            include: {
+              regularBeds: true,
+              extraBeds: true,
+            },
+          },
         },
       });
     } catch (error) {
@@ -373,7 +421,7 @@ export class RoomTypeService {
    */
   async deleteRoomType(roomTypeId: string) {
     try {
-      const roomType = await this.prisma.roomType.findUnique({
+      const roomType = await db.roomType.findUnique({
         where: { id: roomTypeId },
         select: {
           id: true,
@@ -400,12 +448,12 @@ export class RoomTypeService {
 
       console.log("roomType.roomPlanPhoto", roomType.roomPlanPhoto);
 
-      await photoUtils.deleteAllAdditionalPhotos(this.prisma, roomTypeId, {
+      await photoUtils.deleteAllAdditionalPhotos(db, roomTypeId, {
         photoModel: "roomPhoto",
         relationField: "roomTypeId",
       });
 
-      await this.prisma.roomType.delete({
+      await db.roomType.delete({
         where: { id: roomTypeId },
       });
 
@@ -474,13 +522,167 @@ export class RoomTypeService {
     };
 
     if (isUpdate) {
-      return await this.prisma.roomType.update({
+      return await db.roomType.update({
         where: { id },
         data,
       });
     } else {
-      return await this.prisma.roomType.create({
+      return await db.roomType.create({
         data,
+      });
+    }
+  }
+
+  /**
+   * Gère les sections (chambres/salons imbriqués)
+   */
+  private async handleSections(
+    roomTypeId: string,
+    formData: RoomTypeFormData
+  ): Promise<void> {
+    // Récupérer les sections existantes
+    const existingSections = await db.roomSection.findMany({
+      where: { roomTypeId },
+      include: {
+        regularBeds: true,
+        extraBeds: true,
+      },
+    });
+
+    // Si on a des sections dans le formulaire
+    if (formData.sections && formData.sections.length > 0) {
+      // Supprimer les lits de la chambre parent car on a des sections
+      await db.bed.deleteMany({
+        where: {
+          OR: [
+            { roomTypeRegularId: roomTypeId },
+            { roomTypeExtraId: roomTypeId },
+          ],
+        },
+      });
+
+      // Traiter les sections à supprimer
+      const sectionsToDelete = formData.sections
+        .filter((section) => section.toDelete && section.dbId)
+        .map((section) => section.dbId!)
+        .filter(Boolean);
+
+      if (sectionsToDelete.length > 0) {
+        await db.roomSection.deleteMany({
+          where: {
+            id: { in: sectionsToDelete },
+          },
+        });
+      }
+
+      // Traiter les sections à créer ou mettre à jour
+      for (const section of formData.sections.filter((s) => !s.toDelete)) {
+        if (section.dbId) {
+          // Mettre à jour la section existante
+          await db.roomSection.update({
+            where: { id: section.dbId },
+            data: {
+              type: section.type,
+              view: section.view,
+            },
+          });
+
+          // Supprimer et recréer les lits de la section
+          await db.bed.deleteMany({
+            where: {
+              OR: [
+                { roomSectionRegularId: section.dbId },
+                { roomSectionExtraId: section.dbId },
+              ],
+            },
+          });
+
+          // Créer les nouveaux lits réguliers
+          if (section.regularBeds && section.regularBeds.length > 0) {
+            const validRegularBeds = section.regularBeds.filter(
+              (bed) => bed.bedType
+            );
+            if (validRegularBeds.length > 0) {
+              await db.bed.createMany({
+                data: validRegularBeds.map((bed) => ({
+                  bedType: bed.bedType,
+                  bedCount: bed.bedCount,
+                  adultCount: bed.adultCount ?? 0,
+                  childCount: bed.childCount ?? 0,
+                  roomSectionRegularId: section.dbId,
+                })),
+              });
+            }
+          }
+
+          // Créer les nouveaux lits supplémentaires
+          if (section.extraBeds && section.extraBeds.length > 0) {
+            const validExtraBeds = section.extraBeds.filter(
+              (bed) => bed.bedType
+            );
+            if (validExtraBeds.length > 0) {
+              await db.bed.createMany({
+                data: validExtraBeds.map((bed) => ({
+                  bedType: bed.bedType,
+                  bedCount: bed.bedCount,
+                  adultCount: bed.adultCount ?? 0,
+                  childCount: bed.childCount ?? 0,
+                  roomSectionExtraId: section.dbId,
+                })),
+              });
+            }
+          }
+        } else {
+          // Créer une nouvelle section
+          const newSection = await db.roomSection.create({
+            data: {
+              roomTypeId,
+              type: section.type as any,
+              view: section.view,
+            },
+          });
+
+          // Créer les lits réguliers de la nouvelle section
+          if (section.regularBeds && section.regularBeds.length > 0) {
+            const validRegularBeds = section.regularBeds.filter(
+              (bed) => bed.bedType
+            );
+            if (validRegularBeds.length > 0) {
+              await db.bed.createMany({
+                data: validRegularBeds.map((bed) => ({
+                  bedType: bed.bedType,
+                  bedCount: bed.bedCount,
+                  adultCount: bed.adultCount ?? 0,
+                  childCount: bed.childCount ?? 0,
+                  roomSectionRegularId: newSection.id,
+                })),
+              });
+            }
+          }
+
+          // Créer les lits supplémentaires de la nouvelle section
+          if (section.extraBeds && section.extraBeds.length > 0) {
+            const validExtraBeds = section.extraBeds.filter(
+              (bed) => bed.bedType
+            );
+            if (validExtraBeds.length > 0) {
+              await db.bed.createMany({
+                data: validExtraBeds.map((bed) => ({
+                  bedType: bed.bedType,
+                  bedCount: bed.bedCount,
+                  adultCount: bed.adultCount ?? 0,
+                  childCount: bed.childCount ?? 0,
+                  roomSectionExtraId: newSection.id,
+                })),
+              });
+            }
+          }
+        }
+      }
+    } else if (existingSections.length > 0) {
+      // Si on n'a plus de sections mais qu'il y en avait avant, les supprimer
+      await db.roomSection.deleteMany({
+        where: { roomTypeId },
       });
     }
   }
@@ -492,49 +694,56 @@ export class RoomTypeService {
     roomTypeId: string,
     formData: RoomTypeFormData
   ): Promise<void> {
-    await this.prisma.bed.deleteMany({
-      where: {
-        roomTypeRegularId: roomTypeId,
-      } as any,
-    });
+    // Ne gérer les lits du parent que s'il n'y a pas de sections
+    const hasSections =
+      formData.sections &&
+      formData.sections.filter((s) => !s.toDelete).length > 0;
 
-    await this.prisma.bed.deleteMany({
-      where: {
-        roomTypeExtraId: roomTypeId,
-      } as any,
-    });
+    if (!hasSections) {
+      await db.bed.deleteMany({
+        where: {
+          roomTypeRegularId: roomTypeId,
+        } as any,
+      });
 
-    if (formData.regularBeds && formData.regularBeds.length > 0) {
-      const validRegularBeds = formData.regularBeds.filter(
-        (bed) => bed.bedType
-      );
+      await db.bed.deleteMany({
+        where: {
+          roomTypeExtraId: roomTypeId,
+        } as any,
+      });
 
-      if (validRegularBeds.length > 0) {
-        await this.prisma.bed.createMany({
-          data: validRegularBeds.map((bed) => ({
-            bedType: bed.bedType,
-            bedCount: bed.bedCount,
-            adultCount: bed.adultCount ?? 0,
-            childCount: bed.childCount ?? 0,
-            roomTypeRegularId: roomTypeId,
-          })),
-        });
+      if (formData.regularBeds && formData.regularBeds.length > 0) {
+        const validRegularBeds = formData.regularBeds.filter(
+          (bed) => bed.bedType
+        );
+
+        if (validRegularBeds.length > 0) {
+          await db.bed.createMany({
+            data: validRegularBeds.map((bed) => ({
+              bedType: bed.bedType,
+              bedCount: bed.bedCount,
+              adultCount: bed.adultCount ?? 0,
+              childCount: bed.childCount ?? 0,
+              roomTypeRegularId: roomTypeId,
+            })),
+          });
+        }
       }
-    }
 
-    if (formData.extraBeds && formData.extraBeds.length > 0) {
-      const validExtraBeds = formData.extraBeds.filter((bed) => bed.bedType);
+      if (formData.extraBeds && formData.extraBeds.length > 0) {
+        const validExtraBeds = formData.extraBeds.filter((bed) => bed.bedType);
 
-      if (validExtraBeds.length > 0) {
-        await this.prisma.bed.createMany({
-          data: validExtraBeds.map((bed) => ({
-            bedType: bed.bedType,
-            bedCount: bed.bedCount,
-            adultCount: bed.adultCount ?? 0,
-            childCount: bed.childCount ?? 0,
-            roomTypeExtraId: roomTypeId,
-          })),
-        });
+        if (validExtraBeds.length > 0) {
+          await db.bed.createMany({
+            data: validExtraBeds.map((bed) => ({
+              bedType: bed.bedType,
+              bedCount: bed.bedCount,
+              adultCount: bed.adultCount ?? 0,
+              childCount: bed.childCount ?? 0,
+              roomTypeExtraId: roomTypeId,
+            })),
+          });
+        }
       }
     }
   }
@@ -546,7 +755,7 @@ export class RoomTypeService {
     roomTypeId: string,
     formData: RoomTypeFormData
   ): Promise<void> {
-    await this.prisma.equipmentOption.deleteMany({
+    await db.equipmentOption.deleteMany({
       where: {
         roomTypeId: roomTypeId,
       } as any,
@@ -562,7 +771,7 @@ export class RoomTypeService {
       );
 
       if (options.length > 0) {
-        await this.prisma.equipmentOption.createMany({
+        await db.equipmentOption.createMany({
           data: options,
         });
       }
@@ -576,7 +785,7 @@ export class RoomTypeService {
     roomTypeId: string,
     formData: RoomTypeFormData
   ): Promise<void> {
-    await this.prisma.option.deleteMany({
+    await db.option.deleteMany({
       where: {
         roomTypeId: roomTypeId,
       } as any,
@@ -586,7 +795,7 @@ export class RoomTypeService {
       const validOptions = formData.options.filter((option) => option.label);
 
       if (validOptions.length > 0) {
-        await this.prisma.option.createMany({
+        await db.option.createMany({
           data: validOptions.map((option) => ({
             label: option.label,
             roomTypeId: roomTypeId,
@@ -603,7 +812,7 @@ export class RoomTypeService {
     roomTypeId: string,
     formData: RoomTypeFormData
   ): Promise<void> {
-    await this.prisma.supplyEquipment.deleteMany({
+    await db.supplyEquipment.deleteMany({
       where: {
         roomTypeId: roomTypeId,
       } as any,
@@ -615,7 +824,7 @@ export class RoomTypeService {
       );
 
       if (validSupplyEquipment.length > 0) {
-        await this.prisma.supplyEquipment.createMany({
+        await db.supplyEquipment.createMany({
           data: validSupplyEquipment.map((equipment) => ({
             label: equipment.label,
             roomTypeId: roomTypeId,

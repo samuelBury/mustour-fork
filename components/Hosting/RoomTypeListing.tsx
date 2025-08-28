@@ -120,6 +120,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
       regularBeds: roomType.regularBeds || [],
       extraBeds: roomType.extraBeds || [],
       babyBed: roomType.babyBed || false,
+      sections: roomType.sections || [],
       equipmentOptions:
         roomType.equipementOptionValues?.reduce(
           (acc: Record<string, boolean>, option: any) => ({
@@ -211,7 +212,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
             defaultValues={selectedRoomType || undefined}
             photo={selectedRoomType?.photo || null}
             handleAddNew={() => {
-              setKey(prev => prev + 1);
+              setKey((prev) => prev + 1);
               handleAddNew();
             }}
           />

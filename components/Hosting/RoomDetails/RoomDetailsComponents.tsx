@@ -115,9 +115,9 @@ export const RoomDetailsForm = ({
                     options={[
                       { label: "Sélectionnez un type de chambre", value: "" },
                       ...(settings?.roomTypes?.map((type) => ({
-                      label: type.label,
-                      value: type.value,
-                      })) || [])
+                        label: type.label,
+                        value: type.value,
+                      })) || []),
                     ]}
                   />
                 )}
@@ -283,11 +283,11 @@ export const BedsSection = ({ register, errors, control }: FormProps) => {
   const bedTypeOptions = settings?.bedTypes || [];
   const extraBedTypeOptions = settings?.extraBedTypes || [];
   return (
-    <>
+    <div className="flex gap-4">
       <RowsManager
         values={bedFields}
         onAdd={() =>
-          bedAppend({ bedType: "", bedCount: 1, adultCount: 1, childCount: 0 })
+          bedAppend({ bedType: "", bedCount: 0, adultCount: 0, childCount: 0 })
         }
         onRemove={bedRemove}
         renderRow={(_field, index) => (
@@ -307,8 +307,8 @@ export const BedsSection = ({ register, errors, control }: FormProps) => {
         onAdd={() =>
           extraBedAppend({
             bedType: "",
-            bedCount: 1,
-            adultCount: 1,
+            bedCount: 0,
+            adultCount: 0,
             childCount: 0,
           })
         }
@@ -324,7 +324,7 @@ export const BedsSection = ({ register, errors, control }: FormProps) => {
           />
         )}
       />
-    </>
+    </div>
   );
 };
 

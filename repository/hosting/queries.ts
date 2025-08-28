@@ -80,6 +80,12 @@ export default {
         id: true,
         name: true,
         numberOfRoomsAllocated: true,
+        sections: {
+          include: {
+            regularBeds: true,
+            extraBeds: true,
+          },
+        },
       },
       where: {
         hostingId,

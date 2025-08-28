@@ -81,7 +81,7 @@ export type BedRowProps = {
   register: UseFormRegister<RoomTypeFormData>;
   errors: FieldErrors<RoomTypeFormData>;
   index: number;
-  prefix: "regularBeds" | "extraBeds";
+  prefix: "regularBeds" | "extraBeds" | `sections.${number}.regularBeds` | `sections.${number}.extraBeds`;
   control: Control<RoomTypeFormData>;
   bedTypeOptions: { label: string; value: string }[];
 };
@@ -93,11 +93,25 @@ export const BedRow = ({
   prefix,
   control,
   bedTypeOptions,
-}: BedRowProps) => (
+}: BedRowProps) => {
+  // Helper function to safely get nested errors
+  const getError = (field: string) => {
+    const parts = prefix.split('.');
+    if (parts.length > 2) {
+      // This is a section bed (sections.0.regularBeds)
+      const sectionIndex = parseInt(parts[1]);
+      const bedType = parts[2] as "regularBeds" | "extraBeds";
+      return errors.sections?.[sectionIndex]?.[bedType]?.[index]?.[field]?.message;
+    }
+    // This is a regular bed at root level
+    return errors[prefix as "regularBeds" | "extraBeds"]?.[index]?.[field]?.message;
+  };
+
+  return (
   <div className="flex items-end gap-4 w-full">
     <LabelBlock
-      error={errors[prefix]?.[index]?.bedType?.message}
-      label={prefix === "regularBeds" ? "Type de lits" : "Autre types"}
+      error={getError('bedType')}
+      label={prefix.includes("regularBeds") ? "Type de lits" : "Autre types"}
       className={{ label: formColor }}
     >
       <Controller
@@ -118,7 +132,7 @@ export const BedRow = ({
 
     <LabelBlock
       label="Nombre de lits"
-      error={errors[prefix]?.[index]?.bedCount?.message}
+      error={getError('bedCount')}
       className={{
         label: `${formColor} p-1`,
         container: "flex-col gap-2",
@@ -136,7 +150,7 @@ export const BedRow = ({
 
     <LabelBlock
       label="Adultes par lit"
-      error={errors[prefix]?.[index]?.adultCount?.message}
+      error={getError('adultCount')}
       className={{
         label: `${formColor} p-1`,
         container: "flex-col gap-2",
@@ -154,7 +168,7 @@ export const BedRow = ({
 
     <LabelBlock
       label="Enfants par lit"
-      error={errors[prefix]?.[index]?.childCount?.message}
+      error={getError('childCount')}
       className={{
         label: `${formColor} p-1`,
         container: "flex-col gap-2",
@@ -170,7 +184,8 @@ export const BedRow = ({
       />
     </LabelBlock>
   </div>
-);
+  );
+};
 
 export type TimeSelectProps = {
   register: UseFormRegister<RoomTypeFormData>;

@@ -307,6 +307,21 @@ const equipementOptionSchema = z.object({
   value: z.string(),
 });
 
+export const roomSectionSchema = z.object({
+  id: z.string().optional(),
+  dbId: z.string().optional(),
+  type: z.enum(["BEDROOM", "LIVING_ROOM"]),
+  view: z.string().optional(),
+  regularBeds: z.array(bedSchema).optional().default([]),
+  extraBeds: z.array(bedSchema).optional().default([]),
+  toDelete: z.boolean().optional(),
+}).transform((data) => ({
+  ...data,
+  // Filtrer les lits vides des sections
+  regularBeds: data.regularBeds?.filter(bed => bed.bedType) || [],
+  extraBeds: data.extraBeds?.filter(bed => bed.bedType) || [],
+}));
+
 export const roomTypeSchema = z
   .object({
     id: z.string().optional(),
@@ -362,6 +377,7 @@ export const roomTypeSchema = z
     babyBed: z.boolean().optional(),
     options: z.array(optionSchema).optional().default([]),
     supplyEquipment: z.array(supplyEquipmentSchema).optional().default([]),
+    sections: z.array(roomSectionSchema).optional().default([]),
   })
   .superRefine((data, ctx) => {
     // Vérification de l'unicité des `bedType` dans `regularBeds`
@@ -422,6 +438,7 @@ export const roomTypeSchema = z
   });
 
 export type RoomTypeFormData = z.infer<typeof roomTypeSchema>;
+export type RoomSection = z.infer<typeof roomSectionSchema>;
 
 export const buildingSchema = z
   .object({
