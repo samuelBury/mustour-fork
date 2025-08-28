@@ -1,6 +1,8 @@
 import React from "react";
-import { Plus, Trash } from "lucide-react";
 import { twMerge } from "tailwind-merge";
+import DeleteIcon from "./icons/DeleteIcon";
+import NewFolderIcon from "./icons/NewFolderIcon";
+import Button from "./Button";
 
 interface RowsManagerProps<T> {
   values: T[];
@@ -31,22 +33,14 @@ function RowsManager<T>({
             onClick={() => onRemove(index)}
             className="p-2 text-red-500 hover:text-red-600"
           >
-            <Trash size={18} />
+            <DeleteIcon size="lg" />
           </button>
         </div>
       ))}
 
-      <button
-        type="button"
-        onClick={onAdd}
-        className={twMerge(
-          "flex items-center h-fit gap-1 p-2 bg-green-500 text-white rounded-md hover:bg-green-600",
-          classNames?.button
-        )}
-      >
-        <Plus size={18} />
-        <span>Ajouter</span>
-      </button>
+      <Button variant="transparent" onClick={onAdd}>
+        <NewFolderIcon size="lg" />
+      </Button>
     </div>
   );
 }

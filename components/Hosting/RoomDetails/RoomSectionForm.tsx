@@ -67,8 +67,8 @@ export const RoomSectionForm = ({
           onAdd={() =>
             regularBedAppend({
               bedType: "",
-              bedCount: 1,
-              adultCount: 1,
+              bedCount: 0,
+              adultCount: 0,
               childCount: 0,
             })
           }
@@ -89,8 +89,8 @@ export const RoomSectionForm = ({
           onAdd={() =>
             extraBedAppend({
               bedType: "",
-              bedCount: 1,
-              adultCount: 1,
+              bedCount: 0,
+              adultCount: 0,
               childCount: 0,
             })
           }

@@ -8,8 +8,9 @@ import {
 import { RoomTypeFormData, RoomSection } from "@/types/hosting";
 import Button from "@/components/Button";
 import Select from "@/components/Form/Select";
-import { Plus, Trash2 } from "lucide-react";
 import { RoomSectionForm } from "./RoomSectionForm";
+import DeleteIcon from "@/components/icons/DeleteIcon";
+import NewFolderIcon from "@/components/icons/NewFolderIcon";
 
 interface RoomSectionManagerProps {
   register: UseFormRegister<RoomTypeFormData>;
@@ -76,7 +77,7 @@ export const RoomSectionManager = ({
             onClick={addSection}
             className="flex items-center gap-2"
           >
-            <Plus className="w-4 h-4" />
+            <NewFolderIcon />
             Ajouter
           </Button>
         </div>
@@ -100,10 +101,10 @@ export const RoomSectionManager = ({
                   </h4>
                   <Button
                     type="button"
+                    variant="transparent"
                     onClick={() => handleRemoveSection(actualIndex)}
-                    className="text-red-500 hover:text-red-700"
                   >
-                    <Trash2 className="w-5 h-5" />
+                    <DeleteIcon size="lg" />
                   </Button>
                 </div>
 

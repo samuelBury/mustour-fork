@@ -6,7 +6,7 @@ import {
   Controller,
 } from "react-hook-form";
 import { Fragment } from "react";
-import { RoomTypeFormData, GroupedSettings } from "@/types/hosting";
+import { RoomTypeFormData } from "@/types/hosting";
 import LabelBlock from "../../Form/LabelBlock";
 import Select from "../../Form/Select";
 import Photo from "../../Form/Photo";
