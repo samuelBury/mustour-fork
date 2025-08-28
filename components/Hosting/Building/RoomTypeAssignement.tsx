@@ -214,7 +214,7 @@ const RoomTypeAssignement = ({
       {roomTypesData?.map((roomType: RoomTypeFormData) => {
         const totalAssignedCount =
           totalAssignmentsByRoomType[roomType.id || ""] || 0;
-        const totalRoomsForType = roomType.numberOfRoomsAllocated || 0;
+        const totalRoomsForType = roomType.allocatedRooms || 0;
         const remainingRooms = Math.max(
           0,
           totalRoomsForType - totalAssignedCount

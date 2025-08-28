@@ -128,10 +128,10 @@ export default function RoomTypeSelector({
     }
 
     // Vérifie la limite
-    if (numericValue > (roomType.numberOfRoomsAllocated || 0)) {
+    if (numericValue > (roomType.allocatedRooms || 0)) {
       setErrors((prev) => ({
         ...prev,
-        [roomTypeId]: `Le nombre de chambres saisies (${numericValue}) ne peut pas dépasser le nombre disponible (${roomType.numberOfRoomsAllocated}).`,
+        [roomTypeId]: `Le nombre de chambres saisies (${numericValue}) ne peut pas dépasser le nombre disponible (${roomType.allocatedRooms}).`,
       }));
     } else {
       // Pas d'erreur => on retire la clé s'il y en avait une
@@ -326,7 +326,7 @@ export default function RoomTypeSelector({
                       photo={roomType.photo as string | null}
                       regularBed={regularBed}
                       totalRooms={roomType.totalRooms}
-                      allocatedRooms={roomType.numberOfRoomsAllocated}
+                      allocatedRooms={roomType.allocatedRooms}
                       leftRoomsToAssign={roomType.leftRoomsToAssign}
                       extraBed={extraBed}
                       options={roomType?.equipementOptionValues?.map(

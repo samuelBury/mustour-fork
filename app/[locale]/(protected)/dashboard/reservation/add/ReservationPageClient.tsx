@@ -15,9 +15,7 @@ interface ReservationPageClientProps {
   initialTripId?: string;
 }
 
-export default function ReservationPageClient({
-  organizationId,
-}: ReservationPageClientProps) {
+export default function ReservationPageClient({}: ReservationPageClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null);
@@ -54,10 +52,7 @@ export default function ReservationPageClient({
       <div className="max-w-6xl mx-auto">
         <ModeSelector onModeSelect={handleModeSelect} defaultMode={mode} />
         <div className="mt-6">
-          <GroupSelector
-            organizationId={organizationId}
-            onTripSelect={handleTripSelect}
-          />
+          <GroupSelector onTripSelect={handleTripSelect} />
         </div>
       </div>
     );
