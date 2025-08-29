@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { Control } from "react-hook-form";
-import { Prisma } from "@prisma/client";
 
 export interface AgeTypeFormData {
   id: string;
@@ -65,6 +64,9 @@ export const roomsPricingFormSchema = z.object({
   periodId: z.string().optional().nullable(),
   subPeriodId: z.string().optional().nullable(),
   pricingType: z.enum(["PURCHASE", "SALE", "ALLOTMENT"]),
+  pricingDateId: z.string().optional().nullable(), // Générique pour purchase et allotment
+  pricingDate: z.string().optional().nullable(), // Générique pour purchase et allotment
+  // Gardé pour compatibilité
   roomsPricing: z.array(roomPricingSchema),
 });
 
@@ -83,6 +85,9 @@ export interface RoomPricingApiRequest {
   periodId?: string;
   subPeriodId?: string;
   pricingType: "PURCHASE" | "SALE" | "ALLOTMENT";
+  pricingDateId?: string; // Générique pour purchase et allotment
+  pricingDate?: Date | string; // Générique pour purchase et allotment
+  // Gardé pour compatibilité
   roomsPricing: RoomPricing[];
 }
 
@@ -439,3 +444,29 @@ export interface PricingTableData {
   childrenOutside: PricingTableRow[]; // Enfants hors chambre parents
   babies: PricingTableRow[];
 }
+
+// Types pour la gestion des dates de tarification (achat et allotement)
+export interface PricingDate {
+  id: string;
+  date: Date;
+  isActive: boolean;
+  hasData?: boolean;
+  type: "purchase" | "allotment";
+}
+
+// Alias pour compatibilité arrière (temporaire)
+export type PurchaseDate = PricingDate;
+
+export interface PricingBatch {
+  id: string;
+  pricingDate: Date;
+  periodId?: string;
+  subPeriodId?: string;
+  roomsPricing: RoomPricing[];
+  pricingType: "PURCHASE" | "SALE" | "ALLOTMENT";
+  quantity?: number;
+  partnerId?: string; // Pour les allotements
+}
+
+// Alias pour compatibilité arrière (temporaire)
+export type PurchaseBatch = PricingBatch;
