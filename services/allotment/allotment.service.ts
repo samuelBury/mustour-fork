@@ -85,6 +85,8 @@ export class AllotmentService {
     const existingAllotments = await db.allotmentCompany.findMany({
       where: {
         hostingId,
+        periodId: periodId || undefined,
+        subPeriodId: subPeriodId || undefined,
       },
     });
 
@@ -228,6 +230,8 @@ export class AllotmentService {
             name: allotmentData.companyName,
             companyId: allotmentData.companyId,
             hosting: { connect: { id: hostingId } },
+            ...(periodId && { period: { connect: { id: periodId } } }),
+            ...(subPeriodId && { subPeriod: { connect: { id: subPeriodId } } }),
             subPeriods: {
               create: allotmentData.subPeriods.map((subPeriod) =>
                 this.createSubPeriodData(subPeriod, periodId, subPeriodId)
@@ -250,6 +254,8 @@ export class AllotmentService {
       const allotmentCompanies = await db.allotmentCompany.findMany({
         where: {
           hostingId,
+          periodId: periodId || undefined,
+          subPeriodId: subPeriodId || undefined,
         },
         include: {
           subPeriods: {

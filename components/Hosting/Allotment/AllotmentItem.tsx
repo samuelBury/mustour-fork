@@ -96,13 +96,36 @@ const AllotmentItem: React.FC<AllotmentItemProps> = ({
                 Ajouter une période
               </Button>
             </div>
+          </div>
+        </div>
 
-            {allotment.subPeriods.map((subPeriod, subPeriodIndex) => (
-              <div
-                key={`dates-${subPeriodIndex}`}
-                className="flex justify-between items-center"
-              >
-                <div className="flex gap-4 flex-1">
+        {/* Grouper chaque sous-période avec ses dates et chambres */}
+        <div className="space-y-6">
+          {allotment.subPeriods.map((subPeriod, subPeriodIndex) => (
+            <div
+              key={`subperiod-${subPeriodIndex}`}
+              className="border border-gray-200 rounded-lg p-4 bg-gray-50"
+            >
+              {/* En-tête de la sous-période avec dates et sélection de chambres */}
+              <div className="mb-4 pb-4 border-b border-gray-200">
+                <div className="flex items-center justify-between mb-2">
+                  <h5 className="font-semibold text-gray-800 flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-blue-600" />
+                    Sous-période {subPeriodIndex + 1}
+                  </h5>
+                  <Button
+                    variant="transparent"
+                    size="sm"
+                    onClick={() =>
+                      handleRemoveSubPeriod(allotmentIndex, subPeriodIndex)
+                    }
+                    className="text-red-600 hover:text-red-700"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+                
+                <div className="grid grid-cols-3 gap-4">
                   <LabelBlock
                     label="Date début"
                     error={getFieldError?.(
@@ -132,6 +155,7 @@ const AllotmentItem: React.FC<AllotmentItemProps> = ({
                       }
                     />
                   </LabelBlock>
+                  
                   <LabelBlock
                     label="Date fin"
                     error={getFieldError?.(
@@ -161,6 +185,7 @@ const AllotmentItem: React.FC<AllotmentItemProps> = ({
                       }
                     />
                   </LabelBlock>
+                  
                   <RoomSelector
                     availableRooms={availableRooms}
                     selectedRoomIds={subPeriod.selectedRoomIds}
@@ -173,31 +198,17 @@ const AllotmentItem: React.FC<AllotmentItemProps> = ({
                     }
                   />
                 </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="transparent"
-                    size="sm"
-                    onClick={() =>
-                      handleRemoveSubPeriod(allotmentIndex, subPeriodIndex)
-                    }
-                    className="text-red-600 hover:text-red-700"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </Button>
-                </div>
               </div>
-            ))}
-          </div>
-        </div>
 
-        {allotment.subPeriods.map((subPeriod, subPeriodIndex) => (
-          <AllotmentSubPeriod
-            key={subPeriodIndex}
-            subPeriod={subPeriod}
-            subPeriodIndex={subPeriodIndex}
-            allotmentIndex={allotmentIndex}
-          />
-        ))}
+              {/* Détails des chambres pour cette sous-période */}
+              <AllotmentSubPeriod
+                subPeriod={subPeriod}
+                subPeriodIndex={subPeriodIndex}
+                allotmentIndex={allotmentIndex}
+              />
+            </div>
+          ))}
+        </div>
       </div>
     </BlockTitle>
   );
