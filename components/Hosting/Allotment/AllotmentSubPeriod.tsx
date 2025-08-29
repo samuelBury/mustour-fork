@@ -1,16 +1,14 @@
-import React, { useState } from "react";
-import AllotmentRoomsCard from "./AllotmentRoomsCard";
-import AllotmentPricingModal from "@/components/Pricing/AllotmentPricingModal";
+import React from "react";
+import { Plus, Calendar } from "lucide-react";
+import Button from "@/components/Button";
+import AllotmentPriceDate from "./AllotmentPriceDate";
+import BlockTitle from "@/components/BlockTitle";
 import { useAllotmentContext } from "@/contexts/AllotmentContext";
-import { Room } from "@/types/hostingPricing";
+import { format } from "date-fns";
+import { AllotmentSubPeriod as AllotmentSubPeriodType } from "@/types/hostingPricing";
 
 interface AllotmentSubPeriodProps {
-  subPeriod: {
-    startDate: Date;
-    endDate: Date;
-    selectedRoomIds: string[];
-    rooms: Room[];
-  };
+  subPeriod: AllotmentSubPeriodType;
   subPeriodIndex: number;
   allotmentIndex: number;
 }
@@ -20,85 +18,56 @@ const AllotmentSubPeriod: React.FC<AllotmentSubPeriodProps> = ({
   subPeriodIndex,
   allotmentIndex,
 }) => {
-  const { availableRooms, handleUpdateRoom, getAvailableRoomCount } =
-    useAllotmentContext();
-
-  const [showPricingModal, setShowPricingModal] = useState(false);
-  const [pricingMode, setPricingMode] = useState<"single" | "bulk" | null>(
-    null
-  );
-  const [selectedRoomForPricing, setSelectedRoomForPricing] = useState<
-    string | null
-  >(null);
-  const [selectedRoomsForBulkPricing, setSelectedRoomsForBulkPricing] =
-    useState<string[]>([]);
+  const { handleAddPriceDate } = useAllotmentContext();
 
   return (
     <div className="bg-gray-50 rounded-lg p-4">
-      <AllotmentRoomsCard
-        rooms={subPeriod.rooms}
-        availableRooms={availableRooms}
-        subPeriodStartDate={subPeriod.startDate}
-        subPeriodEndDate={subPeriod.endDate}
-        getAvailableRoomCount={getAvailableRoomCount}
-        allotmentIndex={allotmentIndex}
-        subPeriodIndex={subPeriodIndex}
-        selectedRoomIds={selectedRoomsForBulkPricing}
-        onRoomSelectionChange={(roomId) => {
-          setSelectedRoomsForBulkPricing((prev) =>
-            prev.includes(roomId)
-              ? prev.filter((id) => id !== roomId)
-              : [...prev, roomId]
-          );
+      <BlockTitle
+        title={`Période: ${format(
+          subPeriod.startDate,
+          "dd/MM/yyyy"
+        )} - ${format(subPeriod.endDate, "dd/MM/yyyy")}`}
+        icon={<Calendar className="w-5 h-5" />}
+        classNames={{
+          title: "text-base font-semibold text-gray-700",
         }}
-        onSelectAll={() => {
-          const allRoomIds = subPeriod.rooms.map((r) => r.roomTypeId);
-          const isAllSelected = allRoomIds.every((id) =>
-            selectedRoomsForBulkPricing.includes(id)
-          );
-          setSelectedRoomsForBulkPricing(isAllSelected ? [] : allRoomIds);
-        }}
-        onPricingClick={(roomId) => {
-          setSelectedRoomForPricing(roomId);
-          setPricingMode("single");
-          setShowPricingModal(true);
-        }}
-        onBulkPricingClick={() => {
-          setPricingMode("bulk");
-          setShowPricingModal(true);
-        }}
-        onUpdateRoom={(roomIndex, field, value) =>
-          handleUpdateRoom(
-            allotmentIndex,
-            subPeriodIndex,
-            roomIndex,
-            field,
-            value
-          )
+        rightElementOutside={
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => handleAddPriceDate(allotmentIndex, subPeriodIndex)}
+            className="text-sm"
+          >
+            <Plus className="w-3 h-3 mr-1" />
+            Ajouter une date de prix
+          </Button>
         }
-      />
-
-      {showPricingModal && pricingMode && (
-        <AllotmentPricingModal
-          isOpen={showPricingModal}
-          onClose={() => {
-            setShowPricingModal(false);
-            setPricingMode(null);
-            setSelectedRoomForPricing(null);
-          }}
-          mode={{
-            type: pricingMode,
-            roomIds:
-              pricingMode === "single" && selectedRoomForPricing
-                ? [selectedRoomForPricing]
-                : selectedRoomsForBulkPricing,
-          }}
-          allotmentIndex={allotmentIndex}
-          subPeriodIndex={subPeriodIndex}
-          subPeriod={subPeriod}
-          availableRooms={availableRooms}
-        />
-      )}
+      >
+        <div className="space-y-4 mt-4">
+          {!subPeriod.priceDates || subPeriod.priceDates.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              <Calendar className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+              <p className="text-sm">Aucune date de prix définie</p>
+              <p className="text-xs mt-1">
+                Cliquez sur "Ajouter une date de prix" pour commencer
+              </p>
+            </div>
+          ) : (
+            subPeriod.priceDates.map((priceDate, priceDateIndex) => (
+              <AllotmentPriceDate
+                key={priceDate.id || `price-date-index-${priceDateIndex}`}
+                priceDate={priceDate}
+                priceDateIndex={priceDateIndex}
+                subPeriodIndex={subPeriodIndex}
+                allotmentIndex={allotmentIndex}
+                subPeriodStartDate={subPeriod.startDate}
+                subPeriodEndDate={subPeriod.endDate}
+              />
+            ))
+          )}
+        </div>
+      </BlockTitle>
     </div>
   );
 };

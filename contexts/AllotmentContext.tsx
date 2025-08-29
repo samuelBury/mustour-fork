@@ -8,7 +8,11 @@ import React, {
   useEffect,
 } from "react";
 import useSWR from "swr";
-import { AllotmentData, RoomType } from "@/types/hostingPricing";
+import {
+  AllotmentData,
+  RoomType,
+  AllotmentPriceDate,
+} from "@/types/hostingPricing";
 import { isDateInInterval } from "@/utils/date";
 import { fetcher } from "@/utils/request";
 
@@ -62,14 +66,37 @@ interface AllotmentContextType {
     field: "quantity" | "price",
     value: number
   ) => void;
-  handleUpdateSubPeriodRoomSelection: (
+  handleAddPriceDate: (allotmentIndex: number, subPeriodIndex: number) => void;
+  handleUpdatePriceDate: (
     allotmentIndex: number,
     subPeriodIndex: number,
+    priceDateIndex: number,
+    field: keyof AllotmentPriceDate,
+    value: number | string | Date
+  ) => void;
+  handleRemovePriceDate: (
+    allotmentIndex: number,
+    subPeriodIndex: number,
+    priceDateIndex: number
+  ) => void;
+  handleUpdatePriceDateRoomSelection: (
+    allotmentIndex: number,
+    subPeriodIndex: number,
+    priceDateIndex: number,
     selectedRoomIds: string[]
+  ) => void;
+  handleUpdatePriceDateRoom: (
+    allotmentIndex: number,
+    subPeriodIndex: number,
+    priceDateIndex: number,
+    roomIndex: number,
+    field: "quantity" | "price",
+    value: number
   ) => void;
   handleUpdateRoomPricing?: (
     allotmentIndex: number,
     subPeriodIndex: number,
+    priceDateIndex: number,
     roomsPricing: Array<{
       roomId: string;
       basePrice: number;
@@ -145,6 +172,7 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
   );
 
   const allotments = data?.data || [];
+  console.log("allotments", allotments);
 
   // État local pour les modifications
   const [localAllotments, setLocalAllotments] = useState<AllotmentData[]>([]);
@@ -163,8 +191,7 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
         {
           startDate: periodStartDate || new Date(),
           endDate: periodEndDate || new Date(),
-          selectedRoomIds: [],
-          rooms: [],
+          priceDates: [],
         },
       ],
     };
@@ -214,8 +241,7 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
             {
               startDate: periodStartDate || new Date(),
               endDate: periodEndDate || new Date(),
-              selectedRoomIds: [],
-              rooms: [],
+              priceDates: [],
             },
           ],
         };
@@ -277,10 +303,168 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
     [validateAndUpdateSubPeriodDate]
   );
 
-  const handleUpdateRoom = useCallback(
+  // Fonction maintenue pour compatibilité mais non utilisée avec la nouvelle structure
+  const handleUpdateRoom = useCallback(() => {
+    console.warn(
+      "handleUpdateRoom is deprecated, use handleUpdatePriceDateRoom instead"
+    );
+  }, []);
+
+  const handleAddPriceDate = useCallback(
+    (allotmentIndex: number, subPeriodIndex: number) => {
+      setLocalAllotments((prev) =>
+        prev.map((allotment, ai) => {
+          if (ai !== allotmentIndex) return allotment;
+
+          const uniqueId = `price-date-${Date.now()}-${Math.random()
+            .toString(36)
+            .slice(2, 9)}`;
+
+          const newPriceDate: AllotmentPriceDate = {
+            id: uniqueId,
+            date: new Date(),
+            selectedRoomIds: [],
+            rooms: [],
+          };
+
+          return {
+            ...allotment,
+            subPeriods: allotment.subPeriods.map((sp, si) => {
+              if (si !== subPeriodIndex) return sp;
+              return {
+                ...sp,
+                priceDates: [...(sp.priceDates ?? []), newPriceDate],
+              };
+            }),
+          };
+        })
+      );
+    },
+    []
+  );
+
+  const handleUpdatePriceDate = useCallback(
     (
       allotmentIndex: number,
       subPeriodIndex: number,
+      priceDateIndex: number,
+      field: keyof AllotmentPriceDate,
+      value: any
+    ) => {
+      setLocalAllotments((prev) => {
+        const updated = [...prev];
+        if (
+          !updated[allotmentIndex] ||
+          !updated[allotmentIndex].subPeriods[subPeriodIndex] ||
+          !updated[allotmentIndex].subPeriods[subPeriodIndex].priceDates[
+            priceDateIndex
+          ]
+        ) {
+          return prev;
+        }
+
+        updated[allotmentIndex].subPeriods[subPeriodIndex].priceDates[
+          priceDateIndex
+        ] = {
+          ...updated[allotmentIndex].subPeriods[subPeriodIndex].priceDates[
+            priceDateIndex
+          ],
+          [field]: value,
+        };
+
+        return updated;
+      });
+    },
+    []
+  );
+
+  const handleRemovePriceDate = useCallback(
+    (
+      allotmentIndex: number,
+      subPeriodIndex: number,
+      priceDateIndex: number
+    ) => {
+      setLocalAllotments((prev) => {
+        const updated = [...prev];
+        if (
+          !updated[allotmentIndex] ||
+          !updated[allotmentIndex].subPeriods[subPeriodIndex]
+        ) {
+          return prev;
+        }
+
+        updated[allotmentIndex].subPeriods[subPeriodIndex].priceDates = updated[
+          allotmentIndex
+        ].subPeriods[subPeriodIndex].priceDates.filter(
+          (_, index) => index !== priceDateIndex
+        );
+
+        return updated;
+      });
+    },
+    []
+  );
+
+  const handleUpdatePriceDateRoomSelection = useCallback(
+    (
+      allotmentIndex: number,
+      subPeriodIndex: number,
+      priceDateIndex: number,
+      selectedRoomIds: string[]
+    ) => {
+      setLocalAllotments((prev) => {
+        const updated = [...prev];
+
+        if (
+          !updated[allotmentIndex] ||
+          !updated[allotmentIndex].subPeriods[subPeriodIndex] ||
+          !updated[allotmentIndex].subPeriods[subPeriodIndex].priceDates[
+            priceDateIndex
+          ]
+        ) {
+          return prev;
+        }
+
+        const priceDate =
+          updated[allotmentIndex].subPeriods[subPeriodIndex].priceDates[
+            priceDateIndex
+          ];
+
+        // Mettre à jour la sélection
+        priceDate.selectedRoomIds = selectedRoomIds;
+
+        // Filtrer les chambres pour ne garder que celles sélectionnées
+        priceDate.rooms = priceDate.rooms.filter((room) =>
+          selectedRoomIds.includes(room.roomTypeId)
+        );
+
+        // Ajouter les nouvelles chambres sélectionnées
+        const existingRoomIds = priceDate.rooms.map((room) => room.roomTypeId);
+        const newRoomIds = selectedRoomIds.filter(
+          (id) => !existingRoomIds.includes(id)
+        );
+
+        newRoomIds.forEach((roomId) => {
+          priceDate.rooms.push({
+            roomTypeId: roomId,
+            quantity: 0,
+            price: 0,
+            basePrice: 0,
+            minimumPrice: 0,
+          });
+        });
+
+        return updated;
+      });
+    },
+    []
+  );
+
+  const handleUpdatePriceDateRoom = useCallback(
+    (
+      allotmentIndex: number,
+      subPeriodIndex: number,
+      priceDateIndex: number,
       roomIndex: number,
       field: "quantity" | "price",
       value: number
@@ -288,83 +472,22 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
       setLocalAllotments((prev) => {
         const updated = [...prev];
 
-        // Vérifier que l'allotment existe
-        if (!updated[allotmentIndex]) {
-          console.error("Allotment not found at index:", allotmentIndex);
-          return prev;
-        }
-
-        // Vérifier que la sous-période existe
-        if (!updated[allotmentIndex].subPeriods[subPeriodIndex]) {
-          console.error("SubPeriod not found at index:", subPeriodIndex);
-          return prev;
-        }
-
-        // Vérifier que la chambre existe
         if (
-          !updated[allotmentIndex].subPeriods[subPeriodIndex].rooms[roomIndex]
+          !updated[allotmentIndex] ||
+          !updated[allotmentIndex].subPeriods[subPeriodIndex] ||
+          !updated[allotmentIndex].subPeriods[subPeriodIndex].priceDates[
+            priceDateIndex
+          ] ||
+          !updated[allotmentIndex].subPeriods[subPeriodIndex].priceDates[
+            priceDateIndex
+          ].rooms[roomIndex]
         ) {
-          console.error("Room not found at index:", roomIndex);
           return prev;
         }
 
-        // Mettre à jour la valeur directement, laisser la validation Zod gérer les erreurs
-        updated[allotmentIndex].subPeriods[subPeriodIndex].rooms[roomIndex][
-          field
-        ] = value;
-        return updated;
-      });
-    },
-    []
-  );
-
-  const handleUpdateSubPeriodRoomSelection = useCallback(
-    (
-      allotmentIndex: number,
-      subPeriodIndex: number,
-      selectedRoomIds: string[]
-    ) => {
-      setLocalAllotments((prev) => {
-        const updated = [...prev];
-
-        // Vérifier que l'allotment existe
-        if (!updated[allotmentIndex]) {
-          console.error("Allotment not found at index:", allotmentIndex);
-          return prev;
-        }
-
-        // Vérifier que la sous-période existe
-        if (!updated[allotmentIndex].subPeriods[subPeriodIndex]) {
-          console.error("SubPeriod not found at index:", subPeriodIndex);
-          return prev;
-        }
-
-        const subPeriod = updated[allotmentIndex].subPeriods[subPeriodIndex];
-
-        // Mettre à jour la sélection
-        subPeriod.selectedRoomIds = selectedRoomIds;
-
-        // Filtrer les chambres pour ne garder que celles sélectionnées
-        subPeriod.rooms = subPeriod.rooms.filter((room) =>
-          selectedRoomIds.includes(room.roomTypeId)
-        );
-
-        // Ajouter les nouvelles chambres sélectionnées
-        const existingRoomIds = subPeriod.rooms.map((room) => room.roomTypeId);
-        const newRoomIds = selectedRoomIds.filter(
-          (id) => !existingRoomIds.includes(id)
-        );
-
-        newRoomIds.forEach((roomId) => {
-          subPeriod.rooms.push({
-            roomTypeId: roomId,
-            quantity: 0,
-            price: 0,
-            basePrice: 0,
-            minimumPrice: 0,
-            // ageTypePrices: [],
-          });
-        });
+        updated[allotmentIndex].subPeriods[subPeriodIndex].priceDates[
+          priceDateIndex
+        ].rooms[roomIndex][field] = value;
 
         return updated;
       });
@@ -390,6 +513,7 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
     (
       allotmentIndex: number,
       subPeriodIndex: number,
+      priceDateIndex: number,
       roomsPricing: Array<{
         roomId: string;
         basePrice: number;
@@ -403,17 +527,31 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
     ) => {
       setLocalAllotments((prev) => {
         const updated = [...prev];
-        const subPeriod = updated[allotmentIndex].subPeriods[subPeriodIndex];
+
+        if (
+          !updated[allotmentIndex] ||
+          !updated[allotmentIndex].subPeriods[subPeriodIndex] ||
+          !updated[allotmentIndex].subPeriods[subPeriodIndex].priceDates[
+            priceDateIndex
+          ]
+        ) {
+          return prev;
+        }
+
+        const priceDate =
+          updated[allotmentIndex].subPeriods[subPeriodIndex].priceDates[
+            priceDateIndex
+          ];
 
         // Mettre à jour les prix pour chaque chambre
         roomsPricing.forEach((pricing) => {
-          const roomIndex = subPeriod.rooms.findIndex(
+          const roomIndex = priceDate.rooms.findIndex(
             (r) => r.roomTypeId === pricing.roomId
           );
 
           if (roomIndex !== -1) {
-            subPeriod.rooms[roomIndex] = {
-              ...subPeriod.rooms[roomIndex],
+            priceDate.rooms[roomIndex] = {
+              ...priceDate.rooms[roomIndex],
               basePrice: pricing.basePrice,
               minimumPrice: pricing.minimumPrice,
               ageTypePrices: pricing.ageTypePrices,
@@ -448,7 +586,11 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
     handleRemoveSubPeriod,
     handleUpdateSubPeriod,
     handleUpdateRoom,
-    handleUpdateSubPeriodRoomSelection,
+    handleAddPriceDate,
+    handleUpdatePriceDate,
+    handleRemovePriceDate,
+    handleUpdatePriceDateRoomSelection,
+    handleUpdatePriceDateRoom,
     handleUpdateRoomPricing,
     handleSave,
   };

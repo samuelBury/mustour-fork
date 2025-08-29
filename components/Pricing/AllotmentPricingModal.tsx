@@ -19,11 +19,11 @@ interface AllotmentPricingModalProps {
   };
   allotmentIndex: number;
   subPeriodIndex: number;
+  priceDateIndex?: number;
   subPeriod: {
     startDate: Date;
     endDate: Date;
-    selectedRoomIds: string[];
-    rooms: Room[];
+    priceDates?: any[];
   };
   availableRooms: Array<{
     id: string;
@@ -38,6 +38,7 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
   mode,
   allotmentIndex,
   subPeriodIndex,
+  priceDateIndex = 0,
   subPeriod,
   availableRooms,
 }) => {
@@ -69,7 +70,10 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
     }
 
     return mode.roomIds.map((roomId) => {
-      const roomData = subPeriod.rooms.find((r) => r.roomTypeId === roomId);
+      const priceDate = subPeriod.priceDates?.[priceDateIndex];
+      const roomData = priceDate?.rooms?.find(
+        (r) => r.roomTypeId === roomId
+      );
 
       const adultBaseType = ageTypes.find((at) => at.baseType === "adulte");
 
@@ -104,7 +108,13 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
         ageTypePrices: defaultAgeTypePrices,
       };
     });
-  }, [mode.roomIds, subPeriod.rooms, ageTypes]);
+  }, [
+    mode.roomIds,
+    subPeriod.priceDates,
+    priceDateIndex,
+    ageTypes,
+    availableRooms,
+  ]);
 
   // Préparer les données initiales pour le formulaire
   const initialData = React.useMemo(() => {
@@ -116,7 +126,7 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
       roomsPricing: roomsPricingData, // Utiliser les données construites
     };
   }, [hostingId, periodId, subPeriodId, roomsPricingData]);
-
+  console.log("initialData", initialData);
   const selectedRooms = React.useMemo(() => {
     return availableRooms.filter((room) => mode.roomIds.includes(room.id));
   }, [availableRooms, mode.roomIds]);
@@ -147,6 +157,7 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
         handleUpdateRoomPricing(
           allotmentIndex,
           subPeriodIndex,
+          priceDateIndex,
           validRoomsPricing
         );
       }

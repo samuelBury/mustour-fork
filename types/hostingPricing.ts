@@ -240,13 +240,20 @@ export type Room = {
   }[];
 };
 
+// Interface pour une date de prix (transaction d'allotement)
+export interface AllotmentPriceDate {
+  id?: string;
+  date: Date; // Date de la transaction (par défaut: aujourd'hui)
+  selectedRoomIds: string[]; // Chambres sélectionnées lors de cette transaction
+  rooms: Room[]; // Détails des chambres avec prix
+}
+
 // Interface pour les allotements de chambres
 export interface AllotmentSubPeriod {
   id?: string;
   startDate: Date;
   endDate: Date;
-  selectedRoomIds: string[];
-  rooms: Room[];
+  priceDates: AllotmentPriceDate[]; // Historique des transactions d'allotement
 }
 
 export interface AllotmentData {
@@ -265,6 +272,17 @@ export const allotmentRoomSchema = z.object({
   price: z.number().min(0, "Le prix doit être positif"),
 });
 
+// Schéma pour une date de prix (transaction d'allotement)
+export const allotmentPriceDateSchema = z.object({
+  id: z.string().optional(),
+  date: z.union([
+    z.string().transform((str) => new Date(str)),
+    z.date(),
+  ]),
+  selectedRoomIds: z.array(z.string()).min(1, "Sélectionnez au moins une chambre"),
+  rooms: z.array(allotmentRoomSchema),
+});
+
 export const allotmentSubPeriodSchema = z
   .object({
     startDate: z.union([
@@ -272,8 +290,7 @@ export const allotmentSubPeriodSchema = z
       z.date(),
     ]),
     endDate: z.union([z.string().transform((str) => new Date(str)), z.date()]),
-    selectedRoomIds: z.array(z.string()),
-    rooms: z.array(allotmentRoomSchema),
+    priceDates: z.array(allotmentPriceDateSchema),
   })
   .refine((data) => data.endDate >= data.startDate, {
     message: "La date de fin doit être supérieure ou égale à la date de début",
@@ -318,7 +335,9 @@ export const allotmentsArraySchema = z
     // Validation du double booking entre SALE et ALLOTMENT
     data.allotments.forEach((allotment, allotmentIndex) => {
       allotment.subPeriods.forEach((subPeriod, subPeriodIndex) => {
-        subPeriod.rooms.forEach((room, roomIndex) => {
+        // Parcourir toutes les dates de prix dans la sous-période
+        subPeriod.priceDates?.forEach((priceDate, priceDateIndex) => {
+          priceDate.rooms?.forEach((room, roomIndex) => {
           // Trouver les disponibilités existantes en SALE pour cette chambre
           const existingSale = data.existingAvailabilities.find(
             (existing) =>
@@ -341,9 +360,11 @@ export const allotmentsArraySchema = z
             .filter((otherAllotment) => !otherAllotment.id) // Exclure les allotments existants
             .flatMap((otherAllotment) =>
               otherAllotment.subPeriods.flatMap((otherSubPeriod) =>
-                otherSubPeriod.rooms.filter(
-                  (otherRoom) => otherRoom.roomTypeId === room.roomTypeId
-                )
+                otherSubPeriod.priceDates?.flatMap((priceDate) =>
+                  priceDate.rooms?.filter(
+                    (otherRoom) => otherRoom.roomTypeId === room.roomTypeId
+                  ) || []
+                ) || []
               )
             );
 
@@ -411,6 +432,8 @@ export const allotmentsArraySchema = z
                   allotmentIndex,
                   "subPeriods",
                   subPeriodIndex,
+                  "priceDates",
+                  priceDateIndex,
                   "rooms",
                   roomIndex,
                   "quantity",
@@ -418,12 +441,14 @@ export const allotmentsArraySchema = z
               });
             }
           }
+          });
         });
       });
     });
   });
 
 export type AllotmentRoomData = z.infer<typeof allotmentRoomSchema>;
+export type AllotmentPriceDateData = z.infer<typeof allotmentPriceDateSchema>;
 export type AllotmentSubPeriodData = z.infer<typeof allotmentSubPeriodSchema>;
 export type AllotmentValidationData = z.infer<typeof allotmentsArraySchema>;
 

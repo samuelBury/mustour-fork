@@ -8,7 +8,6 @@ import AllotmentSubPeriod from "./AllotmentSubPeriod";
 import { AllotmentData } from "@/types/hostingPricing";
 import { useAllotmentContext } from "@/contexts/AllotmentContext";
 import { format } from "date-fns";
-import RoomSelector from "./RoomSelector";
 
 interface AllotmentItemProps {
   allotment: AllotmentData;
@@ -28,8 +27,6 @@ const AllotmentItem: React.FC<AllotmentItemProps> = ({
     handleRemoveAllotment,
     handleUpdateSubPeriod,
     handleRemoveSubPeriod,
-    handleUpdateSubPeriodRoomSelection,
-    availableRooms,
   } = useAllotmentContext();
 
   return (
@@ -103,7 +100,7 @@ const AllotmentItem: React.FC<AllotmentItemProps> = ({
         <div className="space-y-6">
           {allotment.subPeriods.map((subPeriod, subPeriodIndex) => (
             <div
-              key={`subperiod-${subPeriodIndex}`}
+              key={`subperiod-${subPeriod.id || subPeriod.startDate}`}
               className="border border-gray-200 rounded-lg p-4 bg-gray-50"
             >
               {/* En-tête de la sous-période avec dates et sélection de chambres */}
@@ -124,7 +121,7 @@ const AllotmentItem: React.FC<AllotmentItemProps> = ({
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
-                
+
                 <div className="grid grid-cols-3 gap-4">
                   <LabelBlock
                     label="Date début"
@@ -155,7 +152,7 @@ const AllotmentItem: React.FC<AllotmentItemProps> = ({
                       }
                     />
                   </LabelBlock>
-                  
+
                   <LabelBlock
                     label="Date fin"
                     error={getFieldError?.(
@@ -185,18 +182,6 @@ const AllotmentItem: React.FC<AllotmentItemProps> = ({
                       }
                     />
                   </LabelBlock>
-                  
-                  <RoomSelector
-                    availableRooms={availableRooms}
-                    selectedRoomIds={subPeriod.selectedRoomIds}
-                    onSelectionChange={(selectedRoomIds) =>
-                      handleUpdateSubPeriodRoomSelection(
-                        allotmentIndex,
-                        subPeriodIndex,
-                        selectedRoomIds
-                      )
-                    }
-                  />
                 </div>
               </div>
 
