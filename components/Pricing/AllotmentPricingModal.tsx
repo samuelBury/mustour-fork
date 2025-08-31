@@ -9,6 +9,7 @@ import { Room, RoomPricingFormData } from "@/types/hostingPricing";
 import BlockTitle from "@/components/BlockTitle";
 import { Package, ShoppingCart, Building } from "lucide-react";
 import { pricingTypeLabels } from "@/types/hosting";
+import { formatDate } from "@/utils/date";
 
 interface AllotmentPricingModalProps {
   isOpen: boolean;
@@ -20,11 +21,9 @@ interface AllotmentPricingModalProps {
   allotmentIndex: number;
   subPeriodIndex: number;
   priceDateIndex?: number;
-  subPeriod: {
-    startDate: Date;
-    endDate: Date;
-    priceDates?: any[];
-  };
+  rooms: Room[];
+  subPeriodStartDate: Date;
+  subPeriodEndDate: Date;
   availableRooms: Array<{
     id: string;
     name: string;
@@ -39,7 +38,9 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
   allotmentIndex,
   subPeriodIndex,
   priceDateIndex = 0,
-  subPeriod,
+  rooms,
+  subPeriodStartDate,
+  subPeriodEndDate,
   availableRooms,
 }) => {
   const {
@@ -70,10 +71,15 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
     }
 
     return mode.roomIds.map((roomId) => {
-      const priceDate = subPeriod.priceDates?.[priceDateIndex];
-      const roomData = priceDate?.rooms?.find(
-        (r) => r.roomTypeId === roomId
-      );
+      // Maintenant on reçoit directement les rooms, pas besoin de chercher dans priceDates
+      const roomData = rooms.find((r) => r.roomTypeId === roomId);
+
+      console.log("roomId cherché:", roomId);
+      console.log("rooms reçues directement:", rooms);
+      console.log("roomData trouvée:", roomData);
+      if (roomData?.ageTypePrices) {
+        console.log("ageTypePrices dans roomData:", roomData.ageTypePrices);
+      }
 
       const adultBaseType = ageTypes.find((at) => at.baseType === "adulte");
 
@@ -108,13 +114,7 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
         ageTypePrices: defaultAgeTypePrices,
       };
     });
-  }, [
-    mode.roomIds,
-    subPeriod.priceDates,
-    priceDateIndex,
-    ageTypes,
-    availableRooms,
-  ]);
+  }, [mode.roomIds, rooms, ageTypes, availableRooms]);
 
   // Préparer les données initiales pour le formulaire
   const initialData = React.useMemo(() => {
@@ -172,14 +172,6 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
 
   const triggerSubmit = () => {
     formRef.current?.submit();
-  };
-
-  const formatDate = (date: Date) => {
-    return new Intl.DateTimeFormat("fr-FR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }).format(date);
   };
 
   const modalTitle =
@@ -244,6 +236,14 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
             </div>
           ) : (
             <>
+              <div className="p-3 bg-gray-50 rounded-lg mb-4">
+                <p className="text-sm text-gray-600">
+                  <span className="font-medium">Période d'allotement :</span>{" "}
+                  {formatDate(subPeriodStartDate)} -{" "}
+                  {formatDate(subPeriodEndDate)}
+                </p>
+              </div>
+
               {mode.type === "bulk" && selectedRooms.length > 1 && (
                 <div className="p-4 bg-blue-50 rounded-lg">
                   <h3 className="font-semibold text-blue-900 mb-2">

@@ -39,9 +39,14 @@ const AllotmentPriceDate: React.FC<AllotmentPriceDateProps> = ({
   } = useAllotmentContext();
 
   const [showPricingModal, setShowPricingModal] = useState(false);
-  const [pricingMode, setPricingMode] = useState<"single" | "bulk" | null>(null);
-  const [selectedRoomForPricing, setSelectedRoomForPricing] = useState<string | null>(null);
-  const [selectedRoomsForBulkPricing, setSelectedRoomsForBulkPricing] = useState<string[]>([]);
+  const [pricingMode, setPricingMode] = useState<"single" | "bulk" | null>(
+    null
+  );
+  const [selectedRoomForPricing, setSelectedRoomForPricing] = useState<
+    string | null
+  >(null);
+  const [selectedRoomsForBulkPricing, setSelectedRoomsForBulkPricing] =
+    useState<string[]>([]);
 
   const handleRoomSelectionChange = (roomId: string) => {
     setSelectedRoomsForBulkPricing((prev) =>
@@ -70,7 +75,11 @@ const AllotmentPriceDate: React.FC<AllotmentPriceDateProps> = ({
     setShowPricingModal(true);
   };
 
-  const handleUpdateRoom = (roomIndex: number, field: "quantity" | "price", value: number) => {
+  const handleUpdateRoom = (
+    roomIndex: number,
+    field: "quantity" | "price",
+    value: number
+  ) => {
     handleUpdatePriceDateRoom(
       allotmentIndex,
       subPeriodIndex,
@@ -92,7 +101,13 @@ const AllotmentPriceDate: React.FC<AllotmentPriceDateProps> = ({
         <Button
           variant="transparent"
           size="sm"
-          onClick={() => handleRemovePriceDate(allotmentIndex, subPeriodIndex, priceDateIndex)}
+          onClick={() =>
+            handleRemovePriceDate(
+              allotmentIndex,
+              subPeriodIndex,
+              priceDateIndex
+            )
+          }
           className="text-red-600 hover:text-red-700"
         >
           <Trash2 className="w-4 h-4" />
@@ -138,7 +153,11 @@ const AllotmentPriceDate: React.FC<AllotmentPriceDateProps> = ({
 
         <div className="text-sm text-gray-600">
           <DollarSign className="w-4 h-4 inline mr-1" />
-          Allotement pour la période: {format(subPeriodStartDate, "dd/MM/yyyy")} - {format(subPeriodEndDate, "dd/MM/yyyy")}
+          Allotement pour la période: {format(
+            subPeriodStartDate,
+            "dd/MM/yyyy"
+          )}{" "}
+          - {format(subPeriodEndDate, "dd/MM/yyyy")}
         </div>
 
         {priceDate.rooms.length > 0 && (
@@ -176,13 +195,11 @@ const AllotmentPriceDate: React.FC<AllotmentPriceDateProps> = ({
             }}
             allotmentIndex={allotmentIndex}
             subPeriodIndex={subPeriodIndex}
-            subPeriod={{
-              startDate: subPeriodStartDate,
-              endDate: subPeriodEndDate,
-              priceDates: [], // Will be updated by context
-            }}
-            availableRooms={availableRooms}
             priceDateIndex={priceDateIndex}
+            rooms={priceDate.rooms}
+            subPeriodStartDate={subPeriodStartDate}
+            subPeriodEndDate={subPeriodEndDate}
+            availableRooms={availableRooms}
           />
         )}
       </div>

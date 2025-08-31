@@ -54,17 +54,20 @@ const AllotmentSubPeriod: React.FC<AllotmentSubPeriodProps> = ({
               </p>
             </div>
           ) : (
-            subPeriod.priceDates.map((priceDate, priceDateIndex) => (
-              <AllotmentPriceDate
-                key={priceDate.id || `price-date-index-${priceDateIndex}`}
-                priceDate={priceDate}
-                priceDateIndex={priceDateIndex}
-                subPeriodIndex={subPeriodIndex}
-                allotmentIndex={allotmentIndex}
-                subPeriodStartDate={subPeriod.startDate}
-                subPeriodEndDate={subPeriod.endDate}
-              />
-            ))
+            subPeriod.priceDates.map((priceDate, priceDateIndex) => {
+              console.log("priceDate", priceDate);
+              return (
+                <AllotmentPriceDate
+                  key={priceDate.id || `price-date-index-${priceDateIndex}`}
+                  priceDate={priceDate}
+                  priceDateIndex={priceDateIndex}
+                  subPeriodIndex={subPeriodIndex}
+                  allotmentIndex={allotmentIndex}
+                  subPeriodStartDate={subPeriod.startDate}
+                  subPeriodEndDate={subPeriod.endDate}
+                />
+              );
+            })
           )}
         </div>
       </BlockTitle>
