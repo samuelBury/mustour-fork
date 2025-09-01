@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createOptionalNumberFromString } from ".";
+import { createOptionalNumberFromString, fileSchema } from ".";
 import { PricingType } from "@prisma/client";
 
 export const hostingTypeOptions = [
@@ -159,14 +159,17 @@ export type GeneralInfosFormData = z.infer<typeof generalInfosSchema>;
 export const personnelSchema = z.object({
   name: z.string().min(1, "Le nom est requis"),
   role: z.string().min(1, "Le rôle est requis"),
- email: z.union([
-    z.string().email("Email invalide"),
-    z.literal(""),
-    z.null()
-  ]).optional(),
-  phone: z.string()
-    .regex(/^[+]?[(]?[0-9]{1,4}[)]?[-\s.]?[(]?[0-9]{1,4}[)]?[-\s.]?[0-9]{1,9}$/, "Numéro de téléphone invalide")
-    .optional().or(z.literal("")),
+  email: z
+    .union([z.string().email("Email invalide"), z.literal(""), z.null()])
+    .optional(),
+  phone: z
+    .string()
+    .regex(
+      /^[+]?[(]?[0-9]{1,4}[)]?[-\s.]?[(]?[0-9]{1,4}[)]?[-\s.]?[0-9]{1,9}$/,
+      "Numéro de téléphone invalide"
+    )
+    .optional()
+    .or(z.literal("")),
   id: z.string().optional(),
   dbId: z.string().optional(),
   toDelete: z.boolean().optional().nullable(),
@@ -204,11 +207,9 @@ export const hostingSchema = z.object({
   postalCode: z.string().min(1, "Le code postal est requis"),
   region: z.string().min(1, "La région est requise"),
   country: z.string().min(1, "Le pays est requis"),
- email: z.union([
-    z.string().email("Email invalide"),
-    z.literal(""),
-    z.null()
-  ]).optional(),
+  email: z
+    .union([z.string().email("Email invalide"), z.literal(""), z.null()])
+    .optional(),
   latitude: z.union([z.number(), z.null()]).optional(),
   longitude: z.union([z.number(), z.null()]).optional(),
   phone1: z.string().optional(),
@@ -223,7 +224,7 @@ export const hostingSchema = z.object({
   exchangeRate: z.string().optional().nullable(),
   typeOfPlace: z.string().optional().nullable(),
   hostingType: z.enum(hostingTypeOptions),
-  photo: z.union([z.string(), z.instanceof(File), z.null()]).optional(),
+  photo: z.union([z.string(), fileSchema, z.null()]).optional(),
   parking: z.boolean().optional(),
   deletePhoto: z.boolean().optional(),
   organizationId: z.string().optional(),
@@ -276,7 +277,7 @@ export const floorSchema = z.object({
 });
 
 const photoSchema = z.object({
-  file: z.union([z.instanceof(File), z.string(), z.null()]),
+  file: z.union([fileSchema, z.string(), z.null()]),
   description: z.string().optional(),
   id: z.string().optional(),
   dbId: z.string().optional(),
@@ -307,20 +308,22 @@ const equipementOptionSchema = z.object({
   value: z.string(),
 });
 
-export const roomSectionSchema = z.object({
-  id: z.string().optional(),
-  dbId: z.string().optional(),
-  type: z.enum(["BEDROOM", "LIVING_ROOM"]),
-  view: z.string().optional(),
-  regularBeds: z.array(bedSchema).optional().default([]),
-  extraBeds: z.array(bedSchema).optional().default([]),
-  toDelete: z.boolean().optional(),
-}).transform((data) => ({
-  ...data,
-  // Filtrer les lits vides des sections
-  regularBeds: data.regularBeds?.filter(bed => bed.bedType) || [],
-  extraBeds: data.extraBeds?.filter(bed => bed.bedType) || [],
-}));
+export const roomSectionSchema = z
+  .object({
+    id: z.string().optional(),
+    dbId: z.string().optional(),
+    type: z.enum(["BEDROOM", "LIVING_ROOM"]),
+    view: z.string().optional(),
+    regularBeds: z.array(bedSchema).optional().default([]),
+    extraBeds: z.array(bedSchema).optional().default([]),
+    toDelete: z.boolean().optional(),
+  })
+  .transform((data) => ({
+    ...data,
+    // Filtrer les lits vides des sections
+    regularBeds: data.regularBeds?.filter((bed) => bed.bedType) || [],
+    extraBeds: data.extraBeds?.filter((bed) => bed.bedType) || [],
+  }));
 
 export const roomTypeSchema = z
   .object({
@@ -359,11 +362,9 @@ export const roomTypeSchema = z
     description: z.string().optional(),
     price: createNumberSchema("Le prix doit être un nombre").optional(),
     capacity: createNumberSchema("La capacité doit être un nombre").optional(),
-    photo: z.union([z.string(), z.instanceof(File), z.null()]).optional(),
+    photo: z.union([z.string(), fileSchema, z.null()]).optional(),
     deletePhoto: z.boolean().optional(),
-    roomPlanPhoto: z
-      .union([z.string(), z.instanceof(File), z.null()])
-      .optional(),
+    roomPlanPhoto: z.union([z.string(), fileSchema, z.null()]).optional(),
     deleteRoomPlanPhoto: z.boolean().optional(),
     toDelete: z.boolean().optional(),
     photos: photosSchema.optional().default([]),
@@ -470,7 +471,7 @@ export const planSchema = z.object({
 export type PlanFormData = z.infer<typeof planSchema>;
 
 export interface FileData {
-  file: File | string;
+  file: FileData | string;
   description?: string;
   id?: string;
   dbId?: string;
@@ -480,8 +481,8 @@ export interface FileData {
 
 export interface RoomTypeServiceInput {
   formData: RoomTypeFormData;
-  roomPhoto: File | string | null;
-  roomPlanPhoto: File | string | null;
+  roomPhoto: FileData | string | null;
+  roomPlanPhoto: FileData | string | null;
   photos: FileData[];
   hostingId: string;
   userId: string;

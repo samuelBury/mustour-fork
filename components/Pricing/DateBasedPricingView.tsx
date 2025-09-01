@@ -1,22 +1,23 @@
-import React from 'react';
-import { Calendar, ArrowLeft, Package, Building } from 'lucide-react';
-import Button from '@/components/Button';
-import RoomAvailabilityForm from '@/components/Hosting/availability/RoomAvailabilityForm';
-import { PricingRoomsList } from './PricingRoomsList';
-import type { Control, UseFormSetValue } from 'react-hook-form';
-import type { 
+import React, { useMemo } from "react";
+import { ArrowLeft, Package, Building } from "lucide-react";
+import Button from "@/components/Button";
+import RoomAvailabilityForm from "@/components/Hosting/availability/RoomAvailabilityForm";
+import { PricingRoomsList } from "./PricingRoomsList";
+import type { Control, UseFormSetValue } from "react-hook-form";
+import type {
   PricingDate,
-  RoomPricingFormData, 
-  RoomPricing, 
+  RoomPricingFormData,
+  RoomPricing,
   AgeTypeFormData,
   RoomType,
-  OrganizedAgeTypes
-} from '@/types/hostingPricing';
-import type { 
-  RoomAvailabilityWithRoom, 
-  RoomAvailabilityFormData 
-} from '@/types/hosting';
-import type { PricingType } from '@prisma/client';
+  OrganizedAgeTypes,
+} from "@/types/hostingPricing";
+import type {
+  RoomAvailabilityWithRoom,
+  RoomAvailabilityFormData,
+} from "@/types/hosting";
+import type { PricingType } from "@prisma/client";
+import { formatDate } from "@/utils/date";
 
 interface PricingFormProps {
   ageTypes: AgeTypeFormData[];
@@ -28,19 +29,31 @@ interface PricingFormProps {
     updateMinimumPrice: (roomId: string, price: number) => void;
     addAgeType: (roomIndex: number, ageTypeId?: string) => void;
     removeAgeType: (roomIndex: number, ageTypeIndex: number) => void;
-    updateAgeTypePrice: (roomIndex: number, ageTypeIndex: number, price: number) => void;
+    updateAgeTypePrice: (
+      roomIndex: number,
+      ageTypeIndex: number,
+      price: number
+    ) => void;
   };
-  getAgeTypeLabel: (ageType: AgeTypeFormData, roomPricing: RoomPricing, currentIndex: number) => string | null;
-  getAgeTypePosition: (ageTypeId: string, roomPricing: RoomPricing, currentIndex: number) => number;
+  getAgeTypeLabel: (
+    ageType: AgeTypeFormData,
+    roomPricing: RoomPricing,
+    currentIndex: number
+  ) => string | null;
+  getAgeTypePosition: (
+    ageTypeId: string,
+    roomPricing: RoomPricing,
+    currentIndex: number
+  ) => number;
   organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
 }
 
 interface DateBasedPricingViewProps {
-  // Date active
+  // Configuration de base
   activePricingDate: PricingDate;
   onBackToDates: () => void;
-  mode: 'purchase' | 'allotment';
-  
+  mode: "purchase" | "allotment";
+
   // Disponibilités
   showAvailabilityForm: boolean;
   hasAvailabilities: boolean;
@@ -50,13 +63,13 @@ interface DateBasedPricingViewProps {
   pricingType: PricingType;
   onAvailabilitySuccess: () => void;
   onShowAvailabilityForm: (show: boolean) => void;
-  
+
   // Chambres et tarification
   filteredRooms: RoomType[];
   selectedRoomIds: string[];
   roomsPricing: RoomPricing[];
   availabilitiesByType?: RoomAvailabilityWithRoom[];
-  
+
   // Actions
   onSelectAll: () => void;
   onRoomSelection: (roomId: string) => void;
@@ -64,89 +77,89 @@ interface DateBasedPricingViewProps {
   onPricingClick: (roomId: string) => void;
   onSave: () => void;
   isSaving: boolean;
-  
-  // Pricing form props
+
+  // Configuration du formulaire
   showBulkPricing: boolean;
   onShowBulkPricing: (show: boolean) => void;
   pricingFormProps: PricingFormProps;
 }
 
 /**
- * Vue de tarification basée sur une date spécifique
- * Gère l'affichage des chambres et la configuration des prix pour PURCHASE et ALLOTMENT
+ * Vue simplifiée pour la tarification basée sur une date
+ * Composant de présentation pur sans logique métier
  */
-const DateBasedPricingView: React.FC<DateBasedPricingViewProps> = ({
-  activePricingDate,
-  onBackToDates,
-  mode,
-  showAvailabilityForm,
-  hasAvailabilities,
-  availabilityData,
-  periodId,
-  subPeriodId,
-  pricingType,
-  onAvailabilitySuccess,
-  onShowAvailabilityForm,
-  filteredRooms,
-  selectedRoomIds,
-  roomsPricing,
-  availabilitiesByType,
-  onSelectAll,
-  onRoomSelection,
-  onBulkInitialize,
-  onPricingClick,
-  onSave,
-  isSaving,
-  showBulkPricing,
-  onShowBulkPricing,
-  pricingFormProps,
-}) => {
-  const formatDate = (date: Date) => {
-    return new Intl.DateTimeFormat("fr-FR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }).format(date);
-  };
+const DateBasedPricingView: React.FC<DateBasedPricingViewProps> = (props) => {
+  const {
+    activePricingDate,
+    onBackToDates,
+    mode,
+    showAvailabilityForm,
+    hasAvailabilities,
+    availabilityData,
+    periodId,
+    subPeriodId,
+    pricingType,
+    onAvailabilitySuccess,
+    onShowAvailabilityForm,
+    filteredRooms,
+    selectedRoomIds,
+    roomsPricing,
+    availabilitiesByType,
+    onSelectAll,
+    onRoomSelection,
+    onBulkInitialize,
+    onPricingClick,
+    onSave,
+    isSaving,
+    showBulkPricing,
+    onShowBulkPricing,
+    pricingFormProps,
+  } = props;
 
-  // Configuration selon le mode
-  const config = {
-    purchase: {
-      icon: Package,
-      title: `Tranche d'achat du ${formatDate(activePricingDate.date)}`,
-      subtitle: "Configurez les chambres et tarifs pour cette date d'achat spécifique",
+  // Configuration UI mémorisée selon le mode et la date
+  const config = useMemo(() => {
+    const formattedDate = formatDate(activePricingDate.date);
+    const baseConfig = {
       backButtonLabel: "Retour aux tranches",
       roomSelectionTitle: "Sélection des chambres pour cette tranche",
-      roomSelectionSubtitle: "Définissez les chambres et quantités disponibles pour cette date d'achat",
-      emptyMessage: "Aucune chambre sélectionnée pour cette tranche d'achat",
-    },
-    allotment: {
+    };
+
+    if (mode === "purchase") {
+      return {
+        ...baseConfig,
+        icon: Package,
+        title: `Tranche d'achat du ${formattedDate}`,
+        subtitle: "Configurez les chambres et tarifs pour cette date d'achat",
+        roomSelectionSubtitle:
+          "Définissez les chambres et quantités pour cette date d'achat",
+        emptyMessage: "Aucune chambre sélectionnée pour cette tranche d'achat",
+      };
+    }
+
+    return {
+      ...baseConfig,
       icon: Building,
-      title: `Tranche d'allotement du ${formatDate(activePricingDate.date)}`,
-      subtitle: "Configurez les chambres et tarifs pour cette date d'allotement spécifique",
-      backButtonLabel: "Retour aux tranches",
-      roomSelectionTitle: "Sélection des chambres pour cette tranche",
-      roomSelectionSubtitle: "Définissez les chambres et quantités disponibles pour cette date d'allotement",
-      emptyMessage: "Aucune chambre sélectionnée pour cette tranche d'allotement",
-    },
-  };
+      title: `Tranche d'allotement du ${formattedDate}`,
+      subtitle:
+        "Configurez les chambres et tarifs pour cette date d'allotement",
+      roomSelectionSubtitle:
+        "Définissez les chambres et quantités pour cette date d'allotement",
+      emptyMessage:
+        "Aucune chambre sélectionnée pour cette tranche d'allotement",
+    };
+  }, [mode, activePricingDate.date]);
 
-  const currentConfig = config[mode];
-  const Icon = currentConfig.icon;
+  const Icon = config.icon;
 
   return (
     <>
-      {/* Header avec date active et bouton retour */}
+      {/* Header avec date active et navigation */}
       <div className="bg-blue-50 rounded-lg p-4 mb-4 flex justify-between items-center">
         <div className="flex items-center gap-3">
           <Icon className="w-5 h-5 text-blue-700" />
           <div>
-            <h3 className="font-semibold text-blue-900">
-              {currentConfig.title}
-            </h3>
-            <p className="text-sm text-blue-700 mt-1">
-              {currentConfig.subtitle}
-            </p>
+            <h3 className="font-semibold text-blue-900">{config.title}</h3>
+            <p className="text-sm text-blue-700 mt-1">{config.subtitle}</p>
           </div>
         </div>
         <Button
@@ -156,19 +169,19 @@ const DateBasedPricingView: React.FC<DateBasedPricingViewProps> = ({
           className="flex items-center gap-2"
         >
           <ArrowLeft className="w-4 h-4" />
-          {currentConfig.backButtonLabel}
+          {config.backButtonLabel}
         </Button>
       </div>
 
-      {/* Sélection des chambres ou affichage de la liste */}
+      {/* Contenu principal: formulaire de disponibilité ou liste des chambres */}
       {showAvailabilityForm || !hasAvailabilities ? (
         <div className="bg-gray-50 rounded-lg p-6">
           <div className="mb-4">
             <h3 className="text-lg font-semibold text-gray-900">
-              {currentConfig.roomSelectionTitle}
+              {config.roomSelectionTitle}
             </h3>
             <p className="text-sm text-gray-600 mt-1">
-              {currentConfig.roomSelectionSubtitle}
+              {config.roomSelectionSubtitle}
             </p>
           </div>
 
@@ -205,7 +218,7 @@ const DateBasedPricingView: React.FC<DateBasedPricingViewProps> = ({
           onShowBulkPricing={onShowBulkPricing}
           isSaving={isSaving}
           pricingFormProps={pricingFormProps}
-          emptyMessage={currentConfig.emptyMessage}
+          emptyMessage={config.emptyMessage}
         />
       )}
     </>

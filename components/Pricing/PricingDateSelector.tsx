@@ -6,25 +6,29 @@ import { formatDate } from "@/utils/date";
 import type { PricingDate } from "@/types/hostingPricing";
 
 interface PricingDateSelectorProps {
-  pricingDates: PricingDate[];
+  dates: PricingDate[];
   activeDateId: string | null;
   mode: 'purchase' | 'allotment';
   onAddDate: (date: Date) => void;
   onUpdateDate: (id: string, date: Date) => void;
   onDeleteDate: (id: string) => void;
   onSelectDate: (id: string) => void;
-  onConfirmDelete?: (id: string) => Promise<boolean>;
+  canDeleteDate: (id: string) => boolean;
 }
 
+/**
+ * Composant de présentation pour la sélection des dates
+ * Toute la logique métier est gérée par le hook parent
+ */
 const PricingDateSelector: React.FC<PricingDateSelectorProps> = ({
-  pricingDates,
+  dates,
   activeDateId,
   mode,
   onAddDate,
   onUpdateDate,
   onDeleteDate,
   onSelectDate,
-  onConfirmDelete,
+  canDeleteDate,
 }) => {
   const [isAdding, setIsAdding] = useState(false);
   const [newDate, setNewDate] = useState("");
@@ -81,23 +85,23 @@ const PricingDateSelector: React.FC<PricingDateSelectorProps> = ({
     setEditingDate("");
   }, []);
 
+  /**
+   * Gère la suppression avec confirmation si nécessaire
+   */
   const handleDelete = useCallback(
-    async (id: string) => {
-      const pricingDate = pricingDates.find((pd) => pd.id === id);
-      if (pricingDate?.hasData) {
-        if (onConfirmDelete) {
-          const confirmed = await onConfirmDelete(id);
-          if (confirmed) {
-            onDeleteDate(id);
-          }
-        } else if (window.confirm(currentConfig.deleteMessage)) {
+    (id: string) => {
+      const date = dates.find((d) => d.id === id);
+      if (date?.hasData) {
+        // Demander confirmation si la date contient des données
+        if (window.confirm(currentConfig.deleteMessage)) {
           onDeleteDate(id);
         }
       } else {
+        // Suppression directe si pas de données
         onDeleteDate(id);
       }
     },
-    [pricingDates, onDeleteDate, onConfirmDelete, currentConfig.deleteMessage]
+    [dates, onDeleteDate, currentConfig.deleteMessage]
   );
 
   const getTodayDateString = () => {
@@ -128,7 +132,7 @@ const PricingDateSelector: React.FC<PricingDateSelectorProps> = ({
         )}
       </div>
 
-      {pricingDates.length === 0 && !isAdding && (
+      {dates.length === 0 && !isAdding && (
         <div className="text-center py-6 text-gray-500">
           <Calendar className="w-12 h-12 mx-auto mb-2 text-gray-300" />
           <p className="text-sm">{currentConfig.emptyMessage}</p>
@@ -139,7 +143,7 @@ const PricingDateSelector: React.FC<PricingDateSelectorProps> = ({
       )}
 
       <div className="space-y-2">
-        {pricingDates.map((pricingDate) => (
+        {dates.map((pricingDate) => (
           <div
             key={pricingDate.id}
             className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
@@ -272,13 +276,13 @@ const PricingDateSelector: React.FC<PricingDateSelectorProps> = ({
         )}
       </div>
 
-      {pricingDates.length > 0 && activeDateId && (
+      {dates.length > 0 && activeDateId && (
         <div className="mt-4 pt-4 border-t border-gray-200">
           <div className="flex items-center justify-between text-sm">
             <span className="text-gray-600">{currentConfig.activeLabel}</span>
             <span className="font-medium text-gray-900">
               {formatDate(
-                pricingDates.find((pd) => pd.id === activeDateId)?.date ||
+                dates.find((d) => d.id === activeDateId)?.date ||
                   new Date()
               )}
             </span>

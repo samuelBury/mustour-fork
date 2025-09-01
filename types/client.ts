@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { documentSchema } from ".";
+import { documentSchema, fileSchema } from ".";
 
 const emailType = z
   .string()
@@ -121,7 +121,7 @@ const personalInformationSchema = z.object({
       z.string({
         invalid_type_error: "La photo doit être une chaîne de caractères",
       }),
-      z.instanceof(File),
+      fileSchema,
       z.null(),
     ])
     .optional(),

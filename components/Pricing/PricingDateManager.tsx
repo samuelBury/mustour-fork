@@ -1,34 +1,22 @@
 import React from "react";
 import { Package, Building } from "lucide-react";
 import PricingDateSelector from "./PricingDateSelector";
-import type { PricingDate } from "@/types/hostingPricing";
+import type { UsePricingDatesReturn } from "@/hooks/usePricingDates";
 
 interface PricingDateManagerProps {
-  pricingDates: PricingDate[];
-  activeDateId: string | null;
   mode: "purchase" | "allotment";
-  onAddDate: (date: Date) => void;
-  onUpdateDate: (id: string, date: Date) => void;
-  onDeleteDate: (id: string) => void;
-  onSelectDate: (id: string) => void;
-  onConfirmDelete?: (id: string) => Promise<boolean>;
+  pricingDates: UsePricingDatesReturn;
 }
 
 /**
- * Composant générique pour gérer la liste des dates de tarification
- * Fonctionne pour les dates d'achat (PURCHASE) et d'allotement (ALLOTMENT)
+ * Composant simplifié pour gérer les dates de tarification
+ * Utilise le hook usePricingDates pour centraliser la logique
  */
 const PricingDateManager: React.FC<PricingDateManagerProps> = ({
-  pricingDates,
-  activeDateId,
   mode,
-  onAddDate,
-  onUpdateDate,
-  onDeleteDate,
-  onSelectDate,
-  onConfirmDelete,
+  pricingDates,
 }) => {
-  // Configuration selon le mode
+  // Configuration UI selon le mode
   const config = {
     purchase: {
       icon: Package,
@@ -60,16 +48,16 @@ const PricingDateManager: React.FC<PricingDateManagerProps> = ({
         <p className="text-sm text-gray-600">{currentConfig.description}</p>
       </div>
 
-      {/* Sélecteur de dates */}
+      {/* Sélecteur de dates simplifié */}
       <PricingDateSelector
-        pricingDates={pricingDates}
-        activeDateId={activeDateId}
+        dates={pricingDates.dates}
+        activeDateId={pricingDates.activeDateId}
         mode={mode}
-        onAddDate={onAddDate}
-        onUpdateDate={onUpdateDate}
-        onDeleteDate={onDeleteDate}
-        onSelectDate={onSelectDate}
-        onConfirmDelete={onConfirmDelete}
+        onAddDate={pricingDates.addDate}
+        onUpdateDate={pricingDates.updateDate}
+        onDeleteDate={pricingDates.deleteDate}
+        onSelectDate={pricingDates.selectDate}
+        canDeleteDate={pricingDates.canDeleteDate}
       />
     </div>
   );

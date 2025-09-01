@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { FieldErrors } from "react-hook-form";
 import { Package, ShoppingCart, Building } from "lucide-react";
 import useSWR from "swr";
@@ -12,6 +12,7 @@ import { Modal } from "@/components/ui/Modal";
 import BlockTitle from "@/components/BlockTitle";
 import { useRoomPricing } from "@/hooks/useRoomPricing";
 import { useRoomAvailability } from "@/hooks/hosting/useRoomAvailability";
+import { usePricingDates } from "@/hooks/usePricingDates";
 import { MessageDisplay } from "@/components/Pricing/RoomPricingComponents";
 import { PricingRoomsList } from "@/components/Pricing/PricingRoomsList";
 import PricingDateManager from "@/components/Pricing/PricingDateManager";
@@ -19,13 +20,16 @@ import DateBasedPricingView from "@/components/Pricing/DateBasedPricingView";
 import {
   RoomPricingFormData,
   RoomPricingSimpleProps,
-  PricingDate,
   AllotmentData,
   allotmentsArraySchema,
 } from "@/types/hostingPricing";
 import { PricingType } from "@prisma/client";
 import { pricingTypeLabels } from "@/types/hosting";
 
+/**
+ * Composant principal de tarification avec onglets
+ * Simplifié avec le hook usePricingDates pour la gestion des dates
+ */
 const RoomPricingWithTabs: React.FC<
   RoomPricingSimpleProps & {
     onScrollToTop?: () => void;
@@ -33,6 +37,7 @@ const RoomPricingWithTabs: React.FC<
 > = ({ hostingId, periodId, subPeriodId, periodName, onScrollToTop }) => {
   // === États principaux ===
   const [activeTab, setActiveTab] = useState<PricingType>(PricingType.SALE);
+  // Valeur dérivée au lieu d'un état séparé
   const [showAvailabilityForm, setShowAvailabilityForm] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<{
@@ -44,16 +49,46 @@ const RoomPricingWithTabs: React.FC<
   const [selectedRoomForPricing, setSelectedRoomForPricing] = useState<
     string | null
   >(null);
-
-  // === États pour les modes avec dates (PURCHASE et ALLOTMENT) ===
-  const [pricingDates, setPricingDates] = useState<PricingDate[]>([]);
-  const [activePricingDateId, setActivePricingDateId] = useState<
-    string | null
-  >(null);
-  const [viewMode, setViewMode] = useState<"dates" | "pricing">("dates");
+  // Déterminer le mode de vue initial selon l'onglet
+  const getInitialViewMode = (tab: PricingType) => {
+    if (tab === PricingType.SALE) return "pricing" as const;
+    return "dates" as const;
+  };
+  
+  const [viewMode, setViewMode] = useState<"dates" | "pricing">(
+    getInitialViewMode(activeTab)
+  );
   const [validationErrors, setValidationErrors] = useState<
     Record<string, string>
   >({});
+
+  // === Hook pour gérer les dates de tarification ===
+  const purchaseDates = usePricingDates('purchase');
+  const allotmentDates = usePricingDates('allotment');
+  
+  // Créer des versions enrichies qui changent le mode de vue lors de la sélection
+  const purchaseDatesWithViewChange = useMemo(() => ({
+    ...purchaseDates,
+    selectDate: (id: string) => {
+      purchaseDates.selectDate(id);
+      setViewMode('pricing'); // Changer automatiquement vers la vue pricing
+    }
+  }), [purchaseDates]);
+  
+  const allotmentDatesWithViewChange = useMemo(() => ({
+    ...allotmentDates,
+    selectDate: (id: string) => {
+      allotmentDates.selectDate(id);
+      setViewMode('pricing'); // Changer automatiquement vers la vue pricing
+    }
+  }), [allotmentDates]);
+  
+  // Sélectionner le hook de dates selon l'onglet actif
+  const currentDatesHook = activeTab === PricingType.PURCHASE 
+    ? purchaseDatesWithViewChange 
+    : activeTab === PricingType.ALLOTMENT 
+    ? allotmentDatesWithViewChange 
+    : null;
 
   // === Récupération des dates de période ===
   const periodDatesUrl = useMemo(() => {
@@ -71,7 +106,6 @@ const RoomPricingWithTabs: React.FC<
       endDate: new Date(periodDatesData.endDate),
     };
   }, [periodDatesData]);
-
 
   // === Hooks métier ===
   const {
@@ -113,10 +147,7 @@ const RoomPricingWithTabs: React.FC<
     handleSubmit,
   } = useRoomPricing(hostingId, periodId, subPeriodId, activeTab);
 
-  // === Effects ===
-  useEffect(() => {
-    setShowAvailabilityForm(!hasAvailabilities);
-  }, [hasAvailabilities, activeTab]);
+  // === Gestion du changement d'onglet ===
 
   // === Fonction pour getFieldError ===
   const getFieldError = (fieldPath: string): string | undefined => {
@@ -139,7 +170,6 @@ const RoomPricingWithTabs: React.FC<
     }
   }, [onScrollToTop]);
 
-
   // === Filtrage des chambres ===
   const filteredRooms = React.useMemo(() => {
     const availableRoomIds =
@@ -159,42 +189,19 @@ const RoomPricingWithTabs: React.FC<
       let dataToSubmit: RoomPricingFormData = data;
       const requiresDate = (activeTab === PricingType.PURCHASE || activeTab === PricingType.ALLOTMENT);
 
-      if (requiresDate && activePricingDateId) {
-        const activePricingDate = pricingDates.find(
-          (pd) => pd.id === activePricingDateId
-        );
+      if (requiresDate && currentDatesHook?.activeDate) {
         dataToSubmit = {
           ...data,
-          pricingDateId: activePricingDateId,
-          pricingDate: activePricingDate?.date?.toISOString(),
-          // Garder la compatibilité pour PURCHASE
-          ...(activeTab === PricingType.PURCHASE && {
-            purchaseDateId: activePricingDateId,
-            purchaseDate: activePricingDate?.date?.toISOString(),
-          }),
+          pricingDateId: currentDatesHook.activeDateId,
+          pricingDate: currentDatesHook.activeDate.date.toISOString(),
         };
       }
-
-      // Log pour debug
-      console.log("=== SAVING PRICING DATA ===");
-      console.log("Mode:", activeTab);
-      console.log("Active Pricing Date ID:", activePricingDateId);
-      console.log(
-        "Active Pricing Date:",
-        pricingDates.find((pd) => pd.id === activePricingDateId)?.date
-      );
-      console.log("Data to submit:", JSON.stringify(dataToSubmit, null, 2));
-      console.log("========================");
 
       await onSubmit(dataToSubmit);
 
       // Marquer la date comme ayant des données
-      if (requiresDate && activePricingDateId) {
-        setPricingDates((prev) =>
-          prev.map((pd) =>
-            pd.id === activePricingDateId ? { ...pd, hasData: true } : pd
-          )
-        );
+      if (requiresDate && currentDatesHook?.activeDateId) {
+        currentDatesHook.markDateAsHavingData(currentDatesHook.activeDateId);
       }
 
       showMessage("success", "Tarification sauvegardée avec succès");
@@ -261,7 +268,7 @@ const RoomPricingWithTabs: React.FC<
         errors.forEach((err) => {
           if (err.path && Array.isArray(err.path)) {
             const fieldPath = err.path.join(".");
-            errorMap[fieldPath] = err.message;
+            errorMap[fieldPath] = err.message || "";
           }
         });
         setValidationErrors(errorMap);
@@ -303,7 +310,6 @@ const RoomPricingWithTabs: React.FC<
       scrollToTop();
     }
   };
-
 
   // === Handlers pour la sélection de chambres ===
   const handleSelectAll = useCallback(() => {
@@ -356,67 +362,27 @@ const RoomPricingWithTabs: React.FC<
     [roomsPricing, initializeRoomPricing]
   );
 
-  // === Handlers pour les dates de tarification ===
-  const handleAddPricingDate = useCallback(
-    (date: Date) => {
-      const newId = `date_${Date.now()}`;
-      const dateType = activeTab === PricingType.PURCHASE ? 'purchase' : 'allotment';
-      const newDate: PricingDate = {
-        id: newId,
-        date,
-        isActive: false,
-        hasData: false,
-        type: dateType,
-      };
-      setPricingDates((prev) => [...prev, newDate]);
-      setActivePricingDateId(newId);
-      setViewMode("pricing");
-    },
-    [activeTab]
-  );
-
-  const handleUpdatePricingDate = useCallback((id: string, date: Date) => {
-    setPricingDates((prev) =>
-      prev.map((pd) => (pd.id === id ? { ...pd, date } : pd))
-    );
+  // === Handlers pour le changement d'onglet ===
+  const handleTabChange = useCallback((type: PricingType) => {
+    setActiveTab(type);
+    setSelectedRoomIds([]);
+    setShowBulkPricing(false);
+    setMessage(null);
+    
+    // Réinitialiser le mode de vue selon l'onglet
+    setViewMode(getInitialViewMode(type));
+    
+    // Gérer l'affichage du formulaire d'availability
+    // Sera mis à jour automatiquement au prochain rendu si nécessaire
   }, []);
 
-  const handleDeletePricingDate = useCallback(
-    (id: string) => {
-      setPricingDates((prev) => prev.filter((pd) => pd.id !== id));
-      if (activePricingDateId === id) {
-        setActivePricingDateId(null);
-        setViewMode("dates");
-      }
-    },
-    [activePricingDateId]
-  );
-
-  const handleSelectPricingDate = useCallback(
-    (id: string) => {
-      console.log("=== SELECTING PRICING DATE ===");
-      console.log("Date ID:", id);
-      console.log(
-        "Date:",
-        pricingDates.find((pd) => pd.id === id)
-      );
-      console.log("============================");
-
-      setActivePricingDateId(id);
-      setViewMode("pricing");
-    },
-    [pricingDates]
-  );
-
-  const handleConfirmDeletePricingDate = useCallback(
-    async (_id: string) => {
-      const dateLabel = activeTab === PricingType.PURCHASE ? "d'achat" : "d'allotement";
-      return confirm(
-        `Êtes-vous sûr de vouloir supprimer cette date ${dateLabel} avec toutes ses données ?`
-      );
-    },
-    [activeTab]
-  );
+  // === Handler pour désélection de date ===
+  const handleDeselectDate = useCallback(() => {
+    if (currentDatesHook) {
+      currentDatesHook.selectDate("");
+      setViewMode("dates");
+    }
+  }, [currentDatesHook]);
 
   // === Props pour le formulaire de pricing ===
   const pricingFormProps = {
@@ -459,15 +425,7 @@ const RoomPricingWithTabs: React.FC<
           {Object.values(PricingType).map((type) => (
             <Button
               key={type}
-              onClick={() => {
-                setActiveTab(type);
-                if (type === PricingType.PURCHASE) {
-                  setViewMode("dates");
-                  setActivePricingDateId(null);
-                  // Filtrer les dates pour purchase seulement
-                  setPricingDates((prev) => prev.filter(d => d.type === 'purchase'));
-                }
-              }}
+              onClick={() => handleTabChange(type)}
               variant="transparent"
               className={`flex items-center gap-2 px-4 py-2 border-b-2 transition-all ${
                 activeTab === type
@@ -492,31 +450,18 @@ const RoomPricingWithTabs: React.FC<
       <MessageDisplay message={message} />
 
       {/* Contenu selon l'onglet actif */}
-      {activeTab === PricingType.PURCHASE ? (
-        // Modes avec dates (PURCHASE et ALLOTMENT)
-        viewMode === "dates" || !activePricingDateId ? (
+      {activeTab === PricingType.PURCHASE && currentDatesHook ? (
+        // Mode PURCHASE avec gestion des dates
+        viewMode === "dates" || !currentDatesHook.activeDate ? (
           <PricingDateManager
-            pricingDates={pricingDates.filter(
-              d => d.type === (activeTab === PricingType.PURCHASE ? 'purchase' : 'allotment')
-            )}
-            activeDateId={activePricingDateId}
-            mode='purchase'
-            onAddDate={handleAddPricingDate}
-            onUpdateDate={handleUpdatePricingDate}
-            onDeleteDate={handleDeletePricingDate}
-            onSelectDate={handleSelectPricingDate}
-            onConfirmDelete={handleConfirmDeletePricingDate}
+            mode="purchase"
+            pricingDates={currentDatesHook}
           />
         ) : (
           <DateBasedPricingView
-            activePricingDate={
-              pricingDates.find((pd) => pd.id === activePricingDateId)!
-            }
-            onBackToDates={() => {
-              setViewMode("dates");
-              setActivePricingDateId(null);
-            }}
-            mode='purchase'
+            activePricingDate={currentDatesHook.activeDate}
+            onBackToDates={handleDeselectDate}
+            mode="purchase"
             showAvailabilityForm={showAvailabilityForm}
             hasAvailabilities={hasAvailabilities}
             availabilityData={availabilityData}
@@ -568,7 +513,7 @@ const RoomPricingWithTabs: React.FC<
           </AllotmentProvider>
         </div>
       ) : (
-        // Mode SALE
+        // Mode SALE - Direct sans dates
         showAvailabilityForm || !hasAvailabilities ? (
         <div className="bg-gray-50 rounded-lg p-6">
           <div className="mb-4">

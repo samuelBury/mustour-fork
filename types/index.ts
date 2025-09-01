@@ -2,6 +2,11 @@ import { User } from "lucia";
 import { z } from "zod";
 import { FieldErrors } from "react-hook-form";
 
+export const fileSchema =
+  typeof File !== "undefined" ? z.instanceof(File) : z.any();
+
+export type FileData = z.infer<typeof fileSchema>;
+
 export const SignUpSchema = z.object({
   email: z.string().email({ message: "Invalid email address" }),
 });
@@ -111,7 +116,7 @@ export const documentSchema = z.object({
   size: z.number().optional(),
   type: z.string().optional(),
   url: z.string().optional(),
-  file: z.instanceof(File).optional(),
+  file: fileSchema.optional(),
 });
 
 export type DocumentData = z.infer<typeof documentSchema>;
