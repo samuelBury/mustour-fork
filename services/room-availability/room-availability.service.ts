@@ -12,7 +12,8 @@ export class RoomAvailabilityService {
     periodId: string | null,
     subPeriodId: string | null,
     pricingType: PricingType,
-    hostingId: string
+    hostingId: string,
+    pricingDateId?: string | null
   ): Promise<RoomAvailabilityFormData> {
     try {
       // Get room types for this hosting
@@ -21,7 +22,8 @@ export class RoomAvailabilityService {
           hostingId,
           periodId,
           subPeriodId,
-          pricingType
+          pricingType,
+          pricingDateId
         );
 
       // Get existing availabilities for cross-pricing validation (only for SALE and ALLOTMENT)
@@ -95,6 +97,8 @@ export class RoomAvailabilityService {
           periodId,
           subPeriodId,
           pricingType: validatedData.pricingType,
+          pricingDateId,
+          pricingDate,
           availabilities: validatedData.availabilities.map((availability) => ({
             roomTypeId: availability.roomTypeId,
             roomTypeName: availability.roomTypeName,

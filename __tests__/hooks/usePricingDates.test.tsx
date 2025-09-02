@@ -107,16 +107,21 @@ describe('usePricingDates', () => {
 
   describe('Modification de date', () => {
     it('devrait mettre à jour la date existante', () => {
-      const initialDates = [createTestDate('1', 'purchase')];
-      const { result } = renderHook(() => usePricingDates('purchase', initialDates));
-      const newDate = new Date('2025-10-01');
+      // Créer une date locale d'abord (pas externe)
+      const { result } = renderHook(() => usePricingDates('purchase'));
       
+      let dateId: string;
       act(() => {
-        result.current.updateDate('1', newDate);
+        dateId = result.current.addDate(new Date('2025-09-15'));
+      });
+      
+      const newDate = new Date('2025-10-01');
+      act(() => {
+        result.current.updateDate(dateId, newDate);
       });
       
       expect(result.current.dates[0].date).toEqual(newDate);
-      expect(result.current.dates[0].id).toBe('1'); // L'ID ne change pas
+      expect(result.current.dates[0].id).toBe(dateId); // L'ID ne change pas
     });
 
     it('ne devrait rien faire si l\'ID n\'existe pas', () => {
@@ -134,32 +139,41 @@ describe('usePricingDates', () => {
 
   describe('Suppression de date', () => {
     it('devrait supprimer la date spécifiée', () => {
-      const initialDates = [
-        createTestDate('1', 'purchase'),
-        createTestDate('2', 'purchase'),
-      ];
-      const { result } = renderHook(() => usePricingDates('purchase', initialDates));
+      // Créer des dates locales (pas externes)
+      const { result } = renderHook(() => usePricingDates('purchase'));
+      
+      let id1: string;
+      let id2: string;
+      act(() => {
+        id1 = result.current.addDate(new Date('2025-09-15'));
+      });
       
       act(() => {
-        result.current.deleteDate('1');
+        id2 = result.current.addDate(new Date('2025-09-20'));
+      });
+      
+      expect(result.current.dates).toHaveLength(2);
+      
+      act(() => {
+        result.current.deleteDate(id1);
       });
       
       expect(result.current.dates).toHaveLength(1);
-      expect(result.current.dates[0].id).toBe('2');
+      expect(result.current.dates[0].id).toBe(id2);
     });
 
     it('devrait désélectionner si la date active est supprimée', () => {
-      const initialDates = [createTestDate('1', 'purchase')];
-      const { result } = renderHook(() => usePricingDates('purchase', initialDates));
+      const { result } = renderHook(() => usePricingDates('purchase'));
       
+      let dateId: string;
       act(() => {
-        result.current.selectDate('1');
+        dateId = result.current.addDate(new Date('2025-09-15'));
       });
       
-      expect(result.current.activeDateId).toBe('1');
+      expect(result.current.activeDateId).toBe(dateId);
       
       act(() => {
-        result.current.deleteDate('1');
+        result.current.deleteDate(dateId);
       });
       
       expect(result.current.activeDateId).toBeNull();
@@ -196,37 +210,39 @@ describe('usePricingDates', () => {
     });
 
     it('devrait désélectionner les autres dates', () => {
-      const initialDates = [
-        createTestDate('1', 'purchase'),
-        createTestDate('2', 'purchase'),
-      ];
-      const { result } = renderHook(() => usePricingDates('purchase', initialDates));
+      const { result } = renderHook(() => usePricingDates('purchase'));
       
+      let id1: string;
+      let id2: string;
       act(() => {
-        result.current.selectDate('1');
+        id1 = result.current.addDate(new Date('2025-09-15'));
+        id2 = result.current.addDate(new Date('2025-09-20'));
       });
       
-      expect(result.current.dates[0].isActive).toBe(true);
-      expect(result.current.dates[1].isActive).toBe(false);
+      // La date ajoutée en dernier est déjà active
+      expect(result.current.activeDateId).toBe(id2);
       
       act(() => {
-        result.current.selectDate('2');
+        result.current.selectDate(id1);
       });
       
-      expect(result.current.dates[0].isActive).toBe(false);
-      expect(result.current.dates[1].isActive).toBe(true);
+      expect(result.current.activeDateId).toBe(id1);
     });
   });
 
   describe('Marquage des données', () => {
     it('devrait marquer une date comme ayant des données', () => {
-      const initialDates = [createTestDate('1', 'purchase', false)];
-      const { result } = renderHook(() => usePricingDates('purchase', initialDates));
+      const { result } = renderHook(() => usePricingDates('purchase'));
+      
+      let dateId: string;
+      act(() => {
+        dateId = result.current.addDate(new Date('2025-09-15'));
+      });
       
       expect(result.current.dates[0].hasData).toBe(false);
       
       act(() => {
-        result.current.markDateAsHavingData('1');
+        result.current.markDateAsHavingData(dateId);
       });
       
       expect(result.current.dates[0].hasData).toBe(true);
@@ -258,18 +274,18 @@ describe('usePricingDates', () => {
 
   describe('Réinitialisation', () => {
     it('devrait réinitialiser toutes les dates', () => {
-      const initialDates = [
-        createTestDate('1', 'purchase'),
-        createTestDate('2', 'purchase'),
-      ];
-      const { result } = renderHook(() => usePricingDates('purchase', initialDates));
+      const { result } = renderHook(() => usePricingDates('purchase'));
       
       act(() => {
-        result.current.selectDate('1');
+        result.current.addDate(new Date('2025-09-15'));
+      });
+      
+      act(() => {
+        result.current.addDate(new Date('2025-09-20'));
       });
       
       expect(result.current.dates).toHaveLength(2);
-      expect(result.current.activeDateId).toBe('1');
+      expect(result.current.activeDateId).not.toBeNull();
       
       act(() => {
         result.current.resetDates();

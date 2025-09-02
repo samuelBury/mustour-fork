@@ -285,6 +285,7 @@ model PricingPeriod {
   RoomPrice         RoomPrice[]
   TripAccommodation TripAccommodation[]
   allotmentCompanies AllotmentCompany[]
+  pricingDates      PricingDate[]
 }
 
 model PricingSubPeriod {
@@ -301,6 +302,7 @@ model PricingSubPeriod {
   RoomPrice           RoomPrice[]
   tripPartialPricings TripAccommodationPartialPricing[]
   allotmentCompanies  AllotmentCompany[]
+  pricingDates        PricingDate[]
 
   @@index([pricingPeriodId])
 }
@@ -366,6 +368,7 @@ model RoomPrice {
   minPrice                 Float?
   price                    Float                   @default(0)
   pricingType              PricingType             @default(SALE)
+  pricingDateId            String?                 // Référence optionnelle à PricingDate
   allotmentRoomAvailableId String?
   ageTypeCombination       AgeTypeCombination?     @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
   ageType                  AgeType                 @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
@@ -373,6 +376,7 @@ model RoomPrice {
   period                   PricingPeriod?          @relation(fields: [periodId], references: [id], onDelete: Cascade)
   roomType                 RoomType                @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
   subPeriod                PricingSubPeriod?       @relation(fields: [subPeriodId], references: [id], onDelete: Cascade)
+  pricingDate              PricingDate?            @relation(fields: [pricingDateId], references: [id], onDelete: Cascade)
 
   @@unique([roomTypeId, periodId, subPeriodId, ageTypeCombinationId, allotmentRoomAvailableId, ageTypeId, position, pricingType])
   @@index([roomTypeId])
@@ -499,6 +503,7 @@ model RoomAvailability {
   roomTypeId  String
   quantity    Int
   pricingType PricingType
+  pricingDateId String?         // Référence optionnelle à PricingDate
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
   endDate     DateTime?
@@ -507,12 +512,14 @@ model RoomAvailability {
   period      PricingPeriod?    @relation(fields: [periodId], references: [id], onDelete: Cascade)
   roomType    RoomType          @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
   subPeriod   PricingSubPeriod? @relation(fields: [subPeriodId], references: [id], onDelete: Cascade)
+  pricingDate PricingDate?      @relation(fields: [pricingDateId], references: [id], onDelete: Cascade)
 
-  @@unique([periodId, subPeriodId, roomTypeId, pricingType])
+  @@unique([periodId, subPeriodId, roomTypeId, pricingType, pricingDateId])
   @@index([periodId])
   @@index([subPeriodId])
   @@index([roomTypeId])
   @@index([pricingType])
+  @@index([pricingDateId])
 }
 
 model AllotmentCompany {
@@ -543,6 +550,7 @@ model AllotmentSubPeriod {
   updatedAt          DateTime                 @updatedAt
   allotmentCompany   AllotmentCompany         @relation(fields: [allotmentCompanyId], references: [id], onDelete: Cascade)
   roomsAvailable     AllotmentRoomAvailable[]
+  pricingDates       PricingDate[]
 
   @@index([allotmentCompanyId])
   @@index([startDate, endDate])
@@ -589,4 +597,29 @@ model RoomSection {
 enum RoomSectionType {
   BEDROOM
   LIVING_ROOM
+}
+
+// Table pour les dates de tarification
+model PricingDate {
+  id                   String                @id @default(cuid())
+  date                 DateTime
+  pricingType          PricingType
+  periodId             String?
+  subPeriodId          String?
+  allotmentSubPeriodId String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  period               PricingPeriod?        @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  subPeriod            PricingSubPeriod?     @relation(fields: [subPeriodId], references: [id], onDelete: Cascade)
+  allotmentSubPeriod   AllotmentSubPeriod?   @relation(fields: [allotmentSubPeriodId], references: [id], onDelete: Cascade)
+  roomAvailabilities   RoomAvailability[]    // Relation directe avec RoomAvailability
+  roomPrices           RoomPrice[]           // Relation directe avec RoomPrice
+
+  @@unique([date, periodId, subPeriodId, pricingType])
+  @@unique([date, allotmentSubPeriodId])
+  @@index([date])
+  @@index([pricingType])
+  @@index([periodId])
+  @@index([subPeriodId])
+  @@index([allotmentSubPeriodId])
 }

@@ -5,11 +5,16 @@ export const logger = ({
   message: string;
   context?: unknown;
 }) => {
+  // Silence logs in test environment unless explicitly needed
+  const isTest = process.env.NODE_ENV === 'test';
+  
   return {
-    info: () => console.log(message, context),
+    info: () => !isTest && console.log(message, context),
     error: () => {
-      console.error(message, context);
+      if (!isTest) {
+        console.error(message, context);
+      }
     },
-    warn: () => console.warn(message, context),
+    warn: () => !isTest && console.warn(message, context),
   };
 };

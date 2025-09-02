@@ -132,8 +132,14 @@ export const getAvailableRoomTypesByHosting = async (
   hostingId: string,
   periodId: string | null,
   subPeriodId: string | null,
-  pricingType: PricingType
+  pricingType: PricingType,
+  pricingDateId?: string | null
 ) => {
+  // For PURCHASE/ALLOTMENT, we need to filter by pricingDateId
+  // For SALE, pricingDateId should always be null
+  const shouldFilterByDate = 
+    pricingType === PricingType.PURCHASE || pricingType === PricingType.ALLOTMENT;
+  
   const roomTypes = await db.roomType.findMany({
     where: {
       hostingId,
@@ -151,6 +157,9 @@ export const getAvailableRoomTypesByHosting = async (
           periodId,
           subPeriodId,
           pricingType,
+          // For PURCHASE/ALLOTMENT: always filter by pricingDateId (even if null)
+          // For SALE: don't filter by pricingDateId
+          ...(shouldFilterByDate ? { pricingDateId } : {}),
         },
       },
     },
@@ -169,4 +178,71 @@ export const getAvailableRoomTypesByHosting = async (
     photo: roomType.photo,
     availability: roomType.RoomAvailability[0] || null,
   }));
+};
+
+/**
+ * Récupère les disponibilités pour une date spécifique
+ */
+export const getRoomAvailabilitiesByPricingDate = async (
+  pricingDateId: string
+) => {
+  return await db.roomAvailability.findMany({
+    where: {
+      pricingDateId,
+    },
+    include: {
+      roomType: {
+        select: {
+          id: true,
+          name: true,
+          adults: true,
+          children: true,
+          maxOccupancy: true,
+          photo: true,
+          totalRooms: true,
+        },
+      },
+      pricingDate: {
+        select: {
+          id: true,
+          date: true,
+          pricingType: true,
+        },
+      },
+    },
+    orderBy: {
+      roomType: {
+        name: "asc",
+      },
+    },
+  });
+};
+
+/**
+ * Récupère les disponibilités par date (via la date elle-même, pas l'ID)
+ */
+export const getRoomAvailabilitiesByDate = async (
+  date: Date,
+  periodId: string | null,
+  subPeriodId: string | null,
+  pricingType: PricingType
+) => {
+  // D'abord trouver la PricingDate
+  const pricingDate = await db.pricingDate.findFirst({
+    where: {
+      date,
+      periodId,
+      subPeriodId,
+      pricingType,
+    },
+    include: {
+      roomAvailabilities: {
+        include: {
+          roomType: true,
+        },
+      },
+    },
+  });
+
+  return pricingDate?.roomAvailabilities || [];
 };

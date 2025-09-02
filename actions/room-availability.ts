@@ -4,19 +4,39 @@ import { roomAvailabilityService } from "@/services/room-availability/room-avail
 import { RoomAvailabilityFormData } from "@/types/hosting";
 import { PricingType } from "@prisma/client";
 import { logger } from "@/utils/logger";
+import { db } from "@/lib/database/db";
 
 export async function getRoomAvailabilities(
   periodId: string | null,
   subPeriodId: string | null,
   pricingType: PricingType,
-  hostingId: string
+  hostingId: string,
+  pricingDate?: string | null  // Changé de pricingDateId à pricingDate (ISO string)
 ) {
   try {
+    // Si on a une date, trouver ou créer le pricingDateId correspondant
+    let pricingDateId: string | null = null;
+    
+    if (pricingDate && pricingType !== PricingType.SALE) {
+      const date = new Date(pricingDate);
+      const existingPricingDate = await db.pricingDate.findFirst({
+        where: {
+          date,
+          pricingType,
+          periodId: periodId || null,
+          subPeriodId: subPeriodId || null,
+        },
+      });
+      
+      pricingDateId = existingPricingDate?.id || null;
+    }
+    
     return await roomAvailabilityService.getRoomAvailabilitiesForPeriod(
       periodId,
       subPeriodId,
       pricingType,
-      hostingId
+      hostingId,
+      pricingDateId
     );
   } catch (error) {
     logger({

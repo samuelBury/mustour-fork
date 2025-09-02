@@ -17,6 +17,7 @@ interface UseRoomAvailabilityParams {
   hostingId: string;
   pricingType: PricingType;
   pricingTypes?: PricingType[];
+  pricingDate?: string | null;  // Date ISO string pour filtrer par date
 }
 
 export function useRoomAvailability({
@@ -25,6 +26,7 @@ export function useRoomAvailability({
   hostingId,
   pricingType,
   pricingTypes,
+  pricingDate,
 }: UseRoomAvailabilityParams) {
   const [isInitializing, setIsInitializing] = useState(false);
 
@@ -38,6 +40,7 @@ export function useRoomAvailability({
           pricingType,
           periodId || null,
           subPeriodId || null,
+          pricingDate || null,  // Inclure la date dans la clé de cache
         ]
       : null;
 
@@ -52,7 +55,8 @@ export function useRoomAvailability({
         periodId,
         subPeriodId,
         pricingType,
-        hostingId
+        hostingId,
+        pricingDate  // Passer la date
       );
     },
     {
@@ -179,7 +183,8 @@ export function useRoomAvailability({
         periodId,
         subPeriodId,
         pricingType,
-        hostingId
+        hostingId,
+        pricingDate  // Passer la date
       );
 
       // Update SWR cache
@@ -189,7 +194,7 @@ export function useRoomAvailability({
     } finally {
       setIsInitializing(false);
     }
-  }, [periodId, subPeriodId, pricingTypes, pricingType, hostingId, swrKey]);
+  }, [periodId, subPeriodId, pricingTypes, pricingType, hostingId, pricingDate, swrKey]);
 
   // Refresh all related data
   const refreshAvailabilities = useCallback(async () => {

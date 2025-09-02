@@ -7,10 +7,20 @@ import type { PricingDate } from '@/types/hostingPricing';
  */
 export const usePricingDates = (
   mode: 'purchase' | 'allotment',
-  initialDates: PricingDate[] = []
+  externalDates: PricingDate[] = []
 ) => {
-  // État principal pour stocker toutes les dates
-  const [dates, setDates] = useState<PricingDate[]>(initialDates);
+  // État principal pour stocker toutes les dates (locales + externes)
+  const [localDates, setLocalDates] = useState<PricingDate[]>([]);
+  
+  // Fusionner les dates externes (de la DB) et locales (créées dans le composant)
+  const dates = useMemo(() => {
+    const allDates = [...externalDates, ...localDates];
+    // Dédupliquer par ID si nécessaire
+    const uniqueDates = allDates.filter((date, index, self) =>
+      index === self.findIndex((d) => d.id === date.id)
+    );
+    return uniqueDates;
+  }, [externalDates, localDates]);
   
   // ID de la date active
   const [activeDateId, setActiveDateId] = useState<string | null>(null);
@@ -40,10 +50,7 @@ export const usePricingDates = (
       type: mode,
     };
 
-    setDates(prev => [
-      ...prev.map(d => ({ ...d, isActive: false })), // Désactiver les autres
-      newDate
-    ]);
+    setLocalDates(prev => [...prev, newDate]);
     setActiveDateId(newId);
     
     return newId;
@@ -53,7 +60,7 @@ export const usePricingDates = (
    * Mettre à jour une date existante
    */
   const updateDate = useCallback((id: string, date: Date) => {
-    setDates(prev => 
+    setLocalDates(prev => 
       prev.map(d => d.id === id ? { ...d, date } : d)
     );
   }, []);
@@ -62,7 +69,7 @@ export const usePricingDates = (
    * Supprimer une date et gérer la sélection
    */
   const deleteDate = useCallback((id: string) => {
-    setDates(prev => prev.filter(d => d.id !== id));
+    setLocalDates(prev => prev.filter(d => d.id !== id));
     
     // Si on supprime la date active, désélectionner
     if (activeDateId === id) {
@@ -74,9 +81,6 @@ export const usePricingDates = (
    * Sélectionner une date comme active
    */
   const selectDate = useCallback((id: string) => {
-    setDates(prev => 
-      prev.map(d => ({ ...d, isActive: d.id === id }))
-    );
     setActiveDateId(id);
   }, []);
 
@@ -84,7 +88,9 @@ export const usePricingDates = (
    * Marquer une date comme ayant des données
    */
   const markDateAsHavingData = useCallback((id: string) => {
-    setDates(prev => 
+    // Pour les dates externes, on ne peut pas les modifier directement
+    // Pour les dates locales, on met à jour
+    setLocalDates(prev => 
       prev.map(d => d.id === id ? { ...d, hasData: true } : d)
     );
   }, []);
@@ -93,7 +99,7 @@ export const usePricingDates = (
    * Réinitialiser toutes les dates
    */
   const resetDates = useCallback(() => {
-    setDates([]);
+    setLocalDates([]);
     setActiveDateId(null);
   }, []);
 

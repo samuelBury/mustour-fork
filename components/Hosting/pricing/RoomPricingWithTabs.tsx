@@ -23,6 +23,7 @@ import {
   AllotmentData,
   allotmentsArraySchema,
   RoomSelectionsByDate,
+  PricingDate,
 } from "@/types/hostingPricing";
 import { PricingType } from "@prisma/client";
 import { pricingTypeLabels } from "@/types/hosting";
@@ -65,9 +66,51 @@ const RoomPricingWithTabs: React.FC<
     Record<string, string>
   >({});
 
+  // === Récupération des dates de prix existantes avec SWR ===
+  const { data: purchaseDatesData } = useSWR(
+    activeTab === PricingType.PURCHASE && periodId
+      ? `/api/pricing/dates?periodId=${periodId}${
+          subPeriodId ? `&subPeriodId=${subPeriodId}` : ""
+        }&pricingType=PURCHASE`
+      : null,
+    fetcher
+  );
+
+  const { data: allotmentDatesData } = useSWR(
+    activeTab === PricingType.ALLOTMENT && periodId
+      ? `/api/pricing/dates?periodId=${periodId}${
+          subPeriodId ? `&subPeriodId=${subPeriodId}` : ""
+        }&pricingType=ALLOTMENT`
+      : null,
+    fetcher
+  );
+
+  // Transformer les données pour le hook
+  const purchaseDatesFormatted = useMemo(() => {
+    if (!purchaseDatesData) return [];
+    return purchaseDatesData.map((date: PricingDate) => ({
+      id: date.id,
+      date: new Date(date.date),
+      type: "purchase" as const,
+      isActive: false,
+      hasData: date.hasData,
+    }));
+  }, [purchaseDatesData]);
+
+  const allotmentDatesFormatted = useMemo(() => {
+    if (!allotmentDatesData) return [];
+    return allotmentDatesData.map((date: PricingDate) => ({
+      id: date.id,
+      date: new Date(date.date),
+      type: "allotment" as const,
+      isActive: false,
+      hasData: date.hasData,
+    }));
+  }, [allotmentDatesData]);
+
   // === Hook pour gérer les dates de tarification ===
-  const purchaseDates = usePricingDates("purchase");
-  const allotmentDates = usePricingDates("allotment");
+  const purchaseDates = usePricingDates("purchase", purchaseDatesFormatted);
+  const allotmentDates = usePricingDates("allotment", allotmentDatesFormatted);
 
   // Créer des versions enrichies qui changent le mode de vue lors de la sélection
   const purchaseDatesWithViewChange = useMemo(
@@ -109,12 +152,6 @@ const RoomPricingWithTabs: React.FC<
         ?.date.toISOString(),
     };
   }, [currentDatesHook]);
-
-  console.log(
-    "currentPricingDate RoomPricingWithTabs",
-    currentPricingDate.dateId,
-    currentPricingDate.date
-  );
 
   // Helper pour obtenir les chambres sélectionnées pour la date active
   const currentSelectedRoomIds = useMemo(() => {
@@ -158,6 +195,7 @@ const RoomPricingWithTabs: React.FC<
       PricingType.SALE,
       PricingType.ALLOTMENT,
     ],
+    pricingDate: currentPricingDate.date || null,
   });
 
   const {
