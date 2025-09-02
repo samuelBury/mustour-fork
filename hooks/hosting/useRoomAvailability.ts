@@ -29,12 +29,20 @@ export function useRoomAvailability({
   const [isInitializing, setIsInitializing] = useState(false);
 
   // Key for SWR caching - include pricingType in a more prominent position
+  // this is not the real url its a trigger to run the fetch function, here is getRoomAvailabilities
   const swrKey =
     periodId || subPeriodId
-      ? `/api/room-availability/${hostingId}/${pricingType}/${
-          periodId || "null"
-        }/${subPeriodId || "null"}`
+      ? [
+          "room-availability",
+          hostingId,
+          pricingType,
+          periodId || null,
+          subPeriodId || null,
+        ]
       : null;
+
+  const existsKey = swrKey ? [...swrKey, "exists"] : null;
+  const byTypeKey = swrKey ? [...swrKey, "by-type"] : null;
 
   // Fetch room availabilities
   const { data, error, isLoading } = useSWR(
@@ -55,20 +63,17 @@ export function useRoomAvailability({
   );
 
   // Check if availabilities exist
-  const { data: hasAvailabilities } = useSWR(
-    swrKey ? `${swrKey}/exists` : null,
-    async () => {
-      return await checkRoomAvailabilityExists(
-        periodId,
-        subPeriodId,
-        pricingType
-      );
-    }
-  );
+  const { data: hasAvailabilities } = useSWR(existsKey, async () => {
+    return await checkRoomAvailabilityExists(
+      periodId,
+      subPeriodId,
+      pricingType
+    );
+  });
 
   // Get availabilities by type (for display)
   const { data: availabilitiesByType } = useSWR(
-    swrKey ? `${swrKey}/by-type` : null,
+    byTypeKey,
     async () => {
       return await getRoomAvailabilitiesByType(
         periodId,
@@ -190,11 +195,7 @@ export function useRoomAvailability({
   const refreshAvailabilities = useCallback(async () => {
     if (!swrKey) return;
 
-    await Promise.all([
-      mutate(swrKey),
-      mutate(`${swrKey}/exists`),
-      mutate(`${swrKey}/by-type`),
-    ]);
+    await Promise.all([mutate(swrKey), mutate(existsKey), mutate(byTypeKey)]);
   }, [swrKey]);
 
   // Update specific room availability

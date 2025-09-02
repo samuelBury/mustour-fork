@@ -5,7 +5,6 @@ import RoomAvailabilityForm from "@/components/Hosting/availability/RoomAvailabi
 import { PricingRoomsList } from "./PricingRoomsList";
 import type { Control, UseFormSetValue } from "react-hook-form";
 import type {
-  PricingDate,
   RoomPricingFormData,
   RoomPricing,
   AgeTypeFormData,
@@ -50,7 +49,10 @@ interface PricingFormProps {
 
 interface DateBasedPricingViewProps {
   // Configuration de base
-  activePricingDate: PricingDate;
+  activePricingDate: {
+    dateId: string;
+    date: string;
+  };
   onBackToDates: () => void;
   mode: "purchase" | "allotment";
 
@@ -118,7 +120,7 @@ const DateBasedPricingView: React.FC<DateBasedPricingViewProps> = (props) => {
 
   // Configuration UI mémorisée selon le mode et la date
   const config = useMemo(() => {
-    const formattedDate = formatDate(activePricingDate.date);
+    const formattedDate = formatDate(new Date(activePricingDate.date));
     const baseConfig = {
       backButtonLabel: "Retour aux tranches",
       roomSelectionTitle: "Sélection des chambres pour cette tranche",
@@ -193,6 +195,8 @@ const DateBasedPricingView: React.FC<DateBasedPricingViewProps> = (props) => {
                 ...availabilityData,
                 pricingType,
               }}
+              pricingDateId={activePricingDate.dateId}
+              pricingDate={activePricingDate.date}
               onSuccess={onAvailabilitySuccess}
               onCancel={
                 hasAvailabilities

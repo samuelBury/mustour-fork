@@ -27,7 +27,7 @@ import PeriodMultiRoomPricing from "./PeriodMultiRoomPricing";
 import PeriodRoomPricingDetails from "./PeriodRoomPricingDetails";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import RoomPricingWithTabs from "@/components/Pricing/RoomPricingWithTabs";
+import RoomPricingWithTabs from "@/components/Hosting/pricing/RoomPricingWithTabs";
 import { Modal } from "@/components/ui/Modal";
 import RestaurantSummary from "@/components/Hosting/RestaurationSummary";
 import Image from "@/components/Image/Image";

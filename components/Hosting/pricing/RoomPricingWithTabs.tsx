@@ -22,6 +22,7 @@ import {
   RoomPricingSimpleProps,
   AllotmentData,
   allotmentsArraySchema,
+  RoomSelectionsByDate,
 } from "@/types/hostingPricing";
 import { PricingType } from "@prisma/client";
 import { pricingTypeLabels } from "@/types/hosting";
@@ -44,7 +45,9 @@ const RoomPricingWithTabs: React.FC<
     type: "error" | "success";
     text: string;
   } | null>(null);
-  const [selectedRoomIds, setSelectedRoomIds] = useState<string[]>([]);
+  // Sélections de chambres par date pour séparer les sélections entre dates
+  const [selectedRoomIdsByDate, setSelectedRoomIdsByDate] =
+    useState<RoomSelectionsByDate>({});
   const [showBulkPricing, setShowBulkPricing] = useState(false);
   const [selectedRoomForPricing, setSelectedRoomForPricing] = useState<
     string | null
@@ -54,7 +57,7 @@ const RoomPricingWithTabs: React.FC<
     if (tab === PricingType.SALE) return "pricing" as const;
     return "dates" as const;
   };
-  
+
   const [viewMode, setViewMode] = useState<"dates" | "pricing">(
     getInitialViewMode(activeTab)
   );
@@ -63,32 +66,62 @@ const RoomPricingWithTabs: React.FC<
   >({});
 
   // === Hook pour gérer les dates de tarification ===
-  const purchaseDates = usePricingDates('purchase');
-  const allotmentDates = usePricingDates('allotment');
-  
+  const purchaseDates = usePricingDates("purchase");
+  const allotmentDates = usePricingDates("allotment");
+
   // Créer des versions enrichies qui changent le mode de vue lors de la sélection
-  const purchaseDatesWithViewChange = useMemo(() => ({
-    ...purchaseDates,
-    selectDate: (id: string) => {
-      purchaseDates.selectDate(id);
-      setViewMode('pricing'); // Changer automatiquement vers la vue pricing
-    }
-  }), [purchaseDates]);
-  
-  const allotmentDatesWithViewChange = useMemo(() => ({
-    ...allotmentDates,
-    selectDate: (id: string) => {
-      allotmentDates.selectDate(id);
-      setViewMode('pricing'); // Changer automatiquement vers la vue pricing
-    }
-  }), [allotmentDates]);
-  
+  const purchaseDatesWithViewChange = useMemo(
+    () => ({
+      ...purchaseDates,
+      selectDate: (id: string) => {
+        purchaseDates.selectDate(id);
+        setViewMode("pricing"); // Changer automatiquement vers la vue pricing
+      },
+    }),
+    [purchaseDates]
+  );
+
+  const allotmentDatesWithViewChange = useMemo(
+    () => ({
+      ...allotmentDates,
+      selectDate: (id: string) => {
+        allotmentDates.selectDate(id);
+        setViewMode("pricing"); // Changer automatiquement vers la vue pricing
+      },
+    }),
+    [allotmentDates]
+  );
+
   // Sélectionner le hook de dates selon l'onglet actif
-  const currentDatesHook = activeTab === PricingType.PURCHASE 
-    ? purchaseDatesWithViewChange 
-    : activeTab === PricingType.ALLOTMENT 
-    ? allotmentDatesWithViewChange 
-    : null;
+  const currentDatesHook =
+    activeTab === PricingType.PURCHASE
+      ? purchaseDatesWithViewChange
+      : activeTab === PricingType.ALLOTMENT
+      ? allotmentDatesWithViewChange
+      : null;
+
+  const currentPricingDate = useMemo(() => {
+    const dateId = currentDatesHook?.activeDateId;
+    return {
+      dateId,
+      date: currentDatesHook?.dates
+        .find((date) => date.id === dateId)
+        ?.date.toISOString(),
+    };
+  }, [currentDatesHook]);
+
+  console.log(
+    "currentPricingDate RoomPricingWithTabs",
+    currentPricingDate.dateId,
+    currentPricingDate.date
+  );
+
+  // Helper pour obtenir les chambres sélectionnées pour la date active
+  const currentSelectedRoomIds = useMemo(() => {
+    const activeDateId = currentDatesHook?.activeDateId;
+    if (!activeDateId) return [];
+    return selectedRoomIdsByDate[activeDateId] || [];
+  }, [selectedRoomIdsByDate, currentDatesHook?.activeDateId]);
 
   // === Récupération des dates de période ===
   const periodDatesUrl = useMemo(() => {
@@ -187,7 +220,9 @@ const RoomPricingWithTabs: React.FC<
     try {
       // Ajouter la date de tarification pour les modes PURCHASE et ALLOTMENT
       let dataToSubmit: RoomPricingFormData = data;
-      const requiresDate = (activeTab === PricingType.PURCHASE || activeTab === PricingType.ALLOTMENT);
+      const requiresDate =
+        activeTab === PricingType.PURCHASE ||
+        activeTab === PricingType.ALLOTMENT;
 
       if (requiresDate && currentDatesHook?.activeDate) {
         dataToSubmit = {
@@ -225,6 +260,13 @@ const RoomPricingWithTabs: React.FC<
   );
 
   const handleAvailabilitySuccess = useCallback(async () => {
+    console.log(
+      "handleAvailabilitySuccess",
+      currentDatesHook?.activeDateId,
+      currentDatesHook?.dates
+        .find((date) => date.id === currentDatesHook?.activeDateId)
+        ?.date.toISOString()
+    );
     await refreshAvailabilities();
     setShowAvailabilityForm(false);
     showMessage("success", "Disponibilités mises à jour avec succès");
@@ -313,21 +355,39 @@ const RoomPricingWithTabs: React.FC<
 
   // === Handlers pour la sélection de chambres ===
   const handleSelectAll = useCallback(() => {
-    const allRoomIds = filteredRooms.map((room) => room.id);
-    const isAllSelected = selectedRoomIds.length === allRoomIds.length;
-    setSelectedRoomIds(isAllSelected ? [] : allRoomIds);
-  }, [filteredRooms, selectedRoomIds]);
+    const activeDateId = currentDatesHook?.activeDateId;
+    if (!activeDateId) return;
 
-  const handleRoomSelection = useCallback((roomId: string) => {
-    setSelectedRoomIds((prev) =>
-      prev.includes(roomId)
-        ? prev.filter((id) => id !== roomId)
-        : [...prev, roomId]
-    );
-  }, []);
+    const allRoomIds = filteredRooms.map((room) => room.id);
+    const currentSelection = selectedRoomIdsByDate[activeDateId] || [];
+    const isAllSelected = currentSelection.length === allRoomIds.length;
+
+    setSelectedRoomIdsByDate((prev) => ({
+      ...prev,
+      [activeDateId]: isAllSelected ? [] : allRoomIds,
+    }));
+  }, [filteredRooms, selectedRoomIdsByDate, currentDatesHook?.activeDateId]);
+
+  const handleRoomSelection = useCallback(
+    (roomId: string) => {
+      const activeDateId = currentDatesHook?.activeDateId;
+      if (!activeDateId) return;
+
+      setSelectedRoomIdsByDate((prev) => {
+        const currentSelection = prev[activeDateId] || [];
+        return {
+          ...prev,
+          [activeDateId]: currentSelection.includes(roomId)
+            ? currentSelection.filter((id) => id !== roomId)
+            : [...currentSelection, roomId],
+        };
+      });
+    },
+    [currentDatesHook?.activeDateId]
+  );
 
   const handleBulkInitialize = useCallback(() => {
-    selectedRoomIds.forEach((roomId) => {
+    currentSelectedRoomIds.forEach((roomId) => {
       const roomIndex = roomsPricing.findIndex((rp) => rp.roomId === roomId);
       if (roomIndex !== -1) {
         setValue(`roomsPricing.${roomIndex}`, {
@@ -349,7 +409,7 @@ const RoomPricingWithTabs: React.FC<
       }
     });
     setShowBulkPricing(true);
-  }, [selectedRoomIds, roomsPricing, setValue]);
+  }, [currentSelectedRoomIds, roomsPricing, setValue]);
 
   const handlePricingClick = useCallback(
     (roomId: string) => {
@@ -365,13 +425,13 @@ const RoomPricingWithTabs: React.FC<
   // === Handlers pour le changement d'onglet ===
   const handleTabChange = useCallback((type: PricingType) => {
     setActiveTab(type);
-    setSelectedRoomIds([]);
+    // Ne pas réinitialiser les sélections - elles sont maintenant par date
     setShowBulkPricing(false);
     setMessage(null);
-    
+
     // Réinitialiser le mode de vue selon l'onglet
     setViewMode(getInitialViewMode(type));
-    
+
     // Gérer l'affichage du formulaire d'availability
     // Sera mis à jour automatiquement au prochain rendu si nécessaire
   }, []);
@@ -453,13 +513,10 @@ const RoomPricingWithTabs: React.FC<
       {activeTab === PricingType.PURCHASE && currentDatesHook ? (
         // Mode PURCHASE avec gestion des dates
         viewMode === "dates" || !currentDatesHook.activeDate ? (
-          <PricingDateManager
-            mode="purchase"
-            pricingDates={currentDatesHook}
-          />
+          <PricingDateManager mode="purchase" pricingDates={currentDatesHook} />
         ) : (
           <DateBasedPricingView
-            activePricingDate={currentDatesHook.activeDate}
+            activePricingDate={currentPricingDate}
             onBackToDates={handleDeselectDate}
             mode="purchase"
             showAvailabilityForm={showAvailabilityForm}
@@ -471,7 +528,7 @@ const RoomPricingWithTabs: React.FC<
             onAvailabilitySuccess={handleAvailabilitySuccess}
             onShowAvailabilityForm={setShowAvailabilityForm}
             filteredRooms={filteredRooms}
-            selectedRoomIds={selectedRoomIds}
+            selectedRoomIds={currentSelectedRoomIds}
             roomsPricing={roomsPricing}
             availabilitiesByType={availabilitiesByType}
             onSelectAll={handleSelectAll}
@@ -512,9 +569,8 @@ const RoomPricingWithTabs: React.FC<
             <AllotmentManager />
           </AllotmentProvider>
         </div>
-      ) : (
-        // Mode SALE - Direct sans dates
-        showAvailabilityForm || !hasAvailabilities ? (
+      ) : // Mode SALE - Direct sans dates
+      showAvailabilityForm || !hasAvailabilities ? (
         <div className="bg-gray-50 rounded-lg p-6">
           <div className="mb-4">
             <h3 className="text-lg font-semibold text-gray-900">
@@ -541,7 +597,7 @@ const RoomPricingWithTabs: React.FC<
       ) : (
         <PricingRoomsList
           filteredRooms={filteredRooms}
-          selectedRoomIds={selectedRoomIds}
+          selectedRoomIds={currentSelectedRoomIds}
           roomsPricing={roomsPricing}
           availabilitiesByType={availabilitiesByType}
           showBulkPricing={showBulkPricing}
@@ -558,7 +614,6 @@ const RoomPricingWithTabs: React.FC<
             activeTab
           ].toLowerCase()}`}
         />
-      )
       )}
 
       {/* Modal de tarification individuelle */}

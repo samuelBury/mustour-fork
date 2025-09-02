@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createOptionalNumberFromString, fileSchema } from ".";
+import { createOptionalNumberFromString, fileSchema, FileType } from ".";
 import { PricingType } from "@prisma/client";
 
 export const hostingTypeOptions = [
@@ -471,7 +471,7 @@ export const planSchema = z.object({
 export type PlanFormData = z.infer<typeof planSchema>;
 
 export interface FileData {
-  file: FileData | string;
+  file: FileType | string | null;
   description?: string;
   id?: string;
   dbId?: string;
@@ -481,8 +481,8 @@ export interface FileData {
 
 export interface RoomTypeServiceInput {
   formData: RoomTypeFormData;
-  roomPhoto: FileData | string | null;
-  roomPlanPhoto: FileData | string | null;
+  roomPhoto: FileType | string | null;
+  roomPlanPhoto: FileType | string | null;
   photos: FileData[];
   hostingId: string;
   userId: string;

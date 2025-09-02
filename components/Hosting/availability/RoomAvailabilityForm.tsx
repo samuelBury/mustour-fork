@@ -20,6 +20,8 @@ interface RoomAvailabilityFormProps {
   initialData: RoomAvailabilityFormData;
   onSuccess?: () => void;
   onCancel?: () => void;
+  pricingDateId?: string;
+  pricingDate?: string;
 }
 
 export default function RoomAvailabilityForm({
@@ -28,7 +30,10 @@ export default function RoomAvailabilityForm({
   initialData,
   onSuccess,
   onCancel,
+  pricingDateId,
+  pricingDate,
 }: RoomAvailabilityFormProps) {
+  console.log("RoomAvailabilityForm", pricingDateId, pricingDate);
   const {
     control,
     handleSubmit,
@@ -55,7 +60,9 @@ export default function RoomAvailabilityForm({
       const result = await updateRoomAvailabilities(
         periodId,
         subPeriodId,
-        data
+        data,
+        pricingDateId,
+        pricingDate
       );
 
       if (result.success) {

@@ -81,7 +81,9 @@ export class RoomAvailabilityService {
   async updateRoomAvailabilities(
     periodId: string | null,
     subPeriodId: string | null,
-    formData: RoomAvailabilityFormData
+    formData: RoomAvailabilityFormData,
+    pricingDateId?: string,
+    pricingDate?: string
   ) {
     try {
       // Validate input

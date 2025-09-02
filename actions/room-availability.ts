@@ -36,13 +36,17 @@ export async function getRoomAvailabilities(
 export async function updateRoomAvailabilities(
   periodId: string | null,
   subPeriodId: string | null,
-  formData: RoomAvailabilityFormData
+  formData: RoomAvailabilityFormData,
+  pricingDateId?: string,
+  pricingDate?: string
 ) {
   try {
     await roomAvailabilityService.updateRoomAvailabilities(
       periodId,
       subPeriodId,
-      formData
+      formData,
+      pricingDateId,
+      pricingDate
     );
 
     return {

@@ -482,6 +482,21 @@ export interface PricingDate {
 // Alias pour compatibilité arrière (temporaire)
 export type PurchaseDate = PricingDate;
 
+/**
+ * Structure pour stocker les sélections de chambres par date
+ * Préparé pour l'API backend qui recevra ces données
+ */
+export interface DateRoomSelections {
+  dateId: string;
+  date: Date;
+  selectedRoomIds: string[];
+}
+
+/**
+ * Map des sélections de chambres indexées par dateId
+ */
+export type RoomSelectionsByDate = Record<string, string[]>;
+
 export interface PricingBatch {
   id: string;
   pricingDate: Date;
