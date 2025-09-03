@@ -378,7 +378,7 @@ model RoomPrice {
   subPeriod                PricingSubPeriod?       @relation(fields: [subPeriodId], references: [id], onDelete: Cascade)
   pricingDate              PricingDate?            @relation(fields: [pricingDateId], references: [id], onDelete: Cascade)
 
-  @@unique([roomTypeId, periodId, subPeriodId, ageTypeCombinationId, allotmentRoomAvailableId, ageTypeId, position, pricingType])
+  @@unique([roomTypeId, periodId, subPeriodId, pricingDateId, ageTypeCombinationId, allotmentRoomAvailableId, ageTypeId, position, pricingType])
   @@index([roomTypeId])
   @@index([periodId])
   @@index([subPeriodId])

@@ -172,7 +172,6 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
   );
 
   const allotments = data?.data || [];
-  console.log("allotments", allotments);
 
   // État local pour les modifications
   const [localAllotments, setLocalAllotments] = useState<AllotmentData[]>([]);
@@ -316,12 +315,8 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
         prev.map((allotment, ai) => {
           if (ai !== allotmentIndex) return allotment;
 
-          const uniqueId = `price-date-${Date.now()}-${Math.random()
-            .toString(36)
-            .slice(2, 9)}`;
-
           const newPriceDate: AllotmentPriceDate = {
-            id: uniqueId,
+            // Pas d'ID pour les nouvelles dates, sera généré par la base
             date: new Date(),
             selectedRoomIds: [],
             rooms: [],

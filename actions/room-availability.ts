@@ -11,12 +11,12 @@ export async function getRoomAvailabilities(
   subPeriodId: string | null,
   pricingType: PricingType,
   hostingId: string,
-  pricingDate?: string | null  // Changé de pricingDateId à pricingDate (ISO string)
+  pricingDate?: string | null // Changé de pricingDateId à pricingDate (ISO string)
 ) {
   try {
     // Si on a une date, trouver ou créer le pricingDateId correspondant
     let pricingDateId: string | null = null;
-    
+
     if (pricingDate && pricingType !== PricingType.SALE) {
       const date = new Date(pricingDate);
       const existingPricingDate = await db.pricingDate.findFirst({
@@ -27,10 +27,10 @@ export async function getRoomAvailabilities(
           subPeriodId: subPeriodId || null,
         },
       });
-      
+
       pricingDateId = existingPricingDate?.id || null;
     }
-    
+
     return await roomAvailabilityService.getRoomAvailabilitiesForPeriod(
       periodId,
       subPeriodId,

@@ -243,6 +243,7 @@ export type Room = {
 // Interface pour une date de prix (transaction d'allotement)
 export interface AllotmentPriceDate {
   id?: string;
+  dateId?: string;
   date: Date; // Date de la transaction (par défaut: aujourd'hui)
   selectedRoomIds: string[]; // Chambres sélectionnées lors de cette transaction
   rooms: Room[]; // Détails des chambres avec prix
@@ -275,11 +276,10 @@ export const allotmentRoomSchema = z.object({
 // Schéma pour une date de prix (transaction d'allotement)
 export const allotmentPriceDateSchema = z.object({
   id: z.string().optional(),
-  date: z.union([
-    z.string().transform((str) => new Date(str)),
-    z.date(),
-  ]),
-  selectedRoomIds: z.array(z.string()).min(1, "Sélectionnez au moins une chambre"),
+  date: z.union([z.string().transform((str) => new Date(str)), z.date()]),
+  selectedRoomIds: z
+    .array(z.string())
+    .min(1, "Sélectionnez au moins une chambre"),
   rooms: z.array(allotmentRoomSchema),
 });
 
@@ -338,109 +338,112 @@ export const allotmentsArraySchema = z
         // Parcourir toutes les dates de prix dans la sous-période
         subPeriod.priceDates?.forEach((priceDate, priceDateIndex) => {
           priceDate.rooms?.forEach((room, roomIndex) => {
-          // Trouver les disponibilités existantes en SALE pour cette chambre
-          const existingSale = data.existingAvailabilities.find(
-            (existing) =>
-              existing.roomTypeId === room.roomTypeId &&
-              existing.pricingType === "SALE"
-          );
-
-          // Calculer les allotments existants AUTRES que celui en cours de validation
-          const otherAllotments = data.existingAvailabilities.filter(
-            (existing) =>
-              existing.roomTypeId === room.roomTypeId &&
-              existing.pricingType === "ALLOTMENT" &&
-              existing.allotmentId !== allotment.id
-          );
-
-          // Calculer aussi les autres allotments dans le formulaire courant
-          // (seulement les nouveaux, pas ceux qui existent déjà en base)
-          const otherCurrentAllotments = data.allotments
-            .filter((_, index) => index !== allotmentIndex)
-            .filter((otherAllotment) => !otherAllotment.id) // Exclure les allotments existants
-            .flatMap((otherAllotment) =>
-              otherAllotment.subPeriods.flatMap((otherSubPeriod) =>
-                otherSubPeriod.priceDates?.flatMap((priceDate) =>
-                  priceDate.rooms?.filter(
-                    (otherRoom) => otherRoom.roomTypeId === room.roomTypeId
-                  ) || []
-                ) || []
-              )
+            // Trouver les disponibilités existantes en SALE pour cette chambre
+            const existingSale = data.existingAvailabilities.find(
+              (existing) =>
+                existing.roomTypeId === room.roomTypeId &&
+                existing.pricingType === "SALE"
             );
 
-          // Trouver les infos de la chambre disponible
-          const roomInfo = data.availableRooms.find(
-            (r) => r.id === room.roomTypeId
-          );
-          const totalRooms = roomInfo?.totalRooms || 0;
-
-          if (totalRooms > 0) {
-            const saleQuantity = existingSale?.quantity || 0;
-            const otherAllotmentsQuantity = otherAllotments.reduce(
-              (sum, existing) => sum + existing.quantity,
-              0
+            // Calculer les allotments existants AUTRES que celui en cours de validation
+            const otherAllotments = data.existingAvailabilities.filter(
+              (existing) =>
+                existing.roomTypeId === room.roomTypeId &&
+                existing.pricingType === "ALLOTMENT" &&
+                existing.allotmentId !== allotment.id
             );
-            const otherCurrentAllotmentsQuantity =
-              otherCurrentAllotments.reduce(
-                (sum, otherRoom) => sum + otherRoom.quantity,
-                0
+
+            // Calculer aussi les autres allotments dans le formulaire courant
+            // (seulement les nouveaux, pas ceux qui existent déjà en base)
+            const otherCurrentAllotments = data.allotments
+              .filter((_, index) => index !== allotmentIndex)
+              .filter((otherAllotment) => !otherAllotment.id) // Exclure les allotments existants
+              .flatMap((otherAllotment) =>
+                otherAllotment.subPeriods.flatMap(
+                  (otherSubPeriod) =>
+                    otherSubPeriod.priceDates?.flatMap(
+                      (priceDate) =>
+                        priceDate.rooms?.filter(
+                          (otherRoom) =>
+                            otherRoom.roomTypeId === room.roomTypeId
+                        ) || []
+                    ) || []
+                )
               );
 
-            const totalUsed =
-              room.quantity +
-              saleQuantity +
-              otherAllotmentsQuantity +
-              otherCurrentAllotmentsQuantity;
+            // Trouver les infos de la chambre disponible
+            const roomInfo = data.availableRooms.find(
+              (r) => r.id === room.roomTypeId
+            );
+            const totalRooms = roomInfo?.totalRooms || 0;
 
-            if (totalUsed > totalRooms) {
-              const currentlyUsed =
+            if (totalRooms > 0) {
+              const saleQuantity = existingSale?.quantity || 0;
+              const otherAllotmentsQuantity = otherAllotments.reduce(
+                (sum, existing) => sum + existing.quantity,
+                0
+              );
+              const otherCurrentAllotmentsQuantity =
+                otherCurrentAllotments.reduce(
+                  (sum, otherRoom) => sum + otherRoom.quantity,
+                  0
+                );
+
+              const totalUsed =
+                room.quantity +
                 saleQuantity +
                 otherAllotmentsQuantity +
                 otherCurrentAllotmentsQuantity;
-              const available = totalRooms - currentlyUsed;
 
-              let message = `Quantité invalide : ${available} chambre${
-                available !== 1 ? "s" : ""
-              } disponible${available !== 1 ? "s" : ""}`;
-              if (
-                saleQuantity > 0 ||
-                otherAllotmentsQuantity + otherCurrentAllotmentsQuantity > 0
-              ) {
-                message += ` sur ${totalRooms} (`;
-                const parts = [];
-                if (saleQuantity > 0) {
-                  parts.push(`${saleQuantity} en vente`);
-                }
+              if (totalUsed > totalRooms) {
+                const currentlyUsed =
+                  saleQuantity +
+                  otherAllotmentsQuantity +
+                  otherCurrentAllotmentsQuantity;
+                const available = totalRooms - currentlyUsed;
+
+                let message = `Quantité invalide : ${available} chambre${
+                  available !== 1 ? "s" : ""
+                } disponible${available !== 1 ? "s" : ""}`;
                 if (
-                  otherAllotmentsQuantity + otherCurrentAllotmentsQuantity >
-                  0
+                  saleQuantity > 0 ||
+                  otherAllotmentsQuantity + otherCurrentAllotmentsQuantity > 0
                 ) {
-                  parts.push(
-                    `${
-                      otherAllotmentsQuantity + otherCurrentAllotmentsQuantity
-                    } en allotement`
-                  );
+                  message += ` sur ${totalRooms} (`;
+                  const parts = [];
+                  if (saleQuantity > 0) {
+                    parts.push(`${saleQuantity} en vente`);
+                  }
+                  if (
+                    otherAllotmentsQuantity + otherCurrentAllotmentsQuantity >
+                    0
+                  ) {
+                    parts.push(
+                      `${
+                        otherAllotmentsQuantity + otherCurrentAllotmentsQuantity
+                      } en allotement`
+                    );
+                  }
+                  message += parts.join(", ") + ")";
                 }
-                message += parts.join(", ") + ")";
-              }
 
-              ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                message,
-                path: [
-                  "allotments",
-                  allotmentIndex,
-                  "subPeriods",
-                  subPeriodIndex,
-                  "priceDates",
-                  priceDateIndex,
-                  "rooms",
-                  roomIndex,
-                  "quantity",
-                ],
-              });
+                ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message,
+                  path: [
+                    "allotments",
+                    allotmentIndex,
+                    "subPeriods",
+                    subPeriodIndex,
+                    "priceDates",
+                    priceDateIndex,
+                    "rooms",
+                    roomIndex,
+                    "quantity",
+                  ],
+                });
+              }
             }
-          }
           });
         });
       });
