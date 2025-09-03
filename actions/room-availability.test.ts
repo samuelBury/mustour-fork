@@ -1,10 +1,4 @@
-import {
-  describe,
-  it,
-  expect,
-  beforeEach,
-  jest,
-} from "@jest/globals";
+import { describe, it, expect, beforeEach, jest } from "@jest/globals";
 import { PricingType } from "@prisma/client";
 import {
   getRoomAvailabilities,
@@ -28,7 +22,7 @@ jest.mock("@/utils/logger", () => ({
 // Import after mocks are set up
 import { db } from "@/lib/database/db";
 
-const mockRoomAvailabilityService = 
+const mockRoomAvailabilityService =
   RoomAvailabilityServiceModule.roomAvailabilityService as any;
 
 describe("Room Availability Actions with Pricing Dates", () => {
@@ -428,7 +422,7 @@ describe("Room Availability Actions with Pricing Dates", () => {
       ).toHaveBeenCalledWith("period1", null, [
         PricingType.SALE,
         PricingType.ALLOTMENT,
-      ]);
+      ], undefined);
 
       expect(result).toEqual(mockAvailabilities);
     });

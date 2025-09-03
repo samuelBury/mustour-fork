@@ -31,7 +31,7 @@ export async function getRoomAvailabilities(
       pricingDateId = existingPricingDate?.id || null;
     }
 
-    return await roomAvailabilityService.getRoomAvailabilitiesForPeriod(
+    return roomAvailabilityService.getRoomAvailabilitiesForPeriod(
       periodId,
       subPeriodId,
       pricingType,
@@ -120,13 +120,15 @@ export async function checkRoomAvailabilityExists(
 export async function getRoomAvailabilitiesByType(
   periodId: string | null,
   subPeriodId: string | null,
-  pricingTypes: PricingType[]
+  pricingTypes: PricingType[],
+  pricingDate?: string
 ) {
   try {
     return await roomAvailabilityService.getRoomAvailabilitiesByPeriodAndType(
       periodId,
       subPeriodId,
-      pricingTypes
+      pricingTypes,
+      pricingDate
     );
   } catch (error) {
     logger({

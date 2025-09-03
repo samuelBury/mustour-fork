@@ -6,6 +6,7 @@ import {
 import * as roomAvailabilityQueries from "@/repository/room-availability/queries";
 import * as roomAvailabilityMutations from "@/repository/room-availability/mutations";
 import { logger } from "@/utils/logger";
+import { db } from "@/lib/database/db";
 
 export class RoomAvailabilityService {
   async getRoomAvailabilitiesForPeriod(
@@ -152,13 +153,24 @@ export class RoomAvailabilityService {
   async getRoomAvailabilitiesByPeriodAndType(
     periodId: string | null,
     subPeriodId: string | null,
-    pricingTypes: PricingType[]
+    pricingTypes: PricingType[],
+    pricingDate: string | null
   ) {
-    try {
-      return await roomAvailabilityQueries.getRoomAvailabilitiesByPeriodAndType(
+    const pricingDateId = await db.pricingDate.findFirst({
+      where: {
+        date: new Date(pricingDate),
+        pricingType: { in: pricingTypes },
         periodId,
         subPeriodId,
-        pricingTypes
+      },
+    });
+
+    try {
+      return roomAvailabilityQueries.getRoomAvailabilitiesByPeriodAndType(
+        periodId,
+        subPeriodId,
+        pricingTypes,
+        pricingDateId?.id || null
       );
     } catch (error) {
       logger({

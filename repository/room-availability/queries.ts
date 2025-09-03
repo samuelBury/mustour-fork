@@ -63,7 +63,8 @@ export const getRoomAvailabilitiesBySubPeriod = async (
 export const getRoomAvailabilitiesByPeriodAndType = async (
   periodId: string | null,
   subPeriodId: string | null,
-  pricingTypes: PricingType[]
+  pricingTypes: PricingType[],
+  pricingDateId?: string | null
 ) => {
   return await db.roomAvailability.findMany({
     where: {
@@ -72,6 +73,7 @@ export const getRoomAvailabilitiesByPeriodAndType = async (
       pricingType: {
         in: pricingTypes,
       },
+      ...(pricingDateId && { pricingDateId }),
     },
     include: {
       roomType: {
@@ -137,9 +139,10 @@ export const getAvailableRoomTypesByHosting = async (
 ) => {
   // For PURCHASE/ALLOTMENT, we need to filter by pricingDateId
   // For SALE, pricingDateId should always be null
-  const shouldFilterByDate = 
-    pricingType === PricingType.PURCHASE || pricingType === PricingType.ALLOTMENT;
-  
+  const shouldFilterByDate =
+    pricingType === PricingType.PURCHASE ||
+    pricingType === PricingType.ALLOTMENT;
+
   const roomTypes = await db.roomType.findMany({
     where: {
       hostingId,

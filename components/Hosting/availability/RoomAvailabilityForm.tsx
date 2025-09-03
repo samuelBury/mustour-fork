@@ -33,7 +33,6 @@ export default function RoomAvailabilityForm({
   pricingDateId,
   pricingDate,
 }: RoomAvailabilityFormProps) {
-  console.log("RoomAvailabilityForm", pricingDateId, pricingDate);
   const {
     control,
     handleSubmit,
