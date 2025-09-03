@@ -549,7 +549,6 @@ model AllotmentSubPeriod {
   createdAt          DateTime                 @default(now())
   updatedAt          DateTime                 @updatedAt
   allotmentCompany   AllotmentCompany         @relation(fields: [allotmentCompanyId], references: [id], onDelete: Cascade)
-  roomsAvailable     AllotmentRoomAvailable[]
   pricingDates       PricingDate[]
 
   @@index([allotmentCompanyId])
@@ -561,16 +560,16 @@ model AllotmentRoomAvailable {
   roomTypeId           String
   basePrice            Float
   minimumPrice         Float
-  allotmentSubPeriodId String
+  pricingDateId        String
   quantity             Int
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
   roomType             RoomType           @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
-  allotmentSubPeriod   AllotmentSubPeriod @relation(fields: [allotmentSubPeriodId], references: [id], onDelete: Cascade)
+  pricingDate          PricingDate        @relation(fields: [pricingDateId], references: [id], onDelete: Cascade)
   roomPrices           RoomPrice[]
 
-  @@unique([allotmentSubPeriodId, roomTypeId])
-  @@index([allotmentSubPeriodId])
+  @@unique([pricingDateId, roomTypeId])
+  @@index([pricingDateId])
   @@index([roomTypeId])
 }
 
@@ -612,8 +611,9 @@ model PricingDate {
   period               PricingPeriod?        @relation(fields: [periodId], references: [id], onDelete: Cascade)
   subPeriod            PricingSubPeriod?     @relation(fields: [subPeriodId], references: [id], onDelete: Cascade)
   allotmentSubPeriod   AllotmentSubPeriod?   @relation(fields: [allotmentSubPeriodId], references: [id], onDelete: Cascade)
-  roomAvailabilities   RoomAvailability[]    // Relation directe avec RoomAvailability
-  roomPrices           RoomPrice[]           // Relation directe avec RoomPrice
+  roomAvailabilities   RoomAvailability[]
+  roomPrices           RoomPrice[]
+  allotmentRoomAvailables AllotmentRoomAvailable[]
 
   @@unique([date, periodId, subPeriodId, pricingType])
   @@unique([date, allotmentSubPeriodId])

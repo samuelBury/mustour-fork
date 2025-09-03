@@ -497,8 +497,8 @@ export const AllotmentProvider: React.FC<AllotmentProviderProps> = ({
         localAllotments.length > 0 ? localAllotments : allotments;
       await onSave(finalAllotments);
       // Rafraîchir les données depuis l'API après sauvegarde
-      // await mutate();
-      // setLocalAllotments([]);
+      await mutate();
+      setLocalAllotments([]);
     } finally {
       setIsSaving(false);
     }

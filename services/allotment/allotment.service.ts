@@ -42,60 +42,41 @@ export class AllotmentService {
     }));
   }
 
-  // Helper function to create room available data
-  private createRoomAvailableData(
-    room: Room,
-    periodId: string | null,
-    subPeriodId: string | null
-  ) {
-    return {
-      roomType: { connect: { id: room.roomTypeId } },
-      quantity: room.quantity,
-      basePrice: room.basePrice || 0,
-      minimumPrice: room.minimumPrice || 0,
-      roomPrices: {
-        create: this.createRoomPricesData(
-          room,
-          room.ageTypePrices || [],
-          periodId,
-          subPeriodId
-        ),
-      },
-    };
-  }
-
   // Helper function to create sub-period data
   private createSubPeriodData(
     subPeriod: AllotmentSubPeriod,
     periodId: string | null,
     subPeriodId: string | null
   ) {
-    // Collect all rooms from all price dates
-    const allRooms: Room[] = [];
-    if (subPeriod.priceDates && subPeriod.priceDates.length > 0) {
-      subPeriod.priceDates.forEach((priceDate) => {
-        if (priceDate.rooms) {
-          allRooms.push(...priceDate.rooms);
-        }
-      });
-    }
-
     return {
       startDate: new Date(subPeriod.startDate),
       endDate: new Date(subPeriod.endDate),
-      // Créer les PricingDate pour chaque date de prix
+      // Créer les PricingDate avec leurs AllotmentRoomAvailable
       pricingDates: {
         create:
           subPeriod.priceDates?.map((pd) => ({
             date: new Date(pd.date),
             pricingType: PricingType.ALLOTMENT,
+            ...(periodId && { periodId }),
+            ...(subPeriodId && { subPeriodId }),
+            // Créer les chambres disponibles pour cette date
+            allotmentRoomAvailables: {
+              create: pd.rooms?.map((room) => ({
+                roomType: { connect: { id: room.roomTypeId } },
+                quantity: room.quantity,
+                basePrice: room.basePrice || 0,
+                minimumPrice: room.minimumPrice || 0,
+                roomPrices: {
+                  create: this.createRoomPricesData(
+                    room,
+                    room.ageTypePrices || [],
+                    periodId,
+                    subPeriodId
+                  ),
+                },
+              })) || [],
+            },
           })) || [],
-      },
-      // Créer les chambres disponibles pour toutes les dates
-      roomsAvailable: {
-        create: allRooms.map((room: Room) =>
-          this.createRoomAvailableData(room, periodId, subPeriodId)
-        ),
       },
     };
   }
@@ -133,7 +114,7 @@ export class AllotmentService {
         subPeriodId,
       });
     }
-    console.log("toUpdate", JSON.stringify(toUpdate, null, 2));
+
     try {
       await Promise.all(
         toUpdate.map(async (company) => {
@@ -155,7 +136,7 @@ export class AllotmentService {
                     data: {
                       startDate: new Date(sp.startDate),
                       endDate: new Date(sp.endDate),
-                      // Gérer les PricingDate pour cette sous-période
+                      // Gérer les PricingDate et leurs chambres associées
                       pricingDates: {
                         deleteMany: {
                           // Supprimer les dates qui ne sont plus dans priceDates
@@ -167,82 +148,132 @@ export class AllotmentService {
                           },
                         },
                         upsert:
-                          sp.priceDates?.map((pd) => ({
-                            where: {
-                              date_allotmentSubPeriodId: {
-                                date: new Date(pd.date),
-                                allotmentSubPeriodId: sp.id!,
-                              },
-                            },
-                            update: {
-                              date: new Date(pd.date),
-                            },
-                            create: {
-                              date: new Date(pd.date),
-                              pricingType: PricingType.ALLOTMENT,
-                            },
-                          })) || [],
-                      },
-                      // Gérer les chambres disponibles pour toutes les dates
-                      roomsAvailable: {
-                        deleteMany: {
-                          id: {
-                            notIn:
-                              sp.priceDates
-                                ?.flatMap((pd) => pd.rooms || [])
-                                .filter((r) => r.id)
-                                .map((r) => r.id!) || [],
-                          },
-                        },
-                        update:
                           sp.priceDates
-                            ?.flatMap((pd) => pd.rooms || [])
-                            .filter((r) => !!r.id)
-                            .map((r) => ({
-                              where: { id: r.id! },
-                              data: {
-                                quantity: r.quantity,
-                                basePrice: r.basePrice,
-                                minimumPrice: r.minimumPrice,
-                                roomPrices: {
+                            ?.filter((pd) => pd.dateId) // Ceux qui ont un dateId existant
+                            .map((pd) => ({
+                              where: {
+                                id: pd.dateId!,
+                              },
+                              update: {
+                                date: new Date(pd.date),
+                                // Gérer les AllotmentRoomAvailable pour cette date
+                                allotmentRoomAvailables: {
                                   deleteMany: {
                                     id: {
                                       notIn:
-                                        r.ageTypePrices
-                                          ?.filter((p) => p.id)
-                                          .map((p) => p.id!) || [],
+                                        pd.rooms
+                                          ?.filter((r) => r.id)
+                                          .map((r) => r.id!) || [],
                                     },
                                   },
                                   update:
-                                    r.ageTypePrices
-                                      ?.filter((p) => !!p.id)
-                                      .map((p) => ({
-                                        where: { id: p.id! },
+                                    pd.rooms
+                                      ?.filter((r) => !!r.id)
+                                      .map((r) => ({
+                                        where: { id: r.id! },
                                         data: {
-                                          sellingPrice: p.price,
-                                          position: p.position,
+                                          quantity: r.quantity,
+                                          basePrice: r.basePrice,
+                                          minimumPrice: r.minimumPrice,
+                                          roomPrices: {
+                                            deleteMany: {
+                                              id: {
+                                                notIn:
+                                                  r.ageTypePrices
+                                                    ?.filter((p) => p.id)
+                                                    .map((p) => p.id!) || [],
+                                              },
+                                            },
+                                            update:
+                                              r.ageTypePrices
+                                                ?.filter((p) => !!p.id)
+                                                .map((p) => ({
+                                                  where: { id: p.id! },
+                                                  data: {
+                                                    sellingPrice: p.price,
+                                                    position: p.position,
+                                                  },
+                                                })) || [],
+                                            create: this.createRoomPricesData(
+                                              r,
+                                              r.ageTypePrices?.filter((p) => !p.id) || [],
+                                              periodId,
+                                              subPeriodId
+                                            ),
+                                          },
                                         },
                                       })) || [],
-                                  create: this.createRoomPricesData(
-                                    r,
-                                    r.ageTypePrices?.filter((p) => !p.id) || [],
-                                    periodId,
-                                    subPeriodId
-                                  ),
+                                  create:
+                                    pd.rooms
+                                      ?.filter((r) => !r.id)
+                                      .map((r) => ({
+                                        roomType: { connect: { id: r.roomTypeId } },
+                                        quantity: r.quantity,
+                                        basePrice: r.basePrice || 0,
+                                        minimumPrice: r.minimumPrice || 0,
+                                        roomPrices: {
+                                          create: this.createRoomPricesData(
+                                            r,
+                                            r.ageTypePrices || [],
+                                            periodId,
+                                            subPeriodId
+                                          ),
+                                        },
+                                      })) || [],
+                                },
+                              },
+                              create: {
+                                date: new Date(pd.date),
+                                pricingType: PricingType.ALLOTMENT,
+                                ...(periodId && { periodId }),
+                                ...(subPeriodId && { subPeriodId }),
+                                // Créer les chambres pour cette nouvelle date
+                                allotmentRoomAvailables: {
+                                  create:
+                                    pd.rooms?.map((r) => ({
+                                      roomType: { connect: { id: r.roomTypeId } },
+                                      quantity: r.quantity,
+                                      basePrice: r.basePrice || 0,
+                                      minimumPrice: r.minimumPrice || 0,
+                                      roomPrices: {
+                                        create: this.createRoomPricesData(
+                                          r,
+                                          r.ageTypePrices || [],
+                                          periodId,
+                                          subPeriodId
+                                        ),
+                                      },
+                                    })) || [],
                                 },
                               },
                             })) || [],
                         create:
                           sp.priceDates
-                            ?.flatMap((pd) => pd.rooms || [])
-                            .filter((r) => !r.id)
-                            .map((r) =>
-                              this.createRoomAvailableData(
-                                r,
-                                periodId,
-                                subPeriodId
-                              )
-                            ) || [],
+                            ?.filter((pd) => !pd.dateId) // Nouvelles dates sans ID
+                            .map((pd) => ({
+                              date: new Date(pd.date),
+                              pricingType: PricingType.ALLOTMENT,
+                              ...(periodId && { periodId }),
+                              ...(subPeriodId && { subPeriodId }),
+                              // Créer les chambres pour cette nouvelle date
+                              allotmentRoomAvailables: {
+                                create:
+                                  pd.rooms?.map((r) => ({
+                                    roomType: { connect: { id: r.roomTypeId } },
+                                    quantity: r.quantity,
+                                    basePrice: r.basePrice || 0,
+                                    minimumPrice: r.minimumPrice || 0,
+                                    roomPrices: {
+                                      create: this.createRoomPricesData(
+                                        r,
+                                        r.ageTypePrices || [],
+                                        periodId,
+                                        subPeriodId
+                                      ),
+                                    },
+                                  })) || [],
+                              },
+                            })) || [],
                       },
                     },
                   })),
@@ -322,17 +353,20 @@ export class AllotmentService {
         include: {
           subPeriods: {
             include: {
-              pricingDates: true, // Inclure les dates de prix
-              roomsAvailable: {
+              pricingDates: {
                 include: {
-                  roomType: true,
-                  roomPrices: {
-                    where: {
-                      pricingType: PricingType.ALLOTMENT,
-                      periodId,
-                      subPeriodId,
+                  allotmentRoomAvailables: {
+                    include: {
+                      roomType: true,
+                      roomPrices: {
+                        where: {
+                          pricingType: PricingType.ALLOTMENT,
+                          periodId,
+                          subPeriodId,
+                        },
+                        orderBy: [{ position: "asc" }],
+                      },
                     },
-                    orderBy: [{ position: "asc" }],
                   },
                 },
               },
@@ -343,71 +377,53 @@ export class AllotmentService {
 
       return allotmentCompanies.map((company) => {
         const subPeriods = company.subPeriods.map((subPeriod) => {
-          // Créer une map des chambres disponibles
-          const roomsMap = new Map<string, any>();
-
-          subPeriod.roomsAvailable.forEach((roomAvailable) => {
-            // Prix de base et prix principal
-            const firstPrice = roomAvailable.roomPrices.find(
-              (rp) => rp.position === 1
-            );
-            const basePrice = roomAvailable.basePrice;
-            const mainPrice = firstPrice?.sellingPrice || 0;
-            const minimumPrice = roomAvailable.minimumPrice;
-
-            // Prix par type d'âge
-            const ageTypePrices = roomAvailable.roomPrices.map((rp) => ({
-              id: rp.id,
-              ageTypeId: rp.ageTypeId,
-              price: rp.sellingPrice,
-              position: rp.position,
-            }));
-
-            const room = {
-              id: roomAvailable.id,
-              roomTypeId: roomAvailable.roomTypeId,
-              quantity: roomAvailable.quantity,
-              price: mainPrice,
-              basePrice: basePrice,
-              minimumPrice: minimumPrice,
-              ageTypePrices: ageTypePrices,
-              adults: roomAvailable.roomType.adults,
-              children: roomAvailable.roomType.children,
-              infants: roomAvailable.roomType.infants,
-              totalRooms: roomAvailable.roomType.totalRooms,
-              photo: roomAvailable.roomType.photo,
-            };
-
-            roomsMap.set(roomAvailable.roomTypeId, room);
-          });
-
-          // Si des PricingDate existent, les utiliser pour organiser les chambres par date
+          // Traiter les PricingDate avec leurs AllotmentRoomAvailable
           let priceDates: any[] = [];
 
           if (subPeriod.pricingDates && subPeriod.pricingDates.length > 0) {
-            // Organiser les chambres par date de prix
+            // Pour chaque date de prix, extraire les chambres disponibles
             priceDates = subPeriod.pricingDates.map((pd: any) => {
-              // Pour chaque date, inclure toutes les chambres disponibles
-              const allRooms = Array.from(roomsMap.values());
+              const rooms = pd.allotmentRoomAvailables?.map((roomAvailable: any) => {
+                // Prix de base et prix principal
+                const firstPrice = roomAvailable.roomPrices.find(
+                  (rp: any) => rp.position === 1
+                );
+                const basePrice = roomAvailable.basePrice;
+                const mainPrice = firstPrice?.sellingPrice || 0;
+                const minimumPrice = roomAvailable.minimumPrice;
+
+                // Prix par type d'âge
+                const ageTypePrices = roomAvailable.roomPrices.map((rp: any) => ({
+                  id: rp.id,
+                  ageTypeId: rp.ageTypeId,
+                  price: rp.sellingPrice,
+                  position: rp.position,
+                }));
+
+                return {
+                  id: roomAvailable.id,
+                  roomTypeId: roomAvailable.roomTypeId,
+                  quantity: roomAvailable.quantity,
+                  price: mainPrice,
+                  basePrice: basePrice,
+                  minimumPrice: minimumPrice,
+                  ageTypePrices: ageTypePrices,
+                  adults: roomAvailable.roomType.adults,
+                  children: roomAvailable.roomType.children,
+                  infants: roomAvailable.roomType.infants,
+                  totalRooms: roomAvailable.roomType.totalRooms,
+                  photo: roomAvailable.roomType.photo,
+                };
+              }) || [];
+
               return {
                 id: pd.id,
                 dateId: pd.id,
                 date: pd.date,
-                selectedRoomIds: allRooms.map((r) => r.roomTypeId),
-                rooms: allRooms,
+                selectedRoomIds: rooms.map((r: any) => r.roomTypeId),
+                rooms: rooms,
               };
             });
-          } else if (roomsMap.size > 0) {
-            // Pour la compatibilité, créer une date par défaut si aucune PricingDate n'existe
-            const allRooms = Array.from(roomsMap.values());
-            priceDates = [
-              {
-                id: `price-date-default-${subPeriod.id}`,
-                date: new Date(),
-                selectedRoomIds: allRooms.map((r) => r.roomTypeId),
-                rooms: allRooms,
-              },
-            ];
           }
 
           return {

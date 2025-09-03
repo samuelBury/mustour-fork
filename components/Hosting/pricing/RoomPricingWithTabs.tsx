@@ -351,6 +351,7 @@ const RoomPricingWithTabs: React.FC<
             errorMap[fieldPath] = err.message || "";
           }
         });
+        console.log("Validation errors:", errorMap);
         setValidationErrors(errorMap);
         showMessage(
           "error",

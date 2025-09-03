@@ -245,8 +245,8 @@ export interface AllotmentPriceDate {
   id?: string;
   dateId?: string;
   date: Date; // Date de la transaction (par défaut: aujourd'hui)
-  selectedRoomIds: string[]; // Chambres sélectionnées lors de cette transaction
-  rooms: Room[]; // Détails des chambres avec prix
+  selectedRoomIds?: string[]; // Chambres sélectionnées lors de cette transaction
+  rooms?: Room[]; // Détails des chambres avec prix
 }
 
 // Interface pour les allotements de chambres
@@ -277,10 +277,8 @@ export const allotmentRoomSchema = z.object({
 export const allotmentPriceDateSchema = z.object({
   id: z.string().optional(),
   date: z.union([z.string().transform((str) => new Date(str)), z.date()]),
-  selectedRoomIds: z
-    .array(z.string())
-    .min(1, "Sélectionnez au moins une chambre"),
-  rooms: z.array(allotmentRoomSchema),
+  selectedRoomIds: z.array(z.string()).optional(),
+  rooms: z.array(allotmentRoomSchema).optional(),
 });
 
 export const allotmentSubPeriodSchema = z
@@ -290,7 +288,7 @@ export const allotmentSubPeriodSchema = z
       z.date(),
     ]),
     endDate: z.union([z.string().transform((str) => new Date(str)), z.date()]),
-    priceDates: z.array(allotmentPriceDateSchema),
+    priceDates: z.array(allotmentPriceDateSchema).optional(),
   })
   .refine((data) => data.endDate >= data.startDate, {
     message: "La date de fin doit être supérieure ou égale à la date de début",
@@ -475,7 +473,7 @@ export interface PricingTableData {
 
 // Types pour la gestion des dates de tarification (achat et allotement)
 export interface PricingDate {
-  id: string;
+  id?: string;
   date: Date;
   isActive: boolean;
   hasData?: boolean;
