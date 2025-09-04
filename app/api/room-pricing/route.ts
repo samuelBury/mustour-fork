@@ -13,6 +13,8 @@ const getRoomPricingSchema = z.object({
     .enum(["PURCHASE", "SALE", "ALLOTMENT"])
     .optional()
     .default("SALE"),
+  pricingDateId: z.string().optional(),
+  pricingDateIso: z.string().optional(),
 });
 
 const roomPricingService = new RoomPricingService();
@@ -26,6 +28,8 @@ async function handleGET(request: NextRequest) {
     periodId: searchParams.get("periodId") || undefined,
     subPeriodId: searchParams.get("subPeriodId") || undefined,
     pricingType: searchParams.get("pricingType") || undefined,
+    pricingDateId: searchParams.get("pricingDateId") || undefined,
+    pricingDateIso: searchParams.get("pricingDateIso") || undefined,
   });
 
   // Récupération des données
@@ -33,7 +37,9 @@ async function handleGET(request: NextRequest) {
     params.hostingId,
     params.periodId,
     params.subPeriodId,
-    params.pricingType
+    params.pricingType,
+    params.pricingDateId,
+    params.pricingDateIso
   );
 
   return NextResponse.json(data, { status: 200 });

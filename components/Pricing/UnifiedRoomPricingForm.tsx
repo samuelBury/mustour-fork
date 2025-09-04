@@ -300,9 +300,6 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
   control,
   setValue,
   actions,
-  getAgeTypeLabel,
-  organizeAgeTypes,
-  getAgeTypePosition,
 }) => {
   const isBulkMode = mode.type === "bulk";
 
@@ -352,74 +349,6 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
       }
     },
     [isBulkMode, applyBulkChanges, setValue, actions, roomPricing]
-  );
-
-  const handleAgeTypePriceChange = useCallback(
-    (roomIndex: number, ageTypeIndex: number, price: number) => {
-      if (isBulkMode) {
-        applyBulkChanges((roomId, rIndex) => {
-          setValue(
-            `roomsPricing.${rIndex}.ageTypePrices.${ageTypeIndex}.price`,
-            price
-          );
-        });
-      } else {
-        actions.updateAgeTypePrice(roomIndex, ageTypeIndex, price);
-      }
-    },
-    [isBulkMode, applyBulkChanges, setValue, actions]
-  );
-
-  // Handler pour ajouter un age type
-  const handleAddAgeType = useCallback(
-    (roomIndex: number, ageTypeId: string, position?: number) => {
-      if (isBulkMode) {
-        // Appliquer à toutes les chambres sélectionnées
-        applyBulkChanges((roomId, rIndex) => {
-          const currentRoom = roomsPricing[rIndex];
-          if (currentRoom) {
-            // Calculer la position pour cette chambre spécifique
-            const roomNewPosition =
-              currentRoom.ageTypePrices.filter(
-                (atp) => atp.ageTypeId === ageTypeId
-              ).length + 1;
-
-            // Toujours ajouter avec prix = 0 en mode bulk
-            setValue(`roomsPricing.${rIndex}.ageTypePrices`, [
-              ...currentRoom.ageTypePrices,
-              {
-                ageTypeId,
-                price: 0, // Toujours 0 en mode bulk
-                position: position || roomNewPosition,
-              },
-            ]);
-          }
-        });
-      } else {
-        actions.addAgeType(roomIndex, ageTypeId, position);
-      }
-    },
-    [isBulkMode, applyBulkChanges, setValue, roomsPricing, actions]
-  );
-
-  // Handler pour supprimer un age type
-  const handleRemoveAgeType = useCallback(
-    (roomIndex: number, ageTypeIndex: number) => {
-      if (isBulkMode) {
-        applyBulkChanges((roomId, rIndex) => {
-          const currentRoom = roomsPricing[rIndex];
-          if (currentRoom) {
-            const newAgeTypePrices = currentRoom.ageTypePrices.filter(
-              (_, index) => index !== ageTypeIndex
-            );
-            setValue(`roomsPricing.${rIndex}.ageTypePrices`, newAgeTypePrices);
-          }
-        });
-      } else {
-        actions.removeAgeType(roomIndex, ageTypeIndex);
-      }
-    },
-    [isBulkMode, applyBulkChanges, setValue, roomsPricing, actions]
   );
 
   const roomIndex = roomsPricing.findIndex(

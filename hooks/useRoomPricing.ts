@@ -19,18 +19,30 @@ export const useRoomPricing = (
   hostingId: string,
   periodId?: string,
   subPeriodId?: string,
-  pricingType: "PURCHASE" | "SALE" | "ALLOTMENT" = "SALE"
+  pricingType: "PURCHASE" | "SALE" | "ALLOTMENT" = "SALE",
+  pricingDateId?: string,
+  pricingDateIso?: string
 ) => {
   // URLs pour les deux requêtes possibles
   const subPeriodUrl = useMemo(() => {
     if (!hostingId || !subPeriodId || !periodId) return null;
-    return `/api/room-pricing?hostingId=${hostingId}&periodId=${periodId}&subPeriodId=${subPeriodId}&pricingType=${pricingType}`;
-  }, [hostingId, periodId, subPeriodId, pricingType]);
+    const dateParam = pricingDateId 
+      ? `&pricingDateId=${pricingDateId}` 
+      : pricingDateIso 
+      ? `&pricingDateIso=${encodeURIComponent(pricingDateIso)}`
+      : '';
+    return `/api/room-pricing?hostingId=${hostingId}&periodId=${periodId}&subPeriodId=${subPeriodId}&pricingType=${pricingType}${dateParam}`;
+  }, [hostingId, periodId, subPeriodId, pricingType, pricingDateId, pricingDateIso]);
 
   const periodUrl = useMemo(() => {
     if (!hostingId || !periodId) return null;
-    return `/api/room-pricing?hostingId=${hostingId}&periodId=${periodId}&pricingType=${pricingType}`;
-  }, [hostingId, periodId, pricingType]);
+    const dateParam = pricingDateId 
+      ? `&pricingDateId=${pricingDateId}` 
+      : pricingDateIso 
+      ? `&pricingDateIso=${encodeURIComponent(pricingDateIso)}`
+      : '';
+    return `/api/room-pricing?hostingId=${hostingId}&periodId=${periodId}&pricingType=${pricingType}${dateParam}`;
+  }, [hostingId, periodId, pricingType, pricingDateId, pricingDateIso]);
 
   // Charger les données de la sous-période si elle existe
   const {

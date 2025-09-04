@@ -183,8 +183,22 @@ export class RoomPricingService {
     hostingId: string,
     periodId?: string,
     subPeriodId?: string,
-    pricingType: "PURCHASE" | "SALE" | "ALLOTMENT" = "SALE"
+    pricingType: "PURCHASE" | "SALE" | "ALLOTMENT" = "SALE",
+    pricingDateId?: string,
+    pricingDateIso?: string
   ) {
+    // Si on a une date ISO pour SALE, trouver le pricingDateId correspondant
+    let effectivePricingDateId = pricingDateId;
+    if (pricingType === "SALE" && pricingDateIso && !pricingDateId) {
+      const pricingDate = await this.queriesRepo.findPricingDateByDateAndType(
+        new Date(pricingDateIso),
+        "SALE",
+        periodId,
+        subPeriodId
+      );
+      effectivePricingDateId = pricingDate?.id;
+    }
+
     // Récupérer les chambres
     const rooms = await this.queriesRepo.getRoomTypes(hostingId);
 
@@ -198,7 +212,8 @@ export class RoomPricingService {
       roomTypeIds,
       periodId,
       subPeriodId,
-      pricingType
+      pricingType,
+      effectivePricingDateId
     );
 
     // Organiser les données - ne retourner que les chambres qui ont des prix
@@ -239,12 +254,30 @@ export class RoomPricingService {
   }
 
   async saveRoomPricing(data: RoomPricingFormData): Promise<void> {
-    const { hostingId, periodId, subPeriodId, pricingType, roomsPricing } =
-      data;
+    let {
+      hostingId,
+      periodId,
+      subPeriodId,
+      pricingType,
+      roomsPricing,
+      pricingDateId,
+      pricingDate,
+    } = data;
 
     // Validation des données
     if (!hostingId || roomsPricing.length === 0) {
       throw new Error("Données invalides pour la sauvegarde du pricing");
+    }
+
+    // Pour SALE avec une date mais sans pricingDateId, créer/récupérer la PricingDate
+    if (pricingType === "SALE" && pricingDate && !pricingDateId) {
+      const salePricingDate = await this.mutationsRepo.findOrCreatePricingDate({
+        date: new Date(pricingDate),
+        pricingType: "SALE",
+        periodId,
+        subPeriodId,
+      });
+      pricingDateId = salePricingDate.id;
     }
 
     // Récupérer les prix existants pour comparaison
@@ -253,7 +286,8 @@ export class RoomPricingService {
       roomTypeIds,
       periodId,
       subPeriodId,
-      pricingType
+      pricingType,
+      pricingDateId ?? undefined
     );
 
     // Convertir les données du frontend vers le format repository
@@ -272,6 +306,7 @@ export class RoomPricingService {
           periodId,
           subPeriodId,
           pricingType,
+          pricingDateId: pricingDateId ?? undefined,
         });
       }
     }
@@ -279,14 +314,15 @@ export class RoomPricingService {
     // Analyser les différences
     const { pricesToCreate, pricesToUpdate, priceIdsToDelete } =
       this.analyzePricingDifferences(newRoomPrices, existingPrices);
-
+    
     // Exécuter les opérations séparément
     await this.deleteRoomPrices(priceIdsToDelete);
     await this.createRoomPrices(
       pricesToCreate,
       periodId,
       subPeriodId,
-      pricingType
+      pricingType,
+      pricingDateId ?? undefined
     );
     await this.updateRoomPrices(pricesToUpdate);
   }
@@ -354,14 +390,16 @@ export class RoomPricingService {
     roomPrices: RoomPriceMutationData[],
     periodId?: string,
     subPeriodId?: string,
-    pricingType?: "PURCHASE" | "SALE" | "ALLOTMENT"
+    pricingType?: "PURCHASE" | "SALE" | "ALLOTMENT",
+    pricingDateId?: string
   ): Promise<void> {
     if (roomPrices.length > 0) {
       await this.mutationsRepo.createRoomPrices(
         roomPrices,
         periodId,
         subPeriodId,
-        pricingType
+        pricingType,
+        pricingDateId
       );
     }
   }

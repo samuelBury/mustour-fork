@@ -144,6 +144,7 @@ export interface RoomPriceMutationData {
   periodId?: string;
   subPeriodId?: string;
   pricingType?: "PURCHASE" | "SALE" | "ALLOTMENT";
+  pricingDateId?: string;
 }
 
 export interface RoomBasePricingData {
@@ -153,17 +154,47 @@ export interface RoomBasePricingData {
 }
 
 export class RoomPricingMutationsRepository {
-  private mutationManager: MutationManager;
+  constructor() {}
 
-  constructor() {
-    this.mutationManager = new MutationManager(db);
+  async findOrCreatePricingDate(params: {
+    date: Date;
+    pricingType: "PURCHASE" | "SALE" | "ALLOTMENT";
+    periodId?: string;
+    subPeriodId?: string;
+  }) {
+    const { date, pricingType, periodId, subPeriodId } = params;
+
+    // D'abord chercher si elle existe déjà
+    const existingPricingDate = await db.pricingDate.findFirst({
+      where: {
+        date: date,
+        pricingType: pricingType,
+        periodId: periodId || null,
+        subPeriodId: subPeriodId || null,
+      },
+    });
+
+    if (existingPricingDate) {
+      return existingPricingDate;
+    }
+
+    // Sinon la créer
+    return await db.pricingDate.create({
+      data: {
+        date: date,
+        pricingType: pricingType,
+        periodId: periodId || null,
+        subPeriodId: subPeriodId || null,
+      },
+    });
   }
 
   async createRoomPrices(
     roomPrices: RoomPriceMutationData[],
     periodId?: string,
     subPeriodId?: string,
-    pricingType: "PURCHASE" | "SALE" | "ALLOTMENT" = "SALE"
+    pricingType: "PURCHASE" | "SALE" | "ALLOTMENT" = "SALE",
+    pricingDateId?: string
   ): Promise<void> {
     if (roomPrices.length === 0) return;
 
@@ -182,6 +213,7 @@ export class RoomPricingMutationsRepository {
             subPeriodId: subPeriodId || null,
             ageTypeCombinationId: null,
             pricingType: price.pricingType || pricingType,
+            pricingDateId: price.pricingDateId || pricingDateId || null,
           },
         })
       );
@@ -289,7 +321,12 @@ export class RoomPricingMutationsRepository {
 
     // Exécuter les opérations
     await this.deleteRoomPricesByIds(priceIdsToDelete);
-    await this.createRoomPrices(pricesToCreate, periodId, subPeriodId, pricingType || "SALE");
+    await this.createRoomPrices(
+      pricesToCreate,
+      periodId,
+      subPeriodId,
+      pricingType || "SALE"
+    );
     await this.updateRoomPrices(pricesToUpdate);
   }
 

@@ -98,7 +98,6 @@ const RoomPricingWithTabs: React.FC<
     }));
   }, [purchaseDatesData]);
 
-
   const allotmentDatesFormatted = useMemo(() => {
     if (!allotmentDatesData) return [];
     return allotmentDatesData.map((date: PricingDate) => ({
@@ -250,7 +249,20 @@ const RoomPricingWithTabs: React.FC<
     organizeAgeTypes,
     onSubmit,
     handleSubmit,
-  } = useRoomPricing(hostingId, periodId, subPeriodId, activeTab);
+  } = useRoomPricing(
+    hostingId,
+    periodId,
+    subPeriodId,
+    activeTab,
+    // Pour PURCHASE et ALLOTMENT, utiliser le pricingDateId
+    activeTab === PricingType.PURCHASE || activeTab === PricingType.ALLOTMENT
+      ? currentPricingDate.dateId ?? undefined
+      : undefined,
+    // Pour SALE avec dates, passer la date ISO pour récupérer les bons prix
+    isSaleFromPurchase && saleDatesWithViewChange.activeDate
+      ? saleDatesWithViewChange.activeDate.date.toISOString()
+      : undefined
+  );
 
   // === Gestion du changement d'onglet ===
 
@@ -284,20 +296,34 @@ const RoomPricingWithTabs: React.FC<
       : [];
   }, [hasAvailabilities, rooms, availabilitiesByType]);
 
-
   // === Handlers de sauvegarde ===
   const handleSave = async (data: RoomPricingFormData) => {
     setIsSaving(true);
     setMessage(null);
 
     try {
-      // Ajouter la date de tarification pour les modes PURCHASE et ALLOTMENT
+      // Ajouter la date de tarification pour les modes avec dates
       let dataToSubmit: RoomPricingFormData = data;
-      const requiresDate =
-        activeTab === PricingType.PURCHASE ||
-        activeTab === PricingType.ALLOTMENT;
 
-      if (requiresDate && currentDatesHook?.activeDate) {
+      // Pour SALE avec dates d'achat, on passe la date mais pas le pricingDateId
+      // car il faut créer/récupérer une PricingDate de type SALE
+      if (
+        activeTab === PricingType.SALE &&
+        isSaleFromPurchase &&
+        saleDatesWithViewChange.activeDate
+      ) {
+        dataToSubmit = {
+          ...data,
+          pricingDate: saleDatesWithViewChange.activeDate.date.toISOString(),
+          // pricingDateId sera géré côté backend
+        };
+      }
+      // Pour PURCHASE et ALLOTMENT, on utilise le pricingDateId existant
+      else if (
+        (activeTab === PricingType.PURCHASE ||
+          activeTab === PricingType.ALLOTMENT) &&
+        currentDatesHook?.activeDate
+      ) {
         dataToSubmit = {
           ...data,
           pricingDateId: currentDatesHook.activeDateId,
@@ -305,12 +331,25 @@ const RoomPricingWithTabs: React.FC<
         };
       }
 
-
       await onSubmit(dataToSubmit);
 
       // Marquer la date comme ayant des données
+      const requiresDate =
+        activeTab === PricingType.PURCHASE ||
+        activeTab === PricingType.ALLOTMENT;
       if (requiresDate && currentDatesHook?.activeDateId) {
         currentDatesHook.markDateAsHavingData(currentDatesHook.activeDateId);
+      }
+
+      // Pour SALE, marquer aussi la date comme ayant des données
+      if (
+        activeTab === PricingType.SALE &&
+        isSaleFromPurchase &&
+        saleDatesWithViewChange.activeDateId
+      ) {
+        saleDatesWithViewChange.markDateAsHavingData(
+          saleDatesWithViewChange.activeDateId
+        );
       }
 
       showMessage("success", "Tarification sauvegardée avec succès");
@@ -321,6 +360,7 @@ const RoomPricingWithTabs: React.FC<
       scrollToTop();
     } finally {
       setIsSaving(false);
+      setSelectedRoomForPricing(null);
     }
   };
 
@@ -492,7 +532,6 @@ const RoomPricingWithTabs: React.FC<
     },
     [roomsPricing, initializeRoomPricing]
   );
-
 
   // === Handlers pour le changement d'onglet ===
   const handleTabChange = useCallback((type: PricingType) => {
