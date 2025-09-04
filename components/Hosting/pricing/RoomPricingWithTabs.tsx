@@ -249,20 +249,20 @@ const RoomPricingWithTabs: React.FC<
     organizeAgeTypes,
     onSubmit,
     handleSubmit,
-  } = useRoomPricing(
+  } = useRoomPricing({
     hostingId,
     periodId,
     subPeriodId,
-    activeTab,
-    // Pour PURCHASE et ALLOTMENT, utiliser le pricingDateId
-    activeTab === PricingType.PURCHASE || activeTab === PricingType.ALLOTMENT
-      ? currentPricingDate.dateId ?? undefined
-      : undefined,
-    // Pour SALE avec dates, passer la date ISO pour récupérer les bons prix
-    isSaleFromPurchase && saleDatesWithViewChange.activeDate
-      ? saleDatesWithViewChange.activeDate.date.toISOString()
-      : undefined
-  );
+    pricingType: activeTab,
+    pricingDateId:
+      activeTab === PricingType.PURCHASE || activeTab === PricingType.ALLOTMENT
+        ? currentPricingDate.dateId ?? undefined
+        : undefined,
+    pricingDateIso:
+      isSaleFromPurchase && saleDatesWithViewChange.activeDate
+        ? saleDatesWithViewChange.activeDate.date.toISOString()
+        : undefined,
+  });
 
   // === Gestion du changement d'onglet ===
 

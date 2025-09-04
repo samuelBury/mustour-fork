@@ -47,7 +47,11 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
     organizeAgeTypes,
     onSubmit,
     handleSubmit,
-  } = useRoomPricing(hostingId, periodId, subPeriodId);
+  } = useRoomPricing({
+    hostingId,
+    periodId,
+    subPeriodId,
+  });
 
   const showMessage = useCallback((type: "error" | "success", text: string) => {
     setMessage({ type, text });

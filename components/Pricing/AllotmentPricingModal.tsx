@@ -56,12 +56,12 @@ const AllotmentPricingModal: React.FC<AllotmentPricingModalProps> = ({
   const formRef = React.useRef<{ submit: () => void }>(null);
 
   // Utiliser le hook seulement pour les age types et les fonctions utilitaires
-  const { ageTypes, organizeAgeTypes } = useRoomPricing(
+  const { ageTypes, organizeAgeTypes } = useRoomPricing({
     hostingId,
     periodId,
     subPeriodId,
-    PricingType.ALLOTMENT
-  );
+    pricingType: PricingType.ALLOTMENT,
+  });
 
   // Construire roomsPricing à partir des données du modal/contexte
   const roomsPricingData = React.useMemo(() => {
