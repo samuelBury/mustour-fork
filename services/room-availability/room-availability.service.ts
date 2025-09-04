@@ -158,7 +158,10 @@ export class RoomAvailabilityService {
   ) {
     const pricingDateId = await db.pricingDate.findFirst({
       where: {
-        date: new Date(pricingDate),
+        ...(pricingDate &&
+          !isNaN(new Date(pricingDate).getTime()) && {
+            date: new Date(pricingDate),
+          }),
         pricingType: { in: pricingTypes },
         periodId,
         subPeriodId,

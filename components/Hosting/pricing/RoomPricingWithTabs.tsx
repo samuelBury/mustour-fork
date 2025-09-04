@@ -176,8 +176,7 @@ const RoomPricingWithTabs: React.FC<
 
   // Helper pour obtenir les chambres sélectionnées pour la date active
   const currentSelectedRoomIds = useMemo(() => {
-    const activeDateId = currentDatesHook?.activeDateId;
-    if (!activeDateId) return [];
+    const activeDateId = currentDatesHook?.activeDateId || "NO_DATE";
     return selectedRoomIdsByDate[activeDateId] || [];
   }, [selectedRoomIdsByDate, currentDatesHook?.activeDateId]);
 
@@ -467,8 +466,7 @@ const RoomPricingWithTabs: React.FC<
 
   // === Handlers pour la sélection de chambres ===
   const handleSelectAll = useCallback(() => {
-    const activeDateId = currentDatesHook?.activeDateId;
-    if (!activeDateId) return;
+    const activeDateId = currentDatesHook?.activeDateId || "NO_DATE";
 
     const allRoomIds = filteredRooms.map((room) => room.id);
     const currentSelection = selectedRoomIdsByDate[activeDateId] || [];
