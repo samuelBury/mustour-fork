@@ -296,6 +296,18 @@ Complex multi-dimensional pricing structure:
 - **Restauration**: Integrated meal plans with age-based pricing
 - **Dynamic Pricing**: Support for purchase/sale/allotment pricing types
 
+#### SALE Pricing with Purchase Dates
+When PURCHASE mode has dates with room availabilities:
+- **Date Synchronization**: SALE mode automatically displays the same dates from PURCHASE
+- **Price Segmentation**: Each date-room combination has independent pricing
+- **Automatic PricingDate Creation**: When saving SALE prices with a date, the system automatically creates/finds a corresponding PricingDate entry of type SALE
+- **Data Flow**:
+  1. Frontend sends date ISO string without pricingDateId for SALE
+  2. Backend creates/retrieves SALE PricingDate for that date
+  3. Prices are stored with the SALE pricingDateId, segmented by date AND room
+  4. Retrieval uses the date ISO to find the correct SALE PricingDate
+- **Visual Synchronization**: SALE dates remain visually synchronized with PURCHASE dates while maintaining separate pricing data
+
 ### Multi-tenancy Implementation
 - **Organization Isolation**: All queries filtered by `organizationId`
 - **Feature Quotas**: Usage tracking per subscription plan

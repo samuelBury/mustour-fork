@@ -300,6 +300,7 @@ const RoomPricingWithTabs: React.FC<
   const handleSave = async (data: RoomPricingFormData) => {
     setIsSaving(true);
     setMessage(null);
+    console.log("data", data);
 
     try {
       // Ajouter la date de tarification pour les modes avec dates
