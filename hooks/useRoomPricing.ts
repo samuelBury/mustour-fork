@@ -400,7 +400,7 @@ export const useRoomPricing = (
         roomPricing,
         currentIndex
       );
-      
+
       // Utiliser displayLabel s'il est disponible, sinon utiliser formatAgeTypeInfo
       const label = ageType.displayLabel || formatAgeTypeInfo(ageType);
 
@@ -448,6 +448,7 @@ export const useRoomPricing = (
       if (!data.hostingId || data.roomsPricing.length === 0) {
         throw new Error("Données invalides pour la sauvegarde");
       }
+
 
       const response = await fetch("/api/room-pricing", {
         method: "POST",

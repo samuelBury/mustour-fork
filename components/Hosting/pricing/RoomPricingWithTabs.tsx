@@ -4,7 +4,6 @@ import { Package, ShoppingCart, Building } from "lucide-react";
 import useSWR from "swr";
 import { fetcher } from "@/utils/request";
 import Button from "@/components/Button";
-import RoomAvailabilityForm from "@/components/Hosting/availability/RoomAvailabilityForm";
 import AllotmentManager from "@/components/Hosting/Allotment/AllotmentManager";
 import { AllotmentProvider } from "@/contexts/AllotmentContext";
 import UnifiedRoomPricingForm from "@/components/Pricing/UnifiedRoomPricingForm";
@@ -13,10 +12,12 @@ import BlockTitle from "@/components/BlockTitle";
 import { useRoomPricing } from "@/hooks/useRoomPricing";
 import { useRoomAvailability } from "@/hooks/hosting/useRoomAvailability";
 import { usePricingDates } from "@/hooks/usePricingDates";
+import { useSalePricingFromPurchase } from "@/hooks/hosting/useSalePricingFromPurchase";
 import { MessageDisplay } from "@/components/Pricing/RoomPricingComponents";
-import { PricingRoomsList } from "@/components/Pricing/PricingRoomsList";
 import PricingDateManager from "@/components/Pricing/PricingDateManager";
 import DateBasedPricingView from "@/components/Pricing/DateBasedPricingView";
+import SaleFromPurchaseDates from "@/components/Pricing/SaleFromPurchaseDates";
+import PricingContent from "@/components/Pricing/PricingContent";
 import {
   RoomPricingFormData,
   RoomPricingSimpleProps,
@@ -68,7 +69,7 @@ const RoomPricingWithTabs: React.FC<
 
   // === Récupération des dates de prix existantes avec SWR ===
   const { data: purchaseDatesData } = useSWR(
-    activeTab === PricingType.PURCHASE && periodId
+    periodId
       ? `/api/pricing/dates?periodId=${periodId}${
           subPeriodId ? `&subPeriodId=${subPeriodId}` : ""
         }&pricingType=PURCHASE`
@@ -97,6 +98,7 @@ const RoomPricingWithTabs: React.FC<
     }));
   }, [purchaseDatesData]);
 
+
   const allotmentDatesFormatted = useMemo(() => {
     if (!allotmentDatesData) return [];
     return allotmentDatesData.map((date: PricingDate) => ({
@@ -111,6 +113,11 @@ const RoomPricingWithTabs: React.FC<
   // === Hook pour gérer les dates de tarification ===
   const purchaseDates = usePricingDates("purchase", purchaseDatesFormatted);
   const allotmentDates = usePricingDates("allotment", allotmentDatesFormatted);
+
+  // Hook pour les dates de vente basées sur l'achat
+  const saleDatesFromPurchase = useSalePricingFromPurchase(
+    purchaseDatesData || []
+  );
 
   // Créer des versions enrichies qui changent le mode de vue lors de la sélection
   const purchaseDatesWithViewChange = useMemo(
@@ -135,12 +142,27 @@ const RoomPricingWithTabs: React.FC<
     [allotmentDates]
   );
 
+  const saleDatesWithViewChange = useMemo(
+    () => ({
+      ...saleDatesFromPurchase,
+      selectDate: (id: string) => {
+        saleDatesFromPurchase.selectDate(id);
+        setViewMode("pricing"); // Changer automatiquement vers la vue pricing
+      },
+    }),
+    [saleDatesFromPurchase]
+  );
+
   // Sélectionner le hook de dates selon l'onglet actif
   const currentDatesHook =
     activeTab === PricingType.PURCHASE
       ? purchaseDatesWithViewChange
       : activeTab === PricingType.ALLOTMENT
       ? allotmentDatesWithViewChange
+      : activeTab === PricingType.SALE &&
+        purchaseDatesData &&
+        purchaseDatesData.length > 0
+      ? saleDatesWithViewChange
       : null;
 
   const currentPricingDate = useMemo(() => {
@@ -177,6 +199,13 @@ const RoomPricingWithTabs: React.FC<
     };
   }, [periodDatesData]);
 
+  // Déterminer si on est en mode SALE avec dates d'achat
+  const isSaleFromPurchase =
+    activeTab === PricingType.SALE &&
+    purchaseDatesData &&
+    purchaseDatesData.length > 0 &&
+    currentDatesHook?.activeDateId;
+
   // === Hooks métier ===
   const {
     availabilityData,
@@ -189,13 +218,18 @@ const RoomPricingWithTabs: React.FC<
     periodId,
     subPeriodId,
     hostingId: hostingId!,
-    pricingType: activeTab,
+    pricingType: isSaleFromPurchase ? PricingType.PURCHASE : activeTab,
     pricingTypes: (activeTab === PricingType.SALE ||
       activeTab === PricingType.ALLOTMENT) && [
       PricingType.SALE,
       PricingType.ALLOTMENT,
     ],
-    pricingDate: currentPricingDate.date || null,
+    pricingDate: isSaleFromPurchase
+      ? currentPricingDate.date
+      : activeTab === PricingType.PURCHASE ||
+        activeTab === PricingType.ALLOTMENT
+      ? currentPricingDate.date
+      : null,
   });
 
   const {
@@ -250,6 +284,7 @@ const RoomPricingWithTabs: React.FC<
       : [];
   }, [hasAvailabilities, rooms, availabilitiesByType]);
 
+
   // === Handlers de sauvegarde ===
   const handleSave = async (data: RoomPricingFormData) => {
     setIsSaving(true);
@@ -270,6 +305,7 @@ const RoomPricingWithTabs: React.FC<
         };
       }
 
+
       await onSubmit(dataToSubmit);
 
       // Marquer la date comme ayant des données
@@ -289,8 +325,11 @@ const RoomPricingWithTabs: React.FC<
   };
 
   const handleFormError = useCallback(
-    (validationErrors: FieldErrors<RoomPricingFormData>) => {
-      console.error("Erreurs de validation:", validationErrors);
+    (errors: FieldErrors<RoomPricingFormData>) => {
+      // Log errors in development for debugging
+      if (process.env.NODE_ENV === "development") {
+        console.error("Validation errors:", errors);
+      }
       showMessage("error", "Veuillez corriger les erreurs dans le formulaire");
       scrollToTop();
     },
@@ -298,13 +337,6 @@ const RoomPricingWithTabs: React.FC<
   );
 
   const handleAvailabilitySuccess = useCallback(async () => {
-    console.log(
-      "handleAvailabilitySuccess",
-      currentDatesHook?.activeDateId,
-      currentDatesHook?.dates
-        .find((date) => date.id === currentDatesHook?.activeDateId)
-        ?.date.toISOString()
-    );
     await refreshAvailabilities();
     setShowAvailabilityForm(false);
     showMessage("success", "Disponibilités mises à jour avec succès");
@@ -461,6 +493,7 @@ const RoomPricingWithTabs: React.FC<
     [roomsPricing, initializeRoomPricing]
   );
 
+
   // === Handlers pour le changement d'onglet ===
   const handleTabChange = useCallback((type: PricingType) => {
     setActiveTab(type);
@@ -549,10 +582,13 @@ const RoomPricingWithTabs: React.FC<
       <MessageDisplay message={message} />
 
       {/* Contenu selon l'onglet actif */}
-      {activeTab === PricingType.PURCHASE && currentDatesHook ? (
+      {activeTab === PricingType.PURCHASE && purchaseDatesWithViewChange ? (
         // Mode PURCHASE avec gestion des dates
-        viewMode === "dates" || !currentDatesHook.activeDate ? (
-          <PricingDateManager mode="purchase" pricingDates={currentDatesHook} />
+        viewMode === "dates" || !purchaseDatesWithViewChange.activeDate ? (
+          <PricingDateManager
+            mode="purchase"
+            pricingDates={purchaseDatesWithViewChange}
+          />
         ) : (
           <DateBasedPricingView
             activePricingDate={currentPricingDate}
@@ -608,52 +644,86 @@ const RoomPricingWithTabs: React.FC<
             <AllotmentManager />
           </AllotmentProvider>
         </div>
-      ) : // Mode SALE - Direct sans dates
-      showAvailabilityForm || !hasAvailabilities ? (
-        <div className="bg-gray-50 rounded-lg p-6">
-          <div className="mb-4">
-            <h3 className="text-lg font-semibold text-gray-900">
-              Sélection des chambres - {pricingTypeLabels[activeTab]}
-            </h3>
-            <p className="text-sm text-gray-600 mt-1">
-              Sélectionnez les chambres et quantités disponibles
-            </p>
-          </div>
-          {availabilityData && (
-            <RoomAvailabilityForm
-              periodId={periodId}
-              subPeriodId={subPeriodId}
-              initialData={{ ...availabilityData, pricingType: activeTab }}
-              onSuccess={handleAvailabilitySuccess}
-              onCancel={
-                hasAvailabilities
-                  ? () => setShowAvailabilityForm(false)
-                  : undefined
-              }
+      ) : activeTab === PricingType.SALE ? (
+        // Mode SALE - Avec ou sans dates d'achat
+        purchaseDatesData &&
+        purchaseDatesData.length > 0 &&
+        currentDatesHook ? (
+          // Si des dates d'achat existent, utiliser le mode avec dates
+          viewMode === "dates" || !currentDatesHook.activeDate ? (
+            <SaleFromPurchaseDates
+              dates={saleDatesWithViewChange.dates}
+              activeDateId={saleDatesWithViewChange.activeDateId}
+              onSelectDate={saleDatesWithViewChange.selectDate}
             />
-          )}
-        </div>
-      ) : (
-        <PricingRoomsList
-          filteredRooms={filteredRooms}
-          selectedRoomIds={currentSelectedRoomIds}
-          roomsPricing={roomsPricing}
-          availabilitiesByType={availabilitiesByType}
-          showBulkPricing={showBulkPricing}
-          onSelectAll={handleSelectAll}
-          onRoomSelection={handleRoomSelection}
-          onBulkInitialize={handleBulkInitialize}
-          onShowAvailabilityForm={() => setShowAvailabilityForm(true)}
-          onPricingClick={handlePricingClick}
-          onSave={handleSubmit(handleSave, handleFormError)}
-          onShowBulkPricing={setShowBulkPricing}
-          isSaving={isSaving}
-          pricingFormProps={pricingFormProps}
-          emptyMessage={`Aucune chambre pour ${pricingTypeLabels[
-            activeTab
-          ].toLowerCase()}`}
-        />
-      )}
+          ) : (
+            <div className="space-y-4">
+              <Button
+                type="button"
+                onClick={handleDeselectDate}
+                variant="outline"
+                className="mb-4"
+              >
+                ← Retour aux dates
+              </Button>
+              <PricingContent
+                showAvailabilityForm={showAvailabilityForm}
+                hasAvailabilities={hasAvailabilities}
+                availabilityData={availabilityData}
+                periodId={periodId}
+                subPeriodId={subPeriodId}
+                pricingType={activeTab}
+                onAvailabilitySuccess={handleAvailabilitySuccess}
+                onShowAvailabilityForm={setShowAvailabilityForm}
+                filteredRooms={filteredRooms}
+                selectedRoomIds={currentSelectedRoomIds}
+                roomsPricing={roomsPricing}
+                availabilitiesByType={availabilitiesByType}
+                onSelectAll={handleSelectAll}
+                onRoomSelection={handleRoomSelection}
+                onBulkInitialize={handleBulkInitialize}
+                onPricingClick={handlePricingClick}
+                handleSubmit={handleSubmit}
+                onSave={handleSave}
+                handleFormError={handleFormError}
+                isSaving={isSaving}
+                showBulkPricing={showBulkPricing}
+                onShowBulkPricing={setShowBulkPricing}
+                pricingFormProps={pricingFormProps}
+                readOnlyAvailabilities={true}
+              />
+            </div>
+          )
+        ) : (
+          // Mode SALE classique sans dates d'achat
+          <PricingContent
+            showAvailabilityForm={showAvailabilityForm}
+            hasAvailabilities={hasAvailabilities}
+            availabilityData={availabilityData}
+            periodId={periodId}
+            subPeriodId={subPeriodId}
+            pricingType={activeTab}
+            onAvailabilitySuccess={handleAvailabilitySuccess}
+            onShowAvailabilityForm={setShowAvailabilityForm}
+            filteredRooms={filteredRooms}
+            selectedRoomIds={currentSelectedRoomIds}
+            roomsPricing={roomsPricing}
+            availabilitiesByType={availabilitiesByType}
+            onSelectAll={handleSelectAll}
+            onRoomSelection={handleRoomSelection}
+            onBulkInitialize={handleBulkInitialize}
+            onPricingClick={handlePricingClick}
+            handleSubmit={handleSubmit}
+            onSave={handleSave}
+            handleFormError={handleFormError}
+            isSaving={isSaving}
+            showBulkPricing={showBulkPricing}
+            onShowBulkPricing={setShowBulkPricing}
+            pricingFormProps={pricingFormProps}
+          />
+        )
+      ) : // Autres onglets restent inchangés
+      null}
 
       {/* Modal de tarification individuelle */}
       <Modal

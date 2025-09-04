@@ -1,17 +1,17 @@
-import React from 'react';
-import { CheckSquare, Square } from 'lucide-react';
-import Button from '@/components/Button';
-import RoomCard from '@/components/RoomCard/RoomCard';
-import UnifiedRoomPricingForm from './UnifiedRoomPricingForm';
-import type { Control, UseFormSetValue } from 'react-hook-form';
-import type { 
-  RoomPricingFormData, 
-  RoomPricing, 
+import React from "react";
+import { CheckSquare, Square } from "lucide-react";
+import Button from "@/components/Button";
+import RoomCard from "@/components/RoomCard/RoomCard";
+import UnifiedRoomPricingForm from "./UnifiedRoomPricingForm";
+import type { Control, UseFormSetValue } from "react-hook-form";
+import type {
+  RoomPricingFormData,
+  RoomPricing,
   AgeTypeFormData,
   RoomType,
-  OrganizedAgeTypes
-} from '@/types/hostingPricing';
-import type { RoomAvailabilityWithRoom } from '@/types/hosting';
+  OrganizedAgeTypes,
+} from "@/types/hostingPricing";
+import type { RoomAvailabilityWithRoom } from "@/types/hosting";
 
 interface PricingFormProps {
   ageTypes: AgeTypeFormData[];
@@ -23,10 +23,22 @@ interface PricingFormProps {
     updateMinimumPrice: (roomId: string, price: number) => void;
     addAgeType: (roomIndex: number, ageTypeId?: string) => void;
     removeAgeType: (roomIndex: number, ageTypeIndex: number) => void;
-    updateAgeTypePrice: (roomIndex: number, ageTypeIndex: number, price: number) => void;
+    updateAgeTypePrice: (
+      roomIndex: number,
+      ageTypeIndex: number,
+      price: number
+    ) => void;
   };
-  getAgeTypeLabel: (ageType: AgeTypeFormData, roomPricing: RoomPricing, currentIndex: number) => string | null;
-  getAgeTypePosition: (ageTypeId: string, roomPricing: RoomPricing, currentIndex: number) => number;
+  getAgeTypeLabel: (
+    ageType: AgeTypeFormData,
+    roomPricing: RoomPricing,
+    currentIndex: number
+  ) => string | null;
+  getAgeTypePosition: (
+    ageTypeId: string,
+    roomPricing: RoomPricing,
+    currentIndex: number
+  ) => number;
   organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
 }
 
@@ -36,7 +48,7 @@ interface PricingRoomsListProps {
   roomsPricing: RoomPricing[];
   availabilitiesByType?: RoomAvailabilityWithRoom[];
   showBulkPricing: boolean;
-  
+
   // Actions
   onSelectAll: () => void;
   onRoomSelection: (roomId: string) => void;
@@ -46,10 +58,10 @@ interface PricingRoomsListProps {
   onSave: () => void;
   onShowBulkPricing: (show: boolean) => void;
   isSaving: boolean;
-  
+
   // Props pour le formulaire de pricing
   pricingFormProps: PricingFormProps;
-  
+
   // Message personnalisé quand vide
   emptyMessage?: string;
 }
@@ -84,15 +96,17 @@ export const PricingRoomsList: React.FC<PricingRoomsListProps> = ({
       <div className="flex justify-between items-center mb-4">
         <div className="flex items-center gap-4">
           <div className="text-sm text-gray-600">
-            {filteredRooms.length} chambre{filteredRooms.length > 1 ? 's' : ''} disponible{filteredRooms.length > 1 ? 's' : ''}
+            {filteredRooms.length} chambre{filteredRooms.length > 1 ? "s" : ""}{" "}
+            disponible{filteredRooms.length > 1 ? "s" : ""}
           </div>
           {hasSelectedRooms && (
             <div className="text-sm font-medium text-blue-600">
-              {selectedRoomIds.length} sélectionnée{selectedRoomIds.length > 1 ? 's' : ''}
+              {selectedRoomIds.length} sélectionnée
+              {selectedRoomIds.length > 1 ? "s" : ""}
             </div>
           )}
         </div>
-        
+
         <div className="flex gap-3">
           {filteredRooms.length > 0 && (
             <Button
@@ -159,7 +173,8 @@ export const PricingRoomsList: React.FC<PricingRoomsListProps> = ({
                 Configuration groupée des tarifs
               </h3>
               <p className="text-sm text-blue-700 mt-1">
-                Appliquer les mêmes tarifs à {selectedRoomIds.length} chambre{selectedRoomIds.length > 1 ? 's' : ''}
+                Appliquer les mêmes tarifs à {selectedRoomIds.length} chambre
+                {selectedRoomIds.length > 1 ? "s" : ""}
               </p>
             </div>
             <Button
@@ -205,9 +220,7 @@ export const PricingRoomsList: React.FC<PricingRoomsListProps> = ({
       )}
 
       {filteredRooms.length === 0 && (
-        <div className="text-center py-8 text-gray-500">
-          {emptyMessage}
-        </div>
+        <div className="text-center py-8 text-gray-500">{emptyMessage}</div>
       )}
     </>
   );
