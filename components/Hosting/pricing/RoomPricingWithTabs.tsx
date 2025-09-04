@@ -28,6 +28,7 @@ import {
 } from "@/types/hostingPricing";
 import { PricingType } from "@prisma/client";
 import { pricingTypeLabels } from "@/types/hosting";
+import { isEmpty } from "@/utils/checker";
 
 /**
  * Composant principal de tarification avec onglets
@@ -299,11 +300,18 @@ const RoomPricingWithTabs: React.FC<
   const handleSave = async (data: RoomPricingFormData) => {
     setIsSaving(true);
     setMessage(null);
-    console.log("data", data);
 
     try {
       // Ajouter la date de tarification pour les modes avec dates
       let dataToSubmit: RoomPricingFormData = data;
+
+      !isEmpty(currentSelectedRoomIds)
+        ? (data.roomsPricing = data.roomsPricing.filter((rp) =>
+            currentSelectedRoomIds.includes(rp.roomId)
+          ))
+        : (data.roomsPricing = data.roomsPricing.filter(
+            (rp) => rp.roomId === selectedRoomForPricing
+          ));
 
       // Pour SALE avec dates d'achat, on passe la date mais pas le pricingDateId
       // car il faut créer/récupérer une PricingDate de type SALE
@@ -480,8 +488,7 @@ const RoomPricingWithTabs: React.FC<
 
   const handleRoomSelection = useCallback(
     (roomId: string) => {
-      const activeDateId = currentDatesHook?.activeDateId;
-      if (!activeDateId) return;
+      const activeDateId = currentDatesHook?.activeDateId || "NO_DATE";
 
       setSelectedRoomIdsByDate((prev) => {
         const currentSelection = prev[activeDateId] || [];
