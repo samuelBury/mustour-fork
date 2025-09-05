@@ -1,4 +1,10 @@
-import React, { useState, useCallback, useMemo, useReducer } from "react";
+import React, {
+  useState,
+  useCallback,
+  useMemo,
+  useReducer,
+  useEffect,
+} from "react";
 import { Package, ShoppingCart, Building } from "lucide-react";
 import useSWR from "swr";
 import { fetcher } from "@/utils/request";
@@ -24,6 +30,7 @@ import { uiReducer } from "./RoomPricingWithTabs/RoomPricingWithTabs.reducer";
 import { useWrappedDates } from "./RoomPricingWithTabs/RoomPricingWithTabs.hooks";
 import { useHandlers } from "./RoomPricingWithTabs/RoomPricingWithTabs.handlers";
 import { RenderContent } from "./RoomPricingWithTabs/RoomPricingWithTabs.content";
+import { usePreloadPurchasePricing } from "@/hooks/hosting/usePreloadPurchasePricing";
 
 // ========================================
 // COMPOSANT PRINCIPAL
@@ -89,6 +96,16 @@ const RoomPricingWithTabs: React.FC<
     () => formatDates(purchaseDatesData || [], "purchase"),
     [purchaseDatesData, formatDates]
   );
+
+  // === Préchargement des données PURCHASE ===
+  const preloadedPurchasePricing = usePreloadPurchasePricing({
+    hostingId: hostingId!,
+    periodId,
+    subPeriodId,
+    purchaseDatesData: purchaseDatesData || [],
+    enabled: true, // Always preload for better UX
+  });
+  console.log("🏨 preloadedPurchasePricing:", preloadedPurchasePricing);
 
   const allotmentDatesFormatted = useMemo(
     () => formatDates(allotmentDatesData || [], "allotment"),
@@ -200,6 +217,8 @@ const RoomPricingWithTabs: React.FC<
       : [];
   }, [hasAvailabilities, rooms, availabilitiesByType]);
 
+  console.log("🏨 roomsPricing:", roomsPricing);
+  console.log("📋 preloadedPurchasePricing:", preloadedPurchasePricing);
   // === Handlers ===
   const showMessage = useCallback((type: "error" | "success", text: string) => {
     dispatch({ type: "SET_MESSAGE", payload: { type, text } });
