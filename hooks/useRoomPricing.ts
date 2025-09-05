@@ -471,8 +471,11 @@ export const useRoomPricing = ({
   const onSubmit = async (data: RoomPricingFormData) => {
     try {
       // Validation côté client
-      if (!data.hostingId || data.roomsPricing.length === 0) {
+      if (!data.hostingId) {
         throw new Error("Données invalides pour la sauvegarde");
+      }
+      if (data.roomsPricing.length === 0) {
+        return;
       }
 
       const response = await fetch("/api/room-pricing", {

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useReducer } from "react";
 import { FieldErrors } from "react-hook-form";
 import { Package, ShoppingCart, Building } from "lucide-react";
 import useSWR from "swr";
@@ -30,45 +30,78 @@ import { PricingType } from "@prisma/client";
 import { pricingTypeLabels } from "@/types/hosting";
 import { isEmpty } from "@/utils/checker";
 
-/**
- * Composant principal de tarification avec onglets
- * Simplifié avec le hook usePricingDates pour la gestion des dates
- */
-const RoomPricingWithTabs: React.FC<
-  RoomPricingSimpleProps & {
-    onScrollToTop?: () => void;
+// ========================================
+// REDUCER pour gérer l'état UI
+// ========================================
+interface UIState {
+  isSaving: boolean;
+  message: { type: "error" | "success"; text: string } | null;
+  showAvailabilityForm: boolean;
+  showBulkPricing: boolean;
+  selectedRoomForPricing: string | null;
+  validationErrors: Record<string, string>;
+}
+
+type UIAction =
+  | { type: "SET_SAVING"; payload: boolean }
+  | { type: "SET_MESSAGE"; payload: UIState["message"] }
+  | { type: "TOGGLE_AVAILABILITY_FORM" }
+  | { type: "TOGGLE_BULK_PRICING" }
+  | { type: "SET_SELECTED_ROOM"; payload: string | null }
+  | { type: "SET_VALIDATION_ERRORS"; payload: Record<string, string> }
+  | { type: "RESET" };
+
+const uiReducer = (state: UIState, action: UIAction): UIState => {
+  switch (action.type) {
+    case "SET_SAVING":
+      return { ...state, isSaving: action.payload };
+    case "SET_MESSAGE":
+      return { ...state, message: action.payload };
+    case "TOGGLE_AVAILABILITY_FORM":
+      return { ...state, showAvailabilityForm: !state.showAvailabilityForm };
+    case "TOGGLE_BULK_PRICING":
+      return { ...state, showBulkPricing: !state.showBulkPricing };
+    case "SET_SELECTED_ROOM":
+      return { ...state, selectedRoomForPricing: action.payload };
+    case "SET_VALIDATION_ERRORS":
+      return { ...state, validationErrors: action.payload };
+    case "RESET":
+      return {
+        ...state,
+        showBulkPricing: false,
+        selectedRoomForPricing: null,
+        message: null,
+      };
+    default:
+      return state;
   }
+};
+
+// ========================================
+// COMPOSANT PRINCIPAL
+// ========================================
+const RoomPricingWithTabs: React.FC<
+  RoomPricingSimpleProps & { onScrollToTop?: () => void }
 > = ({ hostingId, periodId, subPeriodId, periodName, onScrollToTop }) => {
-  // === États principaux ===
+  // === État principal ===
   const [activeTab, setActiveTab] = useState<PricingType>(PricingType.SALE);
-  // Valeur dérivée au lieu d'un état séparé
-  const [showAvailabilityForm, setShowAvailabilityForm] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState<{
-    type: "error" | "success";
-    text: string;
-  } | null>(null);
-  // Sélections de chambres par date pour séparer les sélections entre dates
+  const [viewMode, setViewMode] = useState<"dates" | "pricing">(
+    activeTab === PricingType.SALE ? "pricing" : "dates"
+  );
   const [selectedRoomIdsByDate, setSelectedRoomIdsByDate] =
     useState<RoomSelectionsByDate>({});
-  const [showBulkPricing, setShowBulkPricing] = useState(false);
-  const [selectedRoomForPricing, setSelectedRoomForPricing] = useState<
-    string | null
-  >(null);
-  // Déterminer le mode de vue initial selon l'onglet
-  const getInitialViewMode = (tab: PricingType) => {
-    if (tab === PricingType.SALE) return "pricing" as const;
-    return "dates" as const;
-  };
 
-  const [viewMode, setViewMode] = useState<"dates" | "pricing">(
-    getInitialViewMode(activeTab)
-  );
-  const [validationErrors, setValidationErrors] = useState<
-    Record<string, string>
-  >({});
+  // === Reducer pour l'UI ===
+  const [ui, dispatch] = useReducer(uiReducer, {
+    isSaving: false,
+    message: null,
+    showAvailabilityForm: false,
+    showBulkPricing: false,
+    selectedRoomForPricing: null,
+    validationErrors: {},
+  });
 
-  // === Récupération des dates de prix existantes avec SWR ===
+  // === Récupération des données ===
   const { data: purchaseDatesData } = useSWR(
     periodId
       ? `/api/pricing/dates?periodId=${periodId}${
@@ -87,108 +120,32 @@ const RoomPricingWithTabs: React.FC<
     fetcher
   );
 
-  // Transformer les données pour le hook
-  const purchaseDatesFormatted = useMemo(() => {
-    if (!purchaseDatesData) return [];
-    return purchaseDatesData.map((date: PricingDate) => ({
+  const { data: periodDatesData } = useSWR(
+    periodId ? `/api/pricing/periods/${periodId}` : null,
+    fetcher
+  );
+
+  // === Formatage des dates ===
+  const formatDates = useCallback((data: PricingDate[], type: string) => {
+    if (!data) return [];
+    return data.map((date) => ({
       id: date.id,
       date: new Date(date.date),
-      type: "purchase" as const,
+      type: type as "purchase" | "allotment",
       isActive: false,
       hasData: date.hasData,
     }));
-  }, [purchaseDatesData]);
+  }, []);
 
-  const allotmentDatesFormatted = useMemo(() => {
-    if (!allotmentDatesData) return [];
-    return allotmentDatesData.map((date: PricingDate) => ({
-      id: date.id,
-      date: new Date(date.date),
-      type: "allotment" as const,
-      isActive: false,
-      hasData: date.hasData,
-    }));
-  }, [allotmentDatesData]);
-
-  // === Hook pour gérer les dates de tarification ===
-  const purchaseDates = usePricingDates("purchase", purchaseDatesFormatted);
-  const allotmentDates = usePricingDates("allotment", allotmentDatesFormatted);
-
-  // Hook pour les dates de vente basées sur l'achat
-  const saleDatesFromPurchase = useSalePricingFromPurchase(
-    purchaseDatesData || []
+  const purchaseDatesFormatted = useMemo(
+    () => formatDates(purchaseDatesData || [], "purchase"),
+    [purchaseDatesData, formatDates]
   );
 
-  // Créer des versions enrichies qui changent le mode de vue lors de la sélection
-  const purchaseDatesWithViewChange = useMemo(
-    () => ({
-      ...purchaseDates,
-      selectDate: (id: string) => {
-        purchaseDates.selectDate(id);
-        setViewMode("pricing"); // Changer automatiquement vers la vue pricing
-      },
-    }),
-    [purchaseDates]
+  const allotmentDatesFormatted = useMemo(
+    () => formatDates(allotmentDatesData || [], "allotment"),
+    [allotmentDatesData, formatDates]
   );
-
-  const allotmentDatesWithViewChange = useMemo(
-    () => ({
-      ...allotmentDates,
-      selectDate: (id: string) => {
-        allotmentDates.selectDate(id);
-        setViewMode("pricing"); // Changer automatiquement vers la vue pricing
-      },
-    }),
-    [allotmentDates]
-  );
-
-  const saleDatesWithViewChange = useMemo(
-    () => ({
-      ...saleDatesFromPurchase,
-      selectDate: (id: string) => {
-        saleDatesFromPurchase.selectDate(id);
-        setViewMode("pricing"); // Changer automatiquement vers la vue pricing
-      },
-    }),
-    [saleDatesFromPurchase]
-  );
-
-  // Sélectionner le hook de dates selon l'onglet actif
-  const currentDatesHook =
-    activeTab === PricingType.PURCHASE
-      ? purchaseDatesWithViewChange
-      : activeTab === PricingType.ALLOTMENT
-      ? allotmentDatesWithViewChange
-      : activeTab === PricingType.SALE &&
-        purchaseDatesData &&
-        purchaseDatesData.length > 0
-      ? saleDatesWithViewChange
-      : null;
-
-  const currentPricingDate = useMemo(() => {
-    const dateId = currentDatesHook?.activeDateId;
-    return {
-      dateId,
-      date: currentDatesHook?.dates
-        .find((date) => date.id === dateId)
-        ?.date.toISOString(),
-    };
-  }, [currentDatesHook]);
-
-  // Helper pour obtenir les chambres sélectionnées pour la date active
-  const currentSelectedRoomIds = useMemo(() => {
-    const activeDateId = currentDatesHook?.activeDateId || "NO_DATE";
-    return selectedRoomIdsByDate[activeDateId] || [];
-  }, [selectedRoomIdsByDate, currentDatesHook?.activeDateId]);
-
-  // === Récupération des dates de période ===
-  const periodDatesUrl = useMemo(() => {
-    return periodId ? `/api/pricing/periods/${periodId}` : null;
-  }, [periodId]);
-
-  const { data: periodDatesData } = useSWR(periodDatesUrl, fetcher, {
-    revalidateOnFocus: true,
-  });
 
   const periodDates = useMemo(() => {
     if (!periodDatesData) return { startDate: new Date(), endDate: new Date() };
@@ -198,7 +155,61 @@ const RoomPricingWithTabs: React.FC<
     };
   }, [periodDatesData]);
 
-  // Déterminer si on est en mode SALE avec dates d'achat
+  // === Hooks de dates ===
+  const purchaseDates = usePricingDates("purchase", purchaseDatesFormatted);
+  const allotmentDates = usePricingDates("allotment", allotmentDatesFormatted);
+  const saleDatesFromPurchase = useSalePricingFromPurchase(
+    purchaseDatesData || []
+  );
+
+  // === Wrapper pour changer de vue lors de la sélection ===
+  const wrapWithViewChange = useCallback(
+    (dateHook: any) => ({
+      ...dateHook,
+      selectDate: (id: string) => {
+        dateHook.selectDate(id);
+        if (id) setViewMode("pricing");
+      },
+    }),
+    []
+  );
+
+  // === Sélection du hook de dates selon l'onglet ===
+  const currentDatesHook = useMemo(() => {
+    if (activeTab === PricingType.PURCHASE)
+      return wrapWithViewChange(purchaseDates);
+    if (activeTab === PricingType.ALLOTMENT)
+      return wrapWithViewChange(allotmentDates);
+    if (
+      activeTab === PricingType.SALE &&
+      purchaseDatesData &&
+      purchaseDatesData.length > 0
+    )
+      return wrapWithViewChange(saleDatesFromPurchase);
+    return null;
+  }, [
+    activeTab,
+    purchaseDates,
+    allotmentDates,
+    saleDatesFromPurchase,
+    purchaseDatesData,
+    wrapWithViewChange,
+  ]);
+
+  const currentPricingDate = useMemo(() => {
+    const dateId = currentDatesHook?.activeDateId;
+    const date = currentDatesHook?.dates.find((d: any) => d.id === dateId);
+    return {
+      dateId,
+      date: date?.date.toISOString(),
+    };
+  }, [currentDatesHook]);
+
+  const currentSelectedRoomIds = useMemo(() => {
+    const activeDateId = currentDatesHook?.activeDateId || "NO_DATE";
+    return selectedRoomIdsByDate[activeDateId] || [];
+  }, [selectedRoomIdsByDate, currentDatesHook?.activeDateId]);
+
   const isSaleFromPurchase =
     activeTab === PricingType.SALE &&
     purchaseDatesData &&
@@ -218,17 +229,16 @@ const RoomPricingWithTabs: React.FC<
     subPeriodId,
     hostingId: hostingId!,
     pricingType: isSaleFromPurchase ? PricingType.PURCHASE : activeTab,
-    pricingTypes: (activeTab === PricingType.SALE ||
-      activeTab === PricingType.ALLOTMENT) && [
-      PricingType.SALE,
-      PricingType.ALLOTMENT,
-    ],
-    pricingDate: isSaleFromPurchase
-      ? currentPricingDate.date
-      : activeTab === PricingType.PURCHASE ||
-        activeTab === PricingType.ALLOTMENT
-      ? currentPricingDate.date
-      : null,
+    pricingTypes:
+      activeTab === PricingType.SALE || activeTab === PricingType.ALLOTMENT
+        ? [PricingType.SALE, PricingType.ALLOTMENT]
+        : undefined,
+    pricingDate:
+      isSaleFromPurchase ||
+      activeTab === PricingType.PURCHASE ||
+      activeTab === PricingType.ALLOTMENT
+        ? currentPricingDate.date
+        : null,
   });
 
   const {
@@ -259,36 +269,13 @@ const RoomPricingWithTabs: React.FC<
         ? currentPricingDate.dateId ?? undefined
         : undefined,
     pricingDateIso:
-      isSaleFromPurchase && saleDatesWithViewChange.activeDate
-        ? saleDatesWithViewChange.activeDate.date.toISOString()
+      isSaleFromPurchase && currentDatesHook?.activeDate
+        ? currentDatesHook.activeDate.date.toISOString()
         : undefined,
   });
 
-  // === Gestion du changement d'onglet ===
-
-  // === Fonction pour getFieldError ===
-  const getFieldError = (fieldPath: string): string | undefined => {
-    return validationErrors[fieldPath];
-  };
-
-  // === Fonctions utilitaires ===
-  const showMessage = useCallback((type: "error" | "success", text: string) => {
-    setMessage({ type, text });
-    if (type === "success") {
-      setTimeout(() => setMessage(null), 3000);
-    }
-  }, []);
-
-  const scrollToTop = useCallback(() => {
-    if (onScrollToTop) {
-      onScrollToTop();
-    } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, [onScrollToTop]);
-
   // === Filtrage des chambres ===
-  const filteredRooms = React.useMemo(() => {
+  const filteredRooms = useMemo(() => {
     const availableRoomIds =
       availabilitiesByType?.map((a) => a.roomTypeId) || [];
     return hasAvailabilities
@@ -296,85 +283,98 @@ const RoomPricingWithTabs: React.FC<
       : [];
   }, [hasAvailabilities, rooms, availabilitiesByType]);
 
-  // === Handlers de sauvegarde ===
-  const handleSave = async (data: RoomPricingFormData) => {
-    setIsSaving(true);
-    setMessage(null);
-
-    try {
-      // Ajouter la date de tarification pour les modes avec dates
-      let dataToSubmit: RoomPricingFormData = data;
-
-      !isEmpty(currentSelectedRoomIds)
-        ? (data.roomsPricing = data.roomsPricing.filter((rp) =>
-            currentSelectedRoomIds.includes(rp.roomId)
-          ))
-        : (data.roomsPricing = data.roomsPricing.filter(
-            (rp) => rp.roomId === selectedRoomForPricing
-          ));
-
-      // Pour SALE avec dates d'achat, on passe la date mais pas le pricingDateId
-      // car il faut créer/récupérer une PricingDate de type SALE
-      if (
-        activeTab === PricingType.SALE &&
-        isSaleFromPurchase &&
-        saleDatesWithViewChange.activeDate
-      ) {
-        dataToSubmit = {
-          ...data,
-          pricingDate: saleDatesWithViewChange.activeDate.date.toISOString(),
-          // pricingDateId sera géré côté backend
-        };
-      }
-      // Pour PURCHASE et ALLOTMENT, on utilise le pricingDateId existant
-      else if (
-        (activeTab === PricingType.PURCHASE ||
-          activeTab === PricingType.ALLOTMENT) &&
-        currentDatesHook?.activeDate
-      ) {
-        dataToSubmit = {
-          ...data,
-          pricingDateId: currentDatesHook.activeDateId,
-          pricingDate: currentDatesHook.activeDate.date.toISOString(),
-        };
-      }
-
-      await onSubmit(dataToSubmit);
-
-      // Marquer la date comme ayant des données
-      const requiresDate =
-        activeTab === PricingType.PURCHASE ||
-        activeTab === PricingType.ALLOTMENT;
-      if (requiresDate && currentDatesHook?.activeDateId) {
-        currentDatesHook.markDateAsHavingData(currentDatesHook.activeDateId);
-      }
-
-      // Pour SALE, marquer aussi la date comme ayant des données
-      if (
-        activeTab === PricingType.SALE &&
-        isSaleFromPurchase &&
-        saleDatesWithViewChange.activeDateId
-      ) {
-        saleDatesWithViewChange.markDateAsHavingData(
-          saleDatesWithViewChange.activeDateId
-        );
-      }
-
-      showMessage("success", "Tarification sauvegardée avec succès");
-    } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Erreur lors de la sauvegarde";
-      showMessage("error", errorMessage);
-      scrollToTop();
-    } finally {
-      setIsSaving(false);
-      setSelectedRoomForPricing(null);
+  // === Handlers ===
+  const showMessage = useCallback((type: "error" | "success", text: string) => {
+    dispatch({ type: "SET_MESSAGE", payload: { type, text } });
+    if (type === "success") {
+      setTimeout(() => dispatch({ type: "SET_MESSAGE", payload: null }), 3000);
     }
-  };
+  }, []);
+
+  const scrollToTop = useCallback(() => {
+    onScrollToTop
+      ? onScrollToTop()
+      : window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [onScrollToTop]);
+
+  const handleTabChange = useCallback((type: PricingType) => {
+    setActiveTab(type);
+    setViewMode(type === PricingType.SALE ? "pricing" : "dates");
+    dispatch({ type: "RESET" });
+  }, []);
+
+  const handleSave = useCallback(
+    async (data: RoomPricingFormData) => {
+      dispatch({ type: "SET_SAVING", payload: true });
+
+      try {
+        // Filtrer les chambres selon la sélection
+        if (!isEmpty(currentSelectedRoomIds)) {
+          data.roomsPricing = data.roomsPricing.filter((rp) =>
+            currentSelectedRoomIds.includes(rp.roomId)
+          );
+        } else if (ui.selectedRoomForPricing) {
+          data.roomsPricing = data.roomsPricing.filter(
+            (rp) => rp.roomId === ui.selectedRoomForPricing
+          );
+        }
+
+        // Ajouter les dates si nécessaire
+        let dataToSubmit = data;
+        if (
+          activeTab === PricingType.SALE &&
+          isSaleFromPurchase &&
+          currentDatesHook?.activeDate
+        ) {
+          dataToSubmit = {
+            ...data,
+            pricingDate: currentDatesHook.activeDate.date.toISOString(),
+          };
+        } else if (
+          (activeTab === PricingType.PURCHASE ||
+            activeTab === PricingType.ALLOTMENT) &&
+          currentDatesHook?.activeDate
+        ) {
+          dataToSubmit = {
+            ...data,
+            pricingDateId: currentDatesHook.activeDateId,
+            pricingDate: currentDatesHook.activeDate.date.toISOString(),
+          };
+        }
+
+        await onSubmit(dataToSubmit);
+
+        // Marquer la date comme ayant des données
+        if (currentDatesHook?.activeDateId) {
+          currentDatesHook.markDateAsHavingData(currentDatesHook.activeDateId);
+        }
+
+        showMessage("success", "Tarification sauvegardée avec succès");
+      } catch (err) {
+        showMessage(
+          "error",
+          err instanceof Error ? err.message : "Erreur lors de la sauvegarde"
+        );
+        scrollToTop();
+      } finally {
+        dispatch({ type: "SET_SAVING", payload: false });
+        dispatch({ type: "SET_SELECTED_ROOM", payload: null });
+      }
+    },
+    [
+      activeTab,
+      currentSelectedRoomIds,
+      ui.selectedRoomForPricing,
+      currentDatesHook,
+      isSaleFromPurchase,
+      onSubmit,
+      showMessage,
+      scrollToTop,
+    ]
+  );
 
   const handleFormError = useCallback(
     (errors: FieldErrors<RoomPricingFormData>) => {
-      // Log errors in development for debugging
       if (process.env.NODE_ENV === "development") {
         console.error("Validation errors:", errors);
       }
@@ -386,96 +386,88 @@ const RoomPricingWithTabs: React.FC<
 
   const handleAvailabilitySuccess = useCallback(async () => {
     await refreshAvailabilities();
-    setShowAvailabilityForm(false);
+    dispatch({ type: "TOGGLE_AVAILABILITY_FORM" });
     showMessage("success", "Disponibilités mises à jour avec succès");
   }, [refreshAvailabilities, showMessage]);
 
-  // === Handlers pour les allotements ===
-  const handleSaveAllotments = async (updatedAllotments: AllotmentData[]) => {
-    const existingAvailabilities = availabilitiesByType || [];
+  const handleSaveAllotments = useCallback(
+    async (updatedAllotments: AllotmentData[]) => {
+      const validationData = {
+        allotments: updatedAllotments,
+        existingAvailabilities: (availabilitiesByType || []).map((av) => ({
+          roomTypeId: av.roomTypeId,
+          quantity: av.quantity,
+          pricingType: av.pricingType,
+          allotmentId: av.id || undefined,
+        })),
+        availableRooms: rooms.map((room) => ({
+          id: room.id,
+          name: room.name || "",
+          maxQuantity: getAvailableRoomCount(
+            room,
+            periodDates.startDate,
+            periodDates.endDate
+          ),
+          totalRooms: room.totalRooms,
+        })),
+      };
 
-    const validationData = {
-      allotments: updatedAllotments,
-      existingAvailabilities: existingAvailabilities.map((av) => ({
-        roomTypeId: av.roomTypeId,
-        quantity: av.quantity,
-        pricingType: av.pricingType,
-        allotmentId: av.id || undefined,
-      })),
-      availableRooms: rooms.map((room) => ({
-        id: room.id,
-        name: room.name || "",
-        maxQuantity: getAvailableRoomCount(
-          room,
-          periodDates.startDate,
-          periodDates.endDate
-        ),
-        totalRooms: room.totalRooms,
-      })),
-    };
+      try {
+        allotmentsArraySchema.parse(validationData);
 
-    setValidationErrors({});
-
-    try {
-      allotmentsArraySchema.parse(validationData);
-    } catch (zodError) {
-      if (zodError && typeof zodError === "object" && "errors" in zodError) {
-        const errorMap: Record<string, string> = {};
-        const errors = zodError.errors as Array<{
-          path?: string[];
-          message?: string;
-        }>;
-        errors.forEach((err) => {
-          if (err.path && Array.isArray(err.path)) {
-            const fieldPath = err.path.join(".");
-            errorMap[fieldPath] = err.message || "";
-          }
+        const response = await fetch("/api/allotments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            hostingId,
+            periodId,
+            subPeriodId,
+            allotments: updatedAllotments,
+          }),
         });
-        console.log("Validation errors:", errorMap);
-        setValidationErrors(errorMap);
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(JSON.stringify(data));
+
         showMessage(
-          "error",
-          "Veuillez corriger les erreurs dans le formulaire"
+          "success",
+          data.message || "Allotements sauvegardés avec succès"
         );
         scrollToTop();
-        return;
+      } catch (error) {
+        if (error && typeof error === "object" && "errors" in error) {
+          const errorMap: Record<string, string> = {};
+          (error.errors as any[]).forEach((err) => {
+            if (err.path?.length) {
+              errorMap[err.path.join(".")] = err.message || "";
+            }
+          });
+          dispatch({ type: "SET_VALIDATION_ERRORS", payload: errorMap });
+        }
+        showMessage(
+          "error",
+          error instanceof Error
+            ? error.message
+            : "Erreur lors de la sauvegarde"
+        );
+        scrollToTop();
       }
-    }
+    },
+    [
+      availabilitiesByType,
+      rooms,
+      getAvailableRoomCount,
+      periodDates,
+      hostingId,
+      periodId,
+      subPeriodId,
+      showMessage,
+      scrollToTop,
+    ]
+  );
 
-    try {
-      const response = await fetch("/api/allotments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          hostingId,
-          periodId,
-          subPeriodId,
-          allotments: updatedAllotments,
-        }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(JSON.stringify(data));
-      }
-
-      showMessage(
-        "success",
-        data.message || "Allotements sauvegardés avec succès"
-      );
-      scrollToTop();
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Erreur lors de la sauvegarde";
-      showMessage("error", errorMessage);
-      scrollToTop();
-    }
-  };
-
-  // === Handlers pour la sélection de chambres ===
   const handleSelectAll = useCallback(() => {
     const activeDateId = currentDatesHook?.activeDateId || "NO_DATE";
-
     const allRoomIds = filteredRooms.map((room) => room.id);
     const currentSelection = selectedRoomIdsByDate[activeDateId] || [];
     const isAllSelected = currentSelection.length === allRoomIds.length;
@@ -489,7 +481,6 @@ const RoomPricingWithTabs: React.FC<
   const handleRoomSelection = useCallback(
     (roomId: string) => {
       const activeDateId = currentDatesHook?.activeDateId || "NO_DATE";
-
       setSelectedRoomIdsByDate((prev) => {
         const currentSelection = prev[activeDateId] || [];
         return {
@@ -506,54 +497,32 @@ const RoomPricingWithTabs: React.FC<
   const handleBulkInitialize = useCallback(() => {
     currentSelectedRoomIds.forEach((roomId) => {
       const roomIndex = roomsPricing.findIndex((rp) => rp.roomId === roomId);
+      const roomData = {
+        roomId,
+        basePrice: 0,
+        minimumPrice: 0,
+        ageTypePrices: [],
+      };
+
       if (roomIndex !== -1) {
-        setValue(`roomsPricing.${roomIndex}`, {
-          roomId,
-          basePrice: 0,
-          minimumPrice: 0,
-          ageTypePrices: [],
-        });
+        setValue(`roomsPricing.${roomIndex}`, roomData);
       } else {
-        setValue("roomsPricing", [
-          ...roomsPricing,
-          {
-            roomId,
-            basePrice: 0,
-            minimumPrice: 0,
-            ageTypePrices: [],
-          },
-        ]);
+        setValue("roomsPricing", [...roomsPricing, roomData]);
       }
     });
-    setShowBulkPricing(true);
+    dispatch({ type: "TOGGLE_BULK_PRICING" });
   }, [currentSelectedRoomIds, roomsPricing, setValue]);
 
   const handlePricingClick = useCallback(
     (roomId: string) => {
-      const exists = roomsPricing.find((rp) => rp.roomId === roomId);
-      if (!exists) {
+      if (!roomsPricing.find((rp) => rp.roomId === roomId)) {
         initializeRoomPricing(roomId);
       }
-      setSelectedRoomForPricing(roomId);
+      dispatch({ type: "SET_SELECTED_ROOM", payload: roomId });
     },
     [roomsPricing, initializeRoomPricing]
   );
 
-  // === Handlers pour le changement d'onglet ===
-  const handleTabChange = useCallback((type: PricingType) => {
-    setActiveTab(type);
-    // Ne pas réinitialiser les sélections - elles sont maintenant par date
-    setShowBulkPricing(false);
-    setMessage(null);
-
-    // Réinitialiser le mode de vue selon l'onglet
-    setViewMode(getInitialViewMode(type));
-
-    // Gérer l'affichage du formulaire d'availability
-    // Sera mis à jour automatiquement au prochain rendu si nécessaire
-  }, []);
-
-  // === Handler pour désélection de date ===
   const handleDeselectDate = useCallback(() => {
     if (currentDatesHook) {
       currentDatesHook.selectDate("");
@@ -561,7 +530,7 @@ const RoomPricingWithTabs: React.FC<
     }
   }, [currentDatesHook]);
 
-  // === Props pour le formulaire de pricing ===
+  // === Props pour le formulaire ===
   const pricingFormProps = {
     ageTypes,
     roomsPricing,
@@ -579,91 +548,59 @@ const RoomPricingWithTabs: React.FC<
     organizeAgeTypes,
   };
 
-  // === Loading state ===
+  // === Loading ===
   if (isLoadingAvailabilities || isLoadingPricing) {
     return (
       <div className="flex justify-center items-center p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
       </div>
     );
   }
 
-  // === Render ===
-  return (
-    <div className="w-full space-y-6">
-      {/* Header avec période */}
-      <div className="space-y-4">
-        <h2 className="text-2xl font-bold text-gray-900">
-          Tarification des chambres - {periodName}
-        </h2>
+  // === Render du contenu selon l'onglet ===
+  const renderContent = () => {
+    // PURCHASE
+    if (activeTab === PricingType.PURCHASE && currentDatesHook) {
+      if (viewMode === "dates" || !currentDatesHook.activeDate) {
+        return (
+          <PricingDateManager mode="purchase" pricingDates={currentDatesHook} />
+        );
+      }
+      return (
+        <DateBasedPricingView
+          activePricingDate={currentPricingDate}
+          onBackToDates={handleDeselectDate}
+          mode="purchase"
+          showAvailabilityForm={ui.showAvailabilityForm}
+          hasAvailabilities={hasAvailabilities}
+          availabilityData={availabilityData}
+          periodId={periodId}
+          subPeriodId={subPeriodId}
+          pricingType={activeTab}
+          onAvailabilitySuccess={handleAvailabilitySuccess}
+          onShowAvailabilityForm={() =>
+            dispatch({ type: "TOGGLE_AVAILABILITY_FORM" })
+          }
+          filteredRooms={filteredRooms}
+          selectedRoomIds={currentSelectedRoomIds}
+          roomsPricing={roomsPricing}
+          availabilitiesByType={availabilitiesByType}
+          onSelectAll={handleSelectAll}
+          onRoomSelection={handleRoomSelection}
+          onBulkInitialize={handleBulkInitialize}
+          onPricingClick={handlePricingClick}
+          onSave={handleSubmit(handleSave, handleFormError)}
+          isSaving={ui.isSaving}
+          showBulkPricing={ui.showBulkPricing}
+          onShowBulkPricing={() => dispatch({ type: "TOGGLE_BULK_PRICING" })}
+          pricingFormProps={pricingFormProps}
+        />
+      );
+    }
 
-        {/* Tabs de navigation */}
-        <div className="flex border-b border-gray-200">
-          {Object.values(PricingType).map((type) => (
-            <Button
-              key={type}
-              onClick={() => handleTabChange(type)}
-              variant="transparent"
-              className={`flex items-center gap-2 px-4 py-2 border-b-2 transition-all ${
-                activeTab === type
-                  ? "border-blue-500 text-blue-600 font-medium"
-                  : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              {type === PricingType.PURCHASE && <Package className="w-4 h-4" />}
-              {type === PricingType.SALE && (
-                <ShoppingCart className="w-4 h-4" />
-              )}
-              {type === PricingType.ALLOTMENT && (
-                <Building className="w-4 h-4" />
-              )}
-              {pricingTypeLabels[type]}
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      {/* Messages */}
-      <MessageDisplay message={message} />
-
-      {/* Contenu selon l'onglet actif */}
-      {activeTab === PricingType.PURCHASE && purchaseDatesWithViewChange ? (
-        // Mode PURCHASE avec gestion des dates
-        viewMode === "dates" || !purchaseDatesWithViewChange.activeDate ? (
-          <PricingDateManager
-            mode="purchase"
-            pricingDates={purchaseDatesWithViewChange}
-          />
-        ) : (
-          <DateBasedPricingView
-            activePricingDate={currentPricingDate}
-            onBackToDates={handleDeselectDate}
-            mode="purchase"
-            showAvailabilityForm={showAvailabilityForm}
-            hasAvailabilities={hasAvailabilities}
-            availabilityData={availabilityData}
-            periodId={periodId}
-            subPeriodId={subPeriodId}
-            pricingType={activeTab}
-            onAvailabilitySuccess={handleAvailabilitySuccess}
-            onShowAvailabilityForm={setShowAvailabilityForm}
-            filteredRooms={filteredRooms}
-            selectedRoomIds={currentSelectedRoomIds}
-            roomsPricing={roomsPricing}
-            availabilitiesByType={availabilitiesByType}
-            onSelectAll={handleSelectAll}
-            onRoomSelection={handleRoomSelection}
-            onBulkInitialize={handleBulkInitialize}
-            onPricingClick={handlePricingClick}
-            onSave={handleSubmit(handleSave, handleFormError)}
-            isSaving={isSaving}
-            showBulkPricing={showBulkPricing}
-            onShowBulkPricing={setShowBulkPricing}
-            pricingFormProps={pricingFormProps}
-          />
-        )
-      ) : activeTab === PricingType.ALLOTMENT ? (
-        // Mode ALLOTMENT - Gestion des sociétés avec AllotmentManager
+    // ALLOTMENT
+    if (activeTab === PricingType.ALLOTMENT) {
+      return (
         <div className="bg-gray-50 rounded-lg p-6">
           <AllotmentProvider
             hostingId={hostingId}
@@ -683,112 +620,169 @@ const RoomPricingWithTabs: React.FC<
             getAvailableRoomCount={getAvailableRoomCount}
             periodStartDate={periodDates.startDate}
             periodEndDate={periodDates.endDate}
-            getFieldError={getFieldError}
+            getFieldError={(field) => ui.validationErrors[field]}
             onSave={handleSaveAllotments}
           >
             <AllotmentManager />
           </AllotmentProvider>
         </div>
-      ) : activeTab === PricingType.SALE ? (
-        // Mode SALE - Avec ou sans dates d'achat
-        purchaseDatesData &&
-        purchaseDatesData.length > 0 &&
-        currentDatesHook ? (
-          // Si des dates d'achat existent, utiliser le mode avec dates
-          viewMode === "dates" || !currentDatesHook.activeDate ? (
+      );
+    }
+
+    // SALE
+    if (activeTab === PricingType.SALE) {
+      // Avec dates d'achat
+      if (purchaseDatesData?.length > 0 && currentDatesHook) {
+        if (viewMode === "dates" || !currentDatesHook.activeDate) {
+          return (
             <SaleFromPurchaseDates
-              dates={saleDatesWithViewChange.dates}
-              activeDateId={saleDatesWithViewChange.activeDateId}
-              onSelectDate={saleDatesWithViewChange.selectDate}
+              dates={currentDatesHook.dates}
+              activeDateId={currentDatesHook.activeDateId}
+              onSelectDate={currentDatesHook.selectDate}
             />
-          ) : (
-            <div className="space-y-4">
+          );
+        }
+        return (
+          <div className="space-y-4">
+            <Button
+              type="button"
+              onClick={handleDeselectDate}
+              variant="outline"
+              className="mb-4"
+            >
+              ← Retour aux dates
+            </Button>
+            <PricingContent
+              showAvailabilityForm={ui.showAvailabilityForm}
+              hasAvailabilities={hasAvailabilities}
+              availabilityData={availabilityData}
+              periodId={periodId}
+              subPeriodId={subPeriodId}
+              pricingType={activeTab}
+              onAvailabilitySuccess={handleAvailabilitySuccess}
+              onShowAvailabilityForm={() =>
+                dispatch({ type: "TOGGLE_AVAILABILITY_FORM" })
+              }
+              filteredRooms={filteredRooms}
+              selectedRoomIds={currentSelectedRoomIds}
+              roomsPricing={roomsPricing}
+              availabilitiesByType={availabilitiesByType}
+              onSelectAll={handleSelectAll}
+              onRoomSelection={handleRoomSelection}
+              onBulkInitialize={handleBulkInitialize}
+              onPricingClick={handlePricingClick}
+              handleSubmit={handleSubmit}
+              onSave={handleSave}
+              handleFormError={handleFormError}
+              isSaving={ui.isSaving}
+              showBulkPricing={ui.showBulkPricing}
+              onShowBulkPricing={() =>
+                dispatch({ type: "TOGGLE_BULK_PRICING" })
+              }
+              pricingFormProps={pricingFormProps}
+              readOnlyAvailabilities={true}
+            />
+          </div>
+        );
+      }
+
+      // Sans dates d'achat
+      return (
+        <PricingContent
+          showAvailabilityForm={ui.showAvailabilityForm}
+          hasAvailabilities={hasAvailabilities}
+          availabilityData={availabilityData}
+          periodId={periodId}
+          subPeriodId={subPeriodId}
+          pricingType={activeTab}
+          onAvailabilitySuccess={handleAvailabilitySuccess}
+          onShowAvailabilityForm={() =>
+            dispatch({ type: "TOGGLE_AVAILABILITY_FORM" })
+          }
+          filteredRooms={filteredRooms}
+          selectedRoomIds={currentSelectedRoomIds}
+          roomsPricing={roomsPricing}
+          availabilitiesByType={availabilitiesByType}
+          onSelectAll={handleSelectAll}
+          onRoomSelection={handleRoomSelection}
+          onBulkInitialize={handleBulkInitialize}
+          onPricingClick={handlePricingClick}
+          handleSubmit={handleSubmit}
+          onSave={handleSave}
+          handleFormError={handleFormError}
+          isSaving={ui.isSaving}
+          showBulkPricing={ui.showBulkPricing}
+          onShowBulkPricing={() => dispatch({ type: "TOGGLE_BULK_PRICING" })}
+          pricingFormProps={pricingFormProps}
+        />
+      );
+    }
+
+    return null;
+  };
+
+  // === Render principal ===
+  return (
+    <div className="w-full space-y-6">
+      {/* Header */}
+      <div className="space-y-4">
+        <h2 className="text-2xl font-bold text-gray-900">
+          Tarification des chambres - {periodName}
+        </h2>
+
+        {/* Tabs */}
+        <div className="flex border-b border-gray-200">
+          {Object.values(PricingType).map((type) => {
+            const Icon = {
+              [PricingType.PURCHASE]: Package,
+              [PricingType.SALE]: ShoppingCart,
+              [PricingType.ALLOTMENT]: Building,
+            }[type];
+
+            return (
               <Button
-                type="button"
-                onClick={handleDeselectDate}
-                variant="outline"
-                className="mb-4"
+                key={type}
+                onClick={() => handleTabChange(type)}
+                variant="transparent"
+                className={`flex items-center gap-2 px-4 py-2 border-b-2 transition-all ${
+                  activeTab === type
+                    ? "border-blue-500 text-blue-600 font-medium"
+                    : "border-transparent text-gray-500 hover:text-gray-700"
+                }`}
               >
-                ← Retour aux dates
+                <Icon className="w-4 h-4" />
+                {pricingTypeLabels[type]}
               </Button>
-              <PricingContent
-                showAvailabilityForm={showAvailabilityForm}
-                hasAvailabilities={hasAvailabilities}
-                availabilityData={availabilityData}
-                periodId={periodId}
-                subPeriodId={subPeriodId}
-                pricingType={activeTab}
-                onAvailabilitySuccess={handleAvailabilitySuccess}
-                onShowAvailabilityForm={setShowAvailabilityForm}
-                filteredRooms={filteredRooms}
-                selectedRoomIds={currentSelectedRoomIds}
-                roomsPricing={roomsPricing}
-                availabilitiesByType={availabilitiesByType}
-                onSelectAll={handleSelectAll}
-                onRoomSelection={handleRoomSelection}
-                onBulkInitialize={handleBulkInitialize}
-                onPricingClick={handlePricingClick}
-                handleSubmit={handleSubmit}
-                onSave={handleSave}
-                handleFormError={handleFormError}
-                isSaving={isSaving}
-                showBulkPricing={showBulkPricing}
-                onShowBulkPricing={setShowBulkPricing}
-                pricingFormProps={pricingFormProps}
-                readOnlyAvailabilities={true}
-              />
-            </div>
-          )
-        ) : (
-          // Mode SALE classique sans dates d'achat
-          <PricingContent
-            showAvailabilityForm={showAvailabilityForm}
-            hasAvailabilities={hasAvailabilities}
-            availabilityData={availabilityData}
-            periodId={periodId}
-            subPeriodId={subPeriodId}
-            pricingType={activeTab}
-            onAvailabilitySuccess={handleAvailabilitySuccess}
-            onShowAvailabilityForm={setShowAvailabilityForm}
-            filteredRooms={filteredRooms}
-            selectedRoomIds={currentSelectedRoomIds}
-            roomsPricing={roomsPricing}
-            availabilitiesByType={availabilitiesByType}
-            onSelectAll={handleSelectAll}
-            onRoomSelection={handleRoomSelection}
-            onBulkInitialize={handleBulkInitialize}
-            onPricingClick={handlePricingClick}
-            handleSubmit={handleSubmit}
-            onSave={handleSave}
-            handleFormError={handleFormError}
-            isSaving={isSaving}
-            showBulkPricing={showBulkPricing}
-            onShowBulkPricing={setShowBulkPricing}
-            pricingFormProps={pricingFormProps}
-          />
-        )
-      ) : // Autres onglets restent inchangés
-      null}
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Messages */}
+      <MessageDisplay message={ui.message} />
+
+      {/* Contenu */}
+      {renderContent()}
 
       {/* Modal de tarification individuelle */}
       <Modal
-        isOpen={!!selectedRoomForPricing}
-        onClose={() => setSelectedRoomForPricing(null)}
+        isOpen={!!ui.selectedRoomForPricing}
+        onClose={() => dispatch({ type: "SET_SELECTED_ROOM", payload: null })}
         title=""
         classNames={{ content: "max-w-6xl" }}
       >
         {(() => {
           const roomPricing = roomsPricing.find(
-            (rp) => rp.roomId === selectedRoomForPricing
+            (rp) => rp.roomId === ui.selectedRoomForPricing
           );
           const selectedRoom = filteredRooms.find(
-            (r) => r.id === selectedRoomForPricing
+            (r) => r.id === ui.selectedRoomForPricing
           );
 
           if (!roomPricing) {
             return (
               <div className="flex justify-center items-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
               </div>
             );
           }
@@ -803,24 +797,29 @@ const RoomPricingWithTabs: React.FC<
               <div className="space-y-6">
                 <UnifiedRoomPricingForm
                   {...pricingFormProps}
-                  mode={{ type: "single", roomIds: [selectedRoomForPricing] }}
+                  mode={{
+                    type: "single",
+                    roomIds: [ui.selectedRoomForPricing!],
+                  }}
                 />
 
                 <div className="flex justify-end gap-3 pt-4 border-t">
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => setSelectedRoomForPricing(null)}
+                    onClick={() =>
+                      dispatch({ type: "SET_SELECTED_ROOM", payload: null })
+                    }
                   >
                     Fermer
                   </Button>
                   <Button
                     type="button"
                     onClick={handleSubmit(handleSave, handleFormError)}
-                    disabled={isSaving}
+                    disabled={ui.isSaving}
                     className="bg-green-600 hover:bg-green-700 disabled:opacity-50"
                   >
-                    {isSaving ? "Sauvegarde..." : "Sauvegarder"}
+                    {ui.isSaving ? "Sauvegarde..." : "Sauvegarder"}
                   </Button>
                 </div>
               </div>
