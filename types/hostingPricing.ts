@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Control } from "react-hook-form";
+import { Control, UseFormSetValue } from "react-hook-form";
 
 export interface AgeTypeFormData {
   id: string;
@@ -478,6 +478,7 @@ export interface PricingDate {
   isActive: boolean;
   hasData?: boolean;
   type: "purchase" | "allotment";
+  readonly?: boolean;
 }
 
 // Alias pour compatibilité arrière (temporaire)
@@ -511,3 +512,32 @@ export interface PricingBatch {
 
 // Alias pour compatibilité arrière (temporaire)
 export type PurchaseBatch = PricingBatch;
+
+export interface PricingFormProps {
+  ageTypes: AgeTypeFormData[];
+  roomsPricing: RoomPricing[];
+  control: Control<RoomPricingFormData>;
+  setValue: UseFormSetValue<RoomPricingFormData>;
+  actions: {
+    updateBasePrice: (roomId: string, price: number) => void;
+    updateMinimumPrice: (roomId: string, price: number) => void;
+    addAgeType: (roomIndex: number, ageTypeId?: string) => void;
+    removeAgeType: (roomIndex: number, ageTypeIndex: number) => void;
+    updateAgeTypePrice: (
+      roomIndex: number,
+      ageTypeIndex: number,
+      price: number
+    ) => void;
+  };
+  getAgeTypeLabel: (
+    ageType: AgeTypeFormData,
+    roomPricing: RoomPricing,
+    currentIndex: number
+  ) => string | null;
+  getAgeTypePosition: (
+    ageTypeId: string,
+    roomPricing: RoomPricing,
+    currentIndex: number
+  ) => number;
+  organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
+}

@@ -13,6 +13,7 @@ export function useSalePricingFromPurchase(
       date: new Date(date.date),
       isActive: activeDateId === `sale-${date.id}`,
       hasData: datesWithData.has(`sale-${date.id}`) || date.hasData,
+      type: "purchase" as const, // Adding the missing type property - use "purchase" since these are derived from purchase dates
       readonly: true as const,
     }));
   }, [purchaseDates, activeDateId, datesWithData]);

@@ -9,13 +9,11 @@ interface SaleFromPurchaseDatesProps {
     hasData: boolean;
     readonly?: boolean;
   }[];
-  activeDateId: string;
   onSelectDate: (id: string) => void;
 }
 
 const SaleFromPurchaseDates: React.FC<SaleFromPurchaseDatesProps> = ({
   dates,
-  activeDateId,
   onSelectDate,
 }) => {
   const formatDate = (date: Date) => {
@@ -30,7 +28,8 @@ const SaleFromPurchaseDates: React.FC<SaleFromPurchaseDatesProps> = ({
     return (
       <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
         <p className="text-yellow-800">
-          Aucune date d'achat configurée. Veuillez d'abord configurer les dates dans l'onglet Achat.
+          Aucune date d'achat configurée. Veuillez d'abord configurer les dates
+          dans l'onglet Achat.
         </p>
       </div>
     );
@@ -64,9 +63,7 @@ const SaleFromPurchaseDates: React.FC<SaleFromPurchaseDatesProps> = ({
                 <p className="font-medium text-gray-900">
                   {formatDate(date.date)}
                 </p>
-                <p className="text-xs text-gray-500 mt-1">
-                  Date de vente
-                </p>
+                <p className="text-xs text-gray-500 mt-1">Date de vente</p>
               </div>
               {date.hasData && (
                 <div className="ml-2">
@@ -86,8 +83,8 @@ const SaleFromPurchaseDates: React.FC<SaleFromPurchaseDatesProps> = ({
 
       <div className="mt-4 text-sm text-gray-500">
         <p>
-          Ces dates correspondent aux dates d'achat configurées. 
-          Les prix de vente doivent être définis pour chaque date.
+          Ces dates correspondent aux dates d'achat configurées. Les prix de
+          vente doivent être définis pour chaque date.
         </p>
       </div>
     </div>

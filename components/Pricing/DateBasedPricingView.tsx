@@ -10,6 +10,7 @@ import type {
   AgeTypeFormData,
   RoomType,
   OrganizedAgeTypes,
+  PricingFormProps,
 } from "@/types/hostingPricing";
 import type {
   RoomAvailabilityWithRoom,
@@ -17,35 +18,6 @@ import type {
 } from "@/types/hosting";
 import type { PricingType } from "@prisma/client";
 import { formatDate } from "@/utils/date";
-
-interface PricingFormProps {
-  ageTypes: AgeTypeFormData[];
-  roomsPricing: RoomPricing[];
-  control: Control<RoomPricingFormData>;
-  setValue: UseFormSetValue<RoomPricingFormData>;
-  actions: {
-    updateBasePrice: (roomId: string, price: number) => void;
-    updateMinimumPrice: (roomId: string, price: number) => void;
-    addAgeType: (roomIndex: number, ageTypeId?: string) => void;
-    removeAgeType: (roomIndex: number, ageTypeIndex: number) => void;
-    updateAgeTypePrice: (
-      roomIndex: number,
-      ageTypeIndex: number,
-      price: number
-    ) => void;
-  };
-  getAgeTypeLabel: (
-    ageType: AgeTypeFormData,
-    roomPricing: RoomPricing,
-    currentIndex: number
-  ) => string | null;
-  getAgeTypePosition: (
-    ageTypeId: string,
-    roomPricing: RoomPricing,
-    currentIndex: number
-  ) => number;
-  organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
-}
 
 interface DateBasedPricingViewProps {
   // Configuration de base
