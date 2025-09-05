@@ -164,7 +164,7 @@ const RoomPricingWithTabs: React.FC<
 
   // === Wrapper pour changer de vue lors de la sélection ===
   const wrapWithViewChange = useCallback(
-    (dateHook: any) => ({
+    <T extends { selectDate: (id: string) => void }>(dateHook: T) => ({
       ...dateHook,
       selectDate: (id: string) => {
         dateHook.selectDate(id);
@@ -174,47 +174,65 @@ const RoomPricingWithTabs: React.FC<
     []
   );
 
-  // === Sélection du hook de dates selon l'onglet ===
-  const currentDatesHook = useMemo(() => {
-    if (activeTab === PricingType.PURCHASE)
-      return wrapWithViewChange(purchaseDates);
-    if (activeTab === PricingType.ALLOTMENT)
-      return wrapWithViewChange(allotmentDates);
-    if (
-      activeTab === PricingType.SALE &&
-      purchaseDatesData &&
-      purchaseDatesData.length > 0
-    )
-      return wrapWithViewChange(saleDatesFromPurchase);
+  // === Hooks de dates wrappés séparément ===
+  const purchaseDatesWrapped = useMemo(
+    () => wrapWithViewChange(purchaseDates),
+    [purchaseDates, wrapWithViewChange]
+  );
+
+  const allotmentDatesWrapped = useMemo(
+    () => wrapWithViewChange(allotmentDates),
+    [allotmentDates, wrapWithViewChange]
+  );
+
+  const saleDatesWrapped = useMemo(
+    () => wrapWithViewChange(saleDatesFromPurchase),
+    [saleDatesFromPurchase, wrapWithViewChange]
+  );
+
+  // === Sélection du hook selon l'onglet actif ===
+  const getCurrentDatesHook = () => {
+    if (activeTab === PricingType.PURCHASE) return purchaseDatesWrapped;
+    if (activeTab === PricingType.ALLOTMENT) return allotmentDatesWrapped;
+    if (activeTab === PricingType.SALE && purchaseDatesData?.length > 0)
+      return saleDatesWrapped;
     return null;
-  }, [
-    activeTab,
-    purchaseDates,
-    allotmentDates,
-    saleDatesFromPurchase,
-    purchaseDatesData,
-    wrapWithViewChange,
-  ]);
+  };
 
   const currentPricingDate = useMemo(() => {
-    const dateId = currentDatesHook?.activeDateId;
-    const date = currentDatesHook?.dates.find((d: any) => d.id === dateId);
+    const hook = getCurrentDatesHook();
+    const dateId = hook?.activeDateId;
+    const date = hook?.dates.find((d: PricingDate) => d.id === dateId);
     return {
       dateId,
       date: date?.date.toISOString(),
     };
-  }, [currentDatesHook]);
+  }, [
+    activeTab,
+    purchaseDatesWrapped,
+    allotmentDatesWrapped,
+    saleDatesWrapped,
+    purchaseDatesData,
+  ]);
 
   const currentSelectedRoomIds = useMemo(() => {
-    const activeDateId = currentDatesHook?.activeDateId || "NO_DATE";
+    const hook = getCurrentDatesHook();
+    const activeDateId = hook?.activeDateId || "NO_DATE";
     return selectedRoomIdsByDate[activeDateId] || [];
-  }, [selectedRoomIdsByDate, currentDatesHook?.activeDateId]);
+  }, [
+    selectedRoomIdsByDate,
+    activeTab,
+    purchaseDatesWrapped,
+    allotmentDatesWrapped,
+    saleDatesWrapped,
+    purchaseDatesData,
+  ]);
 
   const isSaleFromPurchase =
     activeTab === PricingType.SALE &&
     purchaseDatesData &&
     purchaseDatesData.length > 0 &&
-    currentDatesHook?.activeDateId;
+    saleDatesWrapped?.activeDateId;
 
   // === Hooks métier ===
   const {
@@ -269,8 +287,8 @@ const RoomPricingWithTabs: React.FC<
         ? currentPricingDate.dateId ?? undefined
         : undefined,
     pricingDateIso:
-      isSaleFromPurchase && currentDatesHook?.activeDate
-        ? currentDatesHook.activeDate.date.toISOString()
+      isSaleFromPurchase && saleDatesWrapped?.activeDate
+        ? saleDatesWrapped.activeDate.date.toISOString()
         : undefined,
   });
 
@@ -324,29 +342,38 @@ const RoomPricingWithTabs: React.FC<
         if (
           activeTab === PricingType.SALE &&
           isSaleFromPurchase &&
-          currentDatesHook?.activeDate
+          saleDatesWrapped?.activeDate
         ) {
           dataToSubmit = {
             ...data,
-            pricingDate: currentDatesHook.activeDate.date.toISOString(),
+            pricingDate: saleDatesWrapped.activeDate.date.toISOString(),
           };
         } else if (
-          (activeTab === PricingType.PURCHASE ||
-            activeTab === PricingType.ALLOTMENT) &&
-          currentDatesHook?.activeDate
+          activeTab === PricingType.PURCHASE &&
+          purchaseDatesWrapped?.activeDate
         ) {
           dataToSubmit = {
             ...data,
-            pricingDateId: currentDatesHook.activeDateId,
-            pricingDate: currentDatesHook.activeDate.date.toISOString(),
+            pricingDateId: purchaseDatesWrapped.activeDateId,
+            pricingDate: purchaseDatesWrapped.activeDate.date.toISOString(),
+          };
+        } else if (
+          activeTab === PricingType.ALLOTMENT &&
+          allotmentDatesWrapped?.activeDate
+        ) {
+          dataToSubmit = {
+            ...data,
+            pricingDateId: allotmentDatesWrapped.activeDateId,
+            pricingDate: allotmentDatesWrapped.activeDate.date.toISOString(),
           };
         }
 
         await onSubmit(dataToSubmit);
 
         // Marquer la date comme ayant des données
-        if (currentDatesHook?.activeDateId) {
-          currentDatesHook.markDateAsHavingData(currentDatesHook.activeDateId);
+        const hook = getCurrentDatesHook();
+        if (hook?.activeDateId) {
+          hook.markDateAsHavingData(hook.activeDateId);
         }
 
         showMessage("success", "Tarification sauvegardée avec succès");
@@ -365,7 +392,9 @@ const RoomPricingWithTabs: React.FC<
       activeTab,
       currentSelectedRoomIds,
       ui.selectedRoomForPricing,
-      currentDatesHook,
+      purchaseDatesWrapped,
+      allotmentDatesWrapped,
+      saleDatesWrapped,
       isSaleFromPurchase,
       onSubmit,
       showMessage,
@@ -437,11 +466,13 @@ const RoomPricingWithTabs: React.FC<
       } catch (error) {
         if (error && typeof error === "object" && "errors" in error) {
           const errorMap: Record<string, string> = {};
-          (error.errors as any[]).forEach((err) => {
-            if (err.path?.length) {
-              errorMap[err.path.join(".")] = err.message || "";
+          (error.errors as { path: string[]; message: string }[]).forEach(
+            (err) => {
+              if (err.path?.length) {
+                errorMap[err.path.join(".")] = err.message || "";
+              }
             }
-          });
+          );
           dispatch({ type: "SET_VALIDATION_ERRORS", payload: errorMap });
         }
         showMessage(
@@ -467,7 +498,8 @@ const RoomPricingWithTabs: React.FC<
   );
 
   const handleSelectAll = useCallback(() => {
-    const activeDateId = currentDatesHook?.activeDateId || "NO_DATE";
+    const hook = getCurrentDatesHook();
+    const activeDateId = hook?.activeDateId || "NO_DATE";
     const allRoomIds = filteredRooms.map((room) => room.id);
     const currentSelection = selectedRoomIdsByDate[activeDateId] || [];
     const isAllSelected = currentSelection.length === allRoomIds.length;
@@ -476,11 +508,20 @@ const RoomPricingWithTabs: React.FC<
       ...prev,
       [activeDateId]: isAllSelected ? [] : allRoomIds,
     }));
-  }, [filteredRooms, selectedRoomIdsByDate, currentDatesHook?.activeDateId]);
+  }, [
+    filteredRooms,
+    selectedRoomIdsByDate,
+    activeTab,
+    purchaseDatesWrapped,
+    allotmentDatesWrapped,
+    saleDatesWrapped,
+    purchaseDatesData,
+  ]);
 
   const handleRoomSelection = useCallback(
     (roomId: string) => {
-      const activeDateId = currentDatesHook?.activeDateId || "NO_DATE";
+      const hook = getCurrentDatesHook();
+      const activeDateId = hook?.activeDateId || "NO_DATE";
       setSelectedRoomIdsByDate((prev) => {
         const currentSelection = prev[activeDateId] || [];
         return {
@@ -491,7 +532,13 @@ const RoomPricingWithTabs: React.FC<
         };
       });
     },
-    [currentDatesHook?.activeDateId]
+    [
+      activeTab,
+      purchaseDatesWrapped,
+      allotmentDatesWrapped,
+      saleDatesWrapped,
+      purchaseDatesData,
+    ]
   );
 
   const handleBulkInitialize = useCallback(() => {
@@ -524,11 +571,18 @@ const RoomPricingWithTabs: React.FC<
   );
 
   const handleDeselectDate = useCallback(() => {
-    if (currentDatesHook) {
-      currentDatesHook.selectDate("");
+    const hook = getCurrentDatesHook();
+    if (hook) {
+      hook.selectDate("");
       setViewMode("dates");
     }
-  }, [currentDatesHook]);
+  }, [
+    activeTab,
+    purchaseDatesWrapped,
+    allotmentDatesWrapped,
+    saleDatesWrapped,
+    purchaseDatesData,
+  ]);
 
   // === Props pour le formulaire ===
   const pricingFormProps = {
@@ -560,10 +614,13 @@ const RoomPricingWithTabs: React.FC<
   // === Render du contenu selon l'onglet ===
   const renderContent = () => {
     // PURCHASE
-    if (activeTab === PricingType.PURCHASE && currentDatesHook) {
-      if (viewMode === "dates" || !currentDatesHook.activeDate) {
+    if (activeTab === PricingType.PURCHASE && purchaseDatesWrapped) {
+      if (viewMode === "dates" || !purchaseDatesWrapped.activeDate) {
         return (
-          <PricingDateManager mode="purchase" pricingDates={currentDatesHook} />
+          <PricingDateManager
+            mode="purchase"
+            pricingDates={purchaseDatesWrapped}
+          />
         );
       }
       return (
@@ -599,7 +656,7 @@ const RoomPricingWithTabs: React.FC<
     }
 
     // ALLOTMENT
-    if (activeTab === PricingType.ALLOTMENT) {
+    if (activeTab === PricingType.ALLOTMENT && allotmentDatesWrapped) {
       return (
         <div className="bg-gray-50 rounded-lg p-6">
           <AllotmentProvider
@@ -632,13 +689,13 @@ const RoomPricingWithTabs: React.FC<
     // SALE
     if (activeTab === PricingType.SALE) {
       // Avec dates d'achat
-      if (purchaseDatesData?.length > 0 && currentDatesHook) {
-        if (viewMode === "dates" || !currentDatesHook.activeDate) {
+      if (purchaseDatesData?.length > 0 && saleDatesWrapped) {
+        if (viewMode === "dates" || !saleDatesWrapped.activeDate) {
           return (
             <SaleFromPurchaseDates
-              dates={currentDatesHook.dates}
-              activeDateId={currentDatesHook.activeDateId}
-              onSelectDate={currentDatesHook.selectDate}
+              dates={saleDatesWrapped.dates}
+              activeDateId={saleDatesWrapped.activeDateId}
+              onSelectDate={saleDatesWrapped.selectDate}
             />
           );
         }
