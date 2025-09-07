@@ -15,6 +15,7 @@ import {
 } from "@/types/hostingPricing";
 import { AgeTypeLink } from "@/components/Links";
 import { PricingType } from "@prisma/client";
+import { getRoomPricingForDate } from "@/hooks/hosting/usePreloadPurchasePricing";
 
 interface PricingActions {
   updateBasePrice: (roomId: string, price: number) => void;
@@ -81,6 +82,10 @@ export const BasePricingFields: React.FC<{
   control?: Control<RoomPricingFormData>;
   roomIndex?: number;
   isBulk?: boolean;
+  purchasePricingData?: PreloadPurchasePricingState;
+  currentDate?: Date | string;
+  pricingType?: PricingType;
+  roomId?: string;
 }> = ({
   basePrice,
   minimumPrice,
@@ -89,92 +94,137 @@ export const BasePricingFields: React.FC<{
   control,
   roomIndex,
   isBulk = false,
-}) => (
-  <PricingSection
-    title="Tarification de la chambre"
-    icon="💰"
-    bgColor="bg-gray-50"
-    borderColor="border-gray-300"
-  >
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <LabelBlock
-        label="Tarif de base - chambre"
-        className={{ containerOuter: "w-full" }}
-      >
-        {isBulk || !control || roomIndex === undefined ? (
-          <Input
-            type="number"
-            step="0.01"
-            min="0"
-            value={basePrice}
-            onChange={(e) => onBasePriceChange(parseFloat(e.target.value) || 0)}
-            className="w-full px-3 py-2 text-lg"
-            placeholder="0.00"
-          />
-        ) : (
-          <Controller
-            name={`roomsPricing.${roomIndex}.basePrice`}
-            control={control}
-            render={({ field }) => (
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
-                value={field.value || 0}
-                onChange={(e) => {
-                  const value = parseFloat(e.target.value) || 0;
-                  field.onChange(value);
-                  onBasePriceChange(value);
-                }}
-                className="w-full px-3 py-2 text-lg"
-                placeholder="0.00"
-              />
-            )}
-          />
-        )}
-      </LabelBlock>
+  purchasePricingData,
+  currentDate,
+  pricingType,
+  roomId,
+}) => {
+  // Récupérer les prix d'achat si on est en mode SALE et qu'on a les données
+  let purchaseBasePrice: number | null = null;
+  let purchaseMinimumPrice: number | null = null;
 
-      <LabelBlock
-        label="Tarif minimum"
-        className={{ containerOuter: "w-full" }}
-      >
-        {isBulk || !control || roomIndex === undefined ? (
-          <Input
-            type="number"
-            step="0.01"
-            min="0"
-            value={minimumPrice}
-            onChange={(e) =>
-              onMinimumPriceChange(parseFloat(e.target.value) || 0)
-            }
-            className="w-full px-3 py-2 text-lg"
-            placeholder="0.00"
-          />
-        ) : (
-          <Controller
-            name={`roomsPricing.${roomIndex}.minimumPrice`}
-            control={control}
-            render={({ field }) => (
+  if (
+    pricingType === PricingType.SALE &&
+    purchasePricingData &&
+    currentDate &&
+    roomId
+  ) {
+    const roomPurchasePricing = getRoomPricingForDate(
+      purchasePricingData,
+      currentDate,
+      roomId
+    );
+    if (roomPurchasePricing) {
+      purchaseBasePrice = roomPurchasePricing.basePrice;
+      purchaseMinimumPrice = roomPurchasePricing.minimumPrice;
+    }
+  }
+
+  return (
+    <PricingSection
+      title="Tarification de la chambre"
+      icon="💰"
+      bgColor="bg-gray-50"
+      borderColor="border-gray-300"
+    >
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="w-full">
+          {/* Afficher le prix d'achat au-dessus du LabelBlock si disponible */}
+          {purchaseBasePrice !== null && (
+            <div className="text-xs text-red-600 font-medium mb-1">
+              Achat: {parseFloat(purchaseBasePrice.toFixed(1))}
+            </div>
+          )}
+          <LabelBlock
+            label="Tarif de base - chambre"
+            className={{ containerOuter: "w-full" }}
+          >
+            {isBulk || !control || roomIndex === undefined ? (
               <Input
                 type="number"
                 step="0.01"
                 min="0"
-                value={field.value || 0}
-                onChange={(e) => {
-                  const value = parseFloat(e.target.value) || 0;
-                  field.onChange(value);
-                  onMinimumPriceChange(value);
-                }}
+                value={basePrice}
+                onChange={(e) =>
+                  onBasePriceChange(parseFloat(e.target.value) || 0)
+                }
                 className="w-full px-3 py-2 text-lg"
                 placeholder="0.00"
               />
+            ) : (
+              <Controller
+                name={`roomsPricing.${roomIndex}.basePrice`}
+                control={control}
+                render={({ field }) => (
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={field.value || 0}
+                    onChange={(e) => {
+                      const value = parseFloat(e.target.value) || 0;
+                      field.onChange(value);
+                      onBasePriceChange(value);
+                    }}
+                    className="w-full px-3 py-2 text-lg"
+                    placeholder="0.00"
+                  />
+                )}
+              />
             )}
-          />
-        )}
-      </LabelBlock>
-    </div>
-  </PricingSection>
-);
+          </LabelBlock>
+        </div>
+
+        <div className="w-full">
+          {/* Afficher le prix d'achat minimum au-dessus du LabelBlock si disponible */}
+          {purchaseMinimumPrice !== null && (
+            <div className="text-xs text-red-600 font-medium mb-1">
+              Achat: {parseFloat(purchaseMinimumPrice.toFixed(1))}
+            </div>
+          )}
+          <LabelBlock
+            label="Tarif minimum"
+            className={{ containerOuter: "w-full" }}
+          >
+            {isBulk || !control || roomIndex === undefined ? (
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={minimumPrice}
+                onChange={(e) =>
+                  onMinimumPriceChange(parseFloat(e.target.value) || 0)
+                }
+                className="w-full px-3 py-2 text-lg"
+                placeholder="0.00"
+              />
+            ) : (
+              <Controller
+                name={`roomsPricing.${roomIndex}.minimumPrice`}
+                control={control}
+                render={({ field }) => (
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={field.value || 0}
+                    onChange={(e) => {
+                      const value = parseFloat(e.target.value) || 0;
+                      field.onChange(value);
+                      onMinimumPriceChange(value);
+                    }}
+                    className="w-full px-3 py-2 text-lg"
+                    placeholder="0.00"
+                  />
+                )}
+              />
+            )}
+          </LabelBlock>
+        </div>
+      </div>
+    </PricingSection>
+  );
+};
 
 // Dependency Inversion: Logique d'âge types abstrait
 export const AgeTypePricingSections: React.FC<{
@@ -404,6 +454,10 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
         control={isBulkMode ? undefined : control}
         roomIndex={isBulkMode ? undefined : roomIndex}
         isBulk={isBulkMode}
+        purchasePricingData={purchasePricingData}
+        currentDate={currentDate}
+        pricingType={pricingType}
+        roomId={roomPricing.roomId}
       />
     </div>
   );
