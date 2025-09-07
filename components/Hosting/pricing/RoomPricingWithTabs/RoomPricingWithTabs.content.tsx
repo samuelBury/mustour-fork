@@ -1,5 +1,4 @@
 import React from "react";
-import Button from "@/components/Button";
 import AllotmentManager from "@/components/Hosting/Allotment/AllotmentManager";
 import { AllotmentProvider } from "@/contexts/AllotmentContext";
 import PricingDateManager from "@/components/Pricing/PricingDateManager";
@@ -140,44 +139,37 @@ export const RenderContent: React.FC<RenderContentProps> = ({
         );
       }
       return (
-        <div className="space-y-4">
-          <Button
-            type="button"
-            onClick={handleDeselectDate}
-            variant="outline"
-            className="mb-4"
-          >
-            ← Retour aux dates
-          </Button>
-          <PricingContent
-            showAvailabilityForm={ui.showAvailabilityForm}
-            hasAvailabilities={hasAvailabilities}
-            availabilityData={availabilityData}
-            periodId={periodId}
-            subPeriodId={subPeriodId}
-            pricingType={activeTab}
-            onAvailabilitySuccess={handleAvailabilitySuccess}
-            onShowAvailabilityForm={() =>
-              dispatch({ type: "TOGGLE_AVAILABILITY_FORM" })
-            }
-            filteredRooms={filteredRooms}
-            selectedRoomIds={currentSelectedRoomIds}
-            roomsPricing={roomsPricing}
-            availabilitiesByType={availabilitiesByType}
-            onSelectAll={handleSelectAll}
-            onRoomSelection={handleRoomSelection}
-            onBulkInitialize={handleBulkInitialize}
-            onPricingClick={handlePricingClick}
-            handleSubmit={handleSubmit}
-            onSave={handleSave}
-            handleFormError={handleFormError}
-            isSaving={ui.isSaving}
-            showBulkPricing={ui.showBulkPricing}
-            onShowBulkPricing={() => dispatch({ type: "TOGGLE_BULK_PRICING" })}
-            pricingFormProps={pricingFormProps}
-            readOnlyAvailabilities={true}
-          />
-        </div>
+        <DateBasedPricingView
+          activePricingDate={{
+            dateId: saleDatesWrapped.activeDate.id,
+            date: saleDatesWrapped.activeDate.date.toISOString(),
+          }}
+          onBackToDates={handleDeselectDate}
+          mode="sale"
+          showAvailabilityForm={ui.showAvailabilityForm}
+          hasAvailabilities={hasAvailabilities}
+          availabilityData={availabilityData}
+          periodId={periodId}
+          subPeriodId={subPeriodId}
+          pricingType={activeTab}
+          onAvailabilitySuccess={handleAvailabilitySuccess}
+          onShowAvailabilityForm={() =>
+            dispatch({ type: "TOGGLE_AVAILABILITY_FORM" })
+          }
+          filteredRooms={filteredRooms}
+          selectedRoomIds={currentSelectedRoomIds}
+          roomsPricing={roomsPricing}
+          availabilitiesByType={availabilitiesByType}
+          onSelectAll={handleSelectAll}
+          onRoomSelection={handleRoomSelection}
+          onBulkInitialize={handleBulkInitialize}
+          onPricingClick={handlePricingClick}
+          onSave={handleSubmit(handleSave, handleFormError)}
+          isSaving={ui.isSaving}
+          showBulkPricing={ui.showBulkPricing}
+          onShowBulkPricing={() => dispatch({ type: "TOGGLE_BULK_PRICING" })}
+          pricingFormProps={pricingFormProps}
+        />
       );
     }
 

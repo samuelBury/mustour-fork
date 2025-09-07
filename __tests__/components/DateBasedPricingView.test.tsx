@@ -2,7 +2,6 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import DateBasedPricingView from '@/components/Pricing/DateBasedPricingView';
-import type { PricingDate } from '@/types/hostingPricing';
 import { PricingType } from '@prisma/client';
 
 // Mocks des composants enfants
@@ -30,12 +29,9 @@ describe('DateBasedPricingView', () => {
   // Props par défaut pour les tests
   const defaultProps = {
     activePricingDate: {
-      id: 'date-1',
-      date: new Date('2025-09-15'),
-      isActive: true,
-      hasData: false,
-      type: 'purchase' as const,
-    } as PricingDate,
+      dateId: 'date-1',
+      date: '2025-09-15T00:00:00.000Z',
+    },
     onBackToDates: jest.fn(),
     mode: 'purchase' as const,
     showAvailabilityForm: false,
@@ -91,7 +87,7 @@ describe('DateBasedPricingView', () => {
     it('devrait afficher le bouton retour avec le bon texte', () => {
       render(<DateBasedPricingView {...defaultProps} />);
 
-      const backButton = screen.getByText('Retour aux tranches');
+      const backButton = screen.getByText('Retour aux dates');
       expect(backButton).toBeInTheDocument();
     });
 
@@ -99,7 +95,7 @@ describe('DateBasedPricingView', () => {
       const onBackToDates = jest.fn();
       render(<DateBasedPricingView {...defaultProps} onBackToDates={onBackToDates} />);
 
-      const backButton = screen.getByText('Retour aux tranches');
+      const backButton = screen.getByText('Retour aux dates');
       fireEvent.click(backButton);
 
       expect(onBackToDates).toHaveBeenCalledTimes(1);
@@ -111,10 +107,6 @@ describe('DateBasedPricingView', () => {
       const allotmentProps = {
         ...defaultProps,
         mode: 'allotment' as const,
-        activePricingDate: {
-          ...defaultProps.activePricingDate,
-          type: 'allotment' as const,
-        },
         pricingType: PricingType.ALLOTMENT,
       };
 
@@ -135,7 +127,7 @@ describe('DateBasedPricingView', () => {
       render(<DateBasedPricingView {...props} />);
 
       expect(screen.getByTestId('room-availability-form')).toBeInTheDocument();
-      expect(screen.getByText('Sélection des chambres pour cette tranche')).toBeInTheDocument();
+      expect(screen.getByText('Sélection des chambres pour cette date')).toBeInTheDocument();
     });
 
     it('devrait afficher le formulaire quand hasAvailabilities est false', () => {
@@ -227,8 +219,8 @@ describe('DateBasedPricingView', () => {
         const props = {
           ...defaultProps,
           activePricingDate: {
-            ...defaultProps.activePricingDate,
-            date,
+            dateId: 'date-1',
+            date: date.toISOString(),
           },
         };
 

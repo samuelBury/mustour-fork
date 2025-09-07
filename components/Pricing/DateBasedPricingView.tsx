@@ -1,15 +1,11 @@
 import React, { useMemo } from "react";
-import { ArrowLeft, Package, Building } from "lucide-react";
+import { ArrowLeft, Package, Building, ShoppingCart } from "lucide-react";
 import Button from "@/components/Button";
 import RoomAvailabilityForm from "@/components/Hosting/availability/RoomAvailabilityForm";
 import { PricingRoomsList } from "./PricingRoomsList";
-import type { Control, UseFormSetValue } from "react-hook-form";
 import type {
-  RoomPricingFormData,
   RoomPricing,
-  AgeTypeFormData,
   RoomType,
-  OrganizedAgeTypes,
   PricingFormProps,
 } from "@/types/hostingPricing";
 import type {
@@ -26,7 +22,7 @@ interface DateBasedPricingViewProps {
     date: string;
   };
   onBackToDates: () => void;
-  mode: "purchase" | "allotment";
+  mode: "purchase" | "allotment" | "sale";
 
   // Disponibilités
   showAvailabilityForm: boolean;
@@ -94,8 +90,8 @@ const DateBasedPricingView: React.FC<DateBasedPricingViewProps> = (props) => {
   const config = useMemo(() => {
     const formattedDate = formatDate(new Date(activePricingDate.date));
     const baseConfig = {
-      backButtonLabel: "Retour aux tranches",
-      roomSelectionTitle: "Sélection des chambres pour cette tranche",
+      backButtonLabel: "Retour aux dates",
+      roomSelectionTitle: "Sélection des chambres pour cette date",
     };
 
     if (mode === "purchase") {
@@ -107,6 +103,18 @@ const DateBasedPricingView: React.FC<DateBasedPricingViewProps> = (props) => {
         roomSelectionSubtitle:
           "Définissez les chambres et quantités pour cette date d'achat",
         emptyMessage: "Aucune chambre sélectionnée pour cette tranche d'achat",
+      };
+    }
+
+    if (mode === "sale") {
+      return {
+        ...baseConfig,
+        icon: ShoppingCart,
+        title: `Tarifs de vente du ${formattedDate}`,
+        subtitle: "Configurez les prix de vente pour cette date",
+        roomSelectionSubtitle:
+          "Définissez les prix de vente pour les chambres disponibles",
+        emptyMessage: "Aucune chambre disponible pour cette date de vente",
       };
     }
 
