@@ -78,7 +78,7 @@ export const usePreloadPurchasePricing = ({
 }: UsePreloadPurchasePricingProps): PreloadPurchasePricingState => {
   // Create a concatenated key for SWR
   const swrKeys = useMemo(() => {
-    if (!enabled || !hostingId || !periodId || purchaseDatesData.length === 0) {
+    if (!enabled || !hostingId || !periodId || !purchaseDatesData || purchaseDatesData.length === 0) {
       return [];
     }
     
@@ -135,9 +135,10 @@ export const usePreloadPurchasePricing = ({
       });
     }
 
-    purchaseDatesData.forEach((dateData) => {
-      const dateKey = new Date(dateData.date).toISOString().split("T")[0];
-      const data = swrDataMap[dateData.id];
+    if (purchaseDatesData) {
+      purchaseDatesData.forEach((dateData) => {
+        const dateKey = new Date(dateData.date).toISOString().split("T")[0];
+        const data = swrDataMap[dateData.id];
       
       if (data) {
         const rooms: RoomPricingData[] = [];
@@ -206,13 +207,14 @@ export const usePreloadPurchasePricing = ({
         }
       }
     });
+    }
 
     const isLoading = !swrData && !swrError && swrKeys.length > 0;
 
     return {
       purchaseDates: allPurchaseDates,
       summary: {
-        totalDates: purchaseDatesData.length,
+        totalDates: purchaseDatesData?.length || 0,
         loadedDates,
         datesWithData,
         totalRooms,
@@ -220,7 +222,7 @@ export const usePreloadPurchasePricing = ({
       },
       isLoading,
       isPreloadComplete:
-        loadedDates >= purchaseDatesData.filter((d) => d.hasData).length,
+        loadedDates >= (purchaseDatesData?.filter((d) => d.hasData).length || 0),
       error: swrError?.message,
     };
   }, [swrData, swrError, purchaseDatesData, swrKeys]);

@@ -102,7 +102,7 @@ const RoomPricingWithTabs: React.FC<
     hostingId: hostingId!,
     periodId,
     subPeriodId,
-    purchaseDatesData: purchaseDatesData || [],
+    purchaseDatesData,
     enabled: true, // Always preload for better UX
   });
   console.log("🏨 preloadedPurchasePricing:", preloadedPurchasePricing);
@@ -254,6 +254,7 @@ const RoomPricingWithTabs: React.FC<
     currentSelectedRoomIds,
     selectedRoomForPricing: ui.selectedRoomForPricing,
     purchaseDatesWrapped,
+    purchaseDatesData,
     allotmentDatesWrapped,
     saleDatesWrapped,
     isSaleFromPurchase,
@@ -277,7 +278,6 @@ const RoomPricingWithTabs: React.FC<
     selectedRoomIdsByDate,
     setSelectedRoomIdsByDate,
     setViewMode,
-    purchaseDatesData: purchaseDatesData || [],
   });
 
   const handleTabChangeCombined = useCallback(

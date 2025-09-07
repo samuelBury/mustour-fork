@@ -1,15 +1,16 @@
+"use client";
 import { useCallback } from "react";
 import { FieldErrors } from "react-hook-form";
 import {
   RoomPricingFormData,
   AllotmentData,
   allotmentsArraySchema,
-  RoomSelectionsByDate,
   RoomType as RoomTypeFromPricing,
 } from "@/types/hostingPricing";
 import { PricingType } from "@prisma/client";
 import { isEmpty } from "@/utils/checker";
 import { HandlersProps } from "./types";
+import { mutate } from "swr";
 
 // ========================================
 // HANDLERS pour gérer les actions
@@ -20,6 +21,7 @@ export const useHandlers = ({
   currentSelectedRoomIds,
   selectedRoomForPricing,
   purchaseDatesWrapped,
+  purchaseDatesData,
   allotmentDatesWrapped,
   saleDatesWrapped,
   isSaleFromPurchase,
@@ -44,6 +46,25 @@ export const useHandlers = ({
   setSelectedRoomIdsByDate,
   setViewMode,
 }: HandlersProps) => {
+  const invalidatePurchasePreload = useCallback(async () => {
+    if (!hostingId || !periodId) return;
+
+    const baseIds =
+      purchaseDatesData?.filter((d) => d.hasData).map((d) => d.id) ?? [];
+    const ids = Array.from(new Set([...baseIds])).sort();
+
+    const key: readonly (string | undefined)[] = [
+      "purchase-preload",
+      hostingId,
+      periodId,
+      subPeriodId ?? "",
+      ...ids,
+    ];
+
+    await mutate(key, undefined, { revalidate: true });
+    return;
+  }, [hostingId, periodId, subPeriodId, purchaseDatesData]);
+
   const handleSave = useCallback(
     async (data: RoomPricingFormData) => {
       dispatch({ type: "SET_SAVING", payload: true });
@@ -99,6 +120,10 @@ export const useHandlers = ({
           hook.markDateAsHavingData(hook.activeDateId);
         }
 
+        if (activeTab === PricingType.PURCHASE) {
+          await invalidatePurchasePreload();
+        }
+
         showMessage("success", "Tarification sauvegardée avec succès");
       } catch (err) {
         showMessage(
@@ -124,6 +149,7 @@ export const useHandlers = ({
       scrollToTop,
       dispatch,
       getCurrentDatesHook,
+      invalidatePurchasePreload,
     ]
   );
 
@@ -226,7 +252,9 @@ export const useHandlers = ({
   const handleSelectAll = useCallback(() => {
     const hook = getCurrentDatesHook();
     const activeDateId = hook?.activeDateId || "NO_DATE";
-    const allRoomIds = filteredRooms.map((room: RoomTypeFromPricing) => room.id);
+    const allRoomIds = filteredRooms.map(
+      (room: RoomTypeFromPricing) => room.id
+    );
     const currentSelection = selectedRoomIdsByDate[activeDateId] || [];
     const isAllSelected = currentSelection.length === allRoomIds.length;
 
@@ -289,7 +317,7 @@ export const useHandlers = ({
 
   const handleDeselectDate = useCallback(() => {
     const hook = getCurrentDatesHook();
-    if (hook && 'selectDate' in hook) {
+    if (hook && "selectDate" in hook) {
       hook.selectDate("");
       setViewMode("dates");
     }
