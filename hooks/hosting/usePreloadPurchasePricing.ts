@@ -8,7 +8,9 @@ import {
   RoomPricing, 
   AgeTypeFormData, 
   RoomType,
-  AgeTypePrice 
+  AgeTypePrice,
+  PreloadPurchasePricingState,
+  PreloadedDatePricing
 } from "@/types/hostingPricing";
 
 interface RoomPricingData {
@@ -22,29 +24,6 @@ interface RoomPricingData {
     price: number;
     position: number;
   }>;
-}
-
-interface PreloadedDatePricing {
-  date: string; // ISO date string
-  dateId: string;
-  hasData: boolean;
-  rooms: RoomPricingData[];
-  isLoaded: boolean;
-  error?: string;
-}
-
-interface PreloadPurchasePricingState {
-  purchaseDates: Record<string, PreloadedDatePricing>; // Key: ISO date string
-  summary: {
-    totalDates: number;
-    loadedDates: number;
-    datesWithData: number;
-    totalRooms: number;
-    totalAgeTypes: number;
-  };
-  isLoading: boolean;
-  isPreloadComplete: boolean;
-  error?: string;
 }
 
 interface UsePreloadPurchasePricingProps {
@@ -182,7 +161,7 @@ export const usePreloadPurchasePricing = ({
         
         allPurchaseDates[dateKey] = {
           date: dateKey,
-          dateId: dateData.id,
+          pricingDateId: dateData.id,
           hasData: true,
           rooms,
           isLoaded: true,
@@ -196,7 +175,7 @@ export const usePreloadPurchasePricing = ({
       } else {
         allPurchaseDates[dateKey] = {
           date: dateKey,
-          dateId: dateData.id,
+          pricingDateId: dateData.id,
           hasData: dateData.hasData || false,
           rooms: [],
           isLoaded: !dateData.hasData,

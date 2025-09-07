@@ -16,11 +16,17 @@ import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import Image from "@/components/Image/Image";
 import { AgeTypeLink } from "@/components/Links";
+import { getPriceForAgeType } from "@/hooks/hosting/usePreloadPurchasePricing";
+import type { PreloadPurchasePricingState } from "@/types/hostingPricing";
+import { PricingType } from "@prisma/client";
 
 interface PricingTableDisplayProps {
   ageTypes: AgeTypeFormData[];
   roomPricing: RoomPricing;
   onUpdatePricing: (ageTypePrices: AgeTypePrice[]) => void;
+  purchasePricingData?: PreloadPurchasePricingState;
+  currentDate?: Date | string;
+  pricingType?: PricingType;
 }
 
 /**
@@ -38,6 +44,9 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
   ageTypes,
   roomPricing,
   onUpdatePricing,
+  purchasePricingData,
+  currentDate,
+  pricingType,
 }) => {
   // Hook personnalisé qui gère toute la logique métier du tableau de tarification
   const {
@@ -170,11 +179,13 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
                 { value: "", label: "-- Sélectionner --" },
                 ...availableTypes.map((ageType) => ({
                   value: ageType.id,
-                  label: ageType.displayLabel || `${ageType.label} (${ageType.minAge}-${
-                    ageType.maxAge
-                  } ans)${
-                    ageType.outsideParentRoom ? " - Hors chambre parents" : ""
-                  }`,
+                  label:
+                    ageType.displayLabel ||
+                    `${ageType.label} (${ageType.minAge}-${
+                      ageType.maxAge
+                    } ans)${
+                      ageType.outsideParentRoom ? " - Hors chambre parents" : ""
+                    }`,
                 })),
               ]}
             />
@@ -260,8 +271,31 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
         const currentAgeType = ageTypes.find((at) => at.id === row.ageTypeId);
         const baseType = currentAgeType?.baseType as BaseType;
 
+        // Récupérer le prix d'achat si on est en mode SALE et qu'on a les données
+        let purchasePrice: number | null = null;
+        if (
+          pricingType === PricingType.SALE &&
+          purchasePricingData &&
+          currentDate &&
+          row.ageTypeId
+        ) {
+          purchasePrice = getPriceForAgeType(
+            purchasePricingData,
+            currentDate,
+            roomPricing.roomId,
+            row.ageTypeId,
+            position
+          );
+        }
+
         return (
           <div className="flex flex-col items-center">
+            {/* Afficher le prix d'achat au-dessus du champ si disponible */}
+            {purchasePrice !== null && (
+              <div className="text-xs text-red-600 font-medium mb-1">
+                Achat: {parseFloat(purchasePrice.toFixed(1))}
+              </div>
+            )}
             {/* Champ de saisie du prix avec validation numérique */}
             <Input
               type="number"
@@ -289,7 +323,15 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
       PositionCell.displayName = `PositionCell_${sectionKey}_${position}`;
       return PositionCell;
     },
-    [ageTypes, updateCell, getPositionLabel]
+    [
+      ageTypes,
+      updateCell,
+      getPositionLabel,
+      purchasePricingData,
+      currentDate,
+      pricingType,
+      roomPricing.roomId,
+    ]
   );
 
   /**
@@ -520,7 +562,9 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
                         getSectionBaseType(section.key, false)
                       ).map((ageType) => ({
                         value: ageType.id,
-                        label: ageType.displayLabel || `${ageType.label} (${ageType.minAge}-${ageType.maxAge} ans)`,
+                        label:
+                          ageType.displayLabel ||
+                          `${ageType.label} (${ageType.minAge}-${ageType.maxAge} ans)`,
                       })),
                     ]}
                   />

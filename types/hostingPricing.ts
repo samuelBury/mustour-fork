@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Control, UseFormSetValue } from "react-hook-form";
+import { PricingType } from "@prisma/client";
 
 export interface AgeTypeFormData {
   id: string;
@@ -513,6 +514,41 @@ export interface PricingBatch {
 // Alias pour compatibilité arrière (temporaire)
 export type PurchaseBatch = PricingBatch;
 
+// Type for preloaded purchase pricing state
+export interface PreloadPurchasePricingState {
+  purchaseDates: Record<string, PreloadedDatePricing>; // Key: ISO date string
+  summary: {
+    totalDates: number;
+    loadedDates: number;
+    datesWithData: number;
+    totalRooms: number;
+    totalAgeTypes: number;
+  };
+  isLoading: boolean;
+  isPreloadComplete: boolean;
+  error?: string;
+}
+
+export interface PreloadedDatePricing {
+  date: string;
+  pricingDateId: string;
+  hasData: boolean;
+  rooms: Array<{
+    roomId: string;
+    roomName: string;
+    basePrice: number;
+    minimumPrice: number;
+    ageTypePrices: Array<{
+      ageTypeId: string;
+      ageTypeName: string;
+      position: number;
+      price: number;
+    }>;
+  }>;
+  isLoaded: boolean;
+  error?: string;
+}
+
 export interface PricingFormProps {
   ageTypes: AgeTypeFormData[];
   roomsPricing: RoomPricing[];
@@ -540,4 +576,7 @@ export interface PricingFormProps {
     currentIndex: number
   ) => number;
   organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
+  purchasePricingData?: PreloadPurchasePricingState;
+  currentDate?: Date | string;
+  pricingType?: PricingType;
 }

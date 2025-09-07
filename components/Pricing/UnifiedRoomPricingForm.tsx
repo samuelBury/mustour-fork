@@ -11,8 +11,10 @@ import {
   OrganizedAgeTypes,
   RoomPricingMode,
   AgeTypePrice,
+  PreloadPurchasePricingState,
 } from "@/types/hostingPricing";
 import { AgeTypeLink } from "@/components/Links";
+import { PricingType } from "@prisma/client";
 
 interface PricingActions {
   updateBasePrice: (roomId: string, price: number) => void;
@@ -44,6 +46,9 @@ interface UnifiedRoomPricingFormProps {
     currentIndex: number
   ) => number;
   organizeAgeTypes: (roomPricing: RoomPricing) => OrganizedAgeTypes;
+  purchasePricingData?: PreloadPurchasePricingState;
+  currentDate?: Date | string;
+  pricingType?: PricingType;
 }
 
 // Open/Closed Principle: Composant base extensible
@@ -300,6 +305,9 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
   control,
   setValue,
   actions,
+  purchasePricingData,
+  currentDate,
+  pricingType,
 }) => {
   const isBulkMode = mode.type === "bulk";
 
@@ -383,6 +391,9 @@ const UnifiedRoomPricingForm: React.FC<UnifiedRoomPricingFormProps> = ({
         ageTypes={ageTypes}
         roomPricing={roomPricing}
         onUpdatePricing={handleUpdatePricing}
+        purchasePricingData={purchasePricingData}
+        currentDate={currentDate}
+        pricingType={pricingType}
       />
 
       <BasePricingFields

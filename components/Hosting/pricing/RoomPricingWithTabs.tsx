@@ -304,6 +304,9 @@ const RoomPricingWithTabs: React.FC<
     getAgeTypeLabel,
     getAgeTypePosition,
     organizeAgeTypes,
+    purchasePricingData: preloadedPurchasePricing,
+    currentDate: saleDatesWrapped?.activeDate?.date || currentPricingDate.date,
+    pricingType: activeTab,
   };
 
   // === Loading ===
@@ -429,6 +432,9 @@ const RoomPricingWithTabs: React.FC<
                     type: "single",
                     roomIds: [ui.selectedRoomForPricing!],
                   }}
+                  purchasePricingData={preloadedPurchasePricing}
+                  currentDate={saleDatesWrapped?.activeDate?.date || currentPricingDate.date}
+                  pricingType={activeTab}
                 />
 
                 <div className="flex justify-end gap-3 pt-4 border-t">
