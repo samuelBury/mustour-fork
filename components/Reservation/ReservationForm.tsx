@@ -42,7 +42,6 @@ export default function ReservationForm({
     isSubmitting,
     isNewReservation,
     selectedTrip,
-    reset,
   } = useReservation({
     initialData,
     initialTrip,

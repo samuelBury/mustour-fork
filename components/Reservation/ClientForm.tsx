@@ -14,11 +14,10 @@ import {
   UseFormWatch,
   Controller,
   UseFormSetValue,
-  UseFormRegisterReturn,
 } from "react-hook-form";
 import { ExtendedTemporaryClientData } from "@/types/reservation";
 import { useClientSearch } from "@/hooks/useClientSearch";
-import { useState, forwardRef, useEffect } from "react";
+import { useState, forwardRef } from "react";
 import Image from "next/image";
 import { Client } from "@prisma/client";
 import Button from "@/components/Button";
@@ -36,10 +35,10 @@ interface SearchableInputProps {
   onSelectClient: (client: Client) => void;
   showResults: boolean;
   activeField: string | null;
-  register: UseFormRegisterReturn;
+  control: Control<ExtendedTemporaryClientData>;
+  name: keyof ExtendedTemporaryClientData;
   type?: string;
   style?: React.CSSProperties;
-  currentValue: string;
 }
 
 const SearchableInput = forwardRef<HTMLInputElement, SearchableInputProps>(
@@ -54,79 +53,86 @@ const SearchableInput = forwardRef<HTMLInputElement, SearchableInputProps>(
       onSelectClient,
       showResults,
       activeField,
-      register,
+      control,
+      name,
       type = "text",
       style,
-      currentValue,
     },
     ref
   ) => {
     return (
-      <div className="relative">
-        <LabelBlock label={label} error={error}>
-          <div className="flex items-center">
-            <Input
-              type={type}
-              placeholder={placeholder}
-              style={style}
-              {...register}
-              onChange={(e) => {
-                register.onChange(e);
-                onSearch(e.target.value, searchField);
-              }}
-              onBlur={register.onBlur}
-              className="pr-10"
-              ref={ref}
-            />
-            <Button
-              variant="transparent"
-              className="absolute right-2 cursor-pointer hover:opacity-70 transition-opacity"
-              onClick={() => {
-                if (currentValue) onSearch(currentValue, searchField);
-              }}
-            >
-              <Image
-                src="/svgs/icons/search.svg"
-                alt="Search"
-                width={20}
-                height={20}
-              />
-            </Button>
-          </div>
-        </LabelBlock>
-        {showResults &&
-          activeField === searchField &&
-          searchResults.length > 0 && (
-            <div
-              className="absolute z-50 left-0 right-0 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto"
-              style={{ top: "calc(100% + 4px)" }}
-            >
-              {searchResults.map((client: Client) => (
-                <div
-                  key={client.id}
-                  className="px-4 py-2 hover:bg-gray-100 cursor-pointer"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    console.log("Clicking on client:", client);
-                    onSelectClient(client);
+      <Controller
+        name={name}
+        control={control}
+        render={({ field }) => (
+          <div className="relative">
+            <LabelBlock label={label} error={error}>
+              <div className="flex items-center">
+                <Input
+                  type={type}
+                  placeholder={placeholder}
+                  style={style}
+                  value={field.value || ""}
+                  onChange={(e) => {
+                    field.onChange(e.target.value);
+                    onSearch(e.target.value, searchField);
+                  }}
+                  onBlur={field.onBlur}
+                  name={field.name}
+                  className="pr-10"
+                  ref={ref}
+                />
+                <Button
+                  variant="transparent"
+                  type="button"
+                  className="absolute right-2 cursor-pointer hover:opacity-70 transition-opacity"
+                  onClick={() => {
+                    if (field.value) onSearch(String(field.value), searchField);
                   }}
                 >
-                  <div className="font-semibold">
-                    {client.lastName} {client.firstName}
-                  </div>
-                  <div className="text-sm text-gray-600">
-                    {searchField === "email" && client.email}
-                    {searchField === "phone" &&
-                      (client.phone || "Pas de téléphone")}
-                    {(searchField === "firstName" ||
-                      searchField === "lastName") &&
-                      client.email}
-                  </div>
+                  <Image
+                    src="/svgs/icons/search.svg"
+                    alt="Search"
+                    width={20}
+                    height={20}
+                  />
+                </Button>
+              </div>
+            </LabelBlock>
+            {showResults &&
+              activeField === searchField &&
+              searchResults.length > 0 && (
+                <div
+                  className="absolute z-50 left-0 right-0 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto"
+                  style={{ top: "calc(100% + 4px)" }}
+                >
+                  {searchResults.map((client: Client) => (
+                    <div
+                      key={client.id}
+                      className="px-4 py-2 hover:bg-gray-100 cursor-pointer"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        onSelectClient(client);
+                      }}
+                    >
+                      <div className="font-semibold">
+                        {client.lastName} {client.firstName}
+                      </div>
+                      <div className="text-sm text-gray-600">
+                        {searchField === "email" && client.email}
+                        {searchField === "phone" &&
+                          (client.phone || "Pas de téléphone")}
+                        {(searchField === "firstName" ||
+                          searchField === "lastName") &&
+                          client.email}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
-      </div>
+              )}
+          </div>
+        )}
+      />
     );
   }
 );
@@ -156,40 +162,35 @@ const ClientForm = ({
   const [showResults, setShowResults] = useState(false);
   const [activeField, setActiveField] = useState<string | null>(null);
 
-  // Déboguer les changements de valeurs
-  const watchedValues = watch();
-  
-  useEffect(() => {
-    console.log("All form values:", watchedValues);
-  }, [watchedValues]);
-
   const { searchResults, triggerSearch, selectClient } = useClientSearch({
     onClientSelect: (client: Client) => {
-      console.log("Client selected in form:", client);
-      try {
-        // Utiliser setValue pour chaque champ
-        setValue("firstName", client.firstName || "");
-        setValue("lastName", client.lastName || "");
-        setValue("email", client.email || "");
-        setValue("phone", client.phone || "");
-        setValue("civility", client.civility || "");
-        setValue("birthDate", client.birthDate 
-          ? new Date(client.birthDate).toISOString().split('T')[0]
-          : ""
-        );
-        setValue("birthPlace", client.birthPlace || "");
-        setValue("nationality", client.nationality || "");
-        setValue("profession", client.profession || "");
-        setValue("info", client.info || "");
-        setValue("rating", client.rating || 0);
-        setValue("company", client.companyId || "");
-        
-        console.log("All values set");
-        setShowResults(false);
-        setActiveField(null);
-      } catch (error) {
-        console.error("Error setting values:", error);
-      }
+      const setOptions = {
+        shouldValidate: true,
+        shouldDirty: true,
+        shouldTouch: true,
+      };
+
+      setValue("firstName", client.firstName || "", setOptions);
+      setValue("lastName", client.lastName || "", setOptions);
+      setValue("email", client.email || "", setOptions);
+      setValue("phone", client.phone || "", setOptions);
+      setValue("civility", client.civility || "", setOptions);
+      setValue(
+        "birthDate",
+        client.birthDate
+          ? new Date(client.birthDate).toISOString().split("T")[0]
+          : "",
+        setOptions
+      );
+      setValue("birthPlace", client.birthPlace || "", setOptions);
+      setValue("nationality", client.nationality || "", setOptions);
+      setValue("profession", client.profession || "", setOptions);
+      setValue("info", client.info || "", setOptions);
+      setValue("rating", client.rating || 0, setOptions);
+      setValue("company", client.companyId || "", setOptions);
+
+      setShowResults(false);
+      setActiveField(null);
     },
   });
 
@@ -245,9 +246,9 @@ const ClientForm = ({
           onSelectClient={selectClient}
           showResults={showResults}
           activeField={activeField}
-          register={register("lastName")}
+          control={control}
+          name="lastName"
           style={{ textTransform: "capitalize" }}
-          currentValue={watch("lastName") || ""}
         />
 
         <LabelBlock label="Né le" error={errors.birthDate?.message}>
@@ -314,9 +315,9 @@ const ClientForm = ({
           onSelectClient={selectClient}
           showResults={showResults}
           activeField={activeField}
-          register={register("firstName")}
+          control={control}
+          name="firstName"
           style={{ textTransform: "capitalize" }}
-          currentValue={watch("firstName") || ""}
         />
 
         <div className="grid grid-cols-6 gap-4">
@@ -404,9 +405,9 @@ const ClientForm = ({
         onSelectClient={selectClient}
         showResults={showResults}
         activeField={activeField}
-        register={register("email")}
+        control={control}
+        name="email"
         type="email"
-        currentValue={watch("email") || ""}
       />
 
       <SearchableInput
@@ -419,9 +420,9 @@ const ClientForm = ({
         onSelectClient={selectClient}
         showResults={showResults}
         activeField={activeField}
-        register={register("phone")}
+        control={control}
+        name="phone"
         type="tel"
-        currentValue={watch("phone") || ""}
       />
     </div>
   );

@@ -29,7 +29,6 @@ export const useReservation = ({
 }: UseReservationProps) => {
   const router = useRouter();
   const isNewReservation = !initialData?.id;
-
   const {
     control,
     register,
@@ -40,20 +39,28 @@ export const useReservation = ({
     formState: { errors, isSubmitting },
   } = useForm<ExtendedTemporaryClientData>({
     resolver: zodResolver(ExtendedTemporaryClientSchema),
-    defaultValues: {
-      civility: "",
-      firstName: initialData?.temporaryClient?.firstName || "",
-      lastName: initialData?.temporaryClient?.lastName || "",
-      email: initialData?.temporaryClient?.email || "",
-      phone: initialData?.temporaryClient?.phone || "",
-      birthDate: "",
-      birthPlace: "",
-      nationality: "",
-      profession: "",
-      rating: 0,
-      info: "",
-      company: "",
-    },
+    defaultValues: (() => {
+      const defaultClient: (Client | TemporaryClient) | null =
+        initialData?.client || initialData?.temporaryClient;
+      return {
+        civility: (defaultClient as Client)?.civility || "",
+        firstName: defaultClient?.firstName || "",
+        lastName: defaultClient?.lastName || "",
+        email: defaultClient?.email || "",
+        phone: defaultClient?.phone || "",
+        birthDate: (defaultClient as Client)?.birthDate
+          ? new Date((defaultClient as Client).birthDate)
+              .toISOString()
+              .split("T")[0]
+          : "",
+        birthPlace: (defaultClient as Client)?.birthPlace || "",
+        nationality: (defaultClient as Client)?.nationality || "",
+        profession: (defaultClient as Client)?.profession || "",
+        rating: (defaultClient as Client)?.rating || 0,
+        info: (defaultClient as Client)?.info || "",
+        company: (defaultClient as Client)?.companyId || "",
+      };
+    })(),
   });
 
   const submitReservation = async (tripId: string) => {
