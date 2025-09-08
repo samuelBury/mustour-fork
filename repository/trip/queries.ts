@@ -122,7 +122,6 @@ export async function searchActiveTrips(
     limit?: number;
   }
 ) {
-  const now = new Date();
   const {
     orderBy = "startDate",
     orderDirection = "asc",
@@ -131,9 +130,6 @@ export async function searchActiveTrips(
 
   const whereClause: Prisma.TripWhereInput = {
     organizationId,
-    endDate: {
-      gte: now, // Only active trips
-    },
   };
 
   // Only add search conditions if search is provided and has at least 2 characters

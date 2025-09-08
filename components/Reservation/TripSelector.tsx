@@ -15,20 +15,33 @@ interface TripSelectorProps {
 
 export const TripSelector = ({ onChange, error }: TripSelectorProps) => {
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [searchValue, setSearchValue] = useState("");
 
   const handleSearch = async (searchValue: string) => {
+    setSearchValue(searchValue);
+
     if (searchValue.length < 2) {
       setTrips([]);
+      setHasSearched(false);
       return;
     }
 
+    setIsLoading(true);
+    setHasSearched(false);
+
     try {
       const result = await searchTrips(searchValue);
+      console.log("result", result);
       if (result.success && result.data) {
         setTrips(result.data);
       }
     } catch (error) {
       setTrips([]);
+    } finally {
+      setIsLoading(false);
+      setHasSearched(true);
     }
   };
 
@@ -66,6 +79,10 @@ export const TripSelector = ({ onChange, error }: TripSelectorProps) => {
     link: trip.id,
   }));
 
+  const shouldShowEmptyState =
+    searchValue.length >= 2 && hasSearched && trips.length === 0;
+  const shouldShowLoader = searchValue.length >= 2 && isLoading;
+
   return (
     <div>
       <LabelBlock
@@ -77,19 +94,40 @@ export const TripSelector = ({ onChange, error }: TripSelectorProps) => {
           content: "relative",
         }}
       >
-        <Autocomplete
-          suggestions={suggestions}
-          renderItem={renderTripItem}
-          onSelect={handleSelect}
-          onSearch={handleSearch}
-          placeholder="Rechercher par code ou nom de voyage..."
-          classNames={{
-            container: "w-full",
-            input: "w-full px-3 py-2 outline-none border-0",
-            list: "border border-slate-200 shadow-lg max-h-60 overflow-y-auto z-50",
-            item: "px-4 py-3 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 transition-colors",
-          }}
-        />
+        <div className="relative">
+          <Autocomplete
+            suggestions={suggestions}
+            renderItem={renderTripItem}
+            onSelect={handleSelect}
+            onSearch={handleSearch}
+            placeholder="Rechercher par code ou nom de voyage..."
+            classNames={{
+              container: "w-full",
+              input: "w-full px-3 py-2 outline-none border-0",
+              list: "border border-slate-200 shadow-lg max-h-60 overflow-y-auto z-50",
+              item: "px-4 py-3 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 transition-colors",
+            }}
+          />
+
+          {(shouldShowLoader || shouldShowEmptyState) && (
+            <div className="absolute top-full left-0 w-full bg-white border border-slate-200 shadow-lg z-50">
+              {shouldShowLoader && (
+                <div className="px-4 py-3 text-gray-500 text-center">
+                  <div className="flex items-center justify-center gap-2">
+                    <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin"></div>
+                    Recherche en cours...
+                  </div>
+                </div>
+              )}
+
+              {shouldShowEmptyState && (
+                <div className="px-4 py-3 text-gray-500 text-center">
+                  Aucun voyage trouvé
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </LabelBlock>
     </div>
   );
