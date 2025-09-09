@@ -7,6 +7,7 @@ const LabelBlock = ({
   className,
   error,
   icon: Icon,
+  withColon = true,
 }: {
   children?: React.ReactNode;
   label: string;
@@ -18,6 +19,7 @@ const LabelBlock = ({
     containerOuter?: string;
   };
   icon?: React.ComponentType<{ className?: string }> | React.ReactElement;
+  withColon?: boolean;
 }) => {
   return (
     <div
@@ -41,7 +43,7 @@ const LabelBlock = ({
         >
           {Icon &&
             (React.isValidElement(Icon) ? Icon : <Icon className="w-4 h-4" />)}
-          {label} :
+          {label} {withColon && ":"}
         </div>
         {children && (
           <div

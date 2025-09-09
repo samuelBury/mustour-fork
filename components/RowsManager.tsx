@@ -28,13 +28,13 @@ function RowsManager<T>({
         <div key={index} className="flex items-center gap-2">
           {renderRow(value, index)}
 
-          <button
-            type="button"
+          <Button
             onClick={() => onRemove(index)}
             className="p-2 text-red-500 hover:text-red-600"
+            variant="transparent"
           >
             <DeleteIcon size="lg" />
-          </button>
+          </Button>
         </div>
       ))}
 
