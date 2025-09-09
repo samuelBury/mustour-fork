@@ -476,25 +476,16 @@ export default function PricingPeriodForm({
                             className="w-4 h-4"
                           />
                         </Button>
+                      </div>
 
+                      <div className="mt-4">
                         <Button
-                          type="button"
-                          variant="outline"
+                          variant="transparent"
                           size="sm"
                           onClick={() => handleShowSubPeriodsClick(period)}
-                          title="Gérer les sous-périodes"
-                          className="bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200 p-2"
+                          title="Créer sous période"
                         >
-                          <ChevronRight
-                            className={`w-4 h-4 transition-transform ${
-                              selectedPeriodForSubPeriods?.id === period.id &&
-                              editingMultiRoomPricingForPeriodId !==
-                                period.id &&
-                              showingPriceDetailsForPeriodId !== period.id
-                                ? "rotate-90"
-                                : ""
-                            }`}
-                          />
+                          Créer sous période
                         </Button>
                       </div>
                     </div>
@@ -522,7 +513,6 @@ export default function PricingPeriodForm({
                     hostingId && (
                       <div className="border-t p-0">
                         {" "}
-                        {/* p-0 pour que PeriodMultiRoomPricing gère son propre padding */}
                         <PeriodMultiRoomPricing
                           hostingId={hostingId}
                           periodId={period.id as string}

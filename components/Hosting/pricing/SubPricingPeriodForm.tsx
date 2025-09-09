@@ -87,7 +87,7 @@ export default function SubPricingPeriodForm({
   };
 
   return (
-    <div className="flex flex-col gap-6 mt-6">
+    <div className="flex flex-col mt-6">
       <BlockTitle
         title={`Sous-périodes pour "${parentName}"`}
         icon={<Filter className="w-5 h-5 text-white" />}
@@ -106,7 +106,7 @@ export default function SubPricingPeriodForm({
       >
         {isLoading ? (
           <div className="py-8 text-center">Chargement...</div>
-        ) : subPeriods.length === 0 ? (
+        ) : subPeriods.length === 0 && !showForm ? (
           <div className="py-6 text-center bg-gray-50 rounded-md">
             <p className="text-gray-500 mb-4">
               Aucune sous-période définie pour cette période tarifaire
@@ -124,7 +124,7 @@ export default function SubPricingPeriodForm({
               <Plus className="w-4 h-4" /> Ajouter une sous-période
             </Button>
           </div>
-        ) : (
+        ) : subPeriods.length > 0 ? (
           <div className="grid gap-5">
             {subPeriods.map((period) => (
               <div
@@ -176,7 +176,6 @@ export default function SubPricingPeriodForm({
                   <div className="flex flex-col justify-center p-3 bg-gray-50 border-l border-gray-200">
                     <div className="space-y-1">
                       <Button
-                        type="button"
                         variant="outline"
                         size="sm"
                         onClick={() => handleEditSubPeriod(period)}
@@ -187,7 +186,6 @@ export default function SubPricingPeriodForm({
                       </Button>
 
                       <Button
-                        type="button"
                         variant="outline"
                         size="sm"
                         onClick={() =>
@@ -200,7 +198,6 @@ export default function SubPricingPeriodForm({
                       </Button>
 
                       <Button
-                        type="button"
                         variant="outline"
                         size="sm"
                         onClick={() =>
@@ -213,7 +210,6 @@ export default function SubPricingPeriodForm({
                       </Button>
 
                       <Button
-                        type="button"
                         variant="outline"
                         size="sm"
                         onClick={() =>
@@ -269,7 +265,7 @@ export default function SubPricingPeriodForm({
               </div>
             ))}
           </div>
-        )}
+        ) : null}
       </BlockTitle>
 
       {/* Formulaire */}
