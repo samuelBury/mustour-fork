@@ -15,7 +15,7 @@ import { Modal } from "@/components/ui/Modal";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
-import { AgeTypeLink } from "@/components/Links";
+import { ParamSettingLink } from "@/components/Links";
 
 interface AgencySeatsTabProps {
   flight: FlightWithMaxBaggageWeight;
@@ -276,7 +276,7 @@ const AgencySeatsTab: React.FC<AgencySeatsTabProps> = ({
                       <tr>
                         <th className="py-2 px-3 text-sm border text-center">
                           Type client
-                          <AgeTypeLink className="self-end" />
+                          <ParamSettingLink className="self-end" />
                         </th>
                         <th className="py-2 px-3 text-sm border text-center">
                           Catégorie

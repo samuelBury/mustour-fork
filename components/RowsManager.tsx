@@ -3,6 +3,7 @@ import { twMerge } from "tailwind-merge";
 import DeleteIcon from "./icons/DeleteIcon";
 import NewFolderIcon from "./icons/NewFolderIcon";
 import Button from "./Button";
+import { SettingsLink } from "./Hosting/RoomDetails/RoomDetailsUtils";
 
 interface RowsManagerProps<T> {
   values: T[];
@@ -38,9 +39,12 @@ function RowsManager<T>({
         </div>
       ))}
 
-      <Button variant="transparent" onClick={onAdd}>
-        <NewFolderIcon size="lg" />
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button variant="transparent" onClick={onAdd}>
+          <NewFolderIcon size="lg" />
+        </Button>
+        <SettingsLink className="w-10" title="Ajouter un type de lit" />
+      </div>
     </div>
   );
 }

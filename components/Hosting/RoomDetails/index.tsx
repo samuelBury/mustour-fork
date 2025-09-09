@@ -29,7 +29,7 @@ import {
   EquipmentSection,
 } from "./RoomDetailsComponents";
 import { RoomSectionManager } from "./RoomSectionManager";
-import { blockTitleBaseClassNames, SettingsLink } from "./RoomDetailsUtils";
+import { blockTitleBaseClassNames } from "./RoomDetailsUtils";
 import { isEmpty } from "@/utils/checker";
 
 // Type definitions for the component
@@ -279,6 +279,8 @@ const RoomDetails = ({
     );
   }
 
+  const values = watch();
+
   return (
     <div className="flex flex-col gap-10 my-10">
       {/* Détails de la chambre */}
@@ -332,7 +334,7 @@ const RoomDetails = ({
       {hasSections ? (
         <BlockTitle
           color="#C7B198"
-          title="Chambres et salons"
+          title={`${values.type} ${values.name}`}
           classNames={{
             ...blockTitleBaseClassNames,
             content:
@@ -354,11 +356,6 @@ const RoomDetails = ({
             content:
               "bg-lightBrown relative flex-row justify-between items-end gap-4 border border-lightBrown2 rounded-b-lg bg-cover bg-center overflow-hidden",
           }}
-          rightElement={
-            <div className="flex items-center gap-2">
-              <SettingsLink className="w-10" title="Ajouter un type de lit" />
-            </div>
-          }
         >
           <div className="w-full">
             <BedsSection

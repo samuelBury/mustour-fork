@@ -13,7 +13,7 @@ import {
   AgeTypePrice,
   PreloadPurchasePricingState,
 } from "@/types/hostingPricing";
-import { AgeTypeLink } from "@/components/Links";
+import { ParamSettingLink } from "@/components/Links";
 import { PricingType } from "@prisma/client";
 import { getRoomPricingForDate } from "@/hooks/hosting/usePreloadPurchasePricing";
 
@@ -270,7 +270,7 @@ export const AgeTypePricingSections: React.FC<{
         bgColor="bg-blue-50"
         borderColor="border-blue-200"
       >
-        <AgeTypeLink className="mb-2" />
+        <ParamSettingLink className="mb-2" />
         <AgeTypeSection
           items={adultTypes}
           roomIndex={roomIndex}
@@ -295,7 +295,7 @@ export const AgeTypePricingSections: React.FC<{
         bgColor="bg-green-50"
         borderColor="border-green-200"
       >
-        <AgeTypeLink className="mb-2" />
+        <ParamSettingLink className="mb-2" />
         <AgeTypeSection
           items={regularTypes}
           roomIndex={roomIndex}
@@ -321,7 +321,7 @@ export const AgeTypePricingSections: React.FC<{
           bgColor="bg-orange-50"
           borderColor="border-orange-300"
         >
-          <AgeTypeLink className="mb-2" />
+          <ParamSettingLink className="mb-2" />
           <AgeTypeSection
             items={outsideParentRoomTypes}
             isVertical

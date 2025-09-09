@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   useFieldArray,
   Control,
@@ -7,10 +6,10 @@ import {
 } from "react-hook-form";
 import { RoomTypeFormData, RoomSection } from "@/types/hosting";
 import Button from "@/components/Button";
-import Select from "@/components/Form/Select";
 import { RoomSectionForm } from "./RoomSectionForm";
 import DeleteIcon from "@/components/icons/DeleteIcon";
 import NewFolderIcon from "@/components/icons/NewFolderIcon";
+import BlockSelect from "@/components/BlockSelect";
 
 interface RoomSectionManagerProps {
   register: UseFormRegister<RoomTypeFormData>;
@@ -23,9 +22,6 @@ export const RoomSectionManager = ({
   errors,
   control,
 }: RoomSectionManagerProps) => {
-  const [selectedType, setSelectedType] = useState<"BEDROOM" | "LIVING_ROOM">(
-    "BEDROOM"
-  );
   const { fields, append, remove, update } = useFieldArray({
     control,
     name: "sections",
@@ -33,7 +29,7 @@ export const RoomSectionManager = ({
 
   const addSection = () => {
     append({
-      type: selectedType,
+      type: "BEDROOM",
       view: "",
       regularBeds: [{ bedType: "", bedCount: 0, adultCount: 0, childCount: 0 }],
       extraBeds: [{ bedType: "", bedCount: 0, adultCount: 0, childCount: 0 }],
@@ -49,10 +45,29 @@ export const RoomSectionManager = ({
     }
   };
 
+  const handleSectionTypeChange = (index: number, newType: string) => {
+    const section = fields[index] as RoomSection;
+    update(index, { ...section, type: newType as "BEDROOM" | "LIVING_ROOM" });
+  };
+
   const visibleSections = fields.filter((field) => {
     const section = field as RoomSection;
     return !section.toDelete;
   });
+
+  const getSectionNumber = (
+    currentIndex: number,
+    type: "BEDROOM" | "LIVING_ROOM"
+  ) => {
+    let count = 1;
+    for (let i = 0; i < currentIndex; i++) {
+      const section = visibleSections[i] as RoomSection;
+      if (section.type === type) {
+        count++;
+      }
+    }
+    return count;
+  };
 
   return (
     <div className="space-y-6">
@@ -60,27 +75,6 @@ export const RoomSectionManager = ({
         <h3 className="text-lg font-bold text-black-500">
           Chambres et salons imbriqués
         </h3>
-        <div className="flex gap-2 items-center">
-          <Select
-            value={selectedType}
-            onChange={(e) =>
-              setSelectedType(e.target.value as "BEDROOM" | "LIVING_ROOM")
-            }
-            options={[
-              { value: "BEDROOM", label: "Chambre" },
-              { value: "LIVING_ROOM", label: "Salon" },
-            ]}
-            className="w-40"
-          />
-          <Button
-            type="button"
-            onClick={addSection}
-            className="flex items-center gap-2"
-          >
-            <NewFolderIcon />
-            Ajouter
-          </Button>
-        </div>
       </div>
 
       {visibleSections.length > 0 ? (
@@ -88,33 +82,50 @@ export const RoomSectionManager = ({
           {visibleSections.map((section, index) => {
             const actualIndex = fields.findIndex((f) => f.id === section.id);
             const sectionData = section as RoomSection;
+            const sectionNumber = getSectionNumber(index, sectionData.type);
 
             return (
-              <div
+              <BlockSelect
                 key={section.id}
-                className="border rounded-lg p-6 bg-gray-50"
+                color="#C7B198"
+                selectOptions={[
+                  { value: "BEDROOM", label: `Chambre ${sectionNumber}` },
+                  { value: "LIVING_ROOM", label: `Salon ${sectionNumber}` },
+                ]}
+                selectedValue={sectionData.type}
+                onSelectChange={(newType) =>
+                  handleSectionTypeChange(actualIndex, newType)
+                }
+                rightElement={
+                  <div className="flex justify-between w-full">
+                    <Button
+                      type="button"
+                      variant="transparent"
+                      onClick={() => handleRemoveSection(actualIndex)}
+                    >
+                      <DeleteIcon size="lg" />
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={addSection}
+                      className="flex items-center gap-2"
+                    >
+                      <NewFolderIcon />
+                      Ajouter
+                    </Button>
+                  </div>
+                }
+                classNames={{
+                  content: "bg-gray-50 border border-lightBrown2 rounded-b-lg",
+                }}
               >
-                <div className="flex justify-between items-start mb-4">
-                  <h4 className="text-md font-semibold">
-                    {sectionData.type === "BEDROOM" ? "Chambre" : "Salon"}{" "}
-                    {index + 1}
-                  </h4>
-                  <Button
-                    type="button"
-                    variant="transparent"
-                    onClick={() => handleRemoveSection(actualIndex)}
-                  >
-                    <DeleteIcon size="lg" />
-                  </Button>
-                </div>
-
                 <RoomSectionForm
                   register={register}
                   errors={errors}
                   control={control}
                   sectionIndex={actualIndex}
                 />
-              </div>
+              </BlockSelect>
             );
           })}
         </div>

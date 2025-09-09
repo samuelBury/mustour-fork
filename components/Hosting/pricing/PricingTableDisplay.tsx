@@ -15,7 +15,7 @@ import { CLIENT_TYPE_OPTIONS, BaseType, ICON_OPTIONS } from "@/types/age-types";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import Image from "@/components/Image/Image";
-import { AgeTypeLink } from "@/components/Links";
+import { ParamSettingLink } from "@/components/Links";
 import { getPriceForAgeType } from "@/hooks/hosting/usePreloadPurchasePricing";
 import type { PreloadPurchasePricingState } from "@/types/hostingPricing";
 import { PricingType } from "@prisma/client";
@@ -537,7 +537,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
                 }}
               />
               <div className="flex items-center gap-2 mt-4">
-                <AgeTypeLink />
+                <ParamSettingLink />
                 {activeAddSelect === section.key ? (
                   <Select
                     value=""

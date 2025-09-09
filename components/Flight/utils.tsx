@@ -25,7 +25,7 @@ import Image from "../Image/Image";
 import { WatchedPurchaseCostCell } from "./WatchedPurchaseCostCell";
 import { WatchedAirportTaxCell } from "./WatchedAirportTaxCell";
 import { SeatPurchaseData } from "@/types/seatPurchase";
-import { AgeTypeLink } from "@/components/Links";
+import { ParamSettingLink } from "@/components/Links";
 import { WatchedPriceByPaxCell } from "./WatchedPriceByPaxCell";
 import { currencyOptions } from "@/app/constants/currencies";
 // Constantes visuelles
@@ -447,7 +447,7 @@ const ClientTypeCell = ({
 
         return (
           <div className="flex flex-col items-center gap-1">
-            <AgeTypeLink className="self-end" />
+            <ParamSettingLink className="self-end" />
             <Select
               {...field}
               value={currentValue as string | number}
@@ -508,7 +508,7 @@ const CurrencyCell = ({
       render={({ field }) => (
         <Select
           {...field}
-          value={field.value as string || "EUR"}
+          value={(field.value as string) || "EUR"}
           options={currencyOptions}
           disabled={disabled}
           className="w-fit p-2 border rounded"
