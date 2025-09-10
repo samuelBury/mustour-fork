@@ -161,7 +161,8 @@ export const personnelSchema = z.object({
   role: z.string().min(1, "Le rôle est requis"),
   email: z
     .union([z.string().email("Email invalide"), z.literal(""), z.null()])
-    .optional(),
+    .optional()
+    .nullable(),
   phone: z
     .string()
     .regex(
@@ -169,7 +170,8 @@ export const personnelSchema = z.object({
       "Numéro de téléphone invalide"
     )
     .optional()
-    .or(z.literal("")),
+    .or(z.literal(""))
+    .nullable(),
   id: z.string().optional(),
   dbId: z.string().optional(),
   toDelete: z.boolean().optional().nullable(),
