@@ -28,6 +28,7 @@ import { useHostingContext } from "@/contexts/hostingContext";
 import { toast } from "@/components/ui/use-toast";
 import Toggle from "@/components/Form/Toggle";
 import OptionsIcon from "../OptionsIcon";
+import { roomTypeSelectOptions } from "@/app/constants/hosting";
 // Types
 export type FormProps = {
   register: UseFormRegister<RoomTypeFormData>;
@@ -103,6 +104,7 @@ export const RoomDetailsForm = ({
                     onChange={(e) => field.onChange(e.target.value)}
                     options={[
                       { label: "Sélectionnez un type de chambre", value: "" },
+                      ...roomTypeSelectOptions,
                       ...(settings?.roomTypes?.map((type) => ({
                         label: type.label,
                         value: type.value,

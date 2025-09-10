@@ -44,3 +44,9 @@ export const halfBoardVariants = [
   { value: "lunch-dinner", label: "Déjeuner + Dîner" },
   { value: "breakfast-dinner", label: "Petit-déjeuner + Dîner" },
 ];
+
+export const roomTypeSelectOptions = [
+  { label: "Chambre", value: "room" },
+  { label: "Suite", value: "suite" },
+  { label: "Studio", value: "studio" },
+];

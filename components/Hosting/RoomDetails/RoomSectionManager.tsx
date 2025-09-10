@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import {
   useFieldArray,
   Control,
@@ -15,6 +16,7 @@ interface RoomSectionManagerProps {
   register: UseFormRegister<RoomTypeFormData>;
   errors: FieldErrors<RoomTypeFormData>;
   control: Control<RoomTypeFormData>;
+  shouldInitializeEmpty?: boolean;
   onVisibleChange?: (hasVisibleSections: boolean) => void;
 }
 
@@ -22,12 +24,15 @@ export const RoomSectionManager = ({
   register,
   errors,
   control,
+  shouldInitializeEmpty,
   onVisibleChange,
 }: RoomSectionManagerProps) => {
   const { fields, append, remove, update } = useFieldArray({
     control,
     name: "sections",
   });
+  
+  const hasInitialized = useRef(false);
 
   const addSection = () => {
     append({
@@ -73,6 +78,15 @@ export const RoomSectionManager = ({
     }
     return count;
   };
+
+  // Initialize with empty bedroom if needed  
+  if (shouldInitializeEmpty && fields.length === 0 && !hasInitialized.current) {
+    hasInitialized.current = true;
+    // We need to use setTimeout to avoid the render update error
+    setTimeout(() => {
+      addSection();
+    }, 0);
+  }
 
   return (
     <div className="space-y-6">

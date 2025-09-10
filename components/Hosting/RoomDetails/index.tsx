@@ -77,6 +77,7 @@ const RoomDetails = ({
   const [activateSections, setActivateSections] = useState(
     !!(defaultValues?.sections && defaultValues.sections.length > 0)
   );
+  const [shouldInitialize, setShouldInitialize] = useState(false);
   const [roomPlanPhoto, setRoomPlanPhoto] = useState<File | string | null>(
     defaultValues?.roomPlanPhoto || null
   );
@@ -289,7 +290,13 @@ const RoomDetails = ({
 
       {!activateSections && (
         <div className="flex justify-center">
-          <Button variant="primary" onClick={() => setActivateSections(true)}>
+          <Button
+            variant="primary"
+            onClick={() => {
+              setActivateSections(true);
+              setShouldInitialize(true);
+            }}
+          >
             {`Détails de la ${values.type || "chambre"}`}
           </Button>
         </div>
@@ -310,9 +317,11 @@ const RoomDetails = ({
             register={register}
             errors={errors}
             control={control}
+            shouldInitializeEmpty={shouldInitialize}
             onVisibleChange={(hasVisible) => {
               if (!hasVisible) {
                 setActivateSections(false);
+                setShouldInitialize(false);
               } else {
                 setActivateSections(true);
               }
