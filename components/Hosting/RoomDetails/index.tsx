@@ -25,7 +25,6 @@ import {
   RoomDetailsForm,
   RoomPhotosSection,
   RoomDescriptionSection,
-  BedsSection,
   EquipmentSection,
 } from "./RoomDetailsComponents";
 import { RoomSectionManager } from "./RoomSectionManager";
@@ -74,6 +73,10 @@ const RoomDetails = ({
   const [roomPhoto, setRoomPhoto] = useState<File | string | null>(
     photo || defaultValues?.photo || null
   );
+
+  const [activateSections, setActivateSections] = useState(
+    !!(defaultValues?.sections && defaultValues.sections.length > 0)
+  );
   const [roomPlanPhoto, setRoomPlanPhoto] = useState<File | string | null>(
     defaultValues?.roomPlanPhoto || null
   );
@@ -82,10 +85,6 @@ const RoomDetails = ({
   const [showCard, setShowCard] = useState(false);
 
   const isUpdate = !!defaultValues?.id;
-
-  // Check if defaultValues has sections
-  const hasSectionsInDefaultValues =
-    defaultValues?.sections && defaultValues.sections.length > 0;
 
   // Form
   const {
@@ -100,16 +99,8 @@ const RoomDetails = ({
     defaultValues: {
       ...defaultValues,
       photos: defaultValues?.photos || [],
-      regularBeds: hasSectionsInDefaultValues
-        ? []
-        : isEmpty(defaultValues?.regularBeds)
-        ? [{ bedType: "" }]
-        : defaultValues?.regularBeds,
-      extraBeds: hasSectionsInDefaultValues
-        ? []
-        : isEmpty(defaultValues?.extraBeds)
-        ? [{ bedType: "" }]
-        : defaultValues?.extraBeds,
+      regularBeds: [],
+      extraBeds: [],
       equipmentOptions:
         defaultValues?.equipmentOptions ||
         roomTypeOptions.equipmentOptions.reduce(
@@ -126,20 +117,16 @@ const RoomDetails = ({
         ? [{ label: "" }]
         : defaultValues?.supplyEquipment,
       sections:
-        defaultValues?.sections?.map((section: any) => ({
+        defaultValues?.sections?.map((section) => ({
           ...section,
           dbId: section.id || section.dbId, // Conserver l'ID de la base de données
-          regularBeds:
-            section.regularBeds?.filter((bed: any) => bed.bedType) || [],
-          extraBeds: section.extraBeds?.filter((bed: any) => bed.bedType) || [],
+          regularBeds: section.regularBeds?.filter((bed) => bed.bedType) || [],
+          extraBeds: section.extraBeds?.filter((bed) => bed.bedType) || [],
         })) || [],
       id: defaultValues?.id || undefined,
       hostingId: defaultValues?.hostingId || hostingId,
     },
   });
-
-  const sections = watch("sections") || [];
-  const hasSections = sections.filter((s: any) => !s.toDelete).length > 0;
 
   // Submit
   const onSubmit = async (data: RoomTypeFormData) => {
@@ -300,6 +287,40 @@ const RoomDetails = ({
         />
       </BlockTitle>
 
+      {!activateSections && (
+        <div className="flex justify-center">
+          <Button variant="primary" onClick={() => setActivateSections(true)}>
+            {`Détails de la ${values.type || "chambre"}`}
+          </Button>
+        </div>
+      )}
+
+      {/* Lits ou Sections */}
+      {activateSections && (
+        <BlockTitle
+          color="#C7B198"
+          title={`${values.type} ${values.name}`}
+          classNames={{
+            ...blockTitleBaseClassNames,
+            content:
+              "bg-lightBrown relative flex-col gap-4 border border-lightBrown2 rounded-b-lg bg-cover bg-center overflow-hidden",
+          }}
+        >
+          <RoomSectionManager
+            register={register}
+            errors={errors}
+            control={control}
+            onVisibleChange={(hasVisible) => {
+              if (!hasVisible) {
+                setActivateSections(false);
+              } else {
+                setActivateSections(true);
+              }
+            }}
+          />
+        </BlockTitle>
+      )}
+
       {/* Photos */}
       <BlockTitle
         color="#C7B198"
@@ -330,51 +351,6 @@ const RoomDetails = ({
         <RoomDescriptionSection register={register} errors={errors} />
       </BlockTitle>
 
-      {/* Lits ou Sections */}
-      {hasSections ? (
-        <BlockTitle
-          color="#C7B198"
-          title={`${values.type} ${values.name}`}
-          classNames={{
-            ...blockTitleBaseClassNames,
-            content:
-              "bg-lightBrown relative flex-col gap-4 border border-lightBrown2 rounded-b-lg bg-cover bg-center overflow-hidden",
-          }}
-        >
-          <RoomSectionManager
-            register={register}
-            errors={errors}
-            control={control}
-          />
-        </BlockTitle>
-      ) : (
-        <BlockTitle
-          color="#C7B198"
-          title="Lits"
-          classNames={{
-            ...blockTitleBaseClassNames,
-            content:
-              "bg-lightBrown relative flex-row justify-between items-end gap-4 border border-lightBrown2 rounded-b-lg bg-cover bg-center overflow-hidden",
-          }}
-        >
-          <div className="w-full">
-            <BedsSection
-              register={register}
-              errors={errors}
-              control={control}
-            />
-
-            <div className="mt-6 pt-6 border-t border-lightBrown2">
-              <RoomSectionManager
-                register={register}
-                errors={errors}
-                control={control}
-              />
-            </div>
-          </div>
-        </BlockTitle>
-      )}
-
       <BlockTitle
         color="#C7B198"
         title="Equipements et Options"
@@ -403,9 +379,7 @@ const RoomDetails = ({
           type="button"
           className="disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={isSubmitting}
-          onClick={handleSubmit(onSubmit, (errors) => {
-            console.log("errors", errors);
-          })}
+          onClick={handleSubmit(onSubmit)}
         >
           {isSubmitting ? "Enregistrement..." : "Enregistrer"}
         </Button>

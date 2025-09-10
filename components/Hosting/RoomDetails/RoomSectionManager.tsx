@@ -15,12 +15,14 @@ interface RoomSectionManagerProps {
   register: UseFormRegister<RoomTypeFormData>;
   errors: FieldErrors<RoomTypeFormData>;
   control: Control<RoomTypeFormData>;
+  onVisibleChange?: (hasVisibleSections: boolean) => void;
 }
 
 export const RoomSectionManager = ({
   register,
   errors,
   control,
+  onVisibleChange,
 }: RoomSectionManagerProps) => {
   const { fields, append, remove, update } = useFieldArray({
     control,
@@ -34,15 +36,18 @@ export const RoomSectionManager = ({
       regularBeds: [{ bedType: "", bedCount: 0, adultCount: 0, childCount: 0 }],
       extraBeds: [{ bedType: "", bedCount: 0, adultCount: 0, childCount: 0 }],
     });
+    if (onVisibleChange) onVisibleChange(true);
   };
 
   const handleRemoveSection = (index: number) => {
     const section = fields[index] as RoomSection;
+    const currentVisibleCount = visibleSections.length;
     if (section.dbId) {
       update(index, { ...section, toDelete: true });
     } else {
       remove(index);
     }
+    if (currentVisibleCount <= 1 && onVisibleChange) onVisibleChange(false);
   };
 
   const handleSectionTypeChange = (index: number, newType: string) => {
@@ -72,12 +77,19 @@ export const RoomSectionManager = ({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-bold text-black-500">
-          Chambres et salons imbriqués
-        </h3>
+        {visibleSections.length === 0 && (
+          <Button
+            type="button"
+            onClick={addSection}
+            className="flex items-center gap-2"
+          >
+            <NewFolderIcon />
+            Ajouter une section
+          </Button>
+        )}
       </div>
 
-      {visibleSections.length > 0 ? (
+      {visibleSections.length > 0 && (
         <div className="space-y-6">
           {visibleSections.map((section, index) => {
             const actualIndex = fields.findIndex((f) => f.id === section.id);
@@ -128,14 +140,6 @@ export const RoomSectionManager = ({
               </BlockSelect>
             );
           })}
-        </div>
-      ) : (
-        <div className="text-center text-gray-500 py-8">
-          <p>Aucune chambre ou salon imbriqué.</p>
-          <p className="text-sm mt-2">
-            Utilisez les boutons ci-dessus pour ajouter des chambres ou salons
-            dans cette chambre.
-          </p>
         </div>
       )}
     </div>

@@ -82,19 +82,8 @@ export const RoomDetailsForm = ({
       <div className="flex-1">
         <div className="grid grid-cols-12 gap-10">
           {/* Première ligne */}
-          <div className="col-span-5">
-            <FormInput
-              register={register}
-              errors={errors}
-              name="name"
-              label="Nom de la chambre"
-              placeholder="Nom de la chambre"
-              className="w-full h-full border-none outline-none"
-              containerClassName="w-full"
-            />
-          </div>
 
-          <div className="col-span-4">
+          <div className="col-span-5">
             <LabelBlock
               className={{
                 label: formColor,
@@ -123,6 +112,17 @@ export const RoomDetailsForm = ({
                 )}
               />
             </LabelBlock>
+          </div>
+
+          <div className="col-span-7">
+            <FormInput
+              register={register}
+              errors={errors}
+              name="name"
+              label="Nom de la chambre"
+              placeholder="Nom de la chambre"
+              // className="w-full max-w-none h-full border-none outline-none"
+            />
           </div>
 
           {/* Deuxième ligne */}

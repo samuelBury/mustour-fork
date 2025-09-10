@@ -243,16 +243,16 @@ export const TimeSelector = ({
     }
   >
     <Select
-      className="bg-white w-20 p-2 rounded"
+      className="bg-white w-full text-center p-2 border border-slate-200"
       {...register(startName as keyof RoomTypeFormData)}
       options={hoursOptions.map((hour) => ({
         label: hour,
         value: hour,
       }))}
     />
-    <span className="text-black-500">à</span>
+    <span className="text-black-500 text-center">à</span>
     <Select
-      className="bg-white w-20 p-2 rounded"
+      className="bg-white w-full text-center p-2 border border-slate-200"
       {...register(endName as keyof RoomTypeFormData)}
       options={minutesOptions.map((minute) => ({
         label: minute,
