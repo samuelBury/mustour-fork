@@ -3,13 +3,14 @@ import {
   FieldErrors,
   Control,
   useFieldArray,
+  Controller,
 } from "react-hook-form";
 import { RoomTypeFormData } from "@/types/hosting";
 import LabelBlock from "@/components/Form/LabelBlock";
-import Input from "@/components/Form/Input";
 import { BedRow } from "./RoomDetailsUtils";
 import RowsManager from "@/components/RowsManager";
 import { useHostingContext } from "@/contexts/hostingContext";
+import Select from "@/components/Form/Select";
 
 interface RoomSectionFormProps {
   register: UseFormRegister<RoomTypeFormData>;
@@ -46,18 +47,32 @@ export const RoomSectionForm = ({
 
   const bedTypeOptions = settings?.bedTypes || [];
   const extraBedTypeOptions = settings?.extraBedTypes || [];
+  const viewOptions = [
+    { value: "", label: "Veuillez sélectionner une vue" },
+    { value: "mer", label: "Mer" },
+    { value: "jardin", label: "Jardin" },
+    { value: "piscine", label: "Piscine" },
+    { value: "montagne", label: "Montagne" },
+    { value: "ville", label: "Ville" },
+  ];
 
   return (
     <div className="space-y-4">
       <LabelBlock
         label="Vue"
-        className={{ containerOuter: "w-full max-w-none" }}
         error={errors.sections?.[sectionIndex]?.view?.message}
       >
-        <Input
-          {...register(`sections.${sectionIndex}.view`)}
-          placeholder="Vue (ex: Mer, Jardin, Piscine...)"
-          className="w-full p-2 rounded border-none outline-none"
+        <Controller
+          control={control}
+          name={`sections.${sectionIndex}.view`}
+          render={({ field }) => (
+            <Select
+              options={viewOptions}
+              value={field.value}
+              onChange={field.onChange}
+              className="w-full bg-white"
+            />
+          )}
         />
       </LabelBlock>
 
@@ -86,6 +101,9 @@ export const RoomSectionForm = ({
         />
         <RowsManager
           values={extraBedFields}
+          classNames={{
+            container: "ml-[80px]",
+          }}
           onAdd={() =>
             extraBedAppend({
               bedType: "",

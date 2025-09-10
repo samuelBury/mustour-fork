@@ -118,13 +118,14 @@ export const BedRow = ({
       ?.message;
   };
 
+  const isExtraBeds = prefix.includes("extraBeds");
+
   return (
     <div
-      className="
-        grid items-end gap-4 w-full
+      className={`grid items-end gap-4 w-full
         grid-cols-1
-        sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]
-      "
+        sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]
+        `}
     >
       {/* 1 — Select : prend toute la largeur */}
       <LabelBlock
@@ -133,7 +134,7 @@ export const BedRow = ({
         className={{
           label: formColor,
           containerOuter: `w-full min-w-0 ${
-            !prefix.includes("regularBeds") ? "sm:col-span-4" : ""
+            isExtraBeds ? "sm:col-span-5" : ""
           }`,
         }}
       >
@@ -193,6 +194,10 @@ export const BedRow = ({
           className="w-24 h-full min-h-10 border-none outline-none"
         />
       </LabelBlock>
+
+      <div className="flex items-center justify-center h-10 mb-6">
+        <span className="text-black-500">Ou</span>
+      </div>
 
       {/* 4 — Enfants par lit */}
       <LabelBlock
