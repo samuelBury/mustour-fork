@@ -140,7 +140,8 @@ export interface Setting {
     | "ROOM_TYPE"
     | "OPTIONS"
     | "SUPPLY_EQUIP"
-    | "EXTRA_BED_TYPE";
+    | "EXTRA_BED_TYPE"
+    | "SECTION_TYPE";
   settingsId: string;
   extraBedType?: boolean;
 }
@@ -152,6 +153,7 @@ function groupSettings(settings: Setting[]): GroupedSettings {
     roomTypes: [],
     options: [],
     supplyEquipment: [],
+    sectionTypes: [],
   };
 
   settings.forEach((setting) => {
@@ -182,6 +184,9 @@ function groupSettings(settings: Setting[]): GroupedSettings {
         break;
       case "SUPPLY_EQUIP":
         grouped.supplyEquipment.push(option);
+        break;
+      case "SECTION_TYPE":
+        grouped.sectionTypes.push(option);
         break;
       default:
         break;

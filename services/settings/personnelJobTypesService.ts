@@ -8,7 +8,7 @@ export class PersonnelJobTypesService {
     const { user } = await validateSession();
 
     if (!user) {
-      throw new Error("Unauthorized");
+      return;
     }
 
     try {

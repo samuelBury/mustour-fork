@@ -582,7 +582,7 @@ enum PricingType {
 model RoomSection {
   id           String   @id @default(uuid())
   roomTypeId   String   
-  type         RoomSectionType
+  sectionType  String?  // Nouveau champ pour les types personnalisés
   view         String?
   regularBeds  Bed[]    @relation("SectionRegularBeds")
   extraBeds    Bed[]    @relation("SectionExtraBeds")
@@ -596,7 +596,12 @@ model RoomSection {
 enum RoomSectionType {
   BEDROOM
   LIVING_ROOM
+  OFFICE
+  KITCHEN
+  BATHROOM
+  OTHER
 }
+
 
 // Table pour les dates de tarification
 model PricingDate {

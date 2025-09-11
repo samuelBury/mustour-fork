@@ -24,13 +24,14 @@ export const createFormData = (
   const cleanedData = {
     ...data,
     // Nettoyer les sections en filtrant les lits vides
-    sections: data.sections?.map(section => ({
-      ...section,
-      regularBeds: section.regularBeds?.filter(bed => bed.bedType) || [],
-      extraBeds: section.extraBeds?.filter(bed => bed.bedType) || []
-    })) || []
+    sections:
+      data.sections?.map((section) => ({
+        ...section,
+        regularBeds: section.regularBeds?.filter((bed) => bed.bedType) || [],
+        extraBeds: section.extraBeds?.filter((bed) => bed.bedType) || [],
+      })) || [],
   };
-  
+
   // Convertir les données principales en JSON et les ajouter au FormData
   formData.append("data", JSON.stringify(cleanedData));
 
@@ -220,5 +221,12 @@ export const roomTypeOptions = {
   extraBedTypes: [
     { label: "Couchage", value: "couchage" },
     { label: "Canapé lit", value: "couch" },
+  ],
+
+  // Types de sections par défaut si aucun n'existe en base
+  defaultSectionTypes: [
+    { label: "Chambre", value: "ROOM" },
+    { label: "Salon", value: "LIVING_ROOM" },
+    { label: "Cabinet", value: "OFFICE" },
   ],
 };

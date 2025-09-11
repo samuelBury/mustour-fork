@@ -13,6 +13,7 @@ interface SettingsManagerProps {
     options: string[];
     supplyEquipment: string[];
     extraBedTypes: string[];
+    sectionTypes: string[];
   };
 }
 
@@ -26,6 +27,9 @@ const SettingsManager: React.FC<SettingsManagerProps> = ({ initialValues }) => {
   const [extraBedTypes, setExtraBedTypes] = useState<string[]>(
     initialValues.extraBedTypes
   );
+  const [sectionTypes, setSectionTypes] = useState<string[]>(
+    initialValues.sectionTypes
+  );
 
   // 🔥 Nouvelle gestion des états de chargement par type de setting
   const [isLoading, setIsLoading] = useState<Record<string, boolean>>({
@@ -33,6 +37,8 @@ const SettingsManager: React.FC<SettingsManagerProps> = ({ initialValues }) => {
     ROOM_TYPE: false,
     OPTIONS: false,
     SUPPLY_EQUIP: false,
+    EXTRA_BED_TYPE: false,
+    SECTION_TYPE: false,
   });
 
   const [isDirty, setIsDirty] = useState(false);
@@ -46,7 +52,9 @@ const SettingsManager: React.FC<SettingsManagerProps> = ({ initialValues }) => {
       JSON.stringify(supplyEquipment) !==
         JSON.stringify(initialValues.supplyEquipment) ||
       JSON.stringify(extraBedTypes) !==
-        JSON.stringify(initialValues.extraBedTypes);
+        JSON.stringify(initialValues.extraBedTypes) ||
+      JSON.stringify(sectionTypes) !==
+        JSON.stringify(initialValues.sectionTypes);
 
     setIsDirty(hasChanges);
   }, [
@@ -55,6 +63,7 @@ const SettingsManager: React.FC<SettingsManagerProps> = ({ initialValues }) => {
     options,
     supplyEquipment,
     extraBedTypes,
+    sectionTypes,
     initialValues,
   ]);
 
@@ -156,6 +165,26 @@ const SettingsManager: React.FC<SettingsManagerProps> = ({ initialValues }) => {
         </Button>
       </div>
 
+      {/* Paramètre : Labels personnalisés pour les types de sections */}
+      <div>
+        <h2 className="text-lg font-semibold">Labels des types de sections</h2>
+        <p className="text-sm text-gray-600 mb-2">
+          Personnalisez les noms des types de sections (Chambre, Salon, Bureau, Cuisine, Salle de bain, Autre)
+        </p>
+        <TagInput
+          value={sectionTypes}
+          onChange={setSectionTypes}
+          placeholder="Ex: Suite parentale, Living, Espace travail..."
+        />
+        <Button
+          onClick={() => handleSave("SECTION_TYPE", sectionTypes)}
+          className="mt-2"
+          disabled={isLoading.SECTION_TYPE}
+        >
+          {isLoading.SECTION_TYPE ? "Enregistrement..." : "Enregistrer"}
+        </Button>
+      </div>
+
       {/* Paramètre : Options */}
       <div>
         <h2 className="text-lg font-semibold">Options diverses</h2>
@@ -205,6 +234,11 @@ const typeOfSettings = [
     label: "Types de chambres",
     type: "ROOM_TYPE",
     placeholder: "Ex: Suite, Chambre Standard...",
+  },
+  {
+    label: "Types de sections",
+    type: "SECTION_TYPE",
+    placeholder: "Ex: Chambre, Salon, Bureau...",
   },
   {
     label: "Options diverses",

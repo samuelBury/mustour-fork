@@ -314,7 +314,7 @@ export const roomSectionSchema = z
   .object({
     id: z.string().optional(),
     dbId: z.string().optional(),
-    type: z.enum(["BEDROOM", "LIVING_ROOM"]),
+    sectionType: z.string().nullable(), // Nouveau champ pour les types personnalisés
     view: z.string().optional(),
     regularBeds: z.array(bedSchema).optional().default([]),
     extraBeds: z.array(bedSchema).optional().default([]),
@@ -496,6 +496,7 @@ export interface GroupedSettings {
   roomTypes: { label: string; value: string }[];
   options: { label: string; value: string }[];
   supplyEquipment: { label: string; value: string }[];
+  sectionTypes: { label: string; value: string }[];
 }
 
 export interface AddressData {

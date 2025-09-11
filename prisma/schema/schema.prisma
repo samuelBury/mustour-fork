@@ -218,6 +218,7 @@ enum SettingType {
   OPTIONS
   SUPPLY_EQUIP
   EXTRA_BED_TYPE
+  SECTION_TYPE
 }
 
 enum Timeline {

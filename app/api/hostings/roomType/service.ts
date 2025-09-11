@@ -151,7 +151,7 @@ export class RoomTypeService {
           const newSection = await db.roomSection.create({
             data: {
               roomTypeId: newRoomType.id,
-              type: section.type,
+              sectionType: section.sectionType,
               view: section.view,
             },
           });
@@ -582,8 +582,8 @@ export class RoomTypeService {
           await db.roomSection.update({
             where: { id: section.dbId },
             data: {
-              type: section.type,
               view: section.view,
+              sectionType: section.sectionType,
             },
           });
 
@@ -637,8 +637,8 @@ export class RoomTypeService {
           const newSection = await db.roomSection.create({
             data: {
               roomTypeId,
-              type: section.type as any,
               view: section.view,
+              sectionType: section.sectionType,
             },
           });
 

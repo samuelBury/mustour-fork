@@ -61,8 +61,6 @@ export const formDataToRoomTypeInput = async (
     }
   }
 
-  console.log(`Nombre de fichiers de photos trouvés: ${photoFiles.length}`);
-
   // Combiner les métadonnées et les fichiers
   const photos: FileData[] = [];
 

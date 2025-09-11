@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
           id: roomTypeId,
           hosting: { organizationId: user.organizationId },
         },
-        orderBy: { createdAt: "desc" },
+        orderBy: { updatedAt: "desc" },
         include: {
           regularBeds: true,
           extraBeds: true,
@@ -110,7 +110,6 @@ export async function GET(request: NextRequest) {
         },
       });
 
-      console.log("roomType", roomType);
       if (!roomType) {
         return NextResponse.json(
           { error: ERRORS.ROOM_TYPE_NOT_FOUND },
@@ -381,6 +380,8 @@ export async function PUT(request: NextRequest) {
     );
 
     roomTypeInput.formData.id = roomTypeId;
+
+    console.log("roomTypeInput", JSON.stringify(roomTypeInput, null, 2));
 
     const roomTypeService = new RoomTypeService();
     const result = await roomTypeService.saveRoomType(roomTypeInput);

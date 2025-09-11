@@ -11,6 +11,9 @@ import { RoomSectionForm } from "./RoomSectionForm";
 import DeleteIcon from "@/components/icons/DeleteIcon";
 import NewFolderIcon from "@/components/icons/NewFolderIcon";
 import BlockSelect from "@/components/BlockSelect";
+import useSWR from "swr";
+import { fetcher } from "@/utils/request";
+import { roomTypeOptions } from "./RoomDetailsService";
 
 interface RoomSectionManagerProps {
   register: UseFormRegister<RoomTypeFormData>;
@@ -31,12 +34,19 @@ export const RoomSectionManager = ({
     control,
     name: "sections",
   });
-  
+
   const hasInitialized = useRef(false);
+
+  // Récupérer les types de sections depuis l'API
+  const { data: settingsData } = useSWR("/api/settings/room-type", fetcher);
+
+  // Utiliser les types personnalisés ou les valeurs par défaut
+  const sectionTypes =
+    settingsData?.sectionTypes?.length > 0 ? settingsData.sectionTypes : [];
 
   const addSection = () => {
     append({
-      type: "BEDROOM",
+      sectionType: sectionTypes[0]?.value, // Utiliser le nouveau champ
       view: "",
       regularBeds: [{ bedType: "", bedCount: 0, adultCount: 0, childCount: 0 }],
       extraBeds: [{ bedType: "", bedCount: 0, adultCount: 0, childCount: 0 }],
@@ -57,7 +67,8 @@ export const RoomSectionManager = ({
 
   const handleSectionTypeChange = (index: number, newType: string) => {
     const section = fields[index] as RoomSection;
-    update(index, { ...section, type: newType as "BEDROOM" | "LIVING_ROOM" });
+    // Mettre à jour sectionType au lieu de type
+    update(index, { ...section, sectionType: newType });
   };
 
   const visibleSections = fields.filter((field) => {
@@ -65,21 +76,22 @@ export const RoomSectionManager = ({
     return !section.toDelete;
   });
 
-  const getSectionNumber = (
-    currentIndex: number,
-    type: "BEDROOM" | "LIVING_ROOM"
-  ) => {
+  const getSectionNumber = (currentIndex: number, sectionType: string) => {
     let count = 1;
     for (let i = 0; i < currentIndex; i++) {
       const section = visibleSections[i] as RoomSection;
-      if (section.type === type) {
+      // Utiliser sectionType au lieu de type
+      if (
+        section.sectionType === sectionType ||
+        (!section.sectionType && section.sectionType === sectionType)
+      ) {
         count++;
       }
     }
     return count;
   };
 
-  // Initialize with empty bedroom if needed  
+  // Initialize with empty bedroom if needed
   if (shouldInitializeEmpty && fields.length === 0 && !hasInitialized.current) {
     hasInitialized.current = true;
     // We need to use setTimeout to avoid the render update error
@@ -108,17 +120,27 @@ export const RoomSectionManager = ({
           {visibleSections.map((section, index) => {
             const actualIndex = fields.findIndex((f) => f.id === section.id);
             const sectionData = section as RoomSection;
-            const sectionNumber = getSectionNumber(index, sectionData.type);
+            // Utiliser sectionType ou fallback sur type pour compatibilité
+            const currentSectionType = sectionData.sectionType;
+            const sectionNumber = getSectionNumber(index, currentSectionType);
 
             return (
               <BlockSelect
                 key={section.id}
                 color="#C7B198"
                 selectOptions={[
-                  { value: "BEDROOM", label: `Chambre ${sectionNumber}` },
-                  { value: "LIVING_ROOM", label: `Salon ${sectionNumber}` },
+                  ...roomTypeOptions.defaultSectionTypes.map((sectionType) => ({
+                    value: sectionType.value,
+                    label: `${sectionType.label} ${sectionNumber}`,
+                  })),
+                  ...sectionTypes.map(
+                    (sectionType: { label: string; value: string }) => ({
+                      value: sectionType.value,
+                      label: `${sectionType.label} ${sectionNumber}`,
+                    })
+                  ),
                 ]}
-                selectedValue={sectionData.type}
+                selectedValue={currentSectionType}
                 onSelectChange={(newType) =>
                   handleSectionTypeChange(actualIndex, newType)
                 }
