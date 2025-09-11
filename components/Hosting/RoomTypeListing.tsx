@@ -23,7 +23,6 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
     useState<RoomTypeFormData | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [isSubmited, setIsSubmited] = useState(false);
-  const [key, setKey] = useState(0);
   const [formChanged, setFormChanged] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -158,8 +157,8 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
     }, 0);
   };
 
-  const handleBackToList = async () => {
-    if (formChanged && !isSubmited) {
+  const handleBackToList = async (confirmLeaveAlert?: boolean) => {
+    if (formChanged && !isSubmited && confirmLeaveAlert) {
       const confirmLeave = confirm(
         "Des modifications non sauvegardées seront perdues. Voulez-vous vraiment quitter ?"
       );
@@ -192,7 +191,7 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
         <div className="flex justify-between items-center">
           <Button
             type="button"
-            onClick={handleBackToList}
+            onClick={() => handleBackToList(true)}
             variant="outline"
             className="mb-4"
           >
@@ -206,15 +205,11 @@ const RoomTypeListing = ({ hostingId }: RoomTypeListingProps) => {
         </div>
         <div onChange={handleFormChange}>
           <RoomDetails
-            key={key}
             setIsSubmited={setIsSubmited}
             hostingId={hostingId}
+            handleBackToList={handleBackToList}
             defaultValues={selectedRoomType || undefined}
             photo={selectedRoomType?.photo || null}
-            handleAddNew={() => {
-              setKey((prev) => prev + 1);
-              handleAddNew();
-            }}
           />
         </div>
       </div>
