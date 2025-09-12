@@ -45,6 +45,9 @@ export const RoomSectionForm = ({
     name: `sections.${sectionIndex}.extraBeds` as const,
   });
 
+  console.log("regularBedFields", regularBedFields);
+  console.log("extraBedFields", extraBedFields);
+
   const bedTypeOptions = settings?.bedTypes || [];
   const extraBedTypeOptions = settings?.extraBedTypes || [];
   const viewOptions = [
@@ -79,6 +82,7 @@ export const RoomSectionForm = ({
       <div className="flex gap-4">
         <RowsManager
           values={regularBedFields}
+          bedTypeLabel="Type de lits"
           onAdd={() =>
             regularBedAppend({
               bedType: "",
@@ -104,6 +108,7 @@ export const RoomSectionForm = ({
           classNames={{
             container: "ml-[80px]",
           }}
+          bedTypeLabel="Autre types"
           onAdd={() =>
             extraBedAppend({
               bedType: "",
