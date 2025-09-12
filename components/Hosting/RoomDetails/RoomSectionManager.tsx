@@ -14,6 +14,7 @@ import BlockSelect from "@/components/BlockSelect";
 import useSWR from "swr";
 import { fetcher } from "@/utils/request";
 import { roomTypeOptions } from "./RoomDetailsService";
+import { SettingsLink } from "./RoomDetailsUtils";
 
 interface RoomSectionManagerProps {
   register: UseFormRegister<RoomTypeFormData>;
@@ -46,7 +47,7 @@ export const RoomSectionManager = ({
 
   const addSection = () => {
     append({
-      sectionType: sectionTypes[0]?.value, // Utiliser le nouveau champ
+      sectionType: roomTypeOptions.defaultSectionTypes[0]?.value, // Utiliser le nouveau champ
       view: "",
       regularBeds: [{ bedType: "", bedCount: 0, adultCount: 0, childCount: 0 }],
       extraBeds: [{ bedType: "", bedCount: 0, adultCount: 0, childCount: 0 }],
@@ -104,11 +105,7 @@ export const RoomSectionManager = ({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         {visibleSections.length === 0 && (
-          <Button
-            type="button"
-            onClick={addSection}
-            className="flex items-center gap-2"
-          >
+          <Button onClick={addSection} className="flex items-center gap-2">
             <NewFolderIcon />
             Ajouter une section
           </Button>
@@ -146,18 +143,17 @@ export const RoomSectionManager = ({
                 }
                 rightElement={
                   <div className="flex justify-between w-full">
-                    <Button
-                      type="button"
-                      variant="transparent"
-                      onClick={() => handleRemoveSection(actualIndex)}
-                    >
-                      <DeleteIcon size="lg" />
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={addSection}
-                      className="flex items-center gap-2"
-                    >
+                    <div className="flex gap-2">
+                      <SettingsLink title="Ajouter un type de section" />
+                      <Button
+                        type="button"
+                        variant="transparent"
+                        onClick={() => handleRemoveSection(actualIndex)}
+                      >
+                        <DeleteIcon size="lg" />
+                      </Button>
+                    </div>
+                    <Button onClick={addSection}>
                       <NewFolderIcon />
                       Ajouter
                     </Button>
