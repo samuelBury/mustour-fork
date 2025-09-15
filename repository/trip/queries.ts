@@ -43,6 +43,7 @@ export async function findTripById(id: string): Promise<TripWithAllRelations> {
           partialPricings: true,
         },
       },
+      documents: true,
     },
   });
 }

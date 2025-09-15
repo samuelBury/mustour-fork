@@ -104,15 +104,16 @@ export async function getTripsByPage(page: number = 1, size: number = 10) {
 
 export async function updateTrip(id: string, data: TripFormDataWithPhoto) {
   try {
-    // Valider les données de base (sans la photo)
-    const { photoFile, photoToRemove, ...baseData } = data;
+    // Valider les données de base (sans la photo et les documents à supprimer)
+    const { photoFile, photoToRemove, documentsToDelete, ...baseData } = data;
     const validatedData = TripFormSchema.parse(baseData);
-    // Mise à jour du voyage avec la photo
+    // Mise à jour du voyage avec la photo et les documents
     const tripService = new TripService();
     const result = await tripService.updateTrip(id, {
       ...validatedData,
       photoFile,
       photoToRemove,
+      documentsToDelete,
     });
 
     // Revalider le chemin pour mettre à jour les données

@@ -1,9 +1,9 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Prisma } from "@prisma/client";
 import { FirebaseStorageService } from "../storage/FirebaseStorageService";
 import { logger } from "@/utils/logger";
 import { db } from "@/lib/database/db";
+import { EntityType } from "@/types";
 
-// Fonction utilitaire pour uploader un document
 // Fonction utilitaire pour uploader un document
 export async function uploadDocument({
   file,
@@ -13,7 +13,7 @@ export async function uploadDocument({
 }: {
   file: File;
   entityId: string;
-  entityType: string;
+  entityType: EntityType;
   createdBy: string;
 }) {
   const storageService = new FirebaseStorageService();
@@ -34,17 +34,21 @@ export async function uploadDocument({
     }
 
     // Créer l'entrée de document dans la base de données
+    // Construire dynamiquement les données selon l'entityType
+    const documentData: Prisma.DocumentCreateInput = {
+      fileName: file.name,
+      fileUrl: result.url,
+      fileSize: file.size,
+      mimeType: file.type,
+      entityType,
+      ...(entityType === "flight" && { flightId: entityId }),
+      ...(entityType === "trip" && { tripId: entityId }),
+      ...(entityType === "autocar" && { autocarId: entityId }),
+      ...(entityType === "client" && { clientId: entityId }),
+    };
+
     const document = await db.document.create({
-      data: {
-        fileName: file.name,
-        fileUrl: result.url,
-        fileSize: file.size,
-        mimeType: file.type,
-        entityType,
-        [entityType]: {
-          connect: { id: entityId },
-        },
-      },
+      data: documentData,
     });
 
     return document;

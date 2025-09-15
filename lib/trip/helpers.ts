@@ -12,6 +12,7 @@ import {
   SeatPurchase,
   SeatBaggage,
   GeneralInfos,
+  Document,
 } from "@prisma/client";
 import { luggageCount } from "@/lib/flight/helpers";
 
@@ -45,6 +46,7 @@ const formatTripData = (data: {
       updatedAt: Date;
     }[];
   })[];
+  documents?: Document[];
 }) => {
   return {
     ...data,
@@ -122,6 +124,15 @@ const formatTripData = (data: {
             partialPricings: accommodation.partialPricings || [],
           })
         )
+      : [],
+    documents: data.documents
+      ? data.documents.map((doc) => ({
+          id: doc.id,
+          name: doc.fileName,
+          size: doc.fileSize,
+          type: doc.mimeType,
+          url: doc.fileUrl,
+        }))
       : [],
   };
 };

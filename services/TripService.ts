@@ -7,6 +7,7 @@ import {
   uploadPhoto,
   deleteAndUploadPhoto,
 } from "@/lib/storageUtilities/photo";
+import { documentService } from "@/lib/services/documentService";
 import { PrismaClient } from "@prisma/client";
 
 export class TripService {
@@ -57,6 +58,11 @@ export class TripService {
         trip.photo = photoUrl;
       }
 
+      // Gérer l'upload des documents après création du trip
+      if (data.documents?.length) {
+        await documentService.uploadDocuments(data.documents, trip.id, "trip");
+      }
+
       return trip;
     });
   }
@@ -83,6 +89,7 @@ export class TripService {
       flights: trip.flights,
       transfers: trip.transfers,
       accommodations: trip.accommodations,
+      documents: trip.documents,
     });
   }
 
@@ -152,6 +159,16 @@ export class TripService {
         data.transfers,
         data.accommodations
       );
+
+      // Gérer la suppression des documents
+      if (data.documentsToDelete?.length) {
+        await documentService.deleteDocuments(data.documentsToDelete, "trip");
+      }
+
+      // Gérer l'upload des nouveaux documents
+      if (data.documents?.length) {
+        await documentService.uploadDocuments(data.documents, id, "trip");
+      }
 
       return updatedTrip;
     });

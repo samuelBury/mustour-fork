@@ -120,6 +120,18 @@ export const documentSchema = z.object({
 
 export type DocumentData = z.infer<typeof documentSchema>;
 
+export interface DocumentUploadData extends DocumentData {
+  file: File;
+  url: string;
+}
+
+export type EntityType = "flight" | "trip" | "autocar" | "client";
+
+export interface FormWithDocuments {
+  documents?: DocumentData[];
+  [key: string]: unknown;
+}
+
 export interface Column<T> {
   key: string;
   header: string | React.ReactNode;

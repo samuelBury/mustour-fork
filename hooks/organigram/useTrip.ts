@@ -2,11 +2,9 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import {
   TripFormData,
   TripFormSchema,
-  TripSchemaData,
   TripFormDataWithPhoto,
 } from "@/types/trip";
 import { createTrip, updateTrip } from "@/actions/tripActions";
@@ -15,6 +13,7 @@ import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 
 export function useTrip(initialTripData?: TripFormData) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [documentsToDelete, setDocumentsToDelete] = useState<string[]>([]);
 
   const { selectedItems } = useOrganigramme();
 
@@ -28,6 +27,7 @@ export function useTrip(initialTripData?: TripFormData) {
     flights: initialTripData?.flights || [],
     transfers: initialTripData?.transfers || [],
     accommodations: initialTripData?.accommodations || [],
+    documents: initialTripData?.documents || [],
   };
 
   const methods = useForm<TripFormDataWithPhoto>({
@@ -69,6 +69,8 @@ export function useTrip(initialTripData?: TripFormData) {
           accommodations: selectedItems.hebergement,
           photoFile: data.photoFile,
           photoToRemove: data.photoToRemove,
+          documents: data.documents,
+          documentsToDelete,
         });
 
         if (result.success) {
@@ -94,6 +96,7 @@ export function useTrip(initialTripData?: TripFormData) {
           accommodations: selectedItems.hebergement,
           photoFile: data.photoFile,
           photoToRemove: data.photoToRemove,
+          documents: data.documents,
         });
 
         if (result.success) {
@@ -129,5 +132,7 @@ export function useTrip(initialTripData?: TripFormData) {
     ...methods,
     onSubmit,
     isSubmitting,
+    documentsToDelete,
+    setDocumentsToDelete,
   };
 }

@@ -8,8 +8,10 @@ import {
   TripTransfer,
   TripFlight,
   TripAccommodationPartialPricing as PrismaTripAccommodationPartialPricing,
+  Document,
 } from "@prisma/client";
 import { z } from "zod";
+import { documentSchema } from "@/types";
 
 const directionSchema = z.object({
   aller: z.boolean().optional(),
@@ -103,6 +105,7 @@ export const TripFormSchema = z.object({
   flights: z.array(TripFlightSchema),
   transfers: z.array(TripTransferSchema),
   accommodations: z.array(TripAccommodationSchema),
+  documents: z.array(documentSchema).optional(),
 });
 
 export type TripFormData = z.infer<typeof TripFormSchema>;
@@ -116,6 +119,7 @@ export type TripAccommodationSchemaData = z.infer<
 export interface TripFormDataWithPhoto extends TripFormData {
   photoFile?: File | null;
   photoToRemove?: boolean;
+  documentsToDelete?: string[];
 }
 
 export type OrganigrammeSection =
@@ -176,4 +180,5 @@ export type TripWithAllRelations = Trip & {
     pricingPeriod: PricingPeriod | null;
     partialPricings?: TripAccommodationPartialPricing[];
   })[];
+  documents?: Document[];
 };

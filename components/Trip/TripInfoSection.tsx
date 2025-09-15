@@ -8,12 +8,14 @@ import {
   Briefcase,
   User,
   DollarSign,
+  FileText,
 } from "lucide-react";
 import LabelBlock from "@/components/Form/LabelBlock";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { TripFormData } from "@/types/trip";
 import BlockSelect from "@/components/BlockSelect";
+import Button from "@/components/Button";
 
 const tripInfoFields = [
   {
@@ -172,7 +174,15 @@ interface TripInfoField {
 // Transformer notre tableau avec le nouveau type
 const typedTripInfoFields: TripInfoField[] = tripInfoFields as TripInfoField[];
 
-export default function TripInfoSection() {
+interface TripInfoSectionProps {
+  documentsCount: number;
+  onOpenDocumentsModal: () => void;
+}
+
+export default function TripInfoSection({
+  documentsCount,
+  onOpenDocumentsModal,
+}: TripInfoSectionProps) {
   const {
     register,
     formState: { errors },
@@ -222,6 +232,16 @@ export default function TripInfoSection() {
               className="w-full"
             />
           </LabelBlock>
+
+          <Button
+            onClick={onOpenDocumentsModal}
+            variant="secondary"
+            size="md"
+            icon={FileText}
+            className="flex items-center gap-2 px-4 py-2 bg-[#EF6D00] text-white hover:bg-[#EF6D00]/70 transition-colors"
+          >
+            Documents {documentsCount > 0 && `(${documentsCount})`}
+          </Button>
         </div>
       }
       classNames={{

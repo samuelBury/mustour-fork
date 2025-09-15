@@ -4,9 +4,10 @@ import {
 } from "@/lib/storageUtilities/documents";
 import { db } from "@/lib/database/db";
 import { getCurrentUser } from "@/lib/lucia";
+import { DocumentData, EntityType } from "@/types";
 
 export const documentService = {
-  async uploadDocuments(documents: any[], entityId: string) {
+  async uploadDocuments(documents: DocumentData[], entityId: string, entityType: EntityType = "flight") {
     const user = await getCurrentUser();
     if (!user) return;
 
@@ -20,7 +21,7 @@ export const documentService = {
           await uploadDocument({
             file: doc.file,
             entityId,
-            entityType: "flight",
+            entityType,
             createdBy: user.id,
           });
         }
@@ -28,11 +29,11 @@ export const documentService = {
     );
   },
 
-  async deleteDocuments(documentIds: string[]) {
+  async deleteDocuments(documentIds: string[], entityType: EntityType = "flight") {
     const documentsToRemove = await db.document.findMany({
       where: {
         id: { in: documentIds },
-        entityType: "flight",
+        entityType,
       },
       select: { id: true, fileUrl: true },
     });

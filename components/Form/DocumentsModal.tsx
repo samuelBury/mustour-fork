@@ -1,28 +1,28 @@
 import { Modal } from "@/components/ui/Modal";
 import { useDropzone } from "react-dropzone";
-import { UseFormSetValue, UseFormWatch } from "react-hook-form";
+import { UseFormSetValue, UseFormWatch, FieldValues, Path, PathValue } from "react-hook-form";
 import { Download, FileIcon, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { DocumentData } from "@/types";
 
-interface DocumentsModalProps {
+interface DocumentsModalProps<T extends FieldValues = FieldValues> {
   isOpen: boolean;
   onClose: () => void;
-  setValue: UseFormSetValue<Record<string, any>>;
-  watch: UseFormWatch<Record<string, any>>;
+  setValue: UseFormSetValue<T>;
+  watch: UseFormWatch<T>;
   onDeleteDocument: (id: string) => void;
 }
 
-export const DocumentsModal = ({
+export function DocumentsModal<T extends FieldValues = FieldValues>({
   isOpen,
   onClose,
   setValue,
   watch,
   onDeleteDocument,
-}: DocumentsModalProps) => {
+}: DocumentsModalProps<T>) {
   const [uploading, setUploading] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
-  const documents = watch("documents") || [];
+  const documents = (watch("documents" as Path<T>) as DocumentData[] | undefined) || [];
 
   const onDrop = async (acceptedFiles: File[]) => {
     setUploading(true);
@@ -37,7 +37,7 @@ export const DocumentsModal = ({
         url: URL.createObjectURL(file),
       }));
 
-      setValue("documents", [...currentDocs, ...newDocs], {
+      setValue("documents" as Path<T>, [...currentDocs, ...newDocs] as PathValue<T, Path<T>>, {
         shouldValidate: true,
       });
     } catch (error) {
@@ -68,7 +68,7 @@ export const DocumentsModal = ({
     }
     const newDocs = [...documents];
     newDocs.splice(index, 1);
-    setValue("documents", newDocs, { shouldValidate: true });
+    setValue("documents" as Path<T>, newDocs as PathValue<T, Path<T>>, { shouldValidate: true });
   };
 
   const handleDownload = async (url: string, name: string) => {
@@ -228,4 +228,4 @@ export const DocumentsModal = ({
       </div>
     </Modal>
   );
-};
+}

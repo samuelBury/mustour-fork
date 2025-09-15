@@ -65,9 +65,11 @@ model Document {
   clientId   String?
   flightId   String?
   autocarId  String?
+  tripId     String?
   Autocar    Autocar? @relation(fields: [autocarId], references: [id])
   client     Client?  @relation(fields: [clientId], references: [id])
   flight     Flight?  @relation(fields: [flightId], references: [id])
+  trip       Trip?    @relation(fields: [tripId], references: [id])
 }
 
 model Client {

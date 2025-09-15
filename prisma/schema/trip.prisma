@@ -26,6 +26,7 @@ model Trip {
   flights         TripFlight[]
   transfers       TripTransfer[]
   Reservation     Reservation[]
+  documents       Document[]
 }
 
 /// ------------------------------------------------
