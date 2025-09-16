@@ -308,6 +308,7 @@ export function usePricingPeriodForm({
     formatDateRange,
     setShowForm,
     setSelectedPeriodForSubPeriods,
+    mutatePeriodsData,
     // Propriétés pour les types de chambre
     roomTypes,
     isLoadingRoomTypes,

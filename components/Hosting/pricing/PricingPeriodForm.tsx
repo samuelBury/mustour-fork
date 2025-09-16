@@ -7,9 +7,8 @@ import {
   Clock,
   Edit,
   Plus,
-  ChevronRight,
-  Users,
   UtensilsCrossed, // Nouvelle icône pour la restauration
+  FileText,
 } from "lucide-react";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
@@ -31,12 +30,120 @@ import RoomPricingWithTabs from "@/components/Hosting/pricing/RoomPricingWithTab
 import { Modal } from "@/components/ui/Modal";
 import RestaurantSummary from "@/components/Hosting/RestaurationSummary";
 import Image from "@/components/Image/Image";
-import { Controller } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import OverlapConfirmationModal from "./OverlapConfirmationModal";
+import { DocumentsModal } from "@/components/Form/DocumentsModal";
+import { DocumentData } from "@/types";
+import { toast } from "@/components/ui/use-toast";
 
 interface PricingPeriodFormProps {
   pricingPeriod?: PricingPeriodFormData;
   hostingId?: string;
+}
+
+// Composant wrapper pour DocumentsModal avec react-hook-form
+function PeriodDocumentsModal({
+  period,
+  isOpen,
+  onClose,
+  onSubmit,
+  isSubmitting,
+}: {
+  period: PricingPeriodFormData;
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (
+    documents: DocumentData[],
+    documentsToDelete: string[]
+  ) => Promise<void>;
+  isSubmitting: boolean;
+}) {
+  const [documentsToDelete, setDocumentsToDelete] = useState<string[]>([]);
+  // Stocker les Files natifs séparément pour préserver leur type
+  const [fileMap, setFileMap] = useState<Map<string, File>>(new Map());
+
+  // Utiliser react-hook-form pour gérer les documents
+  const {
+    setValue,
+    watch,
+    handleSubmit: handleFormSubmit,
+    reset,
+  } = useForm<{
+    documents: DocumentData[];
+  }>({
+    defaultValues: {
+      documents: period.documents || [],
+    },
+  });
+
+  // Reset le formulaire quand on change de période
+  useEffect(() => {
+    reset({
+      documents: period.documents || [],
+    });
+    setDocumentsToDelete([]);
+    setFileMap(new Map());
+  }, [period.id, reset]);
+
+  // Wrapper pour setValue qui préserve les Files
+  const setValueWithFilePreservation = (field: any, value: DocumentData[]) => {
+    // Stocker les Files natifs dans la Map
+    const newFileMap = new Map(fileMap);
+    value.forEach((doc) => {
+      if (doc.file && doc.file instanceof File) {
+        newFileMap.set(doc.id || "", doc.file);
+      }
+    });
+    setFileMap(newFileMap);
+
+    // Passer les documents au formulaire
+    setValue(field, value);
+  };
+
+  const handleDeleteDocument = (docId: string) => {
+    if (!documentsToDelete.includes(docId)) {
+      setDocumentsToDelete((prev) => [...prev, docId]);
+    }
+    // Supprimer aussi de la Map
+    const newFileMap = new Map(fileMap);
+    newFileMap.delete(docId);
+    setFileMap(newFileMap);
+  };
+
+  const handleSubmit = handleFormSubmit(async (data) => {
+    // Reconstituer les documents avec les vrais Files
+    const documentsWithRealFiles = data.documents.map((doc) => {
+      if (doc.id && fileMap.has(doc.id)) {
+        return {
+          ...doc,
+          file: fileMap.get(doc.id),
+        };
+      }
+      return doc;
+    });
+
+    console.log("Documents with real files:", documentsWithRealFiles);
+    console.log(
+      "First doc file check:",
+      documentsWithRealFiles[0]?.file instanceof File
+    );
+
+    await onSubmit(documentsWithRealFiles, documentsToDelete);
+    onClose();
+  });
+
+  return (
+    <DocumentsModal
+      isOpen={isOpen}
+      onClose={onClose}
+      setValue={setValueWithFilePreservation}
+      watch={watch}
+      onDeleteDocument={handleDeleteDocument}
+      onSubmit={handleSubmit}
+      submitLabel="Enregistrer les documents"
+      isSubmitting={isSubmitting}
+    />
+  );
 }
 
 export default function PricingPeriodForm({
@@ -70,6 +177,7 @@ export default function PricingPeriodForm({
     overlapModal,
     confirmOverlap,
     closeOverlapModal,
+    mutatePeriodsData,
   } = usePricingPeriodForm({ pricingPeriod, hostingId });
 
   const [
@@ -87,6 +195,125 @@ export default function PricingPeriodForm({
   const [restaurationModalPeriodId, setRestorationModalPeriodId] = useState<
     string | null
   >(null);
+
+  const [documentsModalPeriodId, setDocumentsModalPeriodId] = useState<
+    string | null
+  >(null);
+
+  const [isSubmittingDocuments, setIsSubmittingDocuments] = useState(false);
+
+  // Fonction pour sauvegarder les documents d'une période
+  const handleDocumentsSubmit = async (
+    periodId: string,
+    documents: DocumentData[],
+    documentsToDelete: string[]
+  ) => {
+    setIsSubmittingDocuments(true);
+    try {
+      const period = pricingPeriods.find((p) => p.id === periodId);
+      if (!period) throw new Error("Période non trouvée");
+
+      // Vérifier s'il y a de nouveaux fichiers à uploader
+      const hasNewFiles = documents.some(
+        (doc) => doc.file && doc.file instanceof File
+      );
+      if (hasNewFiles) {
+        // Utiliser FormData pour envoyer les vrais fichiers
+        const formData = new FormData();
+
+        // Séparer les nouveaux documents des existants
+        const newDocuments: DocumentData[] = [];
+        const existingDocuments: DocumentData[] = [];
+
+        documents.forEach((doc) => {
+          if (doc.file && doc.file instanceof File) {
+            newDocuments.push(doc);
+            // Ajouter le fichier au FormData
+            formData.append("files", doc.file);
+          } else {
+            existingDocuments.push(doc);
+          }
+        });
+
+        // Ajouter les métadonnées
+        formData.append(
+          "newDocuments",
+          JSON.stringify(
+            newDocuments.map((d) => ({
+              id: d.id,
+              name: d.name,
+              size: d.size,
+              type: d.type,
+            }))
+          )
+        );
+
+        formData.append("existingDocuments", JSON.stringify(existingDocuments));
+        formData.append("documentsToDelete", JSON.stringify(documentsToDelete));
+
+        // Ajouter seulement les données minimales de la période
+        // Ne pas inclure les dates pour éviter la validation de chevauchement
+        const periodDataForUpdate = {
+          id: period.id,
+          name: period.name,
+          hostingId: period.hostingId,
+          currency: period.currency || "EUR",
+          minStay: period.minStay || 1,
+          maxStay: period.maxStay || 30,
+          startDate: period.startDate,
+          endDate: period.endDate,
+        };
+        formData.append("periodData", JSON.stringify(periodDataForUpdate));
+
+        const response = await fetch(`/api/pricing/periods/${periodId}`, {
+          method: "PUT",
+          body: formData, // Pas de Content-Type, le navigateur le définit automatiquement
+        });
+
+        if (!response.ok) {
+          throw new Error(`Erreur: ${response.status}`);
+        }
+      } else {
+        // Pas de nouveaux fichiers, utiliser JSON normal
+        const dataForUpdate = {
+          ...period,
+          documents,
+          documentsToDelete,
+        };
+        const response = await fetch(
+          `/api/pricing/periods/${periodId}?forceOverlap=true`,
+          {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(dataForUpdate),
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(`Erreur: ${response.status}`);
+        }
+      }
+
+      toast({
+        title: "Documents enregistrés",
+        description: "Les documents ont été mis à jour avec succès",
+        status: "success",
+      });
+
+      // Recharger les données
+      await mutatePeriodsData();
+      setDocumentsModalPeriodId(null);
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Impossible de sauvegarder les documents",
+        status: "error",
+      });
+      console.error(error);
+    } finally {
+      setIsSubmittingDocuments(false);
+    }
+  };
 
   // Ref pour la modal de pricing
   const roomPricingModalRef = useRef<HTMLDivElement>(null);
@@ -462,6 +689,22 @@ export default function PricingPeriodForm({
                           type="button"
                           variant="outline"
                           size="sm"
+                          onClick={() => setDocumentsModalPeriodId(period.id)}
+                          title="Gérer les documents"
+                          className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 p-2 relative"
+                        >
+                          <FileText className="w-4 h-4" />
+                          {period.documents && period.documents.length > 0 && (
+                            <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
+                              {period.documents.length}
+                            </span>
+                          )}
+                        </Button>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
                           onClick={() =>
                             handleRoomPricingModalToggle(period.id)
                           }
@@ -545,6 +788,20 @@ export default function PricingPeriodForm({
                   >
                     <RestorationForm ageTypes={ageTypes} periodId={period.id} />
                   </Modal>
+
+                  <PeriodDocumentsModal
+                    period={period}
+                    isOpen={documentsModalPeriodId === period.id}
+                    onClose={() => setDocumentsModalPeriodId(null)}
+                    onSubmit={async (documents, documentsToDelete) => {
+                      await handleDocumentsSubmit(
+                        period.id as string,
+                        documents,
+                        documentsToDelete
+                      );
+                    }}
+                    isSubmitting={isSubmittingDocuments}
+                  />
 
                   {selectedPeriodForSubPeriods?.id === period.id &&
                     editingMultiRoomPricingForPeriodId !== period.id &&

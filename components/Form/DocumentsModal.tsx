@@ -1,9 +1,16 @@
 import { Modal } from "@/components/ui/Modal";
 import { useDropzone } from "react-dropzone";
-import { UseFormSetValue, UseFormWatch, FieldValues, Path, PathValue } from "react-hook-form";
+import {
+  UseFormSetValue,
+  UseFormWatch,
+  FieldValues,
+  Path,
+  PathValue,
+} from "react-hook-form";
 import { Download, FileIcon, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { DocumentData } from "@/types";
+import Button from "@/components/Button";
 
 interface DocumentsModalProps<T extends FieldValues = FieldValues> {
   isOpen: boolean;
@@ -11,6 +18,9 @@ interface DocumentsModalProps<T extends FieldValues = FieldValues> {
   setValue: UseFormSetValue<T>;
   watch: UseFormWatch<T>;
   onDeleteDocument: (id: string) => void;
+  onSubmit?: () => void;
+  submitLabel?: string;
+  isSubmitting?: boolean;
 }
 
 export function DocumentsModal<T extends FieldValues = FieldValues>({
@@ -19,10 +29,14 @@ export function DocumentsModal<T extends FieldValues = FieldValues>({
   setValue,
   watch,
   onDeleteDocument,
+  onSubmit,
+  submitLabel = "Enregistrer",
+  isSubmitting = false,
 }: DocumentsModalProps<T>) {
   const [uploading, setUploading] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
-  const documents = (watch("documents" as Path<T>) as DocumentData[] | undefined) || [];
+  const documents =
+    (watch("documents" as Path<T>) as DocumentData[] | undefined) || [];
 
   const onDrop = async (acceptedFiles: File[]) => {
     setUploading(true);
@@ -37,9 +51,13 @@ export function DocumentsModal<T extends FieldValues = FieldValues>({
         url: URL.createObjectURL(file),
       }));
 
-      setValue("documents" as Path<T>, [...currentDocs, ...newDocs] as PathValue<T, Path<T>>, {
-        shouldValidate: true,
-      });
+      setValue(
+        "documents" as Path<T>,
+        [...currentDocs, ...newDocs] as PathValue<T, Path<T>>,
+        {
+          shouldValidate: true,
+        }
+      );
     } catch (error) {
       console.error("Error uploading files:", error);
     } finally {
@@ -68,7 +86,9 @@ export function DocumentsModal<T extends FieldValues = FieldValues>({
     }
     const newDocs = [...documents];
     newDocs.splice(index, 1);
-    setValue("documents" as Path<T>, newDocs as PathValue<T, Path<T>>, { shouldValidate: true });
+    setValue("documents" as Path<T>, newDocs as PathValue<T, Path<T>>, {
+      shouldValidate: true,
+    });
   };
 
   const handleDownload = async (url: string, name: string) => {
@@ -225,6 +245,30 @@ export function DocumentsModal<T extends FieldValues = FieldValues>({
             </div>
           )}
         </div>
+
+        {/* Bouton de submit optionnel */}
+        {onSubmit && (
+          <div className="mt-6 flex justify-end">
+            <Button
+              onClick={onSubmit}
+              disabled={isSubmitting || uploading}
+              className={`px-6 py-2.5 rounded-lg font-medium text-white transition-all duration-200 ${
+                isSubmitting || uploading
+                  ? "bg-gray-400 cursor-not-allowed"
+                  : "bg-blue-600 hover:bg-blue-700 active:bg-blue-800"
+              }`}
+            >
+              {isSubmitting ? (
+                <span className="flex items-center">
+                  <div className="h-4 w-4 border-2 border-t-white border-white/30 rounded-full animate-spin mr-2"></div>
+                  Enregistrement...
+                </span>
+              ) : (
+                submitLabel
+              )}
+            </Button>
+          </div>
+        )}
       </div>
     </Modal>
   );

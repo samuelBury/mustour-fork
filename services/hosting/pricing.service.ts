@@ -1,6 +1,5 @@
 import {
   PricingPeriodFormData,
-  PricingPeriodWithOverlaps,
   PricingSubPeriodFormData,
   PricingSubPeriodWithOverlaps,
   OverlapCheckResult,
@@ -8,6 +7,7 @@ import {
 } from "@/types/hostingPricingPeriod";
 import { pricingRepository } from "@/repository/pricing/queries";
 import { pricingMutations } from "@/repository/pricing/mutations";
+import { documentService } from "@/lib/services/documentService";
 
 /**
  * Service pour gérer les périodes tarifaires
@@ -67,7 +67,20 @@ export const pricingService = {
       }
     }
 
-    return pricingMutations.createPricingPeriod(periodData);
+    const createdPeriod = await pricingMutations.createPricingPeriod(
+      periodData
+    );
+
+    // Gérer l'upload des documents après création de la période
+    if (periodData.documents?.length && createdPeriod.id) {
+      await documentService.uploadDocuments(
+        periodData.documents,
+        createdPeriod.id,
+        "pricingPeriod"
+      );
+    }
+
+    return createdPeriod;
   },
 
   /**
@@ -90,7 +103,29 @@ export const pricingService = {
       }
     }
 
-    return pricingMutations.updatePricingPeriod(id, periodData);
+    const updatedPeriod = await pricingMutations.updatePricingPeriod(
+      id,
+      periodData
+    );
+
+    // Gérer la suppression des documents
+    if (periodData.documentsToDelete?.length) {
+      await documentService.deleteDocuments(
+        periodData.documentsToDelete,
+        "pricingPeriod"
+      );
+    }
+
+    // Gérer l'upload des nouveaux documents
+    if (periodData.documents?.length) {
+      await documentService.uploadDocuments(
+        periodData.documents,
+        id,
+        "pricingPeriod"
+      );
+    }
+
+    return updatedPeriod;
   },
 
   /**

@@ -34,7 +34,6 @@ export const PUT = withHandlers(
   ["checkAuth", "errorHandling"],
   async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
     const { id } = await params;
-    const data = await req.json();
     const url = new URL(req.url);
     const forceOverlap = url.searchParams.get("forceOverlap") === "true";
 
@@ -47,15 +46,68 @@ export const PUT = withHandlers(
       );
     }
 
-    // Validation du schema
-    const validatedData = pricingPeriodSchema.parse(data);
+    // Vérifier le Content-Type pour déterminer si c'est FormData ou JSON
+    const contentType = req.headers.get("content-type") || "";
+
+    let documents: any[] | undefined;
+    let documentsToDelete: string[] | undefined;
+    let periodData: any;
+    let isDocumentsOnlyUpdate = false;
+
+    if (contentType.includes("multipart/form-data")) {
+      // C'est un FormData (pour l'upload de documents avec fichiers réels)
+      const formData = await req.formData();
+      isDocumentsOnlyUpdate = true;
+
+      // Récupérer les fichiers
+      const files = formData.getAll("files") as File[];
+
+      // Récupérer les métadonnées
+      const periodDataStr = formData.get("periodData") as string;
+      const newDocsMetadata = formData.get("newDocuments") as string;
+      const existingDocsStr = formData.get("existingDocuments") as string;
+      const docsToDeleteStr = formData.get("documentsToDelete") as string;
+
+      // Parser les données
+      periodData = periodDataStr ? JSON.parse(periodDataStr) : {};
+      const newDocuments = newDocsMetadata ? JSON.parse(newDocsMetadata) : [];
+      const existingDocuments = existingDocsStr
+        ? JSON.parse(existingDocsStr)
+        : [];
+      documentsToDelete = docsToDeleteStr ? JSON.parse(docsToDeleteStr) : [];
+
+      // Associer les fichiers aux métadonnées
+      documents = [
+        ...newDocuments.map((meta: any, index: number) => ({
+          ...meta,
+          file: files[index], // Associer le vrai fichier File
+        })),
+        ...existingDocuments,
+      ];
+    } else {
+      // C'est du JSON (comportement normal)
+      const data = await req.json();
+      periodData = data;
+      documents = data.documents;
+      documentsToDelete = data.documentsToDelete;
+    }
+
+    // Validation du schema de base (sans documents)
+    const {
+      documents: _docs,
+      documentsToDelete: _docsDel,
+      ...baseData
+    } = periodData;
+    const validatedData = pricingPeriodSchema.parse(baseData);
 
     try {
-      // Mise à jour avec gestion des chevauchements
+      // Si on fait juste un update de documents, forcer l'overlap pour éviter la validation
+      const shouldForceOverlap = isDocumentsOnlyUpdate || forceOverlap;
+      // Mise à jour avec gestion des chevauchements et documents
       const updatedPeriod = await pricingService.updatePricingPeriod(
         id,
-        validatedData,
-        forceOverlap
+        { ...validatedData, documents, documentsToDelete },
+        shouldForceOverlap
       );
       return NextResponse.json(updatedPeriod);
     } catch (error) {

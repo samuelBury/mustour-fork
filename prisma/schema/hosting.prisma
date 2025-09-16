@@ -286,6 +286,7 @@ model PricingPeriod {
   TripAccommodation TripAccommodation[]
   allotmentCompanies AllotmentCompany[]
   pricingDates      PricingDate[]
+  documents         Document[]
 }
 
 model PricingSubPeriod {

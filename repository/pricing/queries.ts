@@ -11,6 +11,9 @@ export const pricingRepository = {
   ): Promise<PricingPeriodFormData | null> {
     const pricingPeriod = await db.pricingPeriod.findUnique({
       where: { id },
+      include: {
+        documents: true,
+      },
     });
 
     return pricingPeriod
@@ -23,6 +26,13 @@ export const pricingRepository = {
           minStay: pricingPeriod.minStay,
           maxStay: pricingPeriod.maxStay,
           hostingId: pricingPeriod.hostingId,
+          documents: pricingPeriod.documents?.map((doc) => ({
+            id: doc.id,
+            name: doc.fileName,
+            size: doc.fileSize,
+            type: doc.mimeType,
+            url: doc.fileUrl,
+          })),
         }
       : null;
   },
@@ -66,9 +76,12 @@ export const pricingRepository = {
       orderBy: {
         startDate: "asc",
       },
+      include: {
+        documents: true,
+      },
     });
 
-    return pricingPeriods.map((period: PricingPeriod) => ({
+    return pricingPeriods.map((period) => ({
       id: period.id,
       name: period.name,
       startDate: period.startDate.toISOString(),
@@ -77,6 +90,13 @@ export const pricingRepository = {
       minStay: period.minStay,
       maxStay: period.maxStay,
       hostingId: period.hostingId,
+      documents: period.documents?.map((doc) => ({
+        id: doc.id,
+        name: doc.fileName,
+        size: doc.fileSize,
+        type: doc.mimeType,
+        url: doc.fileUrl,
+      })),
     }));
   },
 

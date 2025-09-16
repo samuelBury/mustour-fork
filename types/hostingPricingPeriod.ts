@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DocumentData } from "@/types";
 
 // Types de période
 export enum PeriodType {
@@ -78,6 +79,8 @@ export const pricingSubPeriodSchema = z.object({
 // Types dérivés des schémas
 export type PricingPeriodFormData = z.infer<typeof pricingPeriodSchema> & {
   id?: string;
+  documents?: DocumentData[];
+  documentsToDelete?: string[];
 };
 
 export type PricingSubPeriodFormData = z.infer<

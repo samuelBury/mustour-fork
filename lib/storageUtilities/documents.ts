@@ -45,6 +45,7 @@ export async function uploadDocument({
       ...(entityType === "trip" && { tripId: entityId }),
       ...(entityType === "autocar" && { autocarId: entityId }),
       ...(entityType === "client" && { clientId: entityId }),
+      ...(entityType === "pricingPeriod" && { pricingPeriodId: entityId }),
     };
 
     const document = await db.document.create({

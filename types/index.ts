@@ -125,7 +125,7 @@ export interface DocumentUploadData extends DocumentData {
   url: string;
 }
 
-export type EntityType = "flight" | "trip" | "autocar" | "client";
+export type EntityType = "flight" | "trip" | "autocar" | "client" | "pricingPeriod";
 
 export interface FormWithDocuments {
   documents?: DocumentData[];

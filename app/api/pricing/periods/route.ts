@@ -44,13 +44,14 @@ export const POST = withHandlers(
     const url = new URL(req.url);
     const forceOverlap = url.searchParams.get("forceOverlap") === "true";
 
-    // Validation du schema
-    const validatedData = pricingPeriodSchema.parse(data);
+    // Validation du schema de base (sans documents)
+    const { documents, ...baseData } = data;
+    const validatedData = pricingPeriodSchema.parse(baseData);
 
     try {
-      // Création avec gestion des chevauchements
+      // Création avec gestion des chevauchements et documents
       const newPeriod = await pricingService.createPricingPeriod(
-        validatedData,
+        { ...validatedData, documents },
         forceOverlap
       );
       return NextResponse.json(newPeriod, { status: 201 });
