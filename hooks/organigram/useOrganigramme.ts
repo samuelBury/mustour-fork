@@ -6,8 +6,11 @@ import {
   TripFormData,
   TripAccommodationPartialPricing,
 } from "@/types/trip";
+import { TripDataFromServer } from "@/lib/trip/helpers";
 
-export function useOrganigramme(initialTripData?: TripFormData) {
+export function useOrganigramme(
+  initialTripData?: TripFormData | TripDataFromServer
+) {
   const [transport, setTransport] = useState<string>("flight");
   const [restauration, setRestauration] = useState<string>("standard");
   const [transfert, setTransfert] = useState<string>("autocar");
@@ -28,16 +31,17 @@ export function useOrganigramme(initialTripData?: TripFormData) {
   >({
     transport: initialTripData?.flights || [],
     transfert: initialTripData?.transfers || [],
-    hebergement: (initialTripData?.accommodations || []).map(acc => ({
+    hebergement: (initialTripData?.accommodations || []).map((acc) => ({
       ...acc,
-      partialPricings: acc.partialPricings?.map(pp => ({
-        id: pp.id || "",
-        tripAccommodationId: pp.tripAccommodationId || "",
-        subPeriodId: pp.subPeriodId || "",
-        isPartial: pp.isPartial || false,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      })) || [],
+      partialPricings:
+        acc.partialPricings?.map((pp) => ({
+          id: pp.id || "",
+          tripAccommodationId: pp.tripAccommodationId || "",
+          subPeriodId: pp.subPeriodId || "",
+          isPartial: pp.isPartial || false,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })) || [],
     })) as OrganigrammeItem[],
     restaurations: [],
     activites: [],

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FormProvider } from "react-hook-form";
+import useSWR, { KeyedMutator } from "swr";
 import TripInfoSection from "./TripInfoSection";
 import TripOrganigramme from "./TripOrganigramme";
 import TripPhotoUpload from "./TripPhotoUpload";
@@ -14,24 +15,31 @@ import {
   OrganigrammeProvider,
   useOrganigramme,
 } from "@/contexts/OrganigrammeContext";
+import { getTripById } from "@/actions/tripActions";
+import { TripDataFromServer } from "@/lib/trip/helpers";
 
 interface TripProps {
   initialTripData?: TripFormData;
+  tripId?: string;
   isEditing?: boolean;
 }
 
 function TripContent({
   isEditing,
   initialTripData,
+  tripId,
+  mutate,
 }: {
   isEditing: boolean;
-  initialTripData?: TripFormData;
+  initialTripData?: TripFormData | TripDataFromServer;
+  tripId?: string;
+  mutate?: KeyedMutator<TripDataFromServer>;
 }) {
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
   const { removeItem, onReorderAllItems, getAllItemsOrdered } =
     useOrganigramme();
   const { onSubmit, documentsToDelete, setDocumentsToDelete, ...methods } =
-    useTrip(initialTripData);
+    useTrip(initialTripData, tripId, mutate);
 
   const orderedItems = getAllItemsOrdered();
   const documents = methods.watch("documents") || [];
@@ -82,13 +90,64 @@ function TripContent({
   );
 }
 
-export default function Trip({ initialTripData }: TripProps) {
-  const isEditing = !!initialTripData;
+export default function Trip({ initialTripData, tripId }: TripProps) {
+  // Utiliser SWR pour charger les données si on a un tripId
+  const { data, error, isLoading, mutate } = useSWR<TripDataFromServer>(
+    tripId ? ["trip", tripId] : null,
+    async () => {
+      const result = await getTripById(tripId!);
+      if (!result.success || !result.data) {
+        throw new Error(result.error || "Trip not found");
+      }
+      return result.data;
+    },
+    {
+      revalidateOnFocus: true,
+      revalidateOnMount: true,
+      fallbackData: initialTripData as unknown as TripDataFromServer,
+    }
+  );
+
+  // Utiliser les données de SWR si disponibles, sinon utiliser initialTripData
+  const tripData = (data || initialTripData) as
+    | TripFormData
+    | TripDataFromServer;
+  const isEditing = !!(tripId || initialTripData);
+
+  // Afficher un skeleton loader pendant le chargement
+  if (isLoading && !tripData) {
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="animate-pulse">
+          <div className="h-64 bg-gray-200 rounded-lg mb-4" />
+          <div className="space-y-4">
+            <div className="h-12 bg-gray-200 rounded" />
+            <div className="h-12 bg-gray-200 rounded" />
+            <div className="h-12 bg-gray-200 rounded" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Gérer les erreurs
+  if (error) {
+    return (
+      <div className="text-red-500">
+        Erreur lors du chargement du voyage : {error.message}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
-      <OrganigrammeProvider initialTripData={initialTripData}>
-        <TripContent isEditing={isEditing} initialTripData={initialTripData} />
+      <OrganigrammeProvider initialTripData={tripData}>
+        <TripContent
+          isEditing={isEditing}
+          initialTripData={tripData}
+          tripId={tripId}
+          mutate={mutate}
+        />
       </OrganigrammeProvider>
     </div>
   );

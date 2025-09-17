@@ -1,5 +1,6 @@
 "use server";
 
+import formatTripData from "@/lib/trip/helpers";
 import { TripService } from "@/services/TripService";
 import { TripFormSchema, TripFormDataWithPhoto } from "@/types/trip";
 import { logger } from "@/utils/logger";
@@ -116,11 +117,13 @@ export async function updateTrip(id: string, data: TripFormDataWithPhoto) {
       documentsToDelete,
     });
 
+    const trip = await tripService.getTripById(id);
+
     // Revalider le chemin pour mettre à jour les données
     revalidatePath(`/dashboard/trip/${id}`);
     revalidatePath("/dashboard/trips");
 
-    return { success: true, data: result };
+    return { success: true, data: trip };
   } catch (error) {
     logger({
       message: `Erreur lors de la mise à jour du voyage ${id}`,

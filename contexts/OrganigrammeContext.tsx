@@ -3,6 +3,7 @@
 import React, { createContext, useContext, ReactNode } from "react";
 import { useOrganigramme as useOrganigrammeHook } from "@/hooks/organigram/useOrganigramme";
 import { TripFormData } from "@/types/trip";
+import { TripDataFromServer } from "@/lib/trip/helpers";
 type OrganigrammeContextType = ReturnType<typeof useOrganigrammeHook>;
 
 const OrganigrammeContext = createContext<OrganigrammeContextType | null>(null);
@@ -12,7 +13,7 @@ export function OrganigrammeProvider({
   initialTripData,
 }: {
   children: ReactNode;
-  initialTripData?: TripFormData;
+  initialTripData?: TripFormData | TripDataFromServer; // Accept both formats
 }) {
   const organigrammeState = useOrganigrammeHook(initialTripData);
 

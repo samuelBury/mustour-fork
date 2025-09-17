@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useRouter } from "next/navigation";
 import {
   TripFormData,
   TripFormSchema,
@@ -10,10 +11,16 @@ import {
 import { createTrip, updateTrip } from "@/actions/tripActions";
 import { toast } from "@/components/ui/use-toast";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
+import { TripDataFromServer } from "@/lib/trip/helpers";
 
-export function useTrip(initialTripData?: TripFormData) {
+export function useTrip(
+  initialTripData?: TripFormData | any, // Accept both TripFormData and server format
+  tripId?: string,
+  mutate?: any
+) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [documentsToDelete, setDocumentsToDelete] = useState<string[]>([]);
+  const router = useRouter();
 
   const { selectedItems } = useOrganigramme();
 
@@ -80,8 +87,11 @@ export function useTrip(initialTripData?: TripFormData) {
   const onSubmit = async (data: TripFormDataWithPhoto) => {
     try {
       setIsSubmitting(true);
-      console.log("data", data);
-      let result: { success: boolean; error?: string };
+      let result: {
+        success: boolean;
+        error?: string;
+        data?: TripDataFromServer | { id: string };
+      };
 
       if (isEditing && initialTripData?.trip?.id) {
         // Mise à jour d'un voyage existant
@@ -101,6 +111,10 @@ export function useTrip(initialTripData?: TripFormData) {
             title: "Succès",
             description: "Le voyage a été mis à jour avec succès",
           });
+          // Revalider les données avec SWR après la mise à jour
+          if (mutate) {
+            await mutate();
+          }
           return result;
         } else {
           toast({
@@ -127,6 +141,11 @@ export function useTrip(initialTripData?: TripFormData) {
             title: "Succès",
             description: "Le voyage a été créé avec succès",
           });
+
+          // Rediriger vers le nouvel organigramme créé
+          if (result.data && "id" in result.data) {
+            router.push(`/dashboard/trip/${result.data.id}`);
+          }
 
           methods.reset();
           return result;
