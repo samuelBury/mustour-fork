@@ -5,70 +5,45 @@ import { Plus, MapPin, Calendar, Building2, User2 } from "lucide-react";
 import { formatDateIntl } from "@/utils/date";
 import Pagination from "@/components/ui/Pagination";
 import SearchBar from "@/components/SearchBar";
-import { useEffect, useState } from "react";
 import { getTrips } from "@/actions/tripActions";
 import { TripSchemaData } from "@/types/trip";
 import { toast } from "@/components/ui/use-toast";
+import useSWR from "swr";
 
 // Définir un type qui assure que id est obligatoire
 type TripSearchResult = TripSchemaData & { id: string };
 
 interface ListTripProps {
   initialTrips?: TripSchemaData[];
-  totalTrips?: number;
   currentPage?: number;
   pageSize?: number;
 }
 
 export default function ListTrip({
   initialTrips = [],
-  totalTrips = 0,
   currentPage = 1,
   pageSize = 10,
 }: ListTripProps) {
-  const [trips, setTrips] = useState<TripSchemaData[]>(initialTrips);
-  const [loading, setLoading] = useState(true);
-  const [total, setTotal] = useState(totalTrips);
-
-  useEffect(() => {
-    const fetchTrips = async () => {
-      try {
-        setLoading(true);
-        const result = await getTrips();
-        if (result.success) {
-          // Transformer les données pour correspondre au type attendu par setTrips
-          const formattedTrips = result.data.map(
-            (item: { trip: Partial<TripSchemaData> }) => ({
-              ...item.trip,
-              id: item.trip.id || "",
-            })
-          );
-          setTrips(formattedTrips);
-          setTotal(formattedTrips.length);
-        } else {
-          toast({
-            title: "Erreur",
-            description: "Impossible de charger les voyages",
-            variant: "destructive",
-          });
-        }
-      } catch (error) {
-        toast({
-          title: "Erreur",
-          description: "Une erreur est survenue lors du chargement des voyages",
-          variant: "destructive",
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (initialTrips.length === 0) {
-      fetchTrips();
-    } else {
-      setLoading(false);
+  // Fetcher pour SWR
+  const fetcher = async () => {
+    const result = await getTrips();
+    if (!result.success) {
+      throw new Error(result.error || "Impossible de charger les voyages");
     }
-  }, [initialTrips]);
+
+    // Les données viennent formatées avec trip.startDate et trip.endDate en string depuis formatTripData
+    // On doit convertir les dates string en objets Date pour correspondre au type TripSchemaData
+    return result.data;
+  };
+
+  // Utiliser useSWR avec les données initiales comme fallback
+  const { data: trips = initialTrips, isLoading } = useSWR(
+    initialTrips.length === 0 ? "/api/trips" : null, // Seulement faire le fetch si pas de données initiales
+    fetcher
+  );
+
+  const loading = isLoading && initialTrips.length === 0;
+  const total = trips.length;
 
   return (
     <div className="container mx-auto py-8">
@@ -198,12 +173,20 @@ export default function ListTrip({
                         <div>
                           <div>
                             {trip.startDate
-                              ? formatDateIntl(trip.startDate as Date)
+                              ? formatDateIntl(
+                                  trip.startDate instanceof Date
+                                    ? trip.startDate
+                                    : new Date(trip.startDate)
+                                )
                               : "N/A"}
                           </div>
                           <div className="text-xs text-gray-400">
                             {trip.endDate
-                              ? formatDateIntl(trip.endDate as Date)
+                              ? formatDateIntl(
+                                  trip.endDate instanceof Date
+                                    ? trip.endDate
+                                    : new Date(trip.endDate)
+                                )
                               : "N/A"}
                           </div>
                         </div>

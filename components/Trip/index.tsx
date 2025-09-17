@@ -30,7 +30,8 @@ function TripContent({
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
   const { removeItem, onReorderAllItems, getAllItemsOrdered } =
     useOrganigramme();
-  const { onSubmit, documentsToDelete, setDocumentsToDelete, ...methods } = useTrip(initialTripData);
+  const { onSubmit, documentsToDelete, setDocumentsToDelete, ...methods } =
+    useTrip(initialTripData);
 
   const orderedItems = getAllItemsOrdered();
   const documents = methods.watch("documents") || [];
@@ -39,7 +40,7 @@ function TripContent({
     <FormProvider {...methods}>
       <form
         onSubmit={methods.handleSubmit(onSubmit, (errors) => {
-          console.log(errors);
+          console.log("errors", errors);
         })}
         className="space-y-6"
       >
@@ -52,9 +53,9 @@ function TripContent({
             setDocumentsToDelete((prev) => [...prev, id])
           }
         />
-        
+
         <TripPhotoUpload currentPhoto={initialTripData?.trip?.photo} />
-        <TripInfoSection 
+        <TripInfoSection
           documentsCount={documents.length}
           onOpenDocumentsModal={() => setIsDocumentsModalOpen(true)}
         />

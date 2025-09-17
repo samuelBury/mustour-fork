@@ -22,6 +22,9 @@ const TripDetailPage = async ({ params }: TripPageProps) => {
     return notFound();
   }
 
+  // Convert dates from ISO strings to Date objects for the form
+  // The data comes from formatTripData which converts dates to ISO strings
+
   return <TripForm initialTripData={data} />;
 };
 

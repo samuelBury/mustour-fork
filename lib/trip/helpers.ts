@@ -52,8 +52,8 @@ const formatTripData = (data: {
     ...data,
     trip: {
       ...data.trip,
-      startDate: formatDateToISO(new Date(data.trip.startDate)),
-      endDate: formatDateToISO(new Date(data.trip.endDate)),
+      startDate: new Date(data.trip.startDate),
+      endDate: new Date(data.trip.endDate),
     },
     flights: data.flights
       ? data.flights.map((flight) => ({

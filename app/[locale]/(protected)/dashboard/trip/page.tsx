@@ -30,12 +30,7 @@ const TripPage = async ({ searchParams }: PageProps) => {
   }
 
   return (
-    <ListTrip
-      initialTrips={data.trips}
-      totalTrips={data.total}
-      currentPage={page}
-      pageSize={size}
-    />
+    <ListTrip initialTrips={data.trips} currentPage={page} pageSize={size} />
   );
 };
 

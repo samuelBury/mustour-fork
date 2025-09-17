@@ -24,8 +24,8 @@ export type DirectionSchema = z.infer<typeof directionSchema>;
 export const TripSchema = z
   .object({
     id: z.string().uuid().optional(),
-    code: z.string(),
-    name: z.string(),
+    code: z.string().optional().nullish(),
+    name: z.string().min(1, "Le nom est requis"),
     responsibleName: z.string().optional().nullish(),
     responsibleType: z.string().optional().nullish(),
     companyName: z.string().optional().nullish(),
@@ -38,22 +38,38 @@ export const TripSchema = z
     hostingName: z.string().optional().nullish(),
     information: z.string().optional().nullish(),
     photo: z.string().optional().nullish(),
-    startDate: z.union([
-      z.string({
-        required_error: "La date de départ est requise",
-      }),
-      z.date({
-        required_error: "La date de départ est requise",
-      }),
-    ]),
-    endDate: z.union([
-      z.string({
-        required_error: "La date d'arrivée est requise",
-      }),
-      z.date({
-        required_error: "La date d'arrivée est requise",
-      }),
-    ]),
+    startDate: z.preprocess(
+      (arg) => {
+        // Gérer les valeurs vides
+        if (arg === null || arg === undefined || arg === "") return undefined;
+        // Si c'est déjà une Date, la retourner
+        if (arg instanceof Date) return arg;
+        // Si c'est une chaîne, la convertir en Date
+        if (typeof arg === "string") {
+          const date = new Date(arg);
+          // Vérifier que la date est valide
+          return isNaN(date.getTime()) ? undefined : date;
+        }
+        return arg;
+      },
+      z.date({ required_error: "La date de départ est requise" })
+    ),
+    endDate: z.preprocess(
+      (arg) => {
+        // Gérer les valeurs vides
+        if (arg === null || arg === undefined || arg === "") return undefined;
+        // Si c'est déjà une Date, la retourner
+        if (arg instanceof Date) return arg;
+        // Si c'est une chaîne, la convertir en Date
+        if (typeof arg === "string") {
+          const date = new Date(arg);
+          // Vérifier que la date est valide
+          return isNaN(date.getTime()) ? undefined : date;
+        }
+        return arg;
+      },
+      z.date({ required_error: "La date d'arrivée est requise" })
+    ),
   })
   .refine((data) => data.startDate < data.endDate, {
     path: ["endDate"],
@@ -166,7 +182,8 @@ export interface OrganigrammeItem {
     | TripAccommodationPartialPricing[];
 }
 
-export type TripAccommodationPartialPricing = PrismaTripAccommodationPartialPricing;
+export type TripAccommodationPartialPricing =
+  PrismaTripAccommodationPartialPricing;
 
 export type TripWithAllRelations = Trip & {
   flights: (TripFlight & {

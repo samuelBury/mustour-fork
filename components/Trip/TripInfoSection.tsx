@@ -13,7 +13,7 @@ import {
 import LabelBlock from "@/components/Form/LabelBlock";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
-import { TripFormData } from "@/types/trip";
+import { TripFormData, TripSchemaData } from "@/types/trip";
 import BlockSelect from "@/components/BlockSelect";
 import Button from "@/components/Button";
 
@@ -179,6 +179,17 @@ interface TripInfoSectionProps {
   onOpenDocumentsModal: () => void;
 }
 
+const getFieldError = (fieldName: string, errors: any) => {
+  const fieldKey = fieldName.split(".")[1] as keyof TripSchemaData;
+  const fieldError = errors.trip?.[fieldKey];
+  
+  if (fieldError && typeof fieldError === 'object' && 'message' in fieldError) {
+    return fieldError.message;
+  }
+  
+  return undefined;
+};
+
 export default function TripInfoSection({
   documentsCount,
   onOpenDocumentsModal,
@@ -198,7 +209,6 @@ export default function TripInfoSection({
         <div className="flex justify-center w-full items-center gap-2">
           <LabelBlock
             label="Type"
-            error={(errors.trip?.type as FieldError)?.message}
             className={{
               label: " bg-[#EF6D00] after:bg-[#EF6D00]",
             }}
@@ -220,7 +230,7 @@ export default function TripInfoSection({
 
           <LabelBlock
             label="Responsable"
-            error={(errors.trip?.responsibleName as FieldError)?.message}
+            error={errors.trip?.responsibleName?.message}
             className={{
               label: " bg-[#EF6D00] after:bg-[#EF6D00]",
             }}
@@ -255,7 +265,7 @@ export default function TripInfoSection({
         <LabelBlock
           key={field.name}
           label={field.label}
-          error={errors.trip?.[field.name.split(".")[1]]?.message}
+          error={getFieldError(field.name, errors)}
           className={{
             label: " bg-[#245F89] after:bg-[#245F89]",
           }}

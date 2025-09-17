@@ -32,20 +32,43 @@ export function useTrip(initialTripData?: TripFormData) {
 
   const methods = useForm<TripFormDataWithPhoto>({
     resolver: (data) => {
-      // Extraire les champs photo avant la validation
       const { photoFile, photoToRemove, ...baseData } = data;
-
-      // Valider seulement les données de base
       const result = TripFormSchema.safeParse(baseData);
 
       if (!result.success) {
+        // Transformer les erreurs Zod en format react-hook-form
+        const errors: Record<string, any> = {};
+
+        result.error.issues.forEach((issue) => {
+          // Gérer les chemins imbriqués correctement
+          let currentLevel = errors;
+          const pathParts = issue.path;
+
+          for (let i = 0; i < pathParts.length; i++) {
+            const part = pathParts[i];
+
+            if (i === pathParts.length - 1) {
+              // Dernier niveau - ajouter l'erreur
+              currentLevel[part] = {
+                type: "validation",
+                message: issue.message,
+              };
+            } else {
+              // Créer la structure imbriquée si elle n'existe pas
+              if (!currentLevel[part]) {
+                currentLevel[part] = {};
+              }
+              currentLevel = currentLevel[part];
+            }
+          }
+        });
+
         return {
           values: {},
-          errors: result.error.formErrors.fieldErrors,
+          errors,
         };
       }
 
-      // Retourner toutes les données incluant photoFile et photoToRemove
       return {
         values: data,
         errors: {},
