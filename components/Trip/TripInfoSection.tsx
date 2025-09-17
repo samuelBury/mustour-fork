@@ -182,11 +182,11 @@ interface TripInfoSectionProps {
 const getFieldError = (fieldName: string, errors: any) => {
   const fieldKey = fieldName.split(".")[1] as keyof TripSchemaData;
   const fieldError = errors.trip?.[fieldKey];
-  
-  if (fieldError && typeof fieldError === 'object' && 'message' in fieldError) {
+
+  if (fieldError && typeof fieldError === "object" && "message" in fieldError) {
     return fieldError.message;
   }
-  
+
   return undefined;
 };
 
