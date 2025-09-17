@@ -11,6 +11,7 @@ interface HebergementPageProps {
     address?: string;
     city?: string;
     country?: string;
+    tripId?: string;
   }>;
 }
 
@@ -49,7 +50,13 @@ const HebergementPage = async ({
       label: key.key,
     })) || [];
 
-  return <Hebergement prefilledData={initialData} keyOptions={keyOptions} />;
+  return (
+    <Hebergement
+      prefilledData={initialData}
+      keyOptions={keyOptions}
+      tripId={searchParams?.tripId}
+    />
+  );
 };
 
 export default HebergementPage;

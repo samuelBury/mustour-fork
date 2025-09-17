@@ -36,10 +36,12 @@ const Hebergement = ({
   hosting,
   keyOptions,
   prefilledData,
+  tripId,
 }: {
   hosting?: HostingFormData;
   keyOptions?: Array<{ value: string; label: string }>;
   prefilledData?: Partial<HostingFormData>;
+  tripId?: string;
 }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -112,6 +114,11 @@ const Hebergement = ({
         formData.append("deletePhoto", "true");
       }
 
+      // Ajouter le tripId si fourni
+      if (tripId && !isUpdate) {
+        formData.append("tripId", tripId);
+      }
+
       const method = isUpdate ? "PUT" : "POST";
       const url = isUpdate ? `/api/hostings/${hosting?.id}` : "/api/hostings";
 
@@ -140,7 +147,12 @@ const Hebergement = ({
       if (!isUpdate) {
         reset();
         setHotelImage(null);
-        router.push(`/dashboard/hebergement/${jsonResponse.id}`);
+        // Si on a un tripId, rediriger vers le trip
+        if (tripId) {
+          router.push(`/dashboard/trip/${tripId}`);
+        } else {
+          router.push(`/dashboard/hebergement/${jsonResponse.id}`);
+        }
       } else {
         if (jsonResponse.photo) {
           setHotelImage(jsonResponse.photo);

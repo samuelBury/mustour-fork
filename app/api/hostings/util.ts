@@ -12,7 +12,7 @@ export const formDataToObject = async (request: Request) => {
   };
 
   formData.forEach((value, key) => {
-    if (key !== "photo") {
+    if (key !== "photo" && key !== "tripId") {
       if (
         key === "variousInfos" ||
         key === "distances" ||
@@ -46,5 +46,8 @@ export const formDataToObject = async (request: Request) => {
   // Récupérer la photo séparément
   const photo = formData.get("photo") as File | null;
 
-  return { data, photo };
+  // Récupérer le tripId séparément
+  const tripId = formData.get("tripId") as string | null;
+
+  return { data, photo, tripId };
 };

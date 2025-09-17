@@ -28,7 +28,7 @@ export const POST = withErrorHandling(async (request: Request) => {
       );
     }
 
-    const { data, photo } = await formDataToObject(request);
+    const { data, photo, tripId } = await formDataToObject(request);
 
     const {
       numberOfRooms,
@@ -157,7 +157,7 @@ export const POST = withErrorHandling(async (request: Request) => {
     }
 
     // Appeler le hook après la création de l'hébergement
-    await afterHostingCreated(hosting.id, user.organizationId);
+    await afterHostingCreated(hosting.id, user.organizationId, tripId);
 
     return NextResponse.json(hosting);
   } catch (error) {

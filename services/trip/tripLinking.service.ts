@@ -13,6 +13,11 @@ interface LinkAutocarParams {
   direction?: string;
 }
 
+interface LinkHostingParams {
+  hostingId: string;
+  tripId: string;
+}
+
 class TripLinkingService {
   /**
    * Links a flight to a trip with automatic direction determination
@@ -91,7 +96,10 @@ class TripLinkingService {
       }).error();
       return {
         success: false,
-        error: error instanceof Error ? error.message : "Failed to link flight to trip"
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to link flight to trip",
       };
     }
   }
@@ -173,7 +181,78 @@ class TripLinkingService {
       }).error();
       return {
         success: false,
-        error: error instanceof Error ? error.message : "Failed to link autocar to trip"
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to link autocar to trip",
+      };
+    }
+  }
+
+  /**
+   * Links a hosting/accommodation to a trip
+   */
+  async linkHostingToTrip({ hostingId, tripId }: LinkHostingParams) {
+    try {
+      if (!hostingId || !tripId) {
+        throw new Error("Hosting ID and Trip ID are required");
+      }
+
+      // Check if the link already exists to avoid duplicates
+      const existingLink = await db.tripAccommodation.findFirst({
+        where: {
+          tripId,
+          hostingId,
+        },
+      });
+
+      if (existingLink) {
+        logger({
+          message: "Hosting already linked to trip",
+          context: {
+            hostingId,
+            tripId,
+          },
+        }).info();
+        return { success: true, data: existingLink };
+      }
+
+      // Get the maximum order to append at the end
+      const maxOrderResult = await db.tripAccommodation.aggregate({
+        where: {
+          tripId,
+        },
+        _max: {
+          order: true,
+        },
+      });
+
+      const nextOrder = (maxOrderResult._max.order ?? -1) + 1;
+
+      const tripAccommodation = await db.tripAccommodation.create({
+        data: {
+          tripId,
+          hostingId,
+          order: nextOrder,
+        },
+      });
+
+      return { success: true, data: tripAccommodation };
+    } catch (error) {
+      logger({
+        message: "Error linking hosting to trip",
+        context: {
+          error,
+          hostingId,
+          tripId,
+        },
+      }).error();
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to link hosting to trip",
       };
     }
   }

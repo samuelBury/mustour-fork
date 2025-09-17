@@ -1,7 +1,8 @@
 import { db } from "@/lib/database/db";
 import { getCurrentUser } from "@/lib/lucia";
 import { logger } from "@/utils/logger";
-import { Prisma } from "@prisma/client";
+import { tripLinkingService } from "../trip/tripLinking.service";
+import { revalidatePath } from "next/cache";
 
 /**
  * Crée les associations globales pour un AgeType
@@ -59,7 +60,8 @@ export async function handleGlobalAssociations(
  */
 export async function afterHostingCreated(
   hostingId: string,
-  organizationId: string
+  organizationId: string,
+  tripId?: string
 ) {
   try {
     // Récupérer tous les AgeTypes globaux pour les hébergements
@@ -90,6 +92,29 @@ export async function afterHostingCreated(
     }).error();
     // Ne pas propager l'erreur pour ne pas bloquer la création de l'hébergement
   }
+
+  try {
+    // Si un tripId est fourni, lier automatiquement l'hébergement au trip
+    if (tripId) {
+      const linkResult = await tripLinkingService.linkHostingToTrip({
+        hostingId: hostingId,
+        tripId,
+      });
+
+      if (!linkResult.success) {
+        logger({
+          message: "Failed to link hosting to trip",
+          context: {
+            hostingId: hostingId,
+            tripId,
+            error: linkResult.error,
+          },
+        }).error();
+      }
+
+      revalidatePath(`/dashboard/trip/${tripId}`);
+    }
+  } catch (error) {}
 }
 
 /**
