@@ -1,7 +1,6 @@
 "use server";
 
-import formatTripData from "@/lib/trip/helpers";
-import { TripService } from "@/services/TripService";
+import { TripService } from "@/services/trip/trip.service";
 import { TripFormSchema, TripFormDataWithPhoto } from "@/types/trip";
 import { logger } from "@/utils/logger";
 import { revalidatePath } from "next/cache";

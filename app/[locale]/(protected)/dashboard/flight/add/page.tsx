@@ -20,6 +20,8 @@ interface AddFlightPageProps {
     departureDate?: string;
     arrivalDate?: string;
     departureTime?: string;
+    tripId?: string;
+    direction?: string;
   }>;
 }
 
@@ -48,7 +50,7 @@ const AddFlightPage = async ({
     "use server";
 
     try {
-      const result = await createFlight(data);
+      const result = await createFlight(data, searchParams?.tripId, searchParams?.direction);
 
       if (result.success) {
         return { success: true, flightId: result.flightId };

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { autocarSchema, AutocarFormData } from "@/types/autocar";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "@/components/ui/use-toast";
 import { DocumentsModal } from "@/components/Form/DocumentsModal";
 import { AutocarFormProps } from "@/components/Autocar/types";
@@ -28,6 +28,7 @@ const AutocarForm = ({
   isEdit = false,
 }: AutocarFormProps) => {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
   const [documentsToDelete, setDocumentsToDelete] = useState<string[]>([]);
@@ -180,6 +181,12 @@ const AutocarForm = ({
         title: `Autocar ${initialData ? "mis à jour" : "créé"} avec succès`,
         status: "success",
       });
+
+      // Si on a un tripId dans les query params, rediriger vers la page du trip
+      const tripId = searchParams.get("tripId");
+      if (tripId && !initialData) {
+        router.push(`/dashboard/trip/${tripId}`);
+      }
     } catch (error) {
       setFormError("Une erreur inattendue est survenue");
       console.error(error);

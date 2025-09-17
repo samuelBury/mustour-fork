@@ -3,6 +3,12 @@ import ItemSearchPanel from "./ItemSearchPanel";
 import { OrganigrammeSection, OrganigrammeItem } from "@/types/trip";
 import BlockTitle from "../BlockTitle";
 
+interface TripSubmitResult {
+  success: boolean;
+  error?: string;
+  data?: { id: string };
+}
+
 interface OrganigrammeModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -14,6 +20,9 @@ interface OrganigrammeModalProps {
   linkedItemType?: string; // Type de l'élément lié (ALLER, RETOUR, etc.)
   linkedItemSection?: string; // Section de l'élément lié
   selectedTransportType?: string;
+  tripId?: string | null;
+  isEditing?: boolean;
+  onSubmitTrip?: () => Promise<TripSubmitResult>;
 }
 
 export default function OrganigrammeModal({
@@ -27,6 +36,9 @@ export default function OrganigrammeModal({
   linkedItemType,
   linkedItemSection,
   selectedTransportType,
+  tripId,
+  isEditing,
+  onSubmitTrip,
 }: OrganigrammeModalProps) {
   const getModalTitle = () => {
     if (!currentSection) return "";
@@ -77,6 +89,9 @@ export default function OrganigrammeModal({
           }}
           selectedTransportType={selectedTransportType}
           onRemoveItem={(id) => removeItem(currentSection, id)}
+          tripId={tripId}
+          isEditing={isEditing}
+          onSubmitTrip={onSubmitTrip}
         />
       )}
     </Modal>

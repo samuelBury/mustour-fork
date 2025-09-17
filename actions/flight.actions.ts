@@ -2,6 +2,7 @@
 
 import { flightService } from "@/lib/services/flightServices";
 import { documentService } from "@/lib/services/documentService";
+import { tripLinkingService } from "@/services/trip/tripLinking.service";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/utils/logger";
 import type { FlightFormData, FlightRawData } from "@/types/flight";
@@ -19,7 +20,9 @@ export interface FlightResponse {
 }
 
 export async function createFlight(
-  data: FlightFormData
+  data: FlightFormData,
+  tripId?: string,
+  direction?: string
 ): Promise<CreateFlightResponse> {
   try {
     // Création du vol via le service dédié
@@ -28,6 +31,29 @@ export async function createFlight(
     // Gestion asynchrone des documents uploadés
     if (data.documents?.length) {
       await documentService.uploadDocuments(data.documents, flight.id);
+    }
+
+    // Si un tripId est fourni, lier automatiquement le vol au trip
+    if (tripId && typeof tripId === "string") {
+      const linkResult = await tripLinkingService.linkFlightToTrip({
+        flightId: flight.id,
+        tripId,
+        direction:
+          direction && typeof direction === "string" ? direction : "aller",
+      });
+
+      if (!linkResult.success) {
+        logger({
+          message: "Failed to link flight to trip",
+          context: {
+            flightId: flight.id,
+            tripId,
+            error: linkResult.error,
+          },
+        }).error();
+      }
+
+      revalidatePath(`/dashboard/trip/${tripId}`);
     }
 
     revalidatePath("/dashboard/flight");

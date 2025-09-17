@@ -24,6 +24,7 @@ export function useOrganigramme(
     aller: true,
     retour: false,
   });
+  const [tripId, setTripId] = useState<string | null>(null);
 
   // Listes des éléments sélectionnés pour chaque section
   const [selectedItems, setSelectedItems] = useState<
@@ -252,5 +253,7 @@ export function useOrganigramme(
     globalOrder,
     onReorderAllItems,
     updateAccommodationPeriod,
+    tripId,
+    setTripId,
   };
 }

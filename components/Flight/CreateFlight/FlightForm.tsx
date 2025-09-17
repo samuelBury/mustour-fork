@@ -169,6 +169,12 @@ const FlightForm = ({
         title: `Vol ${initialData ? "mis à jour" : "créé"} avec succès`,
         status: "success",
       });
+
+      // Si on a un tripId dans les query params, rediriger vers la page du trip
+      const tripId = searchParams.get("tripId");
+      if (tripId && !initialData) {
+        router.push(`/dashboard/trip/${tripId}`);
+      }
     } catch (error) {
       setFormError("Une erreur inattendue est survenue");
       console.error(error);

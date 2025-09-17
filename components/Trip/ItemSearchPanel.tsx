@@ -20,6 +20,14 @@ import Button from "@/components/Button";
 import { OrganigrammeItem, OrganigrammeSection } from "@/types/trip";
 import Select from "@/components/Form/Select";
 import LabelBlock from "@/components/Form/LabelBlock";
+import { useOrganigramme } from "@/contexts/OrganigrammeContext";
+import { toast } from "@/components/ui/use-toast";
+
+interface TripSubmitResult {
+  success: boolean;
+  error?: string;
+  data?: { id: string };
+}
 
 interface ItemSearchPanelProps {
   type: OrganigrammeSection;
@@ -27,6 +35,9 @@ interface ItemSearchPanelProps {
   onAddItem: (item: OrganigrammeItem) => void;
   onRemoveItem: (id: string) => void;
   selectedTransportType?: string;
+  tripId?: string | null;
+  isEditing?: boolean;
+  onSubmitTrip?: () => Promise<TripSubmitResult>;
 }
 
 // Configuration spécifique à chaque type
@@ -236,10 +247,14 @@ export default function ItemSearchPanel({
   onAddItem,
   onRemoveItem,
   selectedTransportType,
+  tripId,
+  isEditing,
+  onSubmitTrip,
 }: ItemSearchPanelProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [searchParams, setSearchParams] = useState<Record<string, string>>({});
+  const { direction } = useOrganigramme();
 
   // Choisir la configuration à utiliser en fonction du type et du transport sélectionné
   const getConfig = () => {
@@ -330,12 +345,58 @@ export default function ItemSearchPanel({
     setSearchParams({});
   };
 
-  const openNewItemTab = () => {
+  const openNewItemTab = async () => {
+    let currentTripId = tripId;
+
+    // Si on est en création et qu'on n'a pas encore de tripId, soumettre d'abord
+    if (!isEditing && !tripId && onSubmitTrip) {
+      try {
+        const result = await onSubmitTrip();
+        if (result.success && result.data?.id) {
+          currentTripId = result.data.id;
+          toast({
+            title: "Voyage créé",
+            description:
+              "Le voyage a été créé avec succès. Vous pouvez maintenant ajouter des éléments.",
+          });
+        } else {
+          toast({
+            title: "Erreur",
+            description:
+              result.error ||
+              "Impossible de créer le voyage. Veuillez réessayer.",
+            variant: "destructive",
+          });
+          return;
+        }
+      } catch (error) {
+        toast({
+          title: "Erreur",
+          description:
+            "Une erreur inattendue est survenue lors de la création du voyage.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     const queryParams = buildQueryParams();
-    const url = queryParams
-      ? `${config.createUrl}?${queryParams}`
-      : config.createUrl;
-    window.open(url, "_blank");
+    const params = new URLSearchParams(queryParams);
+
+    // Ajouter le tripId si disponible
+    if (currentTripId) {
+      params.append("tripId", currentTripId);
+    }
+
+    // Ajouter la direction actuelle
+    if (direction.aller) {
+      params.append("direction", "aller");
+    } else if (direction.retour) {
+      params.append("direction", "retour");
+    }
+
+    const url = `${config.createUrl}?${params.toString()}`;
+    window.location.href = url;
   };
 
   return (

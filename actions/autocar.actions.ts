@@ -2,6 +2,7 @@
 
 import { autocarService } from "@/lib/services/autocarService";
 import { documentService } from "@/lib/services/documentService";
+import { tripLinkingService } from "@/services/trip/tripLinking.service";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/utils/logger";
 import type { AutocarFormData, AutocarRawData } from "@/types/autocar";
@@ -20,7 +21,9 @@ export interface AutocarResponse {
 }
 
 export async function createAutocar(
-  data: AutocarFormData
+  data: AutocarFormData,
+  tripId?: string,
+  direction?: string
 ): Promise<CreateAutocarResponse> {
   try {
     // Création du vol via le service dédié
@@ -30,6 +33,29 @@ export async function createAutocar(
       await documentService.uploadDocuments(data.documents, autocar.id);
     }
 
+    // Si un tripId est fourni, lier automatiquement l'autocar au trip
+    if (tripId && typeof tripId === "string") {
+      const linkResult = await tripLinkingService.linkAutocarToTrip({
+        autocarId: autocar.id,
+        tripId,
+        direction:
+          direction && typeof direction === "string" ? direction : "aller",
+      });
+
+      if (!linkResult.success) {
+        logger({
+          message: "Failed to link autocar to trip",
+          context: {
+            autocarId: autocar.id,
+            tripId,
+            error: linkResult.error,
+          },
+        }).error();
+      }
+
+      revalidatePath(`/dashboard/trip/${tripId}`);
+    }
+
     revalidatePath("/dashboard/autocar");
 
     return {
@@ -37,8 +63,7 @@ export async function createAutocar(
       autocarId: autocar.id,
     };
   } catch (error) {
-    const errorHandler = handlePrismaError(error);
-    console.log("errorHandler", error);
+    handlePrismaError(error);
     return {
       success: false,
       error: "Une erreur est survenue lors de la création de l'autocar",

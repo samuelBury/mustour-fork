@@ -22,7 +22,23 @@ import { ChangeEvent } from "react";
 import Button from "@/components/Button";
 import OrganigrammeModal from "./OrganigrammeModal";
 
-export default function TripOrganigramme() {
+interface TripSubmitResult {
+  success: boolean;
+  error?: string;
+  data?: { id: string };
+}
+
+interface TripOrganigrammeProps {
+  tripId?: string | null;
+  isEditing?: boolean;
+  onSubmitTrip?: () => Promise<TripSubmitResult>;
+}
+
+export default function TripOrganigramme({
+  tripId,
+  isEditing,
+  onSubmitTrip,
+}: TripOrganigrammeProps) {
   const {
     transport,
     setTransport,
@@ -249,6 +265,9 @@ export default function TripOrganigramme() {
         addItem={addItem}
         removeItem={removeItem}
         selectedTransportType={transport}
+        tripId={tripId}
+        isEditing={isEditing}
+        onSubmitTrip={onSubmitTrip}
       />
     </div>
   );

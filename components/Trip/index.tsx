@@ -36,10 +36,14 @@ function TripContent({
   mutate?: KeyedMutator<TripDataFromServer>;
 }) {
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
-  const { removeItem, onReorderAllItems, getAllItemsOrdered } =
-    useOrganigramme();
+  const {
+    removeItem,
+    onReorderAllItems,
+    getAllItemsOrdered,
+    tripId: contextTripId,
+  } = useOrganigramme();
   const { onSubmit, documentsToDelete, setDocumentsToDelete, ...methods } =
-    useTrip(initialTripData, tripId, mutate);
+    useTrip(initialTripData, mutate);
 
   const orderedItems = getAllItemsOrdered();
   const documents = methods.watch("documents") || [];
@@ -68,7 +72,22 @@ function TripContent({
           onOpenDocumentsModal={() => setIsDocumentsModalOpen(true)}
         />
 
-        <TripOrganigramme />
+        <TripOrganigramme
+          tripId={contextTripId || tripId}
+          isEditing={isEditing}
+          onSubmitTrip={async () => {
+            const data = methods.getValues();
+            const result = await onSubmit(data);
+            return {
+              success: result.success,
+              error: result.error,
+              data:
+                result.data && "id" in result.data
+                  ? { id: result.data.id }
+                  : undefined,
+            };
+          }}
+        />
 
         <SelectedItemsList
           items={orderedItems}

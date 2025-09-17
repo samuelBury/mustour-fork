@@ -76,7 +76,9 @@ export const flightService = {
       const flight = await prisma.flight.create({
         data: {
           ...flightData,
-          reference: `${flightData.departureAirportIATA}-${flightData.arrivalAirportIATA}-${departureDate}`,
+          reference: `${flightData.departureAirportIATA}-${
+            flightData.arrivalAirportIATA
+          }-${departureDate}-${new Date().getTime()}`,
           departureDate: new Date(`${departureDate}T${departureTime}`),
           arrivalDate: new Date(`${arrivalDate}T${arrivalTime}`),
           departureTime: departureTime || null,

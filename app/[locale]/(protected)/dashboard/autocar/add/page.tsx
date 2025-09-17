@@ -17,6 +17,8 @@ interface AddAutocarPageProps {
     departureCity?: string;
     arrivalCountry?: string;
     arrivalCity?: string;
+    tripId?: string;
+    direction?: string;
   }>;
 }
 const AddAutocarPage = async ({
@@ -40,7 +42,7 @@ const AddAutocarPage = async ({
     "use server";
 
     try {
-      const result = await createAutocar(data);
+      const result = await createAutocar(data, searchParams?.tripId, searchParams?.direction);
 
       if (result.success) {
         return { success: true, autocarId: result.autocarId };

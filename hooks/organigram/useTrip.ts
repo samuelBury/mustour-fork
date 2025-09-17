@@ -12,30 +12,54 @@ import { createTrip, updateTrip } from "@/actions/tripActions";
 import { toast } from "@/components/ui/use-toast";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 import { TripDataFromServer } from "@/lib/trip/helpers";
+import { KeyedMutator } from "swr";
 
 export function useTrip(
-  initialTripData?: TripFormData | any, // Accept both TripFormData and server format
-  tripId?: string,
-  mutate?: any
+  initialTripData?: TripFormData | TripDataFromServer,
+  mutate?: KeyedMutator<TripDataFromServer>
 ) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [documentsToDelete, setDocumentsToDelete] = useState<string[]>([]);
   const router = useRouter();
 
-  const { selectedItems } = useOrganigramme();
+  const { selectedItems, setTripId } = useOrganigramme();
 
   const isEditing = !!initialTripData;
 
-  // Préparer les valeurs par défaut
-  const defaultValues: TripFormData = {
-    trip: initialTripData?.trip || {
-      currency: "EUR",
-    },
-    flights: initialTripData?.flights || [],
-    transfers: initialTripData?.transfers || [],
-    accommodations: initialTripData?.accommodations || [],
-    documents: initialTripData?.documents || [],
+  // Fonction helper pour convertir les données du serveur vers le format du formulaire
+  const convertTripData = (data?: TripFormData | TripDataFromServer): TripFormData => {
+    if (!data) {
+      return {
+        trip: { currency: "EUR" },
+        flights: [],
+        transfers: [],
+        accommodations: [],
+        documents: [],
+      };
+    }
+
+    // Si c'est déjà au format TripFormData (avec des Dates)
+    if (data.trip && data.trip.startDate instanceof Date) {
+      return data as TripFormData;
+    }
+
+    // Sinon, c'est TripDataFromServer avec des strings pour les dates
+    const serverData = data as TripDataFromServer;
+    return {
+      trip: serverData.trip ? {
+        ...serverData.trip,
+        startDate: serverData.trip.startDate ? new Date(serverData.trip.startDate) : undefined,
+        endDate: serverData.trip.endDate ? new Date(serverData.trip.endDate) : undefined,
+      } : { currency: "EUR" },
+      flights: serverData.flights || [],
+      transfers: serverData.transfers || [],
+      accommodations: serverData.accommodations || [],
+      documents: serverData.documents || [],
+    };
   };
+
+  // Préparer les valeurs par défaut
+  const defaultValues: TripFormData = convertTripData(initialTripData);
 
   const methods = useForm<TripFormDataWithPhoto>({
     resolver: (data) => {
@@ -84,7 +108,13 @@ export function useTrip(
     defaultValues,
   });
 
-  const onSubmit = async (data: TripFormDataWithPhoto) => {
+  const onSubmit = async (
+    data: TripFormDataWithPhoto
+  ): Promise<{
+    success: boolean;
+    error?: string;
+    data?: TripDataFromServer | { id: string };
+  }> => {
     try {
       setIsSubmitting(true);
       let result: {
@@ -111,6 +141,10 @@ export function useTrip(
             title: "Succès",
             description: "Le voyage a été mis à jour avec succès",
           });
+          // Mettre à jour le tripId dans le contexte
+          if (initialTripData?.trip?.id) {
+            setTripId(initialTripData.trip.id);
+          }
           // Revalider les données avec SWR après la mise à jour
           if (mutate) {
             await mutate();
@@ -142,8 +176,9 @@ export function useTrip(
             description: "Le voyage a été créé avec succès",
           });
 
-          // Rediriger vers le nouvel organigramme créé
+          // Stocker le tripId dans le contexte
           if (result.data && "id" in result.data) {
+            setTripId(result.data.id);
             router.push(`/dashboard/trip/${result.data.id}`);
           }
 
@@ -159,12 +194,16 @@ export function useTrip(
         }
       }
     } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Une erreur est survenue lors du traitement du voyage";
       toast({
         title: "Erreur",
-        description: "Une erreur est survenue lors du traitement du voyage",
+        description: errorMessage,
         variant: "destructive",
       });
-      return { success: false, error: "Une erreur est survenue" };
+      return { success: false, error: errorMessage };
     } finally {
       setIsSubmitting(false);
     }
