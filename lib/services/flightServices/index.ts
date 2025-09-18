@@ -568,9 +568,21 @@ export const flightService = {
     id: string,
     flightData: Record<string, unknown>
   ) {
+    // Retirer les champs qui ne peuvent pas être mis à jour directement
+    const {
+      flightAgencySeatsAllotment,
+      allotmentBlocks,
+      allotmentAgencies,
+      flightAgencies,
+      maxHandLuggageWeight,
+      maxHoldLuggageWeight,
+      totalAllocatedSeats,
+      ...updateData
+    } = flightData;
+
     await prisma.flight.update({
       where: { id },
-      data: flightData,
+      data: updateData,
     });
   },
 

@@ -21,6 +21,10 @@ interface DocumentsModalProps<T extends FieldValues = FieldValues> {
   onSubmit?: () => void;
   submitLabel?: string;
   isSubmitting?: boolean;
+  entityType?: "flight" | "autocar";
+  entityId?: string;
+  initialDocuments?: DocumentData[];
+  onSaveDocuments?: (documents: DocumentData[]) => Promise<void>;
 }
 
 export function DocumentsModal<T extends FieldValues = FieldValues>({
@@ -32,18 +36,23 @@ export function DocumentsModal<T extends FieldValues = FieldValues>({
   onSubmit,
   submitLabel = "Enregistrer",
   isSubmitting = false,
+  entityType,
+  entityId,
+  initialDocuments,
+  onSaveDocuments,
 }: DocumentsModalProps<T>) {
   const [uploading, setUploading] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
   const documents =
-    (watch("documents" as Path<T>) as DocumentData[] | undefined) || [];
+    (watch("documents" as Path<T>) as DocumentData[] | undefined) ||
+    initialDocuments ||
+    [];
 
   const onDrop = async (acceptedFiles: File[]) => {
     setUploading(true);
     try {
       const currentDocs = documents;
       const newDocs = acceptedFiles.map((file) => ({
-        id: crypto.randomUUID(),
         name: file.name,
         size: file.size,
         type: file.type,
@@ -247,10 +256,16 @@ export function DocumentsModal<T extends FieldValues = FieldValues>({
         </div>
 
         {/* Bouton de submit optionnel */}
-        {onSubmit && (
+        {(onSubmit || onSaveDocuments) && (
           <div className="mt-6 flex justify-end">
             <Button
-              onClick={onSubmit}
+              onClick={async () => {
+                if (onSaveDocuments && entityType && entityId) {
+                  await onSaveDocuments(documents);
+                } else if (onSubmit) {
+                  onSubmit();
+                }
+              }}
               disabled={isSubmitting || uploading}
               className={`px-6 py-2.5 rounded-lg font-medium text-white transition-all duration-200 ${
                 isSubmitting || uploading

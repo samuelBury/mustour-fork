@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ChevronUp, ChevronDown, Search } from "lucide-react";
+import { ChevronUp, ChevronDown, Search, FileText } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import BlockTitle from "@/components/BlockTitle";
@@ -18,6 +18,14 @@ import {
 import CategoryImage from "./CategoryImage";
 import ImageIcon from "@/components/ImageIcon";
 import Link from "next/link";
+import { DocumentsModal } from "@/components/Form/DocumentsModal";
+import { useForm } from "react-hook-form";
+import { DocumentData } from "@/types";
+import {
+  getProductDocuments,
+  updateProductDocuments,
+} from "@/actions/documents.actions";
+import { toast } from "@/components/ui/use-toast";
 
 const createUrlConfig = {
   transport: "/dashboard/flight/add",
@@ -65,6 +73,13 @@ const paramMapping: Record<string, string[]> = {
   other: ["title"],
 };
 
+interface DocumentModalState {
+  isOpen: boolean;
+  item: OrganigrammeItem | null;
+  documents: DocumentData[];
+  loading: boolean;
+}
+
 export default function SelectedItemsList({
   items,
   onRemoveItem,
@@ -76,6 +91,19 @@ export default function SelectedItemsList({
   const [periodModalOpen, setPeriodModalOpen] = useState(false);
   const [selectedAccommodation, setSelectedAccommodation] =
     useState<OrganigrammeItem | null>(null);
+
+  const [documentsModal, setDocumentsModal] = useState<DocumentModalState>({
+    isOpen: false,
+    item: null,
+    documents: [],
+    loading: false,
+  });
+
+  const { setValue, watch } = useForm<{ documents: DocumentData[] }>({
+    defaultValues: {
+      documents: [],
+    },
+  });
   // Hooks from useSelectedItems
   const {
     modalState: { isOpen: modalOpen, linkedItem, close: closeModal },
@@ -142,6 +170,88 @@ export default function SelectedItemsList({
   };
 
   const groupKeys = React.useMemo(() => Object.keys(grouped), [grouped]);
+
+  const getEntityInfo = (
+    item: OrganigrammeItem
+  ): { type: "flight" | "autocar"; id: string } | null => {
+    if (item.flightId) return { type: "flight", id: item.flightId };
+    if (item.autocarId) return { type: "autocar", id: item.autocarId };
+    return null;
+  };
+
+  const openDocumentsModal = async (item: OrganigrammeItem) => {
+    const entityInfo = getEntityInfo(item);
+    if (!entityInfo) {
+      toast({
+        title: "Non disponible",
+        description:
+          "Les documents ne sont pas disponibles pour ce type de produit",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setDocumentsModal({ isOpen: true, item, documents: [], loading: true });
+
+    const result = await getProductDocuments(entityInfo.type, entityInfo.id);
+    if (result.success) {
+      const docs = result.documents || [];
+      setValue("documents", docs);
+      setDocumentsModal((prev) => ({
+        ...prev,
+        documents: docs,
+        loading: false,
+      }));
+    } else {
+      toast({
+        title: "Erreur",
+        description: result.error || "Impossible de charger les documents",
+        variant: "destructive",
+      });
+      setDocumentsModal((prev) => ({ ...prev, loading: false }));
+    }
+  };
+
+  const handleSaveDocuments = async (documents: DocumentData[]) => {
+    if (!documentsModal.item) return;
+
+    const entityInfo = getEntityInfo(documentsModal.item);
+    if (!entityInfo) return;
+
+    setDocumentsModal((prev) => ({ ...prev, loading: true }));
+
+    const result = await updateProductDocuments(
+      entityInfo.type,
+      entityInfo.id,
+      documents
+    );
+
+    if (result.success) {
+      toast({
+        title: "Documents mis à jour",
+        description: "Les documents ont été enregistrés avec succès",
+      });
+      setDocumentsModal({
+        isOpen: false,
+        item: null,
+        documents: [],
+        loading: false,
+      });
+    } else {
+      toast({
+        title: "Erreur",
+        description: result.error || "Impossible de sauvegarder les documents",
+        variant: "destructive",
+      });
+      setDocumentsModal((prev) => ({ ...prev, loading: false }));
+    }
+  };
+
+  const handleDeleteDocument = (id: string) => {
+    const currentDocs = watch("documents") || [];
+    const updatedDocs = currentDocs.filter((doc) => doc.id !== id);
+    setValue("documents", updatedDocs);
+  };
 
   // Helper pour afficher le statut de tarification
   const getPeriodDisplay = (item: OrganigrammeItem) => {
@@ -400,6 +510,19 @@ export default function SelectedItemsList({
                             <Link target="_blank" href={getEditUrl(item)}>
                               <Search size={16} />
                             </Link>
+
+                            {(item.flightId || item.autocarId) && (
+                              <div
+                                onClick={() => openDocumentsModal(item)}
+                                className="p-1 rounded hover:bg-gray-100 cursor-pointer relative"
+                                aria-label="Gérer les documents"
+                              >
+                                <FileText
+                                  size={16}
+                                  className="text-gray-600 hover:text-blue-600"
+                                />
+                              </div>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -429,6 +552,29 @@ export default function SelectedItemsList({
             );
             setPeriodModalOpen(false);
           }}
+        />
+      )}
+
+      {documentsModal.isOpen && documentsModal.item && (
+        <DocumentsModal
+          isOpen={documentsModal.isOpen}
+          onClose={() =>
+            setDocumentsModal({
+              isOpen: false,
+              item: null,
+              documents: [],
+              loading: false,
+            })
+          }
+          setValue={setValue}
+          watch={watch}
+          onDeleteDocument={handleDeleteDocument}
+          submitLabel="Enregistrer les documents"
+          isSubmitting={documentsModal.loading}
+          entityType={getEntityInfo(documentsModal.item)?.type}
+          entityId={getEntityInfo(documentsModal.item)?.id}
+          initialDocuments={documentsModal.documents}
+          onSaveDocuments={handleSaveDocuments}
         />
       )}
     </div>
