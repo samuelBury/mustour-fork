@@ -30,7 +30,11 @@ export async function createAutocar(
     const autocar = await autocarService.createAutocar(data);
     // Gestion asynchrone des documents uploadés
     if (data.documents?.length) {
-      await documentService.uploadDocuments(data.documents, autocar.id);
+      await documentService.uploadDocuments(
+        data.documents,
+        autocar.id,
+        "autocar"
+      );
     }
 
     // Si un tripId est fourni, lier automatiquement l'autocar au trip
@@ -106,13 +110,15 @@ export async function updateAutocar(
     // Mise à jour principale via le service métier
     await autocarService.updateAutocar(id, data);
 
+    console.log("documents", data.documents);
+
     // Gestion des documents à supprimer
     if (documentsToDelete.length > 0) {
       await documentService.deleteDocuments(documentsToDelete);
     }
     // Gestion des documents à ajouter
     if (data.documents?.length) {
-      await documentService.uploadDocuments(data.documents, id);
+      await documentService.uploadDocuments(data.documents, id, "autocar");
     }
 
     revalidatePath("/dashboard/autocar");

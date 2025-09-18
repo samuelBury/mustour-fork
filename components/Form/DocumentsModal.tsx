@@ -152,136 +152,151 @@ export function DocumentsModal<T extends FieldValues = FieldValues>({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Documents">
-      <div className="flex flex gap-6 w-full">
-        {/* Liste des documents */}
-        {documents.length > 0 && (
-          <div className="space-y-3 w-full">
-            <h3 className="font-medium text-gray-700">
-              Documents ({documents.length})
-            </h3>
-            <div className="max-h-80 overflow-y-auto pr-2">
-              {documents.map((doc: DocumentData, index: number) => (
-                <div
-                  key={doc.id || index}
-                  className="flex items-center p-4 bg-white border border-gray-200 rounded-lg mb-2 shadow-sm hover:shadow transition-all group"
-                >
-                  <div className="flex-none mr-3">
-                    <FileIcon className="h-5 w-5 text-blue-500" />{" "}
-                  </div>
-                  <div className="flex-grow min-w-0">
-                    <div className="truncate font-medium text-gray-800">
-                      {doc.name}
-                    </div>
-                    {doc.size && (
-                      <div className="text-xs text-gray-500">
-                        {formatFileSize(doc.size)}
+      <div className="space-y-6">
+        {/* Contenu principal avec disposition flexible */}
+        <div className="flex flex-col lg:flex-row gap-6">
+          {/* Liste des documents */}
+          {documents.length > 0 && (
+            <div className="flex-1 space-y-3">
+              <h3 className="font-semibold text-gray-800 text-base">
+                Documents ({documents.length})
+              </h3>
+              <div className="max-h-80 overflow-y-auto pr-2 space-y-2">
+                {documents.map((doc: DocumentData, index: number) => (
+                  <div
+                    key={doc.id || index}
+                    className="flex items-center p-3 bg-gray-50 border border-gray-200 rounded-lg hover:shadow-sm hover:bg-gray-100 transition-all duration-200 group"
+                  >
+                    <div className="flex-none mr-3">
+                      <div className="p-2 bg-blue-100 rounded-lg">
+                        <FileIcon className="h-4 w-4 text-blue-600" />
                       </div>
-                    )}
-                  </div>
-                  <div className="flex-none flex space-x-1">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handleDownload(doc.url, doc.name);
-                      }}
-                      className="p-2 text-gray-500 hover:text-blue-600 rounded-full hover:bg-blue-50 transition-colors"
-                      title="Télécharger"
-                      disabled={downloading === doc.name}
-                    >
-                      {downloading === doc.name ? (
-                        <div className="h-5 w-5 border-2 border-t-blue-500 border-blue-200 rounded-full animate-spin"></div>
-                      ) : (
-                        <Download className="h-5 w-5" />
+                    </div>
+                    <div className="flex-grow min-w-0">
+                      <div className="truncate font-medium text-gray-900 text-sm">
+                        {doc.name}
+                      </div>
+                      {doc.size && (
+                        <div className="text-xs text-gray-500 mt-0.5">
+                          {formatFileSize(doc.size)}
+                        </div>
                       )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeDocument(index, doc.id)}
-                      className="p-2 text-gray-500 hover:text-red-600 rounded-full hover:bg-red-50 transition-colors"
-                      title="Supprimer"
-                    >
-                      <Trash2 className="h-5 w-5" />
-                    </button>
+                    </div>
+                    <div className="flex-none flex space-x-1">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handleDownload(doc.url, doc.name);
+                        }}
+                        className="p-1.5 text-gray-400 hover:text-blue-600 rounded-md hover:bg-blue-50 transition-colors duration-200"
+                        title="Télécharger"
+                        disabled={downloading === doc.name}
+                      >
+                        {downloading === doc.name ? (
+                          <div className="h-4 w-4 border-2 border-t-blue-500 border-blue-200 rounded-full animate-spin"></div>
+                        ) : (
+                          <Download className="h-4 w-4" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeDocument(index, doc.id)}
+                        className="p-1.5 text-gray-400 hover:text-red-600 rounded-md hover:bg-red-50 transition-colors duration-200"
+                        title="Supprimer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Zone de drop */}
-        <div
-          {...getRootProps()}
-          className={`border-2 w-full border-dashed rounded-xl p-8 text-center cursor-pointer transition-all duration-300 ${
-            isDragActive
-              ? "border-blue-500 bg-blue-50"
-              : "border-gray-300 hover:border-blue-400 hover:bg-gray-50"
-          }`}
-        >
-          <input {...getInputProps()} />
-          <Upload className="mx-auto h-14 w-14 text-blue-400 mb-3" />
-          <p className="text-lg font-medium text-gray-700">
-            {isDragActive
-              ? "Déposez les fichiers ici"
-              : "Ajouter des documents"}
-          </p>
-          <p className="mt-2 text-sm text-gray-500">
-            Glissez et déposez vos fichiers ou cliquez pour parcourir
-            <br />
-            <span className="text-xs text-gray-500">
-              (Formats acceptés : PDF, JPG, JPEG, PNG, DOCX)
-              <br />
-              (Max 10 fichiers) (Taille maximale : 10MB)
-              <br />
-              (Max 5MB par fichier)
-            </span>
-            <br />
-            {fileRejections.length > 0 && (
-              <span className="text-red-500">
-                Certains fichiers sont trop volumineux.
-              </span>
-            )}
-          </p>
-          {uploading && (
-            <div className="mt-3">
-              <div className="w-full bg-gray-200 rounded-full h-2.5">
-                <div className="bg-blue-500 h-2.5 rounded-full w-[70%] animate-pulse"></div>
+                ))}
               </div>
-              <p className="text-sm text-blue-500 mt-1">
-                Chargement en cours...
-              </p>
             </div>
           )}
-        </div>
 
-        {/* Bouton de submit optionnel */}
-        {(onSubmit || onSaveDocuments) && (
-          <div className="mt-6 flex justify-end">
-            <Button
-              onClick={async () => {
-                if (onSaveDocuments && entityType && entityId) {
-                  await onSaveDocuments(documents);
-                } else if (onSubmit) {
-                  onSubmit();
-                }
-              }}
-              disabled={isSubmitting || uploading}
-              className={`px-6 py-2.5 rounded-lg font-medium text-white transition-all duration-200 ${
-                isSubmitting || uploading
-                  ? "bg-gray-400 cursor-not-allowed"
-                  : "bg-blue-600 hover:bg-blue-700 active:bg-blue-800"
+          {/* Zone de drop */}
+          <div className="flex-1">
+            <div
+              {...getRootProps()}
+              className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all duration-300 ${
+                isDragActive
+                  ? "border-blue-500 bg-blue-50"
+                  : "border-gray-300 hover:border-blue-400 hover:bg-gray-50"
               }`}
             >
-              {isSubmitting ? (
-                <span className="flex items-center">
-                  <div className="h-4 w-4 border-2 border-t-white border-white/30 rounded-full animate-spin mr-2"></div>
-                  Enregistrement...
-                </span>
-              ) : (
-                submitLabel
-              )}
-            </Button>
+              <input {...getInputProps()} />
+              <div className="flex flex-col items-center">
+                <div className="p-3 bg-blue-100 rounded-full mb-4">
+                  <Upload className="h-8 w-8 text-blue-600" />
+                </div>
+                <p className="text-lg font-semibold text-gray-800 mb-2">
+                  {isDragActive
+                    ? "Déposez les fichiers ici"
+                    : "Ajouter des documents"}
+                </p>
+                <p className="text-sm text-gray-600 mb-3">
+                  Glissez et déposez vos fichiers ou cliquez pour parcourir
+                </p>
+                <div className="text-xs text-gray-500 space-y-1 text-center">
+                  <div>Formats acceptés : PDF, JPG, JPEG, PNG, DOCX</div>
+                  <div>Maximum 10 fichiers • 5MB par fichier</div>
+                </div>
+                {fileRejections.length > 0 && (
+                  <div className="mt-3 text-xs text-red-600 bg-red-50 px-3 py-2 rounded-md">
+                    Certains fichiers sont trop volumineux
+                  </div>
+                )}
+                {uploading && (
+                  <div className="mt-4 w-full max-w-xs">
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div className="bg-blue-500 h-2 rounded-full transition-all duration-300 animate-pulse w-3/4"></div>
+                    </div>
+                    <p className="text-sm text-blue-600 mt-2 font-medium">
+                      Chargement en cours...
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer avec bouton de submit */}
+        {(onSubmit || onSaveDocuments) && (
+          <div className="flex justify-end pt-4 border-t border-gray-200">
+            <div className="flex space-x-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
+              >
+                Annuler
+              </button>
+              <Button
+                onClick={async () => {
+                  if (onSaveDocuments && entityType && entityId) {
+                    await onSaveDocuments(documents);
+                  } else if (onSubmit) {
+                    onSubmit();
+                  }
+                }}
+                disabled={isSubmitting || uploading}
+                className={`px-6 py-2 text-sm font-medium text-white rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${
+                  isSubmitting || uploading
+                    ? "bg-gray-400 cursor-not-allowed"
+                    : "bg-blue-600 hover:bg-blue-700 active:bg-blue-800 shadow-sm hover:shadow"
+                }`}
+              >
+                {isSubmitting ? (
+                  <span className="flex items-center">
+                    <div className="h-4 w-4 border-2 border-t-white border-white/30 rounded-full animate-spin mr-2"></div>
+                    Enregistrement...
+                  </span>
+                ) : (
+                  submitLabel
+                )}
+              </Button>
+            </div>
           </div>
         )}
       </div>
