@@ -26,6 +26,7 @@ import {
   updateProductDocuments,
 } from "@/actions/documents.actions";
 import { toast } from "@/components/ui/use-toast";
+import useSWR from "swr";
 
 const createUrlConfig = {
   transport: "/dashboard/flight/add",
@@ -80,6 +81,11 @@ interface DocumentModalState {
   loading: boolean;
 }
 
+type EntityInfo =
+  | { type: "flight"; id: string }
+  | { type: "autocar"; id: string }
+  | { type: "pricingPeriod"; id: string };
+
 export default function SelectedItemsList({
   items,
   onRemoveItem,
@@ -98,6 +104,9 @@ export default function SelectedItemsList({
     documents: [],
     loading: false,
   });
+
+  // Map pour stocker le nombre de documents par item
+  const [documentsCounts, setDocumentsCounts] = useState<Record<string, number>>({});
 
   const { setValue, watch } = useForm<{ documents: DocumentData[] }>({
     defaultValues: {
@@ -173,11 +182,45 @@ export default function SelectedItemsList({
 
   const getEntityInfo = (
     item: OrganigrammeItem
-  ): { type: "flight" | "autocar"; id: string } | null => {
+  ): EntityInfo | null => {
     if (item.flightId) return { type: "flight", id: item.flightId };
     if (item.autocarId) return { type: "autocar", id: item.autocarId };
+    if (item.hostingId && item.pricingPeriodId) {
+      return { type: "pricingPeriod", id: item.pricingPeriodId };
+    }
     return null;
   };
+
+  // Fetcher pour charger les compteurs de documents
+  const documentsCountsFetcher = async () => {
+    const counts: Record<string, number> = {};
+
+    for (const item of items) {
+      const entityInfo = getEntityInfo(item);
+      if (entityInfo) {
+        const result = await getProductDocuments(entityInfo.type, entityInfo.id);
+        if (result.success) {
+          const key = `${item.section}-${item.id}`;
+          counts[key] = result.documents?.length || 0;
+        }
+      }
+    }
+
+    return counts;
+  };
+
+  // Utiliser SWR pour charger les compteurs de documents
+  const { mutate: mutateDocumentsCounts } = useSWR(
+    items.length > 0 ? ['documents-counts', items.map(i => `${i.section}-${i.id}`).join(',')] : null,
+    documentsCountsFetcher,
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      onSuccess: (data) => {
+        setDocumentsCounts(data);
+      }
+    }
+  );
 
   const openDocumentsModal = async (item: OrganigrammeItem) => {
     const entityInfo = getEntityInfo(item);
@@ -202,6 +245,10 @@ export default function SelectedItemsList({
         documents: docs,
         loading: false,
       }));
+      // Mettre à jour le compteur
+      const key = `${item.section}-${item.id}`;
+      setDocumentsCounts((prev) => ({ ...prev, [key]: docs.length }));
+      mutateDocumentsCounts();
     } else {
       toast({
         title: "Erreur",
@@ -237,6 +284,8 @@ export default function SelectedItemsList({
         documents: [],
         loading: false,
       });
+      // Rafraîchir le compteur après sauvegarde
+      mutateDocumentsCounts();
     } else {
       toast({
         title: "Erreur",
@@ -511,16 +560,27 @@ export default function SelectedItemsList({
                               <Search size={16} />
                             </Link>
 
-                            {(item.flightId || item.autocarId) && (
+                            {(item.flightId || item.autocarId || (item.hostingId && item.pricingPeriodId)) && (
                               <div
                                 onClick={() => openDocumentsModal(item)}
                                 className="p-1 rounded hover:bg-gray-100 cursor-pointer relative"
                                 aria-label="Gérer les documents"
                               >
-                                <FileText
-                                  size={16}
-                                  className="text-gray-600 hover:text-blue-600"
-                                />
+                                <div className="relative">
+                                  <FileText
+                                    size={16}
+                                    className="text-gray-600 hover:text-blue-600"
+                                  />
+                                  {(() => {
+                                    const key = `${item.section}-${item.id}`;
+                                    const docCount = documentsCounts[key] || 0;
+                                    return docCount > 0 ? (
+                                      <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">
+                                        {docCount}
+                                      </span>
+                                    ) : null;
+                                  })()}
+                                </div>
                               </div>
                             )}
                           </div>

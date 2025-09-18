@@ -21,7 +21,7 @@ interface DocumentsModalProps<T extends FieldValues = FieldValues> {
   onSubmit?: () => void;
   submitLabel?: string;
   isSubmitting?: boolean;
-  entityType?: "flight" | "autocar";
+  entityType?: "flight" | "autocar" | "pricingPeriod";
   entityId?: string;
   initialDocuments?: DocumentData[];
   onSaveDocuments?: (documents: DocumentData[]) => Promise<void>;

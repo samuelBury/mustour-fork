@@ -14,7 +14,7 @@ export interface DocumentsResponse {
 }
 
 export async function getProductDocuments(
-  entityType: "flight" | "autocar",
+  entityType: "flight" | "autocar" | "pricingPeriod",
   entityId: string
 ): Promise<DocumentsResponse> {
   try {
@@ -42,6 +42,19 @@ export async function getProductDocuments(
         success: true,
         documents: autocar.documents || [],
       };
+    } else if (entityType === "pricingPeriod") {
+      const { pricingRepository } = await import("@/repository/pricing/queries");
+      const period = await pricingRepository.getPricingPeriodById(entityId);
+      if (!period) {
+        return {
+          success: false,
+          error: "Période non trouvée",
+        };
+      }
+      return {
+        success: true,
+        documents: period.documents || [],
+      };
     }
 
     return {
@@ -65,21 +78,31 @@ export async function getProductDocuments(
 }
 
 export async function updateProductDocuments(
-  entityType: "flight" | "autocar",
+  entityType: "flight" | "autocar" | "pricingPeriod",
   entityId: string,
   documents: DocumentData[]
 ): Promise<DocumentsResponse> {
   try {
     // Récupérer l'entité existante pour avoir les documents actuels
-    const existing =
-      entityType === "flight"
-        ? await flightService.getFlightById(entityId)
-        : await autocarService.getAutocarById(entityId);
+    let existing: { documents?: DocumentData[] } | null = null;
+
+    if (entityType === "flight") {
+      existing = await flightService.getFlightById(entityId);
+    } else if (entityType === "autocar") {
+      existing = await autocarService.getAutocarById(entityId);
+    } else if (entityType === "pricingPeriod") {
+      const { pricingRepository } = await import("@/repository/pricing/queries");
+      existing = await pricingRepository.getPricingPeriodById(entityId);
+    }
 
     if (!existing) {
+      const entityLabel =
+        entityType === "flight" ? "Vol" :
+        entityType === "autocar" ? "Autocar" :
+        "Période";
       return {
         success: false,
-        error: `${entityType === "flight" ? "Vol" : "Autocar"} non trouvé`,
+        error: `${entityLabel} non trouvé`,
       };
     }
 
@@ -112,16 +135,24 @@ export async function updateProductDocuments(
     if (entityType === "flight") {
       revalidatePath("/dashboard/flight");
       revalidatePath(`/dashboard/flight/${entityId}`);
-    } else {
+    } else if (entityType === "autocar") {
       revalidatePath("/dashboard/autocar");
       revalidatePath(`/dashboard/autocar/${entityId}`);
+    } else if (entityType === "pricingPeriod") {
+      revalidatePath("/dashboard/hebergement");
     }
 
     // Récupérer les documents mis à jour
-    const updated =
-      entityType === "flight"
-        ? await flightService.getFlightById(entityId)
-        : await autocarService.getAutocarById(entityId);
+    let updated: { documents?: DocumentData[] } | null = null;
+
+    if (entityType === "flight") {
+      updated = await flightService.getFlightById(entityId);
+    } else if (entityType === "autocar") {
+      updated = await autocarService.getAutocarById(entityId);
+    } else if (entityType === "pricingPeriod") {
+      const { pricingRepository } = await import("@/repository/pricing/queries");
+      updated = await pricingRepository.getPricingPeriodById(entityId);
+    }
 
     return {
       success: true,
