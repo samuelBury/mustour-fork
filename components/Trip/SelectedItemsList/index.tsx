@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback } from "react";
+import { useFormContext } from "react-hook-form";
 import BlockTitle from "@/components/BlockTitle";
 import Button from "@/components/Button";
 import OrganigrammeModal from "../OrganigrammeModal";
@@ -28,6 +29,8 @@ export default function SelectedItemsList({
     updateAccommodationPeriod,
     tripId,
   } = useOrganigramme();
+  const { watch } = useFormContext();
+  const tripData = watch("trip");
   const [periodModalOpen, setPeriodModalOpen] = useState(false);
   const [selectedAccommodation, setSelectedAccommodation] =
     useState<OrganigrammeItem | null>(null);
@@ -56,7 +59,7 @@ export default function SelectedItemsList({
     handleDeleteDocument,
     getEntityInfo,
     setValue,
-    watch,
+    watch: documentsWatch,
   } = useDocumentsManagement(items);
 
   const { orderedItems, grouped, handleMove } = useItemOrdering(
@@ -71,6 +74,21 @@ export default function SelectedItemsList({
   } = useSelectedItems(items, onRemoveItem, onReorderItems);
 
   const groupKeys = useMemo(() => Object.keys(grouped), [grouped]);
+
+  const formatDateRange = useMemo(() => {
+    if (!tripData.startDate || !tripData.endDate) return "";
+    const options: Intl.DateTimeFormatOptions = {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    };
+    const start = new Date(tripData.startDate).toLocaleDateString(
+      "fr-FR",
+      options
+    );
+    const end = new Date(tripData.endDate).toLocaleDateString("fr-FR", options);
+    return `${start} - ${end}`;
+  }, [tripData.startDate, tripData.endDate]);
 
   const openCreatePage = useCallback(
     (section: string, item: OrganigrammeItem) => {
@@ -140,15 +158,29 @@ export default function SelectedItemsList({
         title="Éléments sélectionnés"
         color="#1B4965"
         rightElementOutside={
-          <Button variant="transparent" onClick={openProductSelector}>
-            <Image
-              src="/svgs/icons/creation2.svg"
-              alt="creation"
-              width={20}
-              height={20}
-              className="w-10 h-10"
-            />
-          </Button>
+          <div className="flex items-center gap-4 ml-4">
+            <div className="flex items-center gap-3">
+              {tripData.name && (
+                <div className="px-4 py-2 bg-[#1B4965] text-white text-lg font-semibold rounded-lg capitalize">
+                  {tripData.name}
+                </div>
+              )}
+              {formatDateRange && (
+                <div className="px-4 py-2 bg-gray-100 text-gray-700 text-lg font-medium rounded-lg">
+                  {formatDateRange}
+                </div>
+              )}
+            </div>
+            <Button variant="transparent" onClick={openProductSelector}>
+              <Image
+                src="/svgs/icons/creation2.svg"
+                alt="creation"
+                width={20}
+                height={20}
+                className="w-10 h-10"
+              />
+            </Button>
+          </div>
         }
         classNames={{
           title: "text-white",
@@ -252,7 +284,7 @@ export default function SelectedItemsList({
             })
           }
           setValue={setValue}
-          watch={watch}
+          watch={documentsWatch}
           onDeleteDocument={handleDeleteDocument}
           submitLabel="Enregistrer les documents"
           isSubmitting={documentsModal.loading}

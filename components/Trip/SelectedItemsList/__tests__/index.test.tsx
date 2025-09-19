@@ -16,7 +16,7 @@ if (typeof global.Response === "undefined") {
 }
 
 // Mock SWR before any imports
-jest.mock('swr', () => ({
+jest.mock("swr", () => ({
   __esModule: true,
   default: jest.fn(() => ({
     data: undefined,
@@ -26,8 +26,38 @@ jest.mock('swr', () => ({
   })),
 }));
 
+// Mock react-hook-form
+jest.mock("react-hook-form", () => ({
+  __esModule: true,
+  useFormContext: jest.fn(() => ({
+    watch: jest.fn(() => ({})),
+    setValue: jest.fn(),
+    getValues: jest.fn(() => ({})),
+    control: {},
+  })),
+  useForm: jest.fn(() => ({
+    watch: jest.fn(() => ({})),
+    setValue: jest.fn(),
+    getValues: jest.fn(() => ({})),
+    control: {},
+    handleSubmit: jest.fn(),
+    formState: { errors: {} },
+    getFieldState: jest.fn(),
+    setError: jest.fn(),
+    clearErrors: jest.fn(),
+    trigger: jest.fn(),
+    resetField: jest.fn(),
+    reset: jest.fn(),
+    setFocus: jest.fn(),
+    unregister: jest.fn(),
+    register: jest.fn(),
+  })),
+  FormProvider: ({ children }: any) => children,
+}));
+
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { FormProvider } from "react-hook-form";
 import SelectedItemsList from "../index";
 import { OrganigrammeItem } from "@/types/trip";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
@@ -99,7 +129,13 @@ jest.mock("@/components/Trip/ProductSelectorModal", () => ({
 jest.mock("@/components/Image/Image", () => ({
   __esModule: true,
   default: ({ src, alt, width, height, className }: any) => (
-    <img src={src} alt={alt} width={width} height={height} className={className} />
+    <img
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      className={className}
+    />
   ),
 }));
 
@@ -142,6 +178,28 @@ const mockItems: OrganigrammeItem[] = [
   },
 ];
 
+const mockFormMethods = {
+  watch: jest.fn(() => ({})),
+  setValue: jest.fn(),
+  getValues: jest.fn(() => ({})),
+  control: {},
+  handleSubmit: jest.fn(),
+  formState: { errors: {} },
+  getFieldState: jest.fn(),
+  setError: jest.fn(),
+  clearErrors: jest.fn(),
+  trigger: jest.fn(),
+  resetField: jest.fn(),
+  reset: jest.fn(),
+  setFocus: jest.fn(),
+  unregister: jest.fn(),
+  register: jest.fn(),
+} as any;
+
+const TestWrapper = ({ children }: { children: React.ReactNode }) => {
+  return <FormProvider {...mockFormMethods}>{children}</FormProvider>;
+};
+
 describe("SelectedItemsList Integration", () => {
   const mockOnRemoveItem = jest.fn();
   const mockOnReorderItems = jest.fn();
@@ -178,11 +236,13 @@ describe("SelectedItemsList Integration", () => {
 
   it("should render empty state with create button when items array is empty", () => {
     render(
-      <SelectedItemsList
-        items={[]}
-        onRemoveItem={mockOnRemoveItem}
-        onReorderItems={mockOnReorderItems}
-      />
+      <TestWrapper>
+        <SelectedItemsList
+          items={[]}
+          onRemoveItem={mockOnRemoveItem}
+          onReorderItems={mockOnReorderItems}
+        />
+      </TestWrapper>
     );
 
     expect(screen.getByText("Éléments sélectionnés")).toBeInTheDocument();
@@ -192,11 +252,13 @@ describe("SelectedItemsList Integration", () => {
 
   it("should render all items in the table", () => {
     render(
-      <SelectedItemsList
-        items={mockItems}
-        onRemoveItem={mockOnRemoveItem}
-        onReorderItems={mockOnReorderItems}
-      />
+      <TestWrapper>
+        <SelectedItemsList
+          items={mockItems}
+          onRemoveItem={mockOnRemoveItem}
+          onReorderItems={mockOnReorderItems}
+        />
+      </TestWrapper>
     );
 
     expect(screen.getByText("Éléments sélectionnés")).toBeInTheDocument();
@@ -209,11 +271,13 @@ describe("SelectedItemsList Integration", () => {
 
   it("should handle item removal", () => {
     render(
-      <SelectedItemsList
-        items={mockItems}
-        onRemoveItem={mockOnRemoveItem}
-        onReorderItems={mockOnReorderItems}
-      />
+      <TestWrapper>
+        <SelectedItemsList
+          items={mockItems}
+          onRemoveItem={mockOnRemoveItem}
+          onReorderItems={mockOnReorderItems}
+        />
+      </TestWrapper>
     );
 
     const deleteButtons = screen.getAllByAltText("Supprimer");
@@ -224,11 +288,13 @@ describe("SelectedItemsList Integration", () => {
 
   it("should handle item reordering", () => {
     render(
-      <SelectedItemsList
-        items={mockItems}
-        onRemoveItem={mockOnRemoveItem}
-        onReorderItems={mockOnReorderItems}
-      />
+      <TestWrapper>
+        <SelectedItemsList
+          items={mockItems}
+          onRemoveItem={mockOnRemoveItem}
+          onReorderItems={mockOnReorderItems}
+        />
+      </TestWrapper>
     );
 
     const buttons = screen.getAllByRole("button");
@@ -251,11 +317,13 @@ describe("SelectedItemsList Integration", () => {
     const accommodationOnly = [mockItems[1]];
 
     render(
-      <SelectedItemsList
-        items={accommodationOnly}
-        onRemoveItem={mockOnRemoveItem}
-        onReorderItems={mockOnReorderItems}
-      />
+      <TestWrapper>
+        <SelectedItemsList
+          items={accommodationOnly}
+          onRemoveItem={mockOnRemoveItem}
+          onReorderItems={mockOnReorderItems}
+        />
+      </TestWrapper>
     );
 
     const periodElement = screen.getByText("Complète");
@@ -269,11 +337,13 @@ describe("SelectedItemsList Integration", () => {
     const accommodationOnly = [mockItems[1]];
 
     render(
-      <SelectedItemsList
-        items={accommodationOnly}
-        onRemoveItem={mockOnRemoveItem}
-        onReorderItems={mockOnReorderItems}
-      />
+      <TestWrapper>
+        <SelectedItemsList
+          items={accommodationOnly}
+          onRemoveItem={mockOnRemoveItem}
+          onReorderItems={mockOnReorderItems}
+        />
+      </TestWrapper>
     );
 
     const periodElement = screen.getByText("Complète");
@@ -294,11 +364,13 @@ describe("SelectedItemsList Integration", () => {
     const accommodationOnly = [mockItems[1]];
 
     render(
-      <SelectedItemsList
-        items={accommodationOnly}
-        onRemoveItem={mockOnRemoveItem}
-        onReorderItems={mockOnReorderItems}
-      />
+      <TestWrapper>
+        <SelectedItemsList
+          items={accommodationOnly}
+          onRemoveItem={mockOnRemoveItem}
+          onReorderItems={mockOnReorderItems}
+        />
+      </TestWrapper>
     );
 
     const periodElement = screen.getByText("Complète");
@@ -338,11 +410,13 @@ describe("SelectedItemsList Integration", () => {
     ];
 
     render(
-      <SelectedItemsList
-        items={multipleTransportItems}
-        onRemoveItem={mockOnRemoveItem}
-        onReorderItems={mockOnReorderItems}
-      />
+      <TestWrapper>
+        <SelectedItemsList
+          items={multipleTransportItems}
+          onRemoveItem={mockOnRemoveItem}
+          onReorderItems={mockOnReorderItems}
+        />
+      </TestWrapper>
     );
 
     // Find expand button - it should be in the type cell with the group count
@@ -379,11 +453,13 @@ describe("SelectedItemsList Integration", () => {
     });
 
     render(
-      <SelectedItemsList
-        items={mockItems}
-        onRemoveItem={mockOnRemoveItem}
-        onReorderItems={mockOnReorderItems}
-      />
+      <TestWrapper>
+        <SelectedItemsList
+          items={mockItems}
+          onRemoveItem={mockOnRemoveItem}
+          onReorderItems={mockOnReorderItems}
+        />
+      </TestWrapper>
     );
 
     expect(screen.getByTestId("organigramme-modal")).toBeInTheDocument();
@@ -395,11 +471,13 @@ describe("SelectedItemsList Integration", () => {
     window.open = mockOpen;
 
     render(
-      <SelectedItemsList
-        items={mockItems}
-        onRemoveItem={mockOnRemoveItem}
-        onReorderItems={mockOnReorderItems}
-      />
+      <TestWrapper>
+        <SelectedItemsList
+          items={mockItems}
+          onRemoveItem={mockOnRemoveItem}
+          onReorderItems={mockOnReorderItems}
+        />
+      </TestWrapper>
     );
 
     const createButtons = screen.getAllByAltText("Créer");
@@ -415,11 +493,13 @@ describe("SelectedItemsList Integration", () => {
 
   it("should display correct passenger counts", () => {
     render(
-      <SelectedItemsList
-        items={mockItems}
-        onRemoveItem={mockOnRemoveItem}
-        onReorderItems={mockOnReorderItems}
-      />
+      <TestWrapper>
+        <SelectedItemsList
+          items={mockItems}
+          onRemoveItem={mockOnRemoveItem}
+          onReorderItems={mockOnReorderItems}
+        />
+      </TestWrapper>
     );
 
     // Since items are grouped and collapsed by default, only one item per group is shown
@@ -433,11 +513,13 @@ describe("SelectedItemsList Integration", () => {
 
   it("should group items by type", () => {
     render(
-      <SelectedItemsList
-        items={mockItems}
-        onRemoveItem={mockOnRemoveItem}
-        onReorderItems={mockOnReorderItems}
-      />
+      <TestWrapper>
+        <SelectedItemsList
+          items={mockItems}
+          onRemoveItem={mockOnRemoveItem}
+          onReorderItems={mockOnReorderItems}
+        />
+      </TestWrapper>
     );
 
     // getItemType returns "RETOUR" for transport without direction.aller
@@ -449,11 +531,13 @@ describe("SelectedItemsList Integration", () => {
 
   it("should render table with correct structure", () => {
     const { container } = render(
-      <SelectedItemsList
-        items={mockItems}
-        onRemoveItem={mockOnRemoveItem}
-        onReorderItems={mockOnReorderItems}
-      />
+      <TestWrapper>
+        <SelectedItemsList
+          items={mockItems}
+          onRemoveItem={mockOnRemoveItem}
+          onReorderItems={mockOnReorderItems}
+        />
+      </TestWrapper>
     );
 
     const table = container.querySelector("table");
@@ -488,11 +572,13 @@ describe("SelectedItemsList Integration", () => {
     };
 
     render(
-      <SelectedItemsList
-        items={[complexItem]}
-        onRemoveItem={mockOnRemoveItem}
-        onReorderItems={mockOnReorderItems}
-      />
+      <TestWrapper>
+        <SelectedItemsList
+          items={[complexItem]}
+          onRemoveItem={mockOnRemoveItem}
+          onReorderItems={mockOnReorderItems}
+        />
+      </TestWrapper>
     );
 
     expect(screen.getByText("Paris")).toBeInTheDocument();
