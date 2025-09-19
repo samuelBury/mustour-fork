@@ -4,7 +4,6 @@ import { useState } from "react";
 import { FormProvider } from "react-hook-form";
 import useSWR, { KeyedMutator } from "swr";
 import TripInfoSection from "./TripInfoSection";
-import TripOrganigramme from "./TripOrganigramme";
 import TripPhotoUpload from "./TripPhotoUpload";
 import { useTrip } from "@/hooks/organigram/useTrip";
 import Button from "@/components/Button";
@@ -70,23 +69,6 @@ function TripContent({
         <TripInfoSection
           documentsCount={documents.length}
           onOpenDocumentsModal={() => setIsDocumentsModalOpen(true)}
-        />
-
-        <TripOrganigramme
-          tripId={contextTripId || tripId}
-          isEditing={isEditing}
-          onSubmitTrip={async () => {
-            const data = methods.getValues();
-            const result = await onSubmit(data);
-            return {
-              success: result.success,
-              error: result.error,
-              data:
-                result.data && "id" in result.data
-                  ? { id: result.data.id }
-                  : undefined,
-            };
-          }}
         />
 
         <SelectedItemsList

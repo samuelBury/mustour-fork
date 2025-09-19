@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronUp, ChevronDown, Search, FileText } from "lucide-react";
+import { ChevronUp, ChevronDown, Search, FileText, Edit } from "lucide-react";
 import Link from "next/link";
 import Button from "@/components/Button";
 import { BaggageSection } from "@/components/Flight/BaggageSection";
@@ -54,6 +54,7 @@ export const TableRow = ({
   onOpenCreate,
   onOpenDocuments,
   onOpenPeriod,
+  onOpenEdit,
   documentCount,
 }: TableRowProps) => {
   const type = getItemType(item);
@@ -147,6 +148,15 @@ export const TableRow = ({
       <td className="p-2 border">{(item.pax as number) || 0}</td>
       <td className="p-2 border">
         <div className="flex items-center justify-center gap-2">
+          {onOpenEdit && (
+            <div
+              onClick={onOpenEdit}
+              className="p-1 rounded hover:bg-gray-100 cursor-pointer"
+              title="Modifier"
+            >
+              <Edit size={16} className="text-blue-600" />
+            </div>
+          )}
           <div
             onClick={() => onRemove(item.section, item.id)}
             className="p-1 rounded hover:bg-gray-100 cursor-pointer"

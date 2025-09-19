@@ -15,6 +15,17 @@ if (typeof global.Response === "undefined") {
   } as any;
 }
 
+// Mock SWR before any imports
+jest.mock('swr', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({
+    data: undefined,
+    error: undefined,
+    mutate: jest.fn(),
+    isValidating: false,
+  })),
+}));
+
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import SelectedItemsList from "../index";
@@ -25,6 +36,22 @@ import { useSelectedItems } from "@/hooks/organigram/useSelectedItems";
 // Mock all dependencies
 jest.mock("@/contexts/OrganigrammeContext");
 jest.mock("@/hooks/organigram/useSelectedItems");
+jest.mock("@/hooks/organigram/useStepNavigation", () => ({
+  useStepNavigation: () => ({
+    navigationStack: null,
+    currentSection: null,
+    productSelectorOpen: false,
+    searchModalOpen: false,
+    direction: { aller: true, retour: false },
+    openProductSelector: jest.fn(),
+    closeProductSelector: jest.fn(),
+    selectProduct: jest.fn(),
+    goBackToSelector: jest.fn(),
+    closeSearchModal: jest.fn(),
+    toggleDirection: jest.fn(),
+    openEditModal: jest.fn(),
+  }),
+}));
 jest.mock("@/components/Trip/OrganigrammeModal", () => ({
   __esModule: true,
   default: ({ isOpen, onClose }: any) =>
@@ -60,6 +87,21 @@ jest.mock("@/components/BlockTitle", () => ({
       <h2>{title}</h2>
       {children}
     </div>
+  ),
+}));
+jest.mock("@/components/Trip/ProductSelectorModal", () => ({
+  __esModule: true,
+  default: ({ isOpen, onClose }: any) =>
+    isOpen ? (
+      <div data-testid="product-selector-modal">
+        <button onClick={onClose}>Close Product Selector</button>
+      </div>
+    ) : null,
+}));
+jest.mock("@/components/Image/Image", () => ({
+  __esModule: true,
+  default: ({ src, alt, width, height, className }: any) => (
+    <img src={src} alt={alt} width={width} height={height} className={className} />
   ),
 }));
 
@@ -115,6 +157,7 @@ describe("SelectedItemsList Integration", () => {
       addItem: jest.fn(),
       removeItem: jest.fn(),
       updateAccommodationPeriod: mockUpdateAccommodationPeriod,
+      tripId: null,
     });
 
     (useSelectedItems as jest.Mock).mockReturnValue({
@@ -135,8 +178,8 @@ describe("SelectedItemsList Integration", () => {
     });
   });
 
-  it("should render nothing when items array is empty", () => {
-    const { container } = render(
+  it("should render empty state with create button when items array is empty", () => {
+    render(
       <SelectedItemsList
         items={[]}
         onRemoveItem={mockOnRemoveItem}
@@ -144,7 +187,9 @@ describe("SelectedItemsList Integration", () => {
       />
     );
 
-    expect(container.firstChild).toBeNull();
+    expect(screen.getByText("Éléments sélectionnés")).toBeInTheDocument();
+    expect(screen.getByText("Aucun élément sélectionné")).toBeInTheDocument();
+    expect(screen.getByText("Créer une étape")).toBeInTheDocument();
   });
 
   it("should render all items in the table", () => {

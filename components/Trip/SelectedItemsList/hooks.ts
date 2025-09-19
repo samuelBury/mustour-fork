@@ -54,7 +54,9 @@ export const useDocumentsManagement = (items: OrganigrammeItem[]) => {
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
-      onSuccess: (data) => setDocumentsCounts(data),
+      onSuccess: (data) => {
+        if (data) setDocumentsCounts(data);
+      },
     }
   );
 

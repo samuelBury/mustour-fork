@@ -1,26 +1,52 @@
 import React, { useState, useMemo, useCallback } from "react";
 import BlockTitle from "@/components/BlockTitle";
+import Button from "@/components/Button";
 import OrganigrammeModal from "../OrganigrammeModal";
+import ProductSelectorModal from "../ProductSelectorModal";
 import PeriodSelectionModal from "../PeriodSelectionModal";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 import { useSelectedItems } from "@/hooks/organigram/useSelectedItems";
+import { useStepNavigation } from "@/hooks/organigram/useStepNavigation";
 import { DocumentsModal } from "@/components/Form/DocumentsModal";
-import { OrganigrammeItem } from "@/types/trip";
+import { OrganigrammeItem, OrganigrammeSection } from "@/types/trip";
 import { SelectedItemsListProps } from "./types";
 import { TableHeader, TableRow } from "./components";
 import { useDocumentsManagement, useItemOrdering } from "./hooks";
 import { createProductUrl } from "./utils";
+import { Plus } from "lucide-react";
+import Image from "@/components/Image/Image";
 
 export default function SelectedItemsList({
   items,
   onRemoveItem,
   onReorderItems,
 }: SelectedItemsListProps) {
-  const { selectedItems, addItem, removeItem, updateAccommodationPeriod } =
-    useOrganigramme();
+  const {
+    selectedItems,
+    addItem,
+    removeItem,
+    updateAccommodationPeriod,
+    tripId,
+  } = useOrganigramme();
   const [periodModalOpen, setPeriodModalOpen] = useState(false);
   const [selectedAccommodation, setSelectedAccommodation] =
     useState<OrganigrammeItem | null>(null);
+
+  // Navigation hook for product selector
+  const {
+    navigationStack,
+    currentSection,
+    productSelectorOpen,
+    searchModalOpen,
+    direction,
+    openProductSelector,
+    closeProductSelector,
+    selectProduct,
+    goBackToSelector,
+    closeSearchModal,
+    toggleDirection,
+    openEditModal,
+  } = useStepNavigation();
 
   // Custom hooks
   const {
@@ -61,10 +87,45 @@ export default function SelectedItemsList({
     setPeriodModalOpen(true);
   }, []);
 
-  if (!items.length) return null;
+  const handleProductSelect = useCallback(
+    (section: OrganigrammeSection) => {
+      selectProduct(section);
+    },
+    [selectProduct]
+  );
+
+  const handleEditItem = useCallback(
+    (item: OrganigrammeItem) => {
+      openEditModal(item.section as OrganigrammeSection);
+    },
+    [openEditModal]
+  );
 
   return (
     <div className="bg-white rounded-lg shadow mt-6">
+      {/* Product Selector Modal */}
+      <ProductSelectorModal
+        isOpen={productSelectorOpen}
+        onClose={closeProductSelector}
+        onSelectProduct={handleProductSelect}
+        direction={direction}
+        onDirectionChange={toggleDirection}
+      />
+
+      {/* Organigramme Modal for creating new items */}
+      <OrganigrammeModal
+        isOpen={searchModalOpen && navigationStack === "search" && !linkedItem}
+        onClose={closeSearchModal}
+        currentSection={currentSection}
+        selectedItems={selectedItems}
+        addItem={addItem}
+        removeItem={removeItem}
+        tripId={tripId}
+        onBack={goBackToSelector}
+        showBackButton={true}
+      />
+
+      {/* Organigramme Modal for transfert */}
       {linkedItem && (
         <OrganigrammeModal
           isOpen={modalOpen}
@@ -82,58 +143,85 @@ export default function SelectedItemsList({
       <BlockTitle
         title="Éléments sélectionnés"
         color="#1B4965"
-        classNames={{ title: "text-white", content: "overflow-x-auto" }}
+        rightElementOutside={
+          <Button variant="transparent" onClick={openProductSelector}>
+            <Image
+              src="/svgs/icons/creation2.svg"
+              alt="creation"
+              width={20}
+              height={20}
+              className="w-10 h-10"
+            />
+          </Button>
+        }
+        classNames={{
+          title: "text-white",
+          content: "overflow-x-auto",
+        }}
         defaultFolded={false}
       >
-        <table className="min-w-full border-collapse">
-          <TableHeader />
-          <tbody className="text-center">
-            {groupKeys.map((groupType, groupIdx) => {
-              const isExpanded = expandedGroups[groupType] || false;
-              const groupItems = grouped[groupType];
-              const displayItems = isExpanded
-                ? groupItems
-                : [groupItems[0]];
-              const groupBg =
-                groupIdx % 2 === 0 ? "bg-white" : "bg-[#EBE7DB]";
+        {items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12">
+            <p className="text-gray-500 mb-4">Aucun élément sélectionné</p>
+            <Button
+              variant="primary"
+              onClick={openProductSelector}
+              className="flex items-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              Créer une étape
+            </Button>
+          </div>
+        ) : (
+          <table className="min-w-full border-collapse">
+            <TableHeader />
+            <tbody className="text-center">
+              {groupKeys.map((groupType, groupIdx) => {
+                const isExpanded = expandedGroups[groupType] || false;
+                const groupItems = grouped[groupType];
+                const displayItems = isExpanded ? groupItems : [groupItems[0]];
+                const groupBg =
+                  groupIdx % 2 === 0 ? "bg-white" : "bg-[#EBE7DB]";
 
-              return (
-                <React.Fragment key={groupType}>
-                  {displayItems.map((item) => {
-                    const idx = orderedItems.findIndex(
-                      (i) =>
-                        `${i.section}-${i.id}` ===
-                        `${item.section}-${item.id}`
-                    );
-                    const key = `${item.section}-${item.id}`;
+                return (
+                  <React.Fragment key={groupType}>
+                    {displayItems.map((item) => {
+                      const idx = orderedItems.findIndex(
+                        (i) =>
+                          `${i.section}-${i.id}` ===
+                          `${item.section}-${item.id}`
+                      );
+                      const key = `${item.section}-${item.id}`;
 
-                    return (
-                      <TableRow
-                        key={key}
-                        item={item}
-                        index={idx}
-                        isFirst={idx === 0}
-                        isLast={idx === orderedItems.length - 1}
-                        isExpanded={isExpanded}
-                        isFirstOfGroup={displayItems[0] === item}
-                        groupLength={groupItems.length}
-                        groupBg={groupBg}
-                        onMove={handleMove}
-                        onRemove={onRemoveItem}
-                        onToggleExpansion={toggleGroupExpansion}
-                        onOpenTransfert={openTransfertModal}
-                        onOpenCreate={openCreatePage}
-                        onOpenDocuments={openDocumentsModal}
-                        onOpenPeriod={openPeriodModal}
-                        documentCount={documentsCounts[key] || 0}
-                      />
-                    );
-                  })}
-                </React.Fragment>
-              );
-            })}
-          </tbody>
-        </table>
+                      return (
+                        <TableRow
+                          key={key}
+                          item={item}
+                          index={idx}
+                          isFirst={idx === 0}
+                          isLast={idx === orderedItems.length - 1}
+                          isExpanded={isExpanded}
+                          isFirstOfGroup={displayItems[0] === item}
+                          groupLength={groupItems.length}
+                          groupBg={groupBg}
+                          onMove={handleMove}
+                          onRemove={onRemoveItem}
+                          onToggleExpansion={toggleGroupExpansion}
+                          onOpenTransfert={openTransfertModal}
+                          onOpenCreate={openCreatePage}
+                          onOpenDocuments={openDocumentsModal}
+                          onOpenPeriod={openPeriodModal}
+                          onOpenEdit={() => handleEditItem(item)}
+                          documentCount={documentsCounts[key] || 0}
+                        />
+                      );
+                    })}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
       </BlockTitle>
 
       {selectedAccommodation && (

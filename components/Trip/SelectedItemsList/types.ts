@@ -35,5 +35,6 @@ export interface TableRowProps {
   onOpenCreate: (section: string, item: OrganigrammeItem) => void;
   onOpenDocuments: (item: OrganigrammeItem) => void;
   onOpenPeriod: (item: OrganigrammeItem) => void;
+  onOpenEdit?: () => void;
   documentCount: number;
 }

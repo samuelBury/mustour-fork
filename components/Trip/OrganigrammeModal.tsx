@@ -2,6 +2,8 @@ import { Modal } from "@/components/ui/Modal";
 import ItemSearchPanel from "./ItemSearchPanel";
 import { OrganigrammeSection, OrganigrammeItem } from "@/types/trip";
 import BlockTitle from "../BlockTitle";
+import Button from "@/components/Button";
+import { ArrowLeft } from "lucide-react";
 
 interface TripSubmitResult {
   success: boolean;
@@ -23,6 +25,8 @@ interface OrganigrammeModalProps {
   tripId?: string | null;
   isEditing?: boolean;
   onSubmitTrip?: () => Promise<TripSubmitResult>;
+  onBack?: () => void; // Nouveau: callback pour retourner au sélecteur
+  showBackButton?: boolean; // Nouveau: afficher le bouton retour
 }
 
 export default function OrganigrammeModal({
@@ -39,6 +43,8 @@ export default function OrganigrammeModal({
   tripId,
   isEditing,
   onSubmitTrip,
+  onBack,
+  showBackButton = false,
 }: OrganigrammeModalProps) {
   const getModalTitle = () => {
     if (!currentSection) return "";
@@ -55,15 +61,27 @@ export default function OrganigrammeModal({
       isOpen={isOpen}
       onClose={onClose}
       title={
-        <BlockTitle
-          color="#EF6D00"
-          classNames={{
-            title: "text-white",
-            container: "pb-0",
-            content: "p-0",
-          }}
-          title={getModalTitle()}
-        />
+        <div className="flex items-center gap-3">
+          {showBackButton && onBack && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onBack}
+              className="p-2"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+          )}
+          <BlockTitle
+            color="#EF6D00"
+            classNames={{
+              title: "text-white",
+              container: "pb-0 flex-1",
+              content: "p-0",
+            }}
+            title={getModalTitle()}
+          />
+        </div>
       }
     >
       {currentSection && (
