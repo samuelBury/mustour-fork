@@ -401,18 +401,6 @@ export default function ItemSearchPanel({
 
   return (
     <div className={`space-y-6 ${!config.apiEndpoint ? "opacity-50" : ""}`}>
-      <div className="flex justify-between mb-4">
-        <Button
-          type="button"
-          onClick={openNewItemTab}
-          className="bg-green-600 text-white p-2 rounded-md flex items-center ml-2"
-          disabled={!config.apiEndpoint}
-        >
-          <Plus className="w-5 h-5 mr-1" />
-          Créer
-        </Button>
-      </div>
-
       {searchFields.length > 0 && (
         <div className="grid grid-cols-2 gap-3 mb-4">
           {searchFields.map((field) => (
@@ -437,13 +425,24 @@ export default function ItemSearchPanel({
               )}
             </LabelBlock>
           ))}
-          <Button
-            onClick={handleSearch}
-            className="bg-blue-600 text-white p-2 rounded-md"
-            disabled={isLoading || !config.apiEndpoint}
-          >
-            {isLoading ? <Loader2 className="animate-spin" /> : <Search />}
-          </Button>
+          <div className="flex gap-6">
+            <Button
+              onClick={handleSearch}
+              className="bg-blue-600 text-white p-2 rounded-md"
+              disabled={isLoading || !config.apiEndpoint}
+            >
+              {isLoading ? <Loader2 className="animate-spin" /> : <Search />}
+            </Button>
+            <Button
+              type="button"
+              onClick={openNewItemTab}
+              className="bg-green-600 text-white p-2 rounded-md flex items-center ml-2"
+              disabled={!config.apiEndpoint}
+            >
+              <Plus className="w-5 h-5 mr-1" />
+              Créer
+            </Button>
+          </div>
         </div>
       )}
 

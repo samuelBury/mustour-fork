@@ -38,13 +38,11 @@ export default function SelectedItemsList({
     currentSection,
     productSelectorOpen,
     searchModalOpen,
-    direction,
     openProductSelector,
     closeProductSelector,
     selectProduct,
     goBackToSelector,
     closeSearchModal,
-    toggleDirection,
     openEditModal,
   } = useStepNavigation();
 
@@ -108,8 +106,6 @@ export default function SelectedItemsList({
         isOpen={productSelectorOpen}
         onClose={closeProductSelector}
         onSelectProduct={handleProductSelect}
-        direction={direction}
-        onDirectionChange={toggleDirection}
       />
 
       {/* Organigramme Modal for creating new items */}

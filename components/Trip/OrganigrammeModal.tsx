@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import ItemSearchPanel from "./ItemSearchPanel";
 import { OrganigrammeSection, OrganigrammeItem } from "@/types/trip";
 import BlockTitle from "../BlockTitle";
 import Button from "@/components/Button";
+import LabelBlock from "@/components/Form/LabelBlock";
+import Input from "@/components/Form/Input";
 import { ArrowLeft } from "lucide-react";
 
 interface TripSubmitResult {
@@ -46,6 +49,19 @@ export default function OrganigrammeModal({
   onBack,
   showBackButton = false,
 }: OrganigrammeModalProps) {
+  const [direction, setDirection] = useState({ aller: true, retour: false });
+
+  const selectDirection = (type: "aller" | "retour") => {
+    // Sélection exclusive : quand on sélectionne un, l'autre se désélectionne
+    setDirection({
+      aller: type === "aller",
+      retour: type === "retour",
+    });
+  };
+
+  const showDirectionControls =
+    currentSection === "transport" || currentSection === "transfert";
+
   const getModalTitle = () => {
     if (!currentSection) return "";
 
@@ -60,8 +76,11 @@ export default function OrganigrammeModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      classNames={{
+        content: "max-w-[55rem]",
+      }}
       title={
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 w-full">
           {showBackButton && onBack && (
             <Button
               type="button"
@@ -80,6 +99,42 @@ export default function OrganigrammeModal({
               content: "p-0",
             }}
             title={getModalTitle()}
+            rightElementOutside={
+              showDirectionControls ? (
+                <div className="flex ml-8 items-center gap-8">
+                  <LabelBlock
+                    label="ALLER"
+                    className={{
+                      label: "bg-[#F97316] after:bg-[#F97316] text-white",
+                    }}
+                  >
+                    <Input
+                      type="radio"
+                      id="modal-aller"
+                      name="direction"
+                      checked={direction.aller}
+                      onChange={() => selectDirection("aller")}
+                      className="form-radio h-5 w-5 text-blue-600 cursor-pointer"
+                    />
+                  </LabelBlock>
+                  <LabelBlock
+                    label="RETOUR"
+                    className={{
+                      label: "bg-primary after:bg-primary text-white",
+                    }}
+                  >
+                    <Input
+                      type="radio"
+                      id="modal-retour"
+                      name="direction"
+                      checked={direction.retour}
+                      onChange={() => selectDirection("retour")}
+                      className="form-radio h-5 w-5 text-blue-600 cursor-pointer"
+                    />
+                  </LabelBlock>
+                </div>
+              ) : null
+            }
           />
         </div>
       }
@@ -102,7 +157,11 @@ export default function OrganigrammeModal({
                     retour: linkedItemType?.includes("RETOUR") || false,
                   },
                 }
-              : item;
+              : {
+                  ...item,
+                  // Ajouter la direction pour les transports et transferts
+                  ...(showDirectionControls && { direction }),
+                };
             addItem(currentSection, enrichedItem);
           }}
           selectedTransportType={selectedTransportType}

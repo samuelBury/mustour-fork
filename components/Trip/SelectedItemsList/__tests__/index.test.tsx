@@ -42,13 +42,11 @@ jest.mock("@/hooks/organigram/useStepNavigation", () => ({
     currentSection: null,
     productSelectorOpen: false,
     searchModalOpen: false,
-    direction: { aller: true, retour: false },
     openProductSelector: jest.fn(),
     closeProductSelector: jest.fn(),
     selectProduct: jest.fn(),
     goBackToSelector: jest.fn(),
     closeSearchModal: jest.fn(),
-    toggleDirection: jest.fn(),
     openEditModal: jest.fn(),
   }),
 }));

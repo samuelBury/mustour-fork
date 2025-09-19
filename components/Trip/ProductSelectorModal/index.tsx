@@ -1,8 +1,6 @@
 import React from "react";
 import { Modal } from "@/components/ui/Modal";
 import BlockTitle from "@/components/BlockTitle";
-import LabelBlock from "@/components/Form/LabelBlock";
-import Input from "@/components/Form/Input";
 import ProductCard from "./ProductCard";
 import { ProductSelectorModalProps } from "./types";
 import { useProductCategories } from "@/hooks/organigram/useProductCategories";
@@ -11,8 +9,6 @@ export default function ProductSelectorModal({
   isOpen,
   onClose,
   onSelectProduct,
-  direction,
-  onDirectionChange,
 }: ProductSelectorModalProps) {
   const { categories } = useProductCategories();
 
@@ -20,6 +16,9 @@ export default function ProductSelectorModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      classNames={{
+        content: "max-w-[55rem]",
+      }}
       title={
         <BlockTitle
           color="#EF6D00"
@@ -29,38 +28,6 @@ export default function ProductSelectorModal({
             content: "p-0",
           }}
           title="Créer une étape"
-          rightElementOutside={
-            <div className="flex items-center gap-8">
-              <LabelBlock
-                label="ALLER"
-                className={{
-                  label: "bg-[#F97316] after:bg-[#F97316] text-white",
-                }}
-              >
-                <Input
-                  type="checkbox"
-                  id="modal-aller"
-                  checked={direction.aller}
-                  onChange={() => onDirectionChange("aller")}
-                  className="form-checkbox h-5 w-5 text-blue-600 cursor-pointer"
-                />
-              </LabelBlock>
-              <LabelBlock
-                label="RETOUR"
-                className={{
-                  label: "bg-primary after:bg-primary text-white",
-                }}
-              >
-                <Input
-                  type="checkbox"
-                  id="modal-retour"
-                  checked={direction.retour}
-                  onChange={() => onDirectionChange("retour")}
-                  className="form-checkbox h-5 w-5 text-blue-600 cursor-pointer"
-                />
-              </LabelBlock>
-            </div>
-          }
         />
       }
     >

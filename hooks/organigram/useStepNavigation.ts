@@ -8,7 +8,6 @@ export const useStepNavigation = () => {
   const [currentSection, setCurrentSection] = useState<OrganigrammeSection | null>(null);
   const [productSelectorOpen, setProductSelectorOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
-  const [direction, setDirection] = useState({ aller: true, retour: false });
 
   const openProductSelector = useCallback(() => {
     setProductSelectorOpen(true);
@@ -42,13 +41,6 @@ export const useStepNavigation = () => {
     setCurrentSection(null);
   }, []);
 
-  const toggleDirection = useCallback((type: "aller" | "retour") => {
-    setDirection(prev => ({
-      ...prev,
-      [type]: !prev[type],
-    }));
-  }, []);
-
   const openEditModal = useCallback((section: OrganigrammeSection) => {
     setCurrentSection(section);
     setSearchModalOpen(true);
@@ -60,13 +52,11 @@ export const useStepNavigation = () => {
     currentSection,
     productSelectorOpen,
     searchModalOpen,
-    direction,
     openProductSelector,
     closeProductSelector,
     selectProduct,
     goBackToSelector,
     closeSearchModal,
-    toggleDirection,
     openEditModal,
   };
 };
