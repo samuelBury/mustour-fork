@@ -1,5 +1,28 @@
 import '@testing-library/jest-dom';
 
+// Setup TextEncoder/TextDecoder for Node environment
+if (typeof global.TextEncoder === 'undefined') {
+  const { TextEncoder, TextDecoder } = require('util');
+  global.TextEncoder = TextEncoder;
+  global.TextDecoder = TextDecoder;
+}
+
+// Setup Request/Response for Node environment
+if (typeof global.Request === 'undefined') {
+  global.Request = class Request {
+    constructor(public url: string, public init?: RequestInit) {}
+  } as any;
+}
+
+if (typeof global.Response === 'undefined') {
+  global.Response = class Response {
+    constructor(public body?: any, public init?: ResponseInit) {}
+    ok = true;
+    status = 200;
+    json = async () => this.body;
+  } as any;
+}
+
 // Mock next/navigation
 jest.mock("next/navigation", () => ({
   useRouter() {
