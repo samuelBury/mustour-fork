@@ -10,7 +10,8 @@ export const searchFlight = async (
   departureTime: string | null,
   departureCountry: string | null,
   organizationId: string,
-  excludeIds?: string[]
+  excludeIds?: string[],
+  departureAirport?: string | null
 ) => {
   const whereConditions: Prisma.FlightWhereInput = {
     organizationId,
@@ -68,6 +69,13 @@ export const searchFlight = async (
   if (departureCountry) {
     whereConditions.departureCountry = {
       contains: departureCountry,
+      mode: "insensitive",
+    };
+  }
+
+  if (departureAirport) {
+    whereConditions.departureAirport = {
+      contains: departureAirport,
       mode: "insensitive",
     };
   }

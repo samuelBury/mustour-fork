@@ -79,6 +79,12 @@ const typeConfig = {
         placeholder: "Ville de départ",
       },
       {
+        id: "departureAirport",
+        label: "Aéroport de départ",
+        type: "text",
+        placeholder: "Aéroport de départ",
+      },
+      {
         id: "arrivalCountry",
         label: "Pays d'arrivée",
         type: "text",

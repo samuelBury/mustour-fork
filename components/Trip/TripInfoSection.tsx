@@ -13,6 +13,7 @@ import {
 import LabelBlock from "@/components/Form/LabelBlock";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
+import InfoBlock from "@/components/Form/InfoBlock";
 import { TripFormData, TripSchemaData } from "@/types/trip";
 import BlockSelect from "@/components/BlockSelect";
 import Button from "@/components/Button";
@@ -301,6 +302,13 @@ export default function TripInfoSection({
           )}
         </LabelBlock>
       ))}
+
+      <InfoBlock
+        {...register("trip.information")}
+        className={{
+          label: " bg-[#245F89] after:bg-[#245F89]",
+        }}
+      />
     </BlockSelect>
   );
 }

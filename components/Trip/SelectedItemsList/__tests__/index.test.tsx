@@ -465,10 +465,23 @@ describe("SelectedItemsList Integration", () => {
     expect(screen.getByTestId("organigramme-modal")).toBeInTheDocument();
   });
 
-  it("should handle opening create page in new window", () => {
-    const mockOpen = jest.fn();
-    const originalOpen = window.open;
-    window.open = mockOpen;
+  it("should handle opening edit modal", () => {
+    const mockOpenEditModal = jest.fn();
+
+    // Mock the useStepNavigation hook
+    const useStepNavigationMock = require("@/hooks/organigram/useStepNavigation");
+    useStepNavigationMock.useStepNavigation = jest.fn(() => ({
+      navigationStack: null,
+      currentSection: null,
+      productSelectorOpen: false,
+      searchModalOpen: false,
+      openProductSelector: jest.fn(),
+      closeProductSelector: jest.fn(),
+      selectProduct: jest.fn(),
+      goBackToSelector: jest.fn(),
+      closeSearchModal: jest.fn(),
+      openEditModal: mockOpenEditModal,
+    }));
 
     render(
       <TestWrapper>
@@ -483,12 +496,7 @@ describe("SelectedItemsList Integration", () => {
     const createButtons = screen.getAllByAltText("Créer");
     fireEvent.click(createButtons[0].parentElement!);
 
-    expect(mockOpen).toHaveBeenCalledWith(
-      expect.stringContaining("/dashboard/flight/add"),
-      "_blank"
-    );
-
-    window.open = originalOpen;
+    expect(mockOpenEditModal).toHaveBeenCalledWith("transport");
   });
 
   it("should display correct passenger counts", () => {

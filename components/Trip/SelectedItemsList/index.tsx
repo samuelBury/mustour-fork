@@ -236,10 +236,9 @@ export default function SelectedItemsList({
                           onRemove={onRemoveItem}
                           onToggleExpansion={toggleGroupExpansion}
                           onOpenTransfert={openTransfertModal}
-                          onOpenCreate={openCreatePage}
+                          onOpenCreate={() => handleEditItem(item)}
                           onOpenDocuments={openDocumentsModal}
                           onOpenPeriod={openPeriodModal}
-                          onOpenEdit={() => handleEditItem(item)}
                           documentCount={documentsCounts[key] || 0}
                         />
                       );
