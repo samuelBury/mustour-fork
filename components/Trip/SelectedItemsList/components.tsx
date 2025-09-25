@@ -1,5 +1,13 @@
 import React from "react";
-import { ChevronUp, ChevronDown, Search, FileText, Edit } from "lucide-react";
+import {
+  ChevronUp,
+  ChevronDown,
+  Search,
+  FileText,
+  Edit,
+  BusFront,
+  Info,
+} from "lucide-react";
 import Link from "next/link";
 import Button from "@/components/Button";
 import { BaggageSection } from "@/components/Flight/BaggageSection";
@@ -56,6 +64,7 @@ export const TableRow = ({
   onOpenDocuments,
   onOpenPeriod,
   onOpenEdit,
+  onOpenDetails,
   documentCount,
   showLinkedTransfers = false,
 }: TableRowProps) => {
@@ -104,9 +113,10 @@ export const TableRow = ({
           <span className="ml-1">({groupLength})</span>
         )}
         {/* Pour les autres types, afficher le nombre seulement si non-expandé */}
-        {item.section !== "transfert" && !isExpanded && groupLength > 1 && isFirstOfGroup && (
-          <span className="ml-1">({groupLength})</span>
-        )}
+        {item.section !== "transfert" &&
+          !isExpanded &&
+          groupLength > 1 &&
+          isFirstOfGroup && <span className="ml-1">({groupLength})</span>}
       </td>
       <td className="p-2 border">
         {formatDate(item.departureDate as string, item.checkInDate as string)}
@@ -171,6 +181,51 @@ export const TableRow = ({
               className="w-5 h-5 text-red-500"
             />
           </div>
+          {canHaveTransfert(item) && (
+            <div
+              onClick={() => onOpenTransfert(item)}
+              className="p-1 rounded hover:bg-gray-100 cursor-pointer"
+            >
+              <BusFront size={16} className="text-blue-600" />
+            </div>
+          )}
+          <div
+            onClick={() => onOpenCreate(item.section, item)}
+            className="p-1 rounded hover:bg-gray-100 cursor-pointer"
+          >
+            <ImageIcon
+              src="/svgs/icons/plus.svg"
+              alt="Créer"
+              className="w-5 h-5 text-green-500"
+            />
+          </div>
+          {(item.flightId ||
+            item.autocarId ||
+            (item.hostingId && item.pricingPeriodId)) && (
+            <div
+              onClick={() => onOpenDocuments(item)}
+              className="p-1 rounded hover:bg-gray-100 cursor-pointer relative"
+            >
+              <FileText
+                size={16}
+                className="text-gray-600 hover:text-blue-600"
+              />
+              {documentCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">
+                  {documentCount}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="flex items-center justify-center gap-2">
+          {onOpenDetails && (
+            <Info
+              onClick={() => onOpenDetails(item)}
+              size={16}
+              className="text-blue-600 cursor-pointer"
+            />
+          )}
           {/* Bouton pour afficher les transferts liés */}
           {item.section === "transport" &&
             item.linkedTransfersCount &&
@@ -197,49 +252,6 @@ export const TableRow = ({
                 </span>
               </div>
             )}
-          {canHaveTransfert(item) && (
-            <div
-              onClick={() => onOpenTransfert(item)}
-              className="p-1 rounded hover:bg-gray-100 cursor-pointer"
-            >
-              <ImageIcon
-                src="/svgs/icons/edit.svg"
-                alt="Ajouter un transfert"
-                className="w-5 h-5 text-blue-500"
-              />
-            </div>
-          )}
-          <div
-            onClick={() => onOpenCreate(item.section, item)}
-            className="p-1 rounded hover:bg-gray-100 cursor-pointer"
-          >
-            <ImageIcon
-              src="/svgs/icons/plus.svg"
-              alt="Créer"
-              className="w-5 h-5 text-green-500"
-            />
-          </div>
-          <Link target="_blank" href={getEditUrl(item)}>
-            <Search size={16} />
-          </Link>
-          {(item.flightId ||
-            item.autocarId ||
-            (item.hostingId && item.pricingPeriodId)) && (
-            <div
-              onClick={() => onOpenDocuments(item)}
-              className="p-1 rounded hover:bg-gray-100 cursor-pointer relative"
-            >
-              <FileText
-                size={16}
-                className="text-gray-600 hover:text-blue-600"
-              />
-              {documentCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">
-                  {documentCount}
-                </span>
-              )}
-            </div>
-          )}
         </div>
       </td>
     </tr>

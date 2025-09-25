@@ -37,6 +37,7 @@ export interface TableRowProps {
   onOpenDocuments: (item: OrganigrammeItem) => void;
   onOpenPeriod: (item: OrganigrammeItem) => void;
   onOpenEdit?: () => void;
+  onOpenDetails?: (item: OrganigrammeItem) => void;
   documentCount: number;
   showLinkedTransfers?: boolean;
 }

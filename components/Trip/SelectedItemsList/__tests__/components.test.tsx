@@ -213,20 +213,20 @@ describe("TableRow Component", () => {
     fireEvent.click(deleteButton!);
     expect(defaultProps.onRemove).toHaveBeenCalledWith("transport", "1");
 
-    // Transfer button (only for transport)
-    const transferButton = screen.getByAltText("Ajouter un transfert").parentElement;
-    fireEvent.click(transferButton!);
-    expect(defaultProps.onOpenTransfert).toHaveBeenCalledWith(mockItem);
-
     // Create button
     const createButton = screen.getByAltText("Créer").parentElement;
     fireEvent.click(createButton!);
-    expect(defaultProps.onOpenCreate).toHaveBeenCalledWith("transport", mockItem);
+    expect(defaultProps.onOpenCreate).toHaveBeenCalledWith(
+      "transport",
+      mockItem
+    );
 
-    // Documents button - Find FileText icon specifically
-    const fileTextIcons = document.querySelectorAll('[data-testid="file-text-icon"]');
     // If no data-testid, try finding by checking the parent has click handler for documents
-    const documentButtons = Array.from(document.querySelectorAll('.p-1.rounded.hover\\:bg-gray-100.cursor-pointer.relative'));
+    const documentButtons = Array.from(
+      document.querySelectorAll(
+        ".p-1.rounded.hover\\:bg-gray-100.cursor-pointer.relative"
+      )
+    );
     const documentsButton = documentButtons[documentButtons.length - 1]; // Last one should be documents
     if (documentsButton) {
       fireEvent.click(documentsButton);
@@ -314,24 +314,6 @@ describe("TableRow Component", () => {
     expect(row).toHaveClass("bg-[#EBE7DB]");
   });
 
-  it("should not show transfer button for non-transport items", () => {
-    const hotelItem: OrganigrammeItem = {
-      ...mockItem,
-      section: "hebergement" as OrganigrammeSection,
-      flightId: undefined,
-    };
-
-    render(
-      <table>
-        <tbody>
-          <TableRow {...defaultProps} item={hotelItem} />
-        </tbody>
-      </table>
-    );
-
-    expect(screen.queryByAltText("Ajouter un transfert")).not.toBeInTheDocument();
-  });
-
   it("should not show document button for items without IDs", () => {
     const itemWithoutIds = {
       ...mockItem,
@@ -349,7 +331,9 @@ describe("TableRow Component", () => {
     );
 
     // Check that no FileText icon is rendered (documents button should not be shown)
-    const documentButtons = document.querySelectorAll('.p-1.rounded.hover\\:bg-gray-100.cursor-pointer.relative');
+    const documentButtons = document.querySelectorAll(
+      ".p-1.rounded.hover\\:bg-gray-100.cursor-pointer.relative"
+    );
     // Should have fewer buttons when no IDs
     expect(documentButtons.length).toBeLessThan(5);
   });

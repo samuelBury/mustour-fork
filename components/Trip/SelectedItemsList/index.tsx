@@ -12,6 +12,7 @@ import { DocumentsModal } from "@/components/Form/DocumentsModal";
 import { OrganigrammeItem, OrganigrammeSection } from "@/types/trip";
 import { SelectedItemsListProps } from "./types";
 import { TableHeader, TableRow } from "./components";
+import ItemDetailsModal from "./ItemDetailsModal";
 import { useDocumentsManagement, useItemOrdering } from "./hooks";
 import { createProductUrl } from "./utils";
 import { Plus } from "lucide-react";
@@ -33,6 +34,9 @@ export default function SelectedItemsList({
   const tripData = watch("trip");
   const [periodModalOpen, setPeriodModalOpen] = useState(false);
   const [selectedAccommodation, setSelectedAccommodation] =
+    useState<OrganigrammeItem | null>(null);
+  const [detailsModalOpen, setDetailsModalOpen] = useState(false);
+  const [selectedDetailsItem, setSelectedDetailsItem] =
     useState<OrganigrammeItem | null>(null);
 
   // Navigation hook for product selector
@@ -128,6 +132,11 @@ export default function SelectedItemsList({
     },
     [openEditModal]
   );
+
+  const handleOpenDetails = useCallback((item: OrganigrammeItem) => {
+    setSelectedDetailsItem(item);
+    setDetailsModalOpen(true);
+  }, []);
 
   return (
     <div className="bg-white rounded-lg shadow mt-6">
@@ -267,6 +276,7 @@ export default function SelectedItemsList({
                             onOpenCreate={() => handleEditItem(item)}
                             onOpenDocuments={openDocumentsModal}
                             onOpenPeriod={openPeriodModal}
+                            onOpenDetails={handleOpenDetails}
                             documentCount={documentsCounts[key] || 0}
                             showLinkedTransfers={showLinkedTransfers}
                           />
@@ -291,6 +301,7 @@ export default function SelectedItemsList({
                                 onOpenCreate={() => handleEditItem(transfer)}
                                 onOpenDocuments={openDocumentsModal}
                                 onOpenPeriod={openPeriodModal}
+                                onOpenDetails={handleOpenDetails}
                                 documentCount={0} // Pas de documents pour les transferts liés
                               />
                             ))}
@@ -347,6 +358,15 @@ export default function SelectedItemsList({
           onSaveDocuments={handleSaveDocuments}
         />
       )}
+
+      <ItemDetailsModal
+        isOpen={detailsModalOpen}
+        onClose={() => {
+          setDetailsModalOpen(false);
+          setSelectedDetailsItem(null);
+        }}
+        item={selectedDetailsItem}
+      />
     </div>
   );
 }
