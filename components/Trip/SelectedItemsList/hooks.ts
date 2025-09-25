@@ -18,26 +18,34 @@ export const useDocumentsManagement = (items: OrganigrammeItem[]) => {
     documents: [],
     loading: false,
   });
-  const [documentsCounts, setDocumentsCounts] = useState<Record<string, number>>({});
+  const [documentsCounts, setDocumentsCounts] = useState<
+    Record<string, number>
+  >({});
   const { setValue, watch } = useForm<{ documents: DocumentData[] }>({
     defaultValues: { documents: [] },
   });
 
-  const getEntityInfo = useCallback((item: OrganigrammeItem): EntityInfo | null => {
-    if (item.flightId) return { type: "flight", id: item.flightId };
-    if (item.autocarId) return { type: "autocar", id: item.autocarId };
-    if (item.hostingId && item.pricingPeriodId) {
-      return { type: "pricingPeriod", id: item.pricingPeriodId };
-    }
-    return null;
-  }, []);
+  const getEntityInfo = useCallback(
+    (item: OrganigrammeItem): EntityInfo | null => {
+      if (item.flightId) return { type: "flight", id: item.flightId };
+      if (item.autocarId) return { type: "autocar", id: item.autocarId };
+      if (item.hostingId && item.pricingPeriodId) {
+        return { type: "pricingPeriod", id: item.pricingPeriodId };
+      }
+      return null;
+    },
+    []
+  );
 
   const documentsCountsFetcher = useCallback(async () => {
     const counts: Record<string, number> = {};
     for (const item of items) {
       const entityInfo = getEntityInfo(item);
       if (entityInfo) {
-        const result = await getProductDocuments(entityInfo.type, entityInfo.id);
+        const result = await getProductDocuments(
+          entityInfo.type,
+          entityInfo.id
+        );
         if (result.success) {
           counts[`${item.section}-${item.id}`] = result.documents?.length || 0;
         }
@@ -66,7 +74,8 @@ export const useDocumentsManagement = (items: OrganigrammeItem[]) => {
       if (!entityInfo) {
         toast({
           title: "Non disponible",
-          description: "Les documents ne sont pas disponibles pour ce type de produit",
+          description:
+            "Les documents ne sont pas disponibles pour ce type de produit",
           variant: "destructive",
         });
         return;
@@ -78,7 +87,11 @@ export const useDocumentsManagement = (items: OrganigrammeItem[]) => {
       if (result.success) {
         const docs = result.documents || [];
         setValue("documents", docs);
-        setDocumentsModal((prev) => ({ ...prev, documents: docs, loading: false }));
+        setDocumentsModal((prev) => ({
+          ...prev,
+          documents: docs,
+          loading: false,
+        }));
         setDocumentsCounts((prev) => ({
           ...prev,
           [`${item.section}-${item.id}`]: docs.length,
@@ -114,12 +127,18 @@ export const useDocumentsManagement = (items: OrganigrammeItem[]) => {
           title: "Documents mis à jour",
           description: "Les documents ont été enregistrés avec succès",
         });
-        setDocumentsModal({ isOpen: false, item: null, documents: [], loading: false });
+        setDocumentsModal({
+          isOpen: false,
+          item: null,
+          documents: [],
+          loading: false,
+        });
         mutateDocumentsCounts();
       } else {
         toast({
           title: "Erreur",
-          description: result.error || "Impossible de sauvegarder les documents",
+          description:
+            result.error || "Impossible de sauvegarder les documents",
           variant: "destructive",
         });
         setDocumentsModal((prev) => ({ ...prev, loading: false }));
@@ -131,7 +150,10 @@ export const useDocumentsManagement = (items: OrganigrammeItem[]) => {
   const handleDeleteDocument = useCallback(
     (id: string) => {
       const currentDocs = watch("documents") || [];
-      setValue("documents", currentDocs.filter((doc) => doc.id !== id));
+      setValue(
+        "documents",
+        currentDocs.filter((doc) => doc.id !== id)
+      );
     },
     [watch, setValue]
   );
@@ -159,12 +181,46 @@ export const useItemOrdering = (
   );
 
   const grouped = useMemo(() => {
-    return orderedItems.reduce<Record<string, OrganigrammeItem[]>>((acc, item) => {
-      const type = getItemType(item);
-      if (!acc[type]) acc[type] = [];
-      acc[type].push(item);
-      return acc;
-    }, {});
+    return orderedItems.reduce<Record<string, OrganigrammeItem[]>>(
+      (acc, item) => {
+        const type = getItemType(item);
+
+        // Pour les transferts, regrouper par date + direction uniquement
+        if (item.section === "transfert") {
+          // Normaliser la date pour le regroupement
+          let departureDate = "no-date";
+          if (item.departureDate) {
+            try {
+              // Si c'est déjà une string ISO, extraire juste la date
+              const dateStr = item.departureDate as string;
+              // Prendre seulement YYYY-MM-DD peu importe le format
+              departureDate = dateStr.substring(0, 10);
+            } catch (e) {
+              departureDate = "no-date";
+            }
+          }
+
+          // Déterminer la direction
+          const direction = item.direction?.aller
+            ? "aller"
+            : item.direction?.retour
+            ? "retour"
+            : "no-direction";
+
+          // Créer une clé simple basée uniquement sur la date et la direction
+          const groupKey = `transfert-${direction}-${departureDate}`;
+
+          if (!acc[groupKey]) acc[groupKey] = [];
+          acc[groupKey].push(item);
+        } else {
+          // Pour les autres types, garder le regroupement par type seulement
+          if (!acc[type]) acc[type] = [];
+          acc[type].push(item);
+        }
+        return acc;
+      },
+      {}
+    );
   }, [orderedItems]);
 
   const handleMove = useCallback(
@@ -173,7 +229,10 @@ export const useItemOrdering = (
       if (swapIndex < 0 || swapIndex >= orderedItems.length) return;
 
       const newList = [...orderedItems];
-      [newList[index], newList[swapIndex]] = [newList[swapIndex], newList[index]];
+      [newList[index], newList[swapIndex]] = [
+        newList[swapIndex],
+        newList[index],
+      ];
       onReorderItems(newList.map((item, i) => ({ ...item, order: i })));
     },
     [orderedItems, onReorderItems]

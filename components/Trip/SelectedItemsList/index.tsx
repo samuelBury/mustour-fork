@@ -216,27 +216,40 @@ export default function SelectedItemsList({
           <table className="min-w-full border-collapse">
             <TableHeader />
             <tbody className="text-center">
+              {/* Itération sur les types de groupes pour créer les lignes du tableau */}
               {groupKeys.map((groupType, groupIdx) => {
+                // Détermine si ce groupe est expandé ou réduit
                 const isExpanded = expandedGroups[groupType] || false;
+                // Récupère tous les éléments de ce groupe
                 const groupItems = grouped[groupType];
-                const displayItems = isExpanded ? groupItems : [groupItems[0]];
+                // Pour les transferts, toujours afficher qu'une seule ligne
+                // Pour les autres, respecter l'état d'expansion
+                const isTransferGroup = groupItems[0]?.section === "transfert";
+                const displayItems = isTransferGroup ? [groupItems[0]] : (isExpanded ? groupItems : [groupItems[0]]);
+                // Alterne la couleur de fond pour chaque groupe
                 const groupBg =
                   groupIdx % 2 === 0 ? "bg-white" : "bg-[#EBE7DB]";
 
+
                 return (
                   <React.Fragment key={groupType}>
+                    {/* Rendu des éléments visibles du groupe */}
                     {displayItems.map((item) => {
+                      // Trouve l'index de cet élément dans la liste ordonnée complète
                       const idx = orderedItems.findIndex(
                         (i) =>
                           `${i.section}-${i.id}` ===
                           `${item.section}-${item.id}`
                       );
+                      // Clé unique pour identifier cet élément
                       const key = `${item.section}-${item.id}`;
+                      // Vérifie si les transferts liés de cet élément sont affichés
                       const showLinkedTransfers =
                         expandedLinkedTransfers[key] || false;
 
                       return (
                         <React.Fragment key={key}>
+                          {/* Ligne principale de l'élément */}
                           <TableRow
                             item={item}
                             index={idx}
@@ -258,27 +271,27 @@ export default function SelectedItemsList({
                             showLinkedTransfers={showLinkedTransfers}
                           />
 
-                          {/* Lignes des transferts liés */}
+                          {/* Affichage conditionnel des transferts liés */}
                           {showLinkedTransfers &&
                             item.linkedTransfers?.map((transfer) => (
                               <TableRow
                                 key={`transfer-${transfer.id}`}
                                 item={transfer}
-                                index={-1}
+                                index={-1} // Index -1 pour indiquer que c'est un transfert lié
                                 isFirst={false}
                                 isLast={false}
                                 isExpanded={false}
                                 isFirstOfGroup={false}
                                 groupLength={1}
-                                groupBg="bg-orange-50"
+                                groupBg="bg-orange-50" // Couleur spéciale pour les transferts
                                 onMove={handleMove}
                                 onRemove={onRemoveItem}
-                                onToggleExpansion={() => {}}
+                                onToggleExpansion={() => {}} // Pas d'expansion pour les transferts
                                 onOpenTransfert={openTransfertModal}
                                 onOpenCreate={() => handleEditItem(transfer)}
                                 onOpenDocuments={openDocumentsModal}
                                 onOpenPeriod={openPeriodModal}
-                                documentCount={0}
+                                documentCount={0} // Pas de documents pour les transferts liés
                               />
                             ))}
                         </React.Fragment>

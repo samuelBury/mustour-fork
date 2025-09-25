@@ -33,8 +33,9 @@ export function useOrganigramme(
   >({
     transport: initialTripData?.flights || [],
     transfert: (initialTripData?.transfers || []).map((transfer) => {
-      // Mapper les transferts en ne gardant que les propriétés compatibles avec OrganigrammeItem
+      // Mapper les transferts en conservant TOUTES les propriétés
       const mappedTransfer: OrganigrammeItem = {
+        ...transfer, // Garder toutes les propriétés du transfer
         id: transfer.id,
         dbId: transfer.dbId,
         tripId: transfer.tripId,

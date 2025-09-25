@@ -288,6 +288,88 @@ The flight domain implements a sophisticated seat allocation system:
 - **Stopovers**: Full support for multi-leg flights with baggage transfer options
 - **Options**: Additional services (meals, insurance, etc.)
 
+### Trip Management System
+The trip module orchestrates complete travel packages by combining multiple services:
+
+#### Core Concepts
+- **Organigramme**: Visual trip builder with drag-and-drop interface for organizing travel components
+- **Direction Management**: Handles outbound (aller) and return (retour) journey segments
+- **Component Linking**: Smart linking between flights and their associated transfers
+- **Order Management**: Maintains chronological order of trip components with reordering capabilities
+
+#### Trip Components (OrganigrammeItem)
+Each trip can include multiple component types:
+- **Transport**: Flights with specific direction (aller/retour)
+- **Transfert**: Ground transportation (autocars) linked to flights
+- **Hébergement**: Accommodations with pricing period selection
+- **Restaurations**: Meal arrangements (future implementation)
+- **Activités**: Activities and excursions (future implementation)
+- **Other**: Miscellaneous services (future implementation)
+
+#### Key Features
+1. **Visual Trip Builder** (`/components/Trip/SelectedItemsList/`):
+   - Drag-and-drop interface for organizing trip components
+   - Real-time preview of trip structure
+   - Visual indicators for component types and directions
+   - Automatic transfer suggestions based on flight selections
+   - **Smart Transfer Grouping**: Transfers with same date and direction are automatically grouped into a single display line with count indicator (e.g., "TRANSFERT ALLER (3)")
+
+2. **Component Selection Modal** (`/components/Trip/Modals/`):
+   - Search and filter available flights, transfers, and accommodations
+   - Direction-based filtering (aller/retour)
+   - Smart defaults based on trip context
+   - Bulk selection capabilities
+
+3. **Trip Form Management** (`/hooks/organigram/useTrip.ts`):
+   - Complex form state management with React Hook Form
+   - Nested validation for all trip components
+   - Photo and document attachment support
+   - Auto-save and draft management
+
+4. **Data Structure**:
+   ```typescript
+   // Trip contains references to all components
+   Trip {
+     flights: TripFlight[]      // Flight references with direction
+     transfers: TripTransfer[]  // Transfer references linked to flights
+     accommodations: TripAccommodation[] // Hosting references with periods
+     documents: Document[]      // Attached documents
+   }
+   ```
+
+5. **Linking Logic**:
+   - Transfers can be linked to specific flights via `linkedFlightId`
+   - Automatic suggestion of transfers based on flight destinations
+   - Direction inheritance from parent flight to linked transfers
+   - Visual grouping of linked components in the UI
+
+6. **State Management** (`/hooks/organigram/useOrganigramme.ts`):
+   - Centralized state for trip building process
+   - Section-based component organization
+   - Global ordering system for all components
+   - Real-time synchronization with form state
+   - Preserves all transfer properties (dates, cities, etc.) during state management
+
+7. **Transfer Grouping Logic** (`/components/Trip/SelectedItemsList/hooks.ts`):
+   - Automatic grouping of transfers by departure date and direction
+   - Single-line display for grouped transfers with count
+   - No expansion needed for transfer groups (always shown as single line)
+   - Maintains first transfer's information as representative of the group
+
+#### Technical Implementation
+- **Repository Layer**: `/repository/trip/` handles all database operations
+- **Service Layer**: `/services/trip/` orchestrates business logic
+- **Actions**: `/actions/trip.ts` for server-side mutations
+- **Types**: `/types/trip.ts` defines all TypeScript interfaces
+- **API Routes**: `/api/trips/` for REST endpoints
+
+#### Best Practices
+- Always maintain trip component order for chronological consistency
+- Link transfers to flights when applicable for better UX
+- Validate direction consistency (aller components before retour)
+- Use the organigramme for visual trip building
+- Implement proper error handling for component conflicts
+
 ### Hosting Pricing System
 Complex multi-dimensional pricing structure:
 - **Pricing Periods**: Main periods (e.g., high season) with sub-periods (weekends, weekdays)

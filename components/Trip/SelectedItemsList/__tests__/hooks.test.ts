@@ -250,11 +250,14 @@ describe("useItemOrdering", () => {
     );
 
     // getItemType returns "RETOUR" for transport without direction.aller
-    // "HEBERGEMENT" for hebergement, "TRANSFERT" for transfert without direction
+    // "HEBERGEMENT" for hebergement
+    // For transferts, the key is now "transfert-{direction}-{date}"
     expect(Object.keys(result.current.grouped)).toContain("RETOUR");
     expect(Object.keys(result.current.grouped)).toContain("HEBERGEMENT");
-    expect(Object.keys(result.current.grouped)).toContain("TRANSFERT");
+    // Transferts are now grouped by date and direction
+    expect(Object.keys(result.current.grouped)).toContain("transfert-no-direction-2024-03-15");
     expect(result.current.grouped["RETOUR"]).toHaveLength(1);
+    expect(result.current.grouped["transfert-no-direction-2024-03-15"]).toHaveLength(1);
   });
 
   it("should move item up correctly", () => {

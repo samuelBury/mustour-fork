@@ -88,7 +88,8 @@ export const TableRow = ({
         </div>
       </td>
       <td className={`p-2 border font-bold ${getRowColor(type)}`}>
-        {groupLength > 1 && isFirstOfGroup && (
+        {/* Afficher le chevron seulement pour les non-transferts */}
+        {groupLength > 1 && isFirstOfGroup && item.section !== "transfert" && (
           <Button
             variant="transparent"
             onClick={() => onToggleExpansion(type)}
@@ -98,7 +99,12 @@ export const TableRow = ({
           </Button>
         )}
         {type}
-        {!isExpanded && groupLength > 1 && isFirstOfGroup && (
+        {/* Pour les transferts, afficher le nombre d'items groupés directement dans le type */}
+        {item.section === "transfert" && groupLength > 1 && isFirstOfGroup && (
+          <span className="ml-1">({groupLength})</span>
+        )}
+        {/* Pour les autres types, afficher le nombre seulement si non-expandé */}
+        {item.section !== "transfert" && !isExpanded && groupLength > 1 && isFirstOfGroup && (
           <span className="ml-1">({groupLength})</span>
         )}
       </td>
