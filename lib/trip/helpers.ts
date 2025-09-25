@@ -32,6 +32,7 @@ const formatTripData = (data: {
         seatBaggages?: SeatBaggage[];
       };
     };
+    linkedTransfers?: (TripTransfer & { autocar: Autocar })[];
   })[];
   transfers?: (TripTransfer & { autocar: Autocar })[];
   accommodations?: (TripAccommodation & {
@@ -78,6 +79,25 @@ const formatTripData = (data: {
           departureAirport: flight.flight.departureAirport,
           arrivalAirport: flight.flight.arrivalAirport,
           pax: flight.flight.totalSeats,
+          // Ajouter les transferts liés
+          linkedTransfers: flight.linkedTransfers
+            ? flight.linkedTransfers.map((transfer: TripTransfer & { autocar: Autocar }) => ({
+                ...transfer,
+                dbId: transfer.id,
+                section: 'transfert',
+                departureDate: formatDateToISO(
+                  new Date(transfer.autocar.departureDate)
+                ),
+                arrivalDate: formatDateToISO(new Date(transfer.autocar.arrivalDate)),
+                departureCity: transfer.autocar.departureCity,
+                arrivalCity: transfer.autocar.arrivalCity,
+                departureCountry: transfer.autocar.departureCountry,
+                arrivalCountry: transfer.autocar.arrivalCountry,
+                direction: formatDirection(transfer.direction),
+                pax: transfer.autocar.totalSeats,
+              }))
+            : [],
+          linkedTransfersCount: flight.linkedTransfers ? flight.linkedTransfers.length : 0,
         }))
       : [],
     transfers: data.transfers

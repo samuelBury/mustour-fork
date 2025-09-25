@@ -9,7 +9,8 @@ import {
 import { TripDataFromServer } from "@/lib/trip/helpers";
 
 export function useOrganigramme(
-  initialTripData?: TripFormData | TripDataFromServer
+  initialTripData?: TripFormData | TripDataFromServer,
+  mutate?: () => void
 ) {
   const [transport, setTransport] = useState<string>("flight");
   const [restauration, setRestauration] = useState<string>("standard");
@@ -31,7 +32,20 @@ export function useOrganigramme(
     Record<OrganigrammeSection, OrganigrammeItem[]>
   >({
     transport: initialTripData?.flights || [],
-    transfert: initialTripData?.transfers || [],
+    transfert: (initialTripData?.transfers || []).map((transfer) => {
+      // Mapper les transferts en ne gardant que les propriétés compatibles avec OrganigrammeItem
+      const mappedTransfer: OrganigrammeItem = {
+        id: transfer.id,
+        dbId: transfer.dbId,
+        tripId: transfer.tripId,
+        autocarId: transfer.autocarId,
+        linkedFlightId: transfer.linkedFlightId,
+        direction: transfer.direction,
+        order: transfer.order,
+        section: "transfert" as OrganigrammeSection,
+      };
+      return mappedTransfer;
+    }),
     hebergement: (initialTripData?.accommodations || []).map((acc) => ({
       ...acc,
       partialPricings:
@@ -160,45 +174,107 @@ export function useOrganigramme(
 
   // Fonction générique pour ajouter un élément
   // Fonction générique pour ajouter un élément avec un ordre automatique
-  const addItem = (section: OrganigrammeSection, item: OrganigrammeItem) => {
+  const addItem = async (
+    section: OrganigrammeSection,
+    item: OrganigrammeItem
+  ) => {
     // Vérifier si l'élément existe déjà pour éviter les doublons
     if (!selectedItems[section].some((i) => i.id === item.id)) {
+      // Calculer l'ordre et la direction avant de mettre à jour l'état
+      const allItems = Object.values(selectedItems).flat();
+      const maxOrder =
+        allItems.length > 0
+          ? Math.max(...allItems.map((existingItem) => existingItem.order || 0))
+          : 0;
+      const newOrder = maxOrder > 0 ? maxOrder + 1 : 1;
+
+      // Utiliser la direction fournie dans l'item, ou utiliser la direction globale
+      const itemDirection = item.direction || direction;
+
+      // Créer l'élément enrichi avec toutes les informations
+      const enrichedItem = {
+        ...item,
+        direction: itemDirection,
+        order: newOrder,
+      };
+
       setSelectedItems((prev) => {
-        // Calculer l'ordre de l'élément à partir de tous les éléments existants
-        const allItems = Object.values(prev).flat();
-        const maxOrder =
-          allItems.length > 0
-            ? Math.max(
-                ...allItems.map((existingItem) => existingItem.order || 0)
-              )
-            : 0;
-        const newOrder = maxOrder > 0 ? maxOrder + 1 : 1;
-
-        // Utiliser la direction fournie dans l'item, ou utiliser la direction globale
-        const itemDirection = item.direction || direction;
-
         // Retourner la nouvelle liste avec l'élément ajouté
         return {
           ...prev,
-          [section]: [
-            ...prev[section],
-            {
-              ...item,
-              direction: itemDirection,
-              order: newOrder,
-            },
-          ],
+          [section]: [...prev[section], enrichedItem],
         };
       });
+
+      // Si c'est un transfert avec linkedFlightId, mettre à jour aussi les linkedTransfers du vol
+      if (section === "transfert" && item.linkedFlightId) {
+        setSelectedItems((current) => {
+          const updatedTransport = current.transport.map((flight) => {
+            if (flight.id === item.linkedFlightId) {
+              const newTransfer = {
+                ...enrichedItem,
+                section: "transfert" as OrganigrammeSection,
+              };
+              return {
+                ...flight,
+                linkedTransfers: [
+                  ...(flight.linkedTransfers || []),
+                  newTransfer,
+                ],
+                linkedTransfersCount: (flight.linkedTransfersCount || 0) + 1,
+              };
+            }
+            return flight;
+          });
+
+          return {
+            ...current,
+            transport: updatedTransport,
+          };
+        });
+
+        // Si on a un tripId et mutate, rafraîchir les données
+        if (tripId && mutate) {
+          // Attendre un peu pour que le backend ait le temps de traiter
+          setTimeout(() => {
+            mutate();
+          }, 500);
+        }
+      }
     }
   };
 
   // Fonction générique pour supprimer un élément
   const removeItem = (section: OrganigrammeSection, itemId: string) => {
-    setSelectedItems((prev) => ({
-      ...prev,
-      [section]: prev[section].filter((i) => i.id !== itemId),
-    }));
+    setSelectedItems((prev) => {
+      const newItems = { ...prev };
+
+      // Supprimer l'élément de sa section
+      newItems[section] = prev[section].filter((i) => i.id !== itemId);
+
+      // Si c'est un transfert, vérifier s'il est lié à un vol et le retirer aussi des linkedTransfers
+      if (section === "transfert") {
+        // Chercher le transfert à supprimer pour récupérer son linkedFlightId
+        const transferToRemove = prev[section].find((i) => i.id === itemId);
+
+        if (transferToRemove?.linkedFlightId) {
+          // Mettre à jour les vols pour retirer ce transfert de leurs linkedTransfers
+          newItems.transport = prev.transport.map((flight) => {
+            if (flight.id === transferToRemove.linkedFlightId) {
+              return {
+                ...flight,
+                linkedTransfers:
+                  flight.linkedTransfers?.filter((t) => t.id !== itemId) || [],
+                linkedTransfersCount: (flight.linkedTransfersCount || 1) - 1,
+              };
+            }
+            return flight;
+          });
+        }
+      }
+
+      return newItems;
+    });
     // globalOrder sera mis à jour par l'effet useEffect
   };
 

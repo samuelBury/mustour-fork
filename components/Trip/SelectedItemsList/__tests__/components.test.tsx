@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { TableHeader, TableRow } from "../components";
-import { OrganigrammeItem } from "@/types/trip";
+import { OrganigrammeItem, OrganigrammeSection } from "@/types/trip";
 
 // Mock dependencies
 jest.mock("@/hooks/organigram/useSelectedItems", () => ({
@@ -249,9 +249,9 @@ describe("TableRow Component", () => {
   });
 
   it("should show baggage weight for non-transport with baggage", () => {
-    const transferItem = {
+    const transferItem: OrganigrammeItem = {
       ...mockItem,
-      section: "transfert",
+      section: "transfert" as OrganigrammeSection,
       baggage: 23,
       flightId: undefined,
       autocarId: "autocar-123",
@@ -269,9 +269,9 @@ describe("TableRow Component", () => {
   });
 
   it("should show period selection for accommodation", () => {
-    const accommodationItem = {
+    const accommodationItem: OrganigrammeItem = {
       ...mockItem,
-      section: "hebergement",
+      section: "hebergement" as OrganigrammeSection,
       flightId: undefined,
       hostingId: "hosting-123",
       pricingPeriodId: "period-123",
@@ -315,9 +315,9 @@ describe("TableRow Component", () => {
   });
 
   it("should not show transfer button for non-transport items", () => {
-    const hotelItem = {
+    const hotelItem: OrganigrammeItem = {
       ...mockItem,
-      section: "hebergement",
+      section: "hebergement" as OrganigrammeSection,
       flightId: undefined,
     };
 

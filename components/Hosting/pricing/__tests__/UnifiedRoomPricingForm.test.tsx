@@ -132,7 +132,6 @@ describe("UnifiedRoomPricingForm", () => {
         ageTypes={defaultAgeTypes}
         initialData={defaultInitialData}
         onSubmit={mockOnSubmit}
-        getAgeTypeLabel={mockGetAgeTypeLabel}
         organizeAgeTypes={mockOrganizeAgeTypes}
         formRef={formRef}
       />
@@ -158,7 +157,6 @@ describe("UnifiedRoomPricingForm", () => {
         ageTypes={defaultAgeTypes}
         initialData={defaultInitialData}
         onSubmit={mockOnSubmit}
-        getAgeTypeLabel={mockGetAgeTypeLabel}
         organizeAgeTypes={mockOrganizeAgeTypes}
         formRef={formRef}
       />
@@ -183,7 +181,6 @@ describe("UnifiedRoomPricingForm", () => {
         ageTypes={defaultAgeTypes}
         initialData={defaultInitialData}
         onSubmit={mockOnSubmit}
-        getAgeTypeLabel={mockGetAgeTypeLabel}
         organizeAgeTypes={mockOrganizeAgeTypes}
         formRef={formRef}
       />
@@ -201,7 +198,6 @@ describe("UnifiedRoomPricingForm", () => {
         ageTypes={defaultAgeTypes}
         initialData={defaultInitialData}
         onSubmit={mockOnSubmit}
-        getAgeTypeLabel={mockGetAgeTypeLabel}
         organizeAgeTypes={mockOrganizeAgeTypes}
         formRef={formRef}
       />
@@ -224,7 +220,6 @@ describe("UnifiedRoomPricingForm", () => {
         ageTypes={defaultAgeTypes}
         initialData={defaultInitialData}
         onSubmit={mockOnSubmit}
-        getAgeTypeLabel={mockGetAgeTypeLabel}
         organizeAgeTypes={mockOrganizeAgeTypes}
         formRef={formRef}
       />
@@ -247,7 +242,6 @@ describe("UnifiedRoomPricingForm", () => {
         ageTypes={defaultAgeTypes}
         initialData={defaultInitialData}
         onSubmit={mockOnSubmit}
-        getAgeTypeLabel={mockGetAgeTypeLabel}
         organizeAgeTypes={mockOrganizeAgeTypes}
         formRef={formRef}
       />
@@ -273,7 +267,6 @@ describe("UnifiedRoomPricingForm", () => {
         ageTypes={defaultAgeTypes}
         initialData={defaultInitialData}
         onSubmit={mockOnSubmit}
-        getAgeTypeLabel={mockGetAgeTypeLabel}
         organizeAgeTypes={mockOrganizeAgeTypes}
         formRef={formRef}
       />
@@ -324,7 +317,6 @@ describe("UnifiedRoomPricingForm", () => {
         ageTypes={defaultAgeTypes}
         initialData={multiRoomData}
         onSubmit={mockOnSubmit}
-        getAgeTypeLabel={mockGetAgeTypeLabel}
         organizeAgeTypes={mockOrganizeAgeTypes}
         formRef={formRef}
       />

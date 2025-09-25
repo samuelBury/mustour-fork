@@ -50,12 +50,14 @@ export const TableRow = ({
   onMove,
   onRemove,
   onToggleExpansion,
+  onToggleLinkedTransfers,
   onOpenTransfert,
   onOpenCreate,
   onOpenDocuments,
   onOpenPeriod,
   onOpenEdit,
   documentCount,
+  showLinkedTransfers = false,
 }: TableRowProps) => {
   const type = getItemType(item);
 
@@ -107,14 +109,10 @@ export const TableRow = ({
         <CategoryImage section={item.section} item={item} />
       </td>
       <td className="p-2 border">{getCityDisplay(item, "departure")}</td>
-      <td className="p-2 border">
-        {(item.departureAirport as string) || ""}
-      </td>
+      <td className="p-2 border">{(item.departureAirport as string) || ""}</td>
       <td className="p-2 border text-center">➡️</td>
       <td className="p-2 border">{getCityDisplay(item, "arrival")}</td>
-      <td className="p-2 border">
-        {(item.arrivalAirport as string) || ""}
-      </td>
+      <td className="p-2 border">{(item.arrivalAirport as string) || ""}</td>
       <td className="p-2 border">
         {item.section === "transport" ? (
           <div className="flex justify-center">
@@ -167,6 +165,32 @@ export const TableRow = ({
               className="w-5 h-5 text-red-500"
             />
           </div>
+          {/* Bouton pour afficher les transferts liés */}
+          {item.section === "transport" &&
+            item.linkedTransfersCount &&
+            item.linkedTransfersCount > 0 &&
+            onToggleLinkedTransfers && (
+              <div
+                onClick={() =>
+                  onToggleLinkedTransfers(`${item.section}-${item.id}`)
+                }
+                className="p-1 rounded hover:bg-gray-100 cursor-pointer flex items-center"
+                title={
+                  showLinkedTransfers
+                    ? "Masquer les transferts liés"
+                    : "Voir les transferts liés"
+                }
+              >
+                {showLinkedTransfers ? (
+                  <ChevronUp size={16} className="text-orange-500" />
+                ) : (
+                  <ChevronDown size={16} className="text-orange-500" />
+                )}
+                <span className="text-xs text-orange-500 ml-1">
+                  ({item.linkedTransfersCount})
+                </span>
+              </div>
+            )}
           {canHaveTransfert(item) && (
             <div
               onClick={() => onOpenTransfert(item)}

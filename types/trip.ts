@@ -92,6 +92,7 @@ export const TripTransferSchema = z.object({
   dbId: z.string().uuid().optional(),
   tripId: z.string().uuid().optional(),
   autocarId: z.string().uuid().optional(),
+  linkedFlightId: z.string().uuid().optional().nullable(),
   direction: directionSchema.default({ aller: true, retour: false }),
   order: z.number().default(0),
 });
@@ -161,6 +162,9 @@ export interface OrganigrammeItem {
   restaurantId?: string;
   activityId?: string;
   otherId?: string;
+  linkedFlightId?: string;
+  linkedTransfers?: OrganigrammeItem[];
+  linkedTransfersCount?: number;
   section?: OrganigrammeSection;
   type?:
     | "ALLER"
@@ -179,7 +183,8 @@ export interface OrganigrammeItem {
     | undefined
     | Date
     | DirectionSchema
-    | TripAccommodationPartialPricing[];
+    | TripAccommodationPartialPricing[]
+    | OrganigrammeItem[];
 }
 
 export type TripAccommodationPartialPricing =

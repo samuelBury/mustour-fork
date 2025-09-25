@@ -11,11 +11,13 @@ const OrganigrammeContext = createContext<OrganigrammeContextType | null>(null);
 export function OrganigrammeProvider({
   children,
   initialTripData,
+  mutate,
 }: {
   children: ReactNode;
   initialTripData?: TripFormData | TripDataFromServer; // Accept both formats
+  mutate?: () => void;
 }) {
-  const organigrammeState = useOrganigrammeHook(initialTripData);
+  const organigrammeState = useOrganigrammeHook(initialTripData, mutate);
 
   return (
     <OrganigrammeContext.Provider value={organigrammeState}>

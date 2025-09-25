@@ -41,6 +41,7 @@ model TripFlight {
   updatedAt         DateTime            @updatedAt
   flight            Flight              @relation(fields: [flightId], references: [id], onDelete: Cascade)
   trip              Trip                @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  linkedTransfers   TripTransfer[]      // Transferts liés à ce vol
   ReservationFlight ReservationFlight[]
 }
 
@@ -50,12 +51,14 @@ model TripTransfer {
   id                  String                @id @default(uuid())
   tripId              String
   autocarId           String
+  linkedFlightId      String?               // Lien optionnel vers un vol
   direction           TransferDirection     @default(ALLER)
   order               Int                   @default(0)
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt
   autocar             Autocar               @relation(fields: [autocarId], references: [id], onDelete: Cascade)
   trip                Trip                  @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  linkedFlight        TripFlight?           @relation(fields: [linkedFlightId], references: [id], onDelete: SetNull)
   ReservationTransfer ReservationTransfer[]
 }
 

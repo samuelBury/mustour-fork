@@ -142,7 +142,7 @@ export default function Trip({ initialTripData, tripId }: TripProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <OrganigrammeProvider initialTripData={tripData}>
+      <OrganigrammeProvider initialTripData={tripData} mutate={mutate}>
         <TripContent
           isEditing={isEditing}
           initialTripData={tripData}

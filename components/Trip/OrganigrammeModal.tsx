@@ -151,6 +151,10 @@ export default function OrganigrammeModal({
                   linkedItemId,
                   linkedItemType,
                   linkedItemSection,
+                  // Pour les transferts liés à un vol, ajouter linkedFlightId
+                  ...(currentSection === "transfert" && linkedItemSection === "transport" && {
+                    linkedFlightId: linkedItemId,
+                  }),
                   // Déterminer si c'est un transfert aller ou retour en fonction de l'élément lié
                   direction: {
                     aller: linkedItemType?.includes("ALLER") || false,

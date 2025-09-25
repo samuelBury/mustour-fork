@@ -261,6 +261,7 @@ export async function createOrUpdateTripTransfers({
         where: { id: transfer.dbId },
         data: {
           autocarId: transfer.autocarId,
+          linkedFlightId: transfer.linkedFlightId || null,
           direction: direction(transfer.direction),
           order: transfer.order || 0,
         },
@@ -270,6 +271,7 @@ export async function createOrUpdateTripTransfers({
         data: {
           autocarId: transfer.id,
           tripId: id,
+          linkedFlightId: transfer.linkedFlightId || null,
           direction: direction(transfer.direction),
           order: transfer.order || 0,
         },

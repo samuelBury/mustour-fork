@@ -25,6 +25,11 @@ export async function findTripById(id: string): Promise<TripWithAllRelations> {
               },
             },
           },
+          linkedTransfers: {
+            include: {
+              autocar: true,
+            },
+          },
         },
       },
       transfers: {
@@ -87,6 +92,11 @@ export async function getTripFlights(tripId: string) {
     orderBy: { order: "asc" },
     include: {
       flight: true, // Inclure les détails du vol
+      linkedTransfers: {
+        include: {
+          autocar: true, // Inclure les détails de l'autocar
+        },
+      },
     },
   });
 }
@@ -109,6 +119,20 @@ export async function getTripAccommodations(tripId: string) {
       hosting: true, // Inclure les détails de l'hébergement
       pricingPeriod: true, // Inclure les détails de la période tarifaire
       partialPricings: true, // Inclure les tarifications partielles
+    },
+  });
+}
+
+// Récupérer les transferts liés à un vol spécifique
+export async function getLinkedTransfers(tripId: string, tripFlightId: string) {
+  return db.tripTransfer.findMany({
+    where: {
+      tripId,
+      linkedFlightId: tripFlightId,
+    },
+    orderBy: { order: "asc" },
+    include: {
+      autocar: true,
     },
   });
 }

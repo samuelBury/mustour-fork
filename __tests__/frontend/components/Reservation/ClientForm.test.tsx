@@ -6,7 +6,7 @@ import ClientForm from "@/components/Reservation/ClientForm";
 import { useClientSearch } from "@/hooks/useClientSearch";
 import { mockClient } from "@/__mocks__/reservation.fixtures";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ExtendedTemporaryClientSchema } from "@/types/reservation";
+import { ExtendedTemporaryClientSchema, ExtendedTemporaryClientData } from "@/types/reservation";
 
 // Mock hooks
 jest.mock("@/hooks/useClientSearch");
@@ -71,8 +71,8 @@ jest.mock("@/components/Flag", () => ({
 }));
 
 describe("ClientForm Component", () => {
-  const TestWrapper = ({ companies = [] }: any) => {
-    const form = useForm({
+  const TestWrapper = ({ companies = [] }: { companies?: { label: string; value: string }[] }) => {
+    const form = useForm<ExtendedTemporaryClientData>({
       resolver: zodResolver(ExtendedTemporaryClientSchema),
       defaultValues: {
         civility: "",
@@ -136,7 +136,7 @@ describe("ClientForm Component", () => {
 
     it("should display age when birthDate is provided", () => {
       const TestWrapperWithDate = () => {
-        const form = useForm({
+        const form = useForm<ExtendedTemporaryClientData>({
           resolver: zodResolver(ExtendedTemporaryClientSchema),
           defaultValues: {
             birthDate: "1990-01-01",
@@ -173,7 +173,7 @@ describe("ClientForm Component", () => {
 
     it("should display flag when nationality is selected", () => {
       const TestWrapperWithNationality = () => {
-        const form = useForm({
+        const form = useForm<ExtendedTemporaryClientData>({
           resolver: zodResolver(ExtendedTemporaryClientSchema),
           defaultValues: {
             nationality: "FR",
@@ -240,7 +240,7 @@ describe("ClientForm Component", () => {
       const mockSetValue = jest.fn();
       
       const TestWrapperWithMockSetValue = () => {
-        const form = useForm({
+        const form = useForm<ExtendedTemporaryClientData>({
           resolver: zodResolver(ExtendedTemporaryClientSchema),
           defaultValues: {
             civility: "",
@@ -300,7 +300,7 @@ describe("ClientForm Component", () => {
   describe("Form Validation", () => {
     it("should display error messages", () => {
       const TestWrapperWithErrors = () => {
-        const form = useForm({
+        const form = useForm<ExtendedTemporaryClientData>({
           resolver: zodResolver(ExtendedTemporaryClientSchema),
           defaultValues: {
             civility: "",

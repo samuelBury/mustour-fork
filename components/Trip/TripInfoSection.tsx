@@ -1,5 +1,5 @@
 "use client";
-import { useFormContext, Controller, FieldError } from "react-hook-form";
+import { useFormContext, Controller, FieldErrors } from "react-hook-form";
 import {
   Calendar,
   Building2,
@@ -180,7 +180,10 @@ interface TripInfoSectionProps {
   onOpenDocumentsModal: () => void;
 }
 
-const getFieldError = (fieldName: string, errors: any) => {
+const getFieldError = (
+  fieldName: string,
+  errors: FieldErrors<TripFormData>
+) => {
   const fieldKey = fieldName.split(".")[1] as keyof TripSchemaData;
   const fieldError = errors.trip?.[fieldKey];
 

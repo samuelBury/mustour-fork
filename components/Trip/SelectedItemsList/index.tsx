@@ -73,6 +73,18 @@ export default function SelectedItemsList({
     actions: { openTransfertModal, toggleGroupExpansion },
   } = useSelectedItems(items, onRemoveItem, onReorderItems);
 
+  // État pour gérer l'expansion des transferts liés
+  const [expandedLinkedTransfers, setExpandedLinkedTransfers] = useState<
+    Record<string, boolean>
+  >({});
+
+  const toggleLinkedTransfers = useCallback((itemKey: string) => {
+    setExpandedLinkedTransfers((prev) => ({
+      ...prev,
+      [itemKey]: !prev[itemKey],
+    }));
+  }, []);
+
   const groupKeys = useMemo(() => Object.keys(grouped), [grouped]);
 
   const formatDateRange = useMemo(() => {
@@ -220,27 +232,56 @@ export default function SelectedItemsList({
                           `${item.section}-${item.id}`
                       );
                       const key = `${item.section}-${item.id}`;
+                      const showLinkedTransfers =
+                        expandedLinkedTransfers[key] || false;
 
                       return (
-                        <TableRow
-                          key={key}
-                          item={item}
-                          index={idx}
-                          isFirst={idx === 0}
-                          isLast={idx === orderedItems.length - 1}
-                          isExpanded={isExpanded}
-                          isFirstOfGroup={displayItems[0] === item}
-                          groupLength={groupItems.length}
-                          groupBg={groupBg}
-                          onMove={handleMove}
-                          onRemove={onRemoveItem}
-                          onToggleExpansion={toggleGroupExpansion}
-                          onOpenTransfert={openTransfertModal}
-                          onOpenCreate={() => handleEditItem(item)}
-                          onOpenDocuments={openDocumentsModal}
-                          onOpenPeriod={openPeriodModal}
-                          documentCount={documentsCounts[key] || 0}
-                        />
+                        <React.Fragment key={key}>
+                          <TableRow
+                            item={item}
+                            index={idx}
+                            isFirst={idx === 0}
+                            isLast={idx === orderedItems.length - 1}
+                            isExpanded={isExpanded}
+                            isFirstOfGroup={displayItems[0] === item}
+                            groupLength={groupItems.length}
+                            groupBg={groupBg}
+                            onMove={handleMove}
+                            onRemove={onRemoveItem}
+                            onToggleExpansion={toggleGroupExpansion}
+                            onToggleLinkedTransfers={toggleLinkedTransfers}
+                            onOpenTransfert={openTransfertModal}
+                            onOpenCreate={() => handleEditItem(item)}
+                            onOpenDocuments={openDocumentsModal}
+                            onOpenPeriod={openPeriodModal}
+                            documentCount={documentsCounts[key] || 0}
+                            showLinkedTransfers={showLinkedTransfers}
+                          />
+
+                          {/* Lignes des transferts liés */}
+                          {showLinkedTransfers &&
+                            item.linkedTransfers?.map((transfer) => (
+                              <TableRow
+                                key={`transfer-${transfer.id}`}
+                                item={transfer}
+                                index={-1}
+                                isFirst={false}
+                                isLast={false}
+                                isExpanded={false}
+                                isFirstOfGroup={false}
+                                groupLength={1}
+                                groupBg="bg-orange-50"
+                                onMove={handleMove}
+                                onRemove={onRemoveItem}
+                                onToggleExpansion={() => {}}
+                                onOpenTransfert={openTransfertModal}
+                                onOpenCreate={() => handleEditItem(transfer)}
+                                onOpenDocuments={openDocumentsModal}
+                                onOpenPeriod={openPeriodModal}
+                                documentCount={0}
+                              />
+                            ))}
+                        </React.Fragment>
                       );
                     })}
                   </React.Fragment>

@@ -68,15 +68,18 @@ export function useTrip(
 
       if (!result.success) {
         // Transformer les erreurs Zod en format react-hook-form
-        const errors: Record<string, any> = {};
+        interface NestedError {
+          [key: string]: { type: string; message: string } | NestedError;
+        }
+        const errors: NestedError = {};
 
         result.error.issues.forEach((issue) => {
           // Gérer les chemins imbriqués correctement
-          let currentLevel = errors;
+          let currentLevel: NestedError = errors;
           const pathParts = issue.path;
 
           for (let i = 0; i < pathParts.length; i++) {
-            const part = pathParts[i];
+            const part = String(pathParts[i]);
 
             if (i === pathParts.length - 1) {
               // Dernier niveau - ajouter l'erreur
@@ -89,7 +92,7 @@ export function useTrip(
               if (!currentLevel[part]) {
                 currentLevel[part] = {};
               }
-              currentLevel = currentLevel[part];
+              currentLevel = currentLevel[part] as NestedError;
             }
           }
         });
