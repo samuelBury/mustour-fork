@@ -298,13 +298,15 @@ The trip module orchestrates complete travel packages by combining multiple serv
 - **Order Management**: Maintains chronological order of trip components with reordering capabilities
 
 #### Trip Components (OrganigrammeItem)
-Each trip can include multiple component types:
-- **Transport**: Flights with specific direction (aller/retour)
+Each trip can include multiple component types with sub-type options:
+- **Transport**:
+  - **Vol (Flight)**: Flights with specific direction (aller/retour)
+  - **Autocar**: Bus/coach as main transportation (not transfer)
 - **Transfert**: Ground transportation (autocars) linked to flights
-- **Hébergement**: Accommodations with pricing period selection
-- **Restaurations**: Meal arrangements (future implementation)
-- **Activités**: Activities and excursions (future implementation)
-- **Other**: Miscellaneous services (future implementation)
+- **Hébergement**: Accommodations with pricing period selection (Hotel only currently)
+- **Restaurations**: Meal arrangements with sub-types (Standard, Premium) - future implementation
+- **Activités**: Activities and excursions with sub-types (Visite, Shopping, Sport) - future implementation
+- **Other**: Miscellaneous services (Excursion) - future implementation
 
 #### Key Features
 1. **Visual Trip Builder** (`/components/Trip/SelectedItemsList/`):
@@ -314,7 +316,22 @@ Each trip can include multiple component types:
    - Automatic transfer suggestions based on flight selections
    - **Smart Transfer Grouping**: Transfers with same date and direction are automatically grouped into a single display line with count indicator (e.g., "TRANSFERT ALLER (3)")
 
-2. **Component Selection Modal** (`/components/Trip/Modals/`):
+2. **Component Selection System** (`/components/Trip/`):
+   - **ProductSelectorModal**: Initial category selection with sub-type options
+     - Each product category displays a dropdown for selecting sub-types
+     - Transport category offers "Vol" (default) or "Autocar" options
+     - Visual consistency: all categories show a dropdown even with single option
+   - **Sub-type Selection Flow**:
+     - User selects product category (Transport, Transfert, etc.)
+     - User selects sub-type from dropdown (e.g., Vol vs Autocar for Transport)
+     - System routes to appropriate search modal based on selection
+   - **OrganigrammeModal**: Handles searching and adding items
+     - Receives `selectedTransportType` to differentiate between Vol and Autocar
+     - ItemSearchPanel adapts its configuration based on sub-type
+   - **Smart Context Switching**:
+     - Transport with "autocar" sub-type uses autocar search endpoints
+     - Transport with "flight" sub-type uses flight search endpoints
+     - Transfert always uses autocar endpoints (single option)
    - Search and filter available flights, transfers, and accommodations
    - Direction-based filtering (aller/retour)
    - Smart defaults based on trip context
@@ -362,6 +379,10 @@ Each trip can include multiple component types:
 - **Actions**: `/actions/trip.ts` for server-side mutations
 - **Types**: `/types/trip.ts` defines all TypeScript interfaces
 - **API Routes**: `/api/trips/` for REST endpoints
+- **Product Categories Hook**: `/hooks/organigram/useProductCategories.ts`
+  - Defines available options for each product category
+  - Returns helper functions for accessing icons and labels
+  - Central source of truth for product sub-types
 
 #### Best Practices
 - Always maintain trip component order for chronological consistency

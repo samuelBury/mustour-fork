@@ -43,7 +43,8 @@ export default function ProductSelectorModal({
               id={category.id}
               label={category.label}
               icon={category.icon}
-              onClick={() => onSelectProduct(category.id)}
+              options={category.options}
+              onClick={(subType) => onSelectProduct(category.id, subType)}
             />
           ))}
         </div>

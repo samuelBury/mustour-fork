@@ -14,7 +14,10 @@ export const useProductCategories = () => {
       id: "transport",
       label: "Transports",
       icon: Plane,
-      options: [{ value: "flight", label: "Vol" }],
+      options: [
+        { value: "flight", label: "Vol" },
+        { value: "autocar", label: "Autocar" },
+      ],
     },
     {
       id: "transfert",

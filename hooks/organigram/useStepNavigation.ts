@@ -6,6 +6,7 @@ export type NavigationState = "selector" | "search" | null;
 export const useStepNavigation = () => {
   const [navigationStack, setNavigationStack] = useState<NavigationState>(null);
   const [currentSection, setCurrentSection] = useState<OrganigrammeSection | null>(null);
+  const [currentSubType, setCurrentSubType] = useState<string | null>(null);
   const [productSelectorOpen, setProductSelectorOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
 
@@ -19,10 +20,12 @@ export const useStepNavigation = () => {
     setProductSelectorOpen(false);
     setNavigationStack(null);
     setCurrentSection(null);
+    setCurrentSubType(null);
   }, []);
 
-  const selectProduct = useCallback((section: OrganigrammeSection) => {
+  const selectProduct = useCallback((section: OrganigrammeSection, subType?: string) => {
     setCurrentSection(section);
+    setCurrentSubType(subType || null);
     setProductSelectorOpen(false);
     setSearchModalOpen(true);
     setNavigationStack("search");
@@ -33,12 +36,14 @@ export const useStepNavigation = () => {
     setProductSelectorOpen(true);
     setNavigationStack("selector");
     setCurrentSection(null);
+    setCurrentSubType(null);
   }, []);
 
   const closeSearchModal = useCallback(() => {
     setSearchModalOpen(false);
     setNavigationStack(null);
     setCurrentSection(null);
+    setCurrentSubType(null);
   }, []);
 
   const openEditModal = useCallback((section: OrganigrammeSection) => {
@@ -50,6 +55,7 @@ export const useStepNavigation = () => {
   return {
     navigationStack,
     currentSection,
+    currentSubType,
     productSelectorOpen,
     searchModalOpen,
     openProductSelector,

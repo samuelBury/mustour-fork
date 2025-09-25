@@ -14,7 +14,6 @@ import { SelectedItemsListProps } from "./types";
 import { TableHeader, TableRow } from "./components";
 import ItemDetailsModal from "./ItemDetailsModal";
 import { useDocumentsManagement, useItemOrdering } from "./hooks";
-import { createProductUrl } from "./utils";
 import { Plus } from "lucide-react";
 import Image from "@/components/Image/Image";
 
@@ -43,6 +42,7 @@ export default function SelectedItemsList({
   const {
     navigationStack,
     currentSection,
+    currentSubType,
     productSelectorOpen,
     searchModalOpen,
     openProductSelector,
@@ -106,13 +106,6 @@ export default function SelectedItemsList({
     return `${start} - ${end}`;
   }, [tripData.startDate, tripData.endDate]);
 
-  const openCreatePage = useCallback(
-    (section: string, item: OrganigrammeItem) => {
-      const url = createProductUrl(section, item);
-      if (url) window.open(url, "_blank");
-    },
-    []
-  );
 
   const openPeriodModal = useCallback((item: OrganigrammeItem) => {
     setSelectedAccommodation(item);
@@ -120,8 +113,8 @@ export default function SelectedItemsList({
   }, []);
 
   const handleProductSelect = useCallback(
-    (section: OrganigrammeSection) => {
-      selectProduct(section);
+    (section: OrganigrammeSection, subType?: string) => {
+      selectProduct(section, subType);
     },
     [selectProduct]
   );
@@ -152,6 +145,7 @@ export default function SelectedItemsList({
         isOpen={searchModalOpen && navigationStack === "search" && !linkedItem}
         onClose={closeSearchModal}
         currentSection={currentSection}
+        selectedTransportType={currentSubType}
         selectedItems={selectedItems}
         addItem={addItem}
         removeItem={removeItem}
