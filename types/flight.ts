@@ -216,6 +216,10 @@ export const flightRaw = z.object({
     .number()
     .min(1, "Le nombre total de sièges doit être au moins 1"),
 
+  // Trip association
+  tripId: z.string().optional().nullable(),
+  direction: z.enum(["aller", "retour"]).optional().nullable(),
+
   // Documents et pièces jointes
   documents: z.array(documentSchema).optional().default([]),
 
@@ -477,6 +481,9 @@ export type FlightWithMaxBaggageWeight = FlightRawData & {
   maxHoldLuggageWeight?: number;
   flightAgencySeats: FlightAgencySeat[];
   allotmentAgencies?: AllotmentAgency[];
+  tripId?: string | null;
+  direction?: "aller" | "retour" | null;
+  tripName?: string | null;
 };
 
 export interface FlightAgencySeat {

@@ -58,7 +58,7 @@ model TripTransfer {
   updatedAt           DateTime              @updatedAt
   autocar             Autocar               @relation(fields: [autocarId], references: [id], onDelete: Cascade)
   trip                Trip                  @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  linkedFlight        TripFlight?           @relation(fields: [linkedFlightId], references: [id], onDelete: SetNull)
+  linkedFlight        TripFlight?           @relation(fields: [linkedFlightId], references: [id], onDelete: Cascade)
   ReservationTransfer ReservationTransfer[]
 }
 

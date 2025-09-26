@@ -44,13 +44,15 @@ const AddFlightPage = async ({
     departureDate: searchParams?.departureDate || "",
     arrivalDate: searchParams?.arrivalDate || "",
     departureTime: searchParams?.departureTime || "",
+    tripId: searchParams?.tripId || undefined,
+    direction: searchParams?.direction as "aller" | "retour" | undefined,
   };
 
   const handleCreateFlight = async (data: FlightFormData) => {
     "use server";
 
     try {
-      const result = await createFlight(data, searchParams?.tripId, searchParams?.direction);
+      const result = await createFlight(data, data.tripId || searchParams?.tripId, data.direction || searchParams?.direction);
 
       if (result.success) {
         return { success: true, flightId: result.flightId };

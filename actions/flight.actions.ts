@@ -107,6 +107,26 @@ export async function updateFlight(
     // Mise à jour principale via le service métier
     await flightService.updateFlight(id, data);
 
+    // Gestion de l'association avec le trip si fourni
+    if (data.tripId && typeof data.tripId === "string") {
+      const linkResult = await tripLinkingService.updateOrCreateFlightLink({
+        flightId: id,
+        tripId: data.tripId,
+        direction: data.direction || "aller",
+      });
+
+      if (!linkResult.success) {
+        logger({
+          message: "Failed to update/create flight-trip link",
+          context: {
+            flightId: id,
+            tripId: data.tripId,
+            error: linkResult,
+          },
+        }).error();
+      }
+    }
+
     // Gestion des documents à supprimer
     if (documentsToDelete.length > 0) {
       await documentService.deleteDocuments(documentsToDelete);
@@ -139,6 +159,49 @@ export async function updateFlight(
     return {
       success: false,
       error: "Une erreur est survenue lors de la mise à jour du vol",
+    };
+  }
+}
+
+export async function getFlightTrips(flightId: string) {
+  "use server";
+
+  try {
+    const result = await tripLinkingService.getFlightTrips(flightId);
+    return result;
+  } catch (error) {
+    logger({
+      message: "Erreur lors de la récupération des voyages du vol",
+      context: error,
+    }).error();
+    return {
+      success: false,
+      error: "Une erreur est survenue lors de la récupération des voyages",
+      data: [],
+    };
+  }
+}
+
+export async function unlinkFlightFromTrip(tripFlightId: string) {
+  "use server";
+
+  try {
+    const result = await tripLinkingService.unlinkFlightFromTrip(tripFlightId);
+
+    if (result.success) {
+      revalidatePath("/dashboard/flight");
+      revalidatePath("/dashboard/trips");
+    }
+
+    return result;
+  } catch (error) {
+    logger({
+      message: "Erreur lors de la suppression de l'association vol-voyage",
+      context: error,
+    }).error();
+    return {
+      success: false,
+      error: "Une erreur est survenue lors de la suppression de l'association",
     };
   }
 }

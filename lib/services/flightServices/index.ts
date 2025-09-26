@@ -69,6 +69,8 @@ export const flightService = {
       allotmentAgencies,
       allotmentBlocks,
       id,
+      tripId,
+      direction,
       ...flightData
     } = data;
 
@@ -221,6 +223,11 @@ export const flightService = {
           include: {
             flightAgencySeats: true,
             flightClients: true,
+          },
+        },
+        TripFlight: {
+          include: {
+            trip: true,
           },
         },
       },
@@ -397,6 +404,16 @@ export const flightService = {
       });
     });
 
+    // Get tripId and direction from the first tripFlight relation if it exists
+    const tripFlight = flight.TripFlight?.[0];
+    const tripId = tripFlight?.tripId || null;
+    const direction = tripFlight?.direction?.toLowerCase() as
+      | "aller"
+      | "retour"
+      | null;
+
+    const tripName = tripFlight?.trip?.name || null;
+
     return {
       ...formattedFlight,
       maxHandLuggageWeight,
@@ -405,6 +422,9 @@ export const flightService = {
       allotmentBlocks: allotmentBlocks.length > 0 ? allotmentBlocks : undefined,
       allotmentAgencies:
         allotmentAgencies.length > 0 ? allotmentAgencies : undefined,
+      tripId,
+      direction,
+      tripName,
     };
   },
 
@@ -475,6 +495,11 @@ export const flightService = {
           include: {
             seatBaggages: true,
             keyValues: true,
+          },
+        },
+        TripFlight: {
+          include: {
+            trip: true,
           },
         },
       },
@@ -577,6 +602,9 @@ export const flightService = {
       maxHandLuggageWeight,
       maxHoldLuggageWeight,
       totalAllocatedSeats,
+      tripId,
+      direction,
+      tripName,
       ...updateData
     } = flightData;
 

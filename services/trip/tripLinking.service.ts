@@ -190,6 +190,120 @@ class TripLinkingService {
   }
 
   /**
+   * Gets all trips linked to a specific flight
+   */
+  async getFlightTrips(flightId: string) {
+    try {
+      const tripFlights = await db.tripFlight.findMany({
+        where: { flightId },
+        include: {
+          trip: {
+            select: {
+              id: true,
+              name: true,
+              code: true,
+            }
+          }
+        },
+        orderBy: [
+          { direction: 'asc' },
+          { order: 'asc' }
+        ]
+      });
+
+      return {
+        success: true,
+        data: tripFlights.map(tf => ({
+          id: tf.id,
+          tripId: tf.tripId,
+          tripName: tf.trip.name || tf.trip.code || 'Sans nom',
+          tripCode: tf.trip.code,
+          direction: tf.direction,
+          order: tf.order
+        }))
+      };
+    } catch (error) {
+      logger({
+        message: "Error getting flight trips",
+        context: { error, flightId }
+      }).error();
+      return {
+        success: false,
+        error: "Failed to get flight trips",
+        data: []
+      };
+    }
+  }
+
+  /**
+   * Removes a specific flight-trip link
+   */
+  async unlinkFlightFromTrip(tripFlightId: string) {
+    try {
+      await db.tripFlight.delete({
+        where: { id: tripFlightId }
+      });
+
+      logger({
+        message: "Successfully unlinked flight from trip",
+        context: { tripFlightId }
+      }).info();
+
+      return { success: true };
+    } catch (error) {
+      logger({
+        message: "Error unlinking flight from trip",
+        context: { error, tripFlightId }
+      }).error();
+      return {
+        success: false,
+        error: "Failed to unlink flight from trip"
+      };
+    }
+  }
+
+  /**
+   * Updates or creates a flight-trip link
+   */
+  async updateOrCreateFlightLink({ flightId, tripId, direction }: LinkFlightParams) {
+    try {
+      const flightDirection = direction === "retour" ? "RETOUR" : "ALLER";
+
+      // Check if link exists
+      const existingLink = await db.tripFlight.findFirst({
+        where: {
+          flightId,
+          tripId
+        }
+      });
+
+      if (existingLink) {
+        // Update direction if different
+        if (existingLink.direction !== flightDirection) {
+          const updated = await db.tripFlight.update({
+            where: { id: existingLink.id },
+            data: { direction: flightDirection }
+          });
+          return { success: true, data: updated, updated: true };
+        }
+        return { success: true, data: existingLink, updated: false };
+      }
+
+      // Create new link
+      return await this.linkFlightToTrip({ flightId, tripId, direction });
+    } catch (error) {
+      logger({
+        message: "Error updating/creating flight link",
+        context: { error, flightId, tripId, direction }
+      }).error();
+      return {
+        success: false,
+        error: "Failed to update/create flight link"
+      };
+    }
+  }
+
+  /**
    * Links a hosting/accommodation to a trip
    */
   async linkHostingToTrip({ hostingId, tripId }: LinkHostingParams) {

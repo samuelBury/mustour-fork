@@ -21,6 +21,8 @@ import { useSetAtom } from "jotai";
 import { store } from "@/providers/JotaiProvider";
 import { luggageCount } from "@/lib/flight/helpers";
 import Button from "@/components/Button";
+import TripSelector from "@/components/Trip/TripSelector";
+import ConnectedTrips from "@/components/Flight/ConnectedTrips";
 
 const FlightForm = ({
   initialData,
@@ -155,7 +157,15 @@ const FlightForm = ({
     setFormError(null);
 
     try {
-      const result = await onSubmit(data, documentsToDelete);
+      // Pass tripId and direction along with the form data
+      const result = await onSubmit(
+        {
+          ...data,
+          tripId: data.tripId,
+          direction: data.direction,
+        },
+        documentsToDelete
+      );
 
       if (!result.success) {
         setFormError(result.error || "Une erreur est survenue");
@@ -184,6 +194,9 @@ const FlightForm = ({
   };
 
   const seatPurchases = watch("seatPurchases");
+
+  const tripId = watch("tripId");
+  const direction = watch("direction");
 
   const handLuggageCount = luggageCount(seatPurchases, "handLuggage");
   const holdLuggageCount = luggageCount(seatPurchases, "holdLuggage");
@@ -293,6 +306,20 @@ const FlightForm = ({
             setDocumentsToDelete((prev) => [...prev, id])
           }
         />
+
+        <div className="flex items-center gap-4">
+          <TripSelector
+            value={tripId}
+            onChange={(id) => setValue("tripId", id)}
+            showDirection={true}
+            direction={direction || "aller"}
+            onDirectionChange={(dir) => setValue("direction", dir)}
+            error={errors.tripId?.message}
+          />
+          {initialData?.id && (
+            <ConnectedTrips flightId={initialData.id} isEdit={true} />
+          )}
+        </div>
 
         <DepartureSection
           register={register}
