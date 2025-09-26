@@ -181,6 +181,9 @@ export const TableRow = ({
               className="w-5 h-5 text-red-500"
             />
           </div>
+          <Link target="_blank" href={getEditUrl(item)}>
+            <Search size={16} />
+          </Link>
           {canHaveTransfert(item) && (
             <div
               onClick={() => onOpenTransfert(item)}
@@ -228,30 +231,30 @@ export const TableRow = ({
           )}
           {/* Bouton pour afficher les transferts liés */}
           {item.section === "transport" &&
-            item.linkedTransfersCount &&
-            item.linkedTransfersCount > 0 &&
-            onToggleLinkedTransfers && (
-              <div
-                onClick={() =>
-                  onToggleLinkedTransfers(`${item.section}-${item.id}`)
-                }
-                className="p-1 rounded hover:bg-gray-100 cursor-pointer flex items-center"
-                title={
-                  showLinkedTransfers
-                    ? "Masquer les transferts liés"
-                    : "Voir les transferts liés"
-                }
-              >
-                {showLinkedTransfers ? (
-                  <ChevronUp size={16} className="text-orange-500" />
-                ) : (
-                  <ChevronDown size={16} className="text-orange-500" />
-                )}
-                <span className="text-xs text-orange-500 ml-1">
-                  ({item.linkedTransfersCount})
-                </span>
-              </div>
-            )}
+          item.linkedTransfersCount &&
+          item.linkedTransfersCount > 0 &&
+          onToggleLinkedTransfers ? (
+            <div
+              onClick={() =>
+                onToggleLinkedTransfers(`${item.section}-${item.id}`)
+              }
+              className="p-1 rounded hover:bg-gray-100 cursor-pointer flex items-center"
+              title={
+                showLinkedTransfers
+                  ? "Masquer les transferts liés"
+                  : "Voir les transferts liés"
+              }
+            >
+              {showLinkedTransfers ? (
+                <ChevronUp size={16} className="text-orange-500" />
+              ) : (
+                <ChevronDown size={16} className="text-orange-500" />
+              )}
+              <span className="text-xs text-orange-500 ml-1">
+                ({item.linkedTransfersCount})
+              </span>
+            </div>
+          ) : null}
         </div>
       </td>
     </tr>
