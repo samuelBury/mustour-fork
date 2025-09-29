@@ -18,6 +18,7 @@ import { activityService } from "@/services/activity/activity.service";
 import { restaurantService } from "@/services/restaurant/restaurant.service";
 import { personnelService } from "@/services/hosting/personnel.service";
 import { logger } from "@/utils/logger";
+import { tripLinkingService } from "@/services/trip/tripLinking.service";
 
 const putRoute = async (
   request: Request,
@@ -42,7 +43,7 @@ const putRoute = async (
     );
   }
 
-  const { data, photo } = await formDataToObject(request);
+  const { data, photo, tripId } = await formDataToObject(request);
 
   if (photo instanceof File) {
     const url = await deleteAndUploadPhoto({
@@ -149,6 +150,25 @@ const putRoute = async (
     numberOfMaxPeople,
     numberOfBabyBeds,
   });
+
+  // Gestion de l'association avec le trip si fourni
+  if (tripId && typeof tripId === "string") {
+    const linkResult = await tripLinkingService.updateOrCreateHostingLink({
+      hostingId: id,
+      tripId,
+    });
+
+    if (!linkResult.success) {
+      logger({
+        message: "Failed to update/create hosting-trip link",
+        context: {
+          hostingId: id,
+          tripId,
+          error: linkResult,
+        },
+      }).error();
+    }
+  }
 
   const updatedHosting = await hostingRepository.findById(id, {
     generalInfos: true,

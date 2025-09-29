@@ -54,7 +54,7 @@ const HebergementPage = async ({
     <Hebergement
       prefilledData={initialData}
       keyOptions={keyOptions}
-      tripId={searchParams?.tripId}
+      initialTripId={searchParams?.tripId}
     />
   );
 };

@@ -30,18 +30,21 @@ import PricingPeriodForm from "./pricing/PricingPeriodForm";
 import Select from "@/components/Form/Select";
 import { COUNTRIES } from "@/app/constants/country";
 import Header from "./Header";
+import TripSelector from "@/components/Trip/TripSelector";
+import ConnectedTripsHosting from "@/components/Hosting/ConnectedTrips";
+
 const formColor = "bg-secondary after:bg-secondary";
 
 const Hebergement = ({
   hosting,
   keyOptions,
   prefilledData,
-  tripId,
+  initialTripId = null,
 }: {
   hosting?: HostingFormData;
   keyOptions?: Array<{ value: string; label: string }>;
   prefilledData?: Partial<HostingFormData>;
-  tripId?: string;
+  initialTripId?: string | null;
 }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -69,6 +72,8 @@ const Hebergement = ({
     defaultValues: {
       ...hosting,
       ...prefilledData,
+      tripId:
+        hosting?.tripId || prefilledData?.tripId || initialTripId || undefined,
       stars: hosting?.stars || prefilledData?.stars || "1",
       hostingType:
         hosting?.hostingType ||
@@ -78,6 +83,7 @@ const Hebergement = ({
   });
 
   const ratingValue = watch("stars");
+  const tripId = watch("tripId");
 
   const onSelectedHostingType = (value: string) => {
     if (setValue) {
@@ -115,8 +121,9 @@ const Hebergement = ({
       }
 
       // Ajouter le tripId si fourni
-      if (tripId && !isUpdate) {
-        formData.append("tripId", tripId);
+      const finalTripId = data.tripId || initialTripId;
+      if (finalTripId && !isUpdate) {
+        formData.append("tripId", finalTripId);
       }
 
       const method = isUpdate ? "PUT" : "POST";
@@ -148,8 +155,9 @@ const Hebergement = ({
         reset();
         setHotelImage(null);
         // Si on a un tripId, rediriger vers le trip
-        if (tripId) {
-          router.push(`/dashboard/trip/${tripId}`);
+        const finalTripId = parsedData.tripId || initialTripId;
+        if (finalTripId) {
+          router.push(`/dashboard/trip/${finalTripId}`);
         } else {
           router.push(`/dashboard/hebergement/${jsonResponse.id}`);
         }
@@ -313,50 +321,57 @@ const Hebergement = ({
                   </div>
                 </div>
               </div>
-              <div className="flex gap-4 items-center">
-                <div className="flex flex-col gap-2"><LabelBlock
-                  className={{
-                    label: formColor,
-                  }}
-                  label="Responsable"
-                  error={errors.responsible?.message}
-                  icon={User}
-                >
-                  <Controller
-                    control={control}
-                    name="responsible"
-                    render={({ field }) => (
-                      <Select
-                        {...field}
-                        className="w-full p-2 outline-none bg-white"
-                        options={[
-                          { value: "", label: "Sélectionner un responsable" },
-                          ...(
-                            values.personnel?.filter(
-                              (p) => !p.toDelete && p.name
-                            ) || []
-                          ).map((person) => ({
-                            value: person.name,
-                            label: `${person.name} - ${person.role}`,
-                          })),
-                        ]}
+              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <div className="flex gap-4 items-center">
+                  <div className="flex flex-col gap-2">
+                    <LabelBlock
+                      className={{
+                        label: formColor,
+                      }}
+                      label="Responsable"
+                      error={errors.responsible?.message}
+                      icon={User}
+                    >
+                      <Controller
+                        control={control}
+                        name="responsible"
+                        render={({ field }) => (
+                          <Select
+                            {...field}
+                            className="w-full p-2 outline-none bg-white"
+                            options={[
+                              {
+                                value: "",
+                                label: "Sélectionner un responsable",
+                              },
+                              ...(
+                                values.personnel?.filter(
+                                  (p) => !p.toDelete && p.name
+                                ) || []
+                              ).map((person) => ({
+                                value: person.name,
+                                label: `${person.name} - ${person.role}`,
+                              })),
+                            ]}
+                          />
+                        )}
                       />
-                    )}
-                  />
-                </LabelBlock>
+                    </LabelBlock>
 
-                <PersonnelFields
-                  control={control}
-                  register={register}
-                  errors={errors}
-                  name="personnel"
-                /></div>
-                <div className="p-2">
-                  <TabButtons
-                    currentTab={tab || "global"}
-                    buttons={tabButtons}
-                    onTabChange={handleTabChange}
-                  />
+                    <PersonnelFields
+                      control={control}
+                      register={register}
+                      errors={errors}
+                      name="personnel"
+                    />
+                  </div>
+                  <div className="p-2">
+                    <TabButtons
+                      currentTab={tab || "global"}
+                      buttons={tabButtons}
+                      onTabChange={handleTabChange}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -381,6 +396,29 @@ const Hebergement = ({
                   errors={errors}
                   setValue={setValue}
                 />
+                <div className="border border-dashed border-gray-500 rounded-lg p-4 mt-4 relative">
+                  <div className="absolute -top-3 left-4 bg-[#F0ECE3] px-2">
+                    <span className="text-lg font-medium text-gray-600">
+                      Gestion des voyages
+                    </span>
+                  </div>
+                  <div className="flex gap-4 mt-2">
+                    <TripSelector
+                      value={tripId}
+                      onChange={(id) => setValue("tripId", id)}
+                      showDirection={false}
+                      label="Voyage associé"
+                      error={errors.tripId?.message}
+                    />
+
+                    {hosting?.id && (
+                      <ConnectedTripsHosting
+                        hostingId={hosting.id}
+                        isEdit={true}
+                      />
+                    )}
+                  </div>
+                </div>
               </div>
 
               <GeneralInfos

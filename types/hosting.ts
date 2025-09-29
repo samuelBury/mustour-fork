@@ -226,6 +226,7 @@ export const hostingSchema = z.object({
   exchangeRate: z.string().optional().nullable(),
   typeOfPlace: z.string().optional().nullable(),
   hostingType: z.enum(hostingTypeOptions),
+  tripId: z.string().optional().nullable(),
   photo: z.union([z.string(), fileSchema, z.null()]).optional(),
   parking: z.boolean().optional(),
   deletePhoto: z.boolean().optional(),

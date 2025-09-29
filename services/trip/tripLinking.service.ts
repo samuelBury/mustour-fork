@@ -202,35 +202,32 @@ class TripLinkingService {
               id: true,
               name: true,
               code: true,
-            }
-          }
+            },
+          },
         },
-        orderBy: [
-          { direction: 'asc' },
-          { order: 'asc' }
-        ]
+        orderBy: [{ direction: "asc" }, { order: "asc" }],
       });
 
       return {
         success: true,
-        data: tripFlights.map(tf => ({
+        data: tripFlights.map((tf) => ({
           id: tf.id,
           tripId: tf.tripId,
-          tripName: tf.trip.name || tf.trip.code || 'Sans nom',
+          tripName: tf.trip.name || tf.trip.code || "Sans nom",
           tripCode: tf.trip.code,
           direction: tf.direction,
-          order: tf.order
-        }))
+          order: tf.order,
+        })),
       };
     } catch (error) {
       logger({
         message: "Error getting flight trips",
-        context: { error, flightId }
+        context: { error, flightId },
       }).error();
       return {
         success: false,
         error: "Failed to get flight trips",
-        data: []
+        data: [],
       };
     }
   }
@@ -241,23 +238,23 @@ class TripLinkingService {
   async unlinkFlightFromTrip(tripFlightId: string) {
     try {
       await db.tripFlight.delete({
-        where: { id: tripFlightId }
+        where: { id: tripFlightId },
       });
 
       logger({
         message: "Successfully unlinked flight from trip",
-        context: { tripFlightId }
+        context: { tripFlightId },
       }).info();
 
       return { success: true };
     } catch (error) {
       logger({
         message: "Error unlinking flight from trip",
-        context: { error, tripFlightId }
+        context: { error, tripFlightId },
       }).error();
       return {
         success: false,
-        error: "Failed to unlink flight from trip"
+        error: "Failed to unlink flight from trip",
       };
     }
   }
@@ -265,7 +262,11 @@ class TripLinkingService {
   /**
    * Updates or creates a flight-trip link
    */
-  async updateOrCreateFlightLink({ flightId, tripId, direction }: LinkFlightParams) {
+  async updateOrCreateFlightLink({
+    flightId,
+    tripId,
+    direction,
+  }: LinkFlightParams) {
     try {
       const flightDirection = direction === "retour" ? "RETOUR" : "ALLER";
 
@@ -273,8 +274,8 @@ class TripLinkingService {
       const existingLink = await db.tripFlight.findFirst({
         where: {
           flightId,
-          tripId
-        }
+          tripId,
+        },
       });
 
       if (existingLink) {
@@ -282,7 +283,7 @@ class TripLinkingService {
         if (existingLink.direction !== flightDirection) {
           const updated = await db.tripFlight.update({
             where: { id: existingLink.id },
-            data: { direction: flightDirection }
+            data: { direction: flightDirection },
           });
           return { success: true, data: updated, updated: true };
         }
@@ -294,11 +295,111 @@ class TripLinkingService {
     } catch (error) {
       logger({
         message: "Error updating/creating flight link",
-        context: { error, flightId, tripId, direction }
+        context: { error, flightId, tripId, direction },
       }).error();
       return {
         success: false,
-        error: "Failed to update/create flight link"
+        error: "Failed to update/create flight link",
+      };
+    }
+  }
+
+  /**
+   * Gets all trips linked to a specific hosting
+   */
+  async getHostingTrips(hostingId: string) {
+    try {
+      const tripAccommodations = await db.tripAccommodation.findMany({
+        where: { hostingId },
+        include: {
+          trip: {
+            select: {
+              id: true,
+              name: true,
+              code: true,
+            },
+          },
+        },
+        orderBy: { order: "asc" },
+      });
+
+      return {
+        success: true,
+        data: tripAccommodations.map((ta) => ({
+          id: ta.id,
+          tripId: ta.tripId,
+          tripName: ta.trip.name || ta.trip.code || "Sans nom",
+          tripCode: ta.trip.code,
+          order: ta.order,
+        })),
+      };
+    } catch (error) {
+      logger({
+        message: "Error getting hosting trips",
+        context: { error, hostingId },
+      }).error();
+      return {
+        success: false,
+        error: "Failed to get hosting trips",
+        data: [],
+      };
+    }
+  }
+
+  /**
+   * Removes a specific hosting-trip link
+   */
+  async unlinkHostingFromTrip(tripAccommodationId: string) {
+    try {
+      await db.tripAccommodation.delete({
+        where: { id: tripAccommodationId },
+      });
+
+      logger({
+        message: "Successfully unlinked hosting from trip",
+        context: { tripAccommodationId },
+      }).info();
+
+      return { success: true };
+    } catch (error) {
+      logger({
+        message: "Error unlinking hosting from trip",
+        context: { error, tripAccommodationId },
+      }).error();
+      return {
+        success: false,
+        error: "Failed to unlink hosting from trip",
+      };
+    }
+  }
+
+  /**
+   * Updates or creates a hosting-trip link
+   */
+  async updateOrCreateHostingLink({ hostingId, tripId }: LinkHostingParams) {
+    try {
+      // Check if link exists
+      const existingLink = await db.tripAccommodation.findFirst({
+        where: {
+          hostingId,
+          tripId,
+        },
+      });
+
+      if (existingLink) {
+        return { success: true, data: existingLink, updated: false };
+      }
+
+      // Create new link
+      return await this.linkHostingToTrip({ hostingId, tripId });
+    } catch (error) {
+      logger({
+        message: "Error updating/creating hosting link",
+        context: { error, hostingId, tripId },
+      }).error();
+      return {
+        success: false,
+        error: "Failed to update/create hosting link",
       };
     }
   }
