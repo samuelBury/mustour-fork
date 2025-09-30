@@ -93,6 +93,9 @@ const formatTripData = (data: {
                 arrivalCity: transfer.autocar.arrivalCity,
                 departureCountry: transfer.autocar.departureCountry,
                 arrivalCountry: transfer.autocar.arrivalCountry,
+                flightNumber: transfer.autocar.flightNumber,
+                departureTerminal: transfer.autocar.departureTerminal,
+                departureGateTime: transfer.autocar.departureGateTime,
                 direction: formatDirection(transfer.direction),
                 pax: transfer.autocar.totalSeats,
               }))
@@ -112,6 +115,9 @@ const formatTripData = (data: {
           arrivalCity: transfer.autocar.arrivalCity,
           departureCountry: transfer.autocar.departureCountry,
           arrivalCountry: transfer.autocar.arrivalCountry,
+          flightNumber: transfer.autocar.flightNumber,
+          departureTerminal: transfer.autocar.departureTerminal,
+          departureGateTime: transfer.autocar.departureGateTime,
           direction: formatDirection(transfer.direction),
           pax: transfer.autocar.totalSeats,
         }))

@@ -202,7 +202,10 @@ export default function TripInfoSection({
     register,
     formState: { errors },
     control,
+    watch,
   } = useFormContext<TripFormData>();
+
+  const tripName = watch("trip.name");
 
   return (
     <BlockSelect
@@ -211,6 +214,14 @@ export default function TripInfoSection({
       color="#EF6D00"
       rightElement={
         <div className="flex justify-around w-full items-center gap-6">
+          <LabelBlock
+            label="Nom du voyage"
+            className={{
+              label: " bg-[#EF6D00] after:bg-[#EF6D00]",
+            }}
+          >
+            <span className="text-black-500 pr-4">{tripName}</span>
+          </LabelBlock>
           <LabelBlock
             label="Type"
             className={{

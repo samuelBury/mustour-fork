@@ -123,19 +123,48 @@ const typeConfig = {
     itemRenderer: (item: OrganigrammeItem) => (
       <>
         <p className="font-medium">
-          {item.departureCity as string} ({item.departureCountry as string}) →{" "}
+          {item.departureCity as string}
+          {item.flightNumber && ` - Vol ${item.flightNumber}`}
+          {item.departureTerminal && ` - ${item.departureTerminal}`}
+          {" → "}
           {item.arrivalCity as string} ({item.arrivalCountry as string})
         </p>
-        <p className="text-sm text-gray-600">{item.departureDate as string}</p>
+        <p className="text-sm text-gray-600">
+          {item.departureDate as string}
+          {item.departureGateTime && ` - Convocation: ${item.departureGateTime}`}
+        </p>
       </>
     ),
     // Champs de recherche spécifiques pour les transferts
     searchFields: [
       {
+        id: "departureCountry",
+        label: "Pays de départ",
+        type: "text",
+        placeholder: "Ex: France",
+      },
+      {
         id: "departureCity",
         label: "Ville de départ",
         type: "text",
         placeholder: "Ville de départ",
+      },
+      {
+        id: "flightNumber",
+        label: "Numéro de vol",
+        type: "text",
+        placeholder: "Ex: AF1234",
+      },
+      {
+        id: "departureTerminal",
+        label: "Terminal",
+        type: "text",
+        placeholder: "Ex: Terminal 2E",
+      },
+      {
+        id: "departureGateTime",
+        label: "Heure de convocation",
+        type: "time",
       },
       {
         id: "arrivalCity",

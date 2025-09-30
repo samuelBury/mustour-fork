@@ -189,7 +189,11 @@ export const TableRow = ({
               onClick={() => onOpenTransfert(item)}
               className="p-1 rounded hover:bg-gray-100 cursor-pointer"
             >
-              <BusFront size={16} className="text-blue-600" />
+              <ImageIcon
+                src="/svgs/bus-outbound.svg"
+                alt="Bus"
+                className="w-6 h-6 text-blue-600"
+              />
             </div>
           )}
           <div

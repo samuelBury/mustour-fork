@@ -9,6 +9,10 @@ interface SearchParams {
   arrivalDate?: string | null;
   company?: string | null;
   autocarNumber?: string | null;
+  departureCountry?: string | null;
+  flightNumber?: string | null;
+  departureTerminal?: string | null;
+  departureGateTime?: string | null;
   excludeIds?: string[] | undefined;
 }
 
@@ -22,6 +26,10 @@ export default {
     arrivalDate,
     company,
     autocarNumber,
+    departureCountry,
+    flightNumber,
+    departureTerminal,
+    departureGateTime,
     excludeIds,
   }: SearchParams) {
     const whereConditions: any = {
@@ -40,8 +48,13 @@ export default {
         { arrivalCity: { contains: query, mode: "insensitive" } },
         { company: { contains: query, mode: "insensitive" } },
         { autocarNumber: { contains: query, mode: "insensitive" } },
+        { departureCountry: { contains: query, mode: "insensitive" } },
+        { flightNumber: { contains: query, mode: "insensitive" } },
+        { departureTerminal: { contains: query, mode: "insensitive" } },
       ];
     }
+
+    console.log("query", query);
 
     if (departureCity) {
       whereConditions.departureCity = {
@@ -75,6 +88,36 @@ export default {
         mode: "insensitive",
       };
     }
+
+    if (departureCountry) {
+      whereConditions.departureCountry = {
+        contains: departureCountry,
+        mode: "insensitive",
+      };
+    }
+
+    if (flightNumber) {
+      whereConditions.flightNumber = {
+        contains: flightNumber,
+        mode: "insensitive",
+      };
+    }
+
+    if (departureTerminal) {
+      whereConditions.departureTerminal = {
+        contains: departureTerminal,
+        mode: "insensitive",
+      };
+    }
+
+    if (departureGateTime) {
+      whereConditions.departureGateTime = {
+        contains: departureGateTime,
+        mode: "insensitive",
+      };
+    }
+
+    console.log("whereConditions", whereConditions);
 
     return db.autocar.findMany({
       where: whereConditions,

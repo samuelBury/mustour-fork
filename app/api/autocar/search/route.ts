@@ -22,6 +22,10 @@ export async function GET(req: NextRequest) {
     const arrivalDate = searchParams.get("arrivalDate");
     const company = searchParams.get("company");
     const autocarNumber = searchParams.get("autocarNumber");
+    const departureCountry = searchParams.get("departureCountry");
+    const flightNumber = searchParams.get("flightNumber");
+    const departureTerminal = searchParams.get("departureTerminal");
+    const departureGateTime = searchParams.get("departureGateTime");
     const excludeIds = searchParams.get("excludeIds");
 
     const isFieldsFilled = checkFields({
@@ -32,6 +36,10 @@ export async function GET(req: NextRequest) {
       arrivalDate,
       company,
       autocarNumber,
+      departureCountry,
+      flightNumber,
+      departureTerminal,
+      departureGateTime,
     });
 
     if (!isFieldsFilled) {
@@ -47,6 +55,10 @@ export async function GET(req: NextRequest) {
       arrivalDate,
       company,
       autocarNumber,
+      departureCountry,
+      flightNumber,
+      departureTerminal,
+      departureGateTime,
       excludeIds: excludeIds ? excludeIds.split(",") : undefined,
     });
 

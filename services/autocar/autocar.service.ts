@@ -9,6 +9,10 @@ interface SearchParams {
   arrivalDate?: string | null;
   company?: string | null;
   autocarNumber?: string | null;
+  departureCountry?: string | null;
+  flightNumber?: string | null;
+  departureTerminal?: string | null;
+  departureGateTime?: string | null;
   excludeIds?: string[] | undefined;
 }
 
@@ -22,6 +26,10 @@ export default {
     arrivalDate,
     company,
     autocarNumber,
+    departureCountry,
+    flightNumber,
+    departureTerminal,
+    departureGateTime,
     excludeIds,
   }: SearchParams) {
     return autocarRepository.search({
@@ -33,6 +41,10 @@ export default {
       arrivalDate,
       company,
       autocarNumber,
+      departureCountry,
+      departureTerminal,
+      flightNumber,
+      departureGateTime,
       excludeIds,
     });
   },
