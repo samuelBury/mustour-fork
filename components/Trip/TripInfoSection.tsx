@@ -210,7 +210,7 @@ export default function TripInfoSection({
       icon={<User2 className="w-5 h-5" />}
       color="#EF6D00"
       rightElement={
-        <div className="flex justify-center w-full items-center gap-2">
+        <div className="flex justify-around w-full items-center gap-6">
           <LabelBlock
             label="Type"
             className={{

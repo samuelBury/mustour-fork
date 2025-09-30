@@ -103,9 +103,19 @@ export default function SelectedItemsList({
       options
     );
     const end = new Date(tripData.endDate).toLocaleDateString("fr-FR", options);
-    return `${start} - ${end}`;
+    return (
+      <>
+        <span className="bg-[#1B4965] text-white p-2 rounded-lg font-semibold">
+          DU
+        </span>{" "}
+        {start}{" "}
+        <span className="bg-[#1B4965] text-white p-2 rounded-lg font-semibold">
+          AU
+        </span>{" "}
+        {end}
+      </>
+    );
   }, [tripData.startDate, tripData.endDate]);
-
 
   const openPeriodModal = useCallback((item: OrganigrammeItem) => {
     setSelectedAccommodation(item);
@@ -190,9 +200,9 @@ export default function SelectedItemsList({
               <Image
                 src="/svgs/icons/creation2.svg"
                 alt="creation"
-                width={20}
-                height={20}
-                className="w-10 h-10"
+                width={72}
+                height={72}
+                className="w-[4.5rem] h-[4.5rem]"
               />
             </Button>
           </div>
@@ -228,11 +238,14 @@ export default function SelectedItemsList({
                 // Pour les transferts, toujours afficher qu'une seule ligne
                 // Pour les autres, respecter l'état d'expansion
                 const isTransferGroup = groupItems[0]?.section === "transfert";
-                const displayItems = isTransferGroup ? [groupItems[0]] : (isExpanded ? groupItems : [groupItems[0]]);
+                const displayItems = isTransferGroup
+                  ? [groupItems[0]]
+                  : isExpanded
+                  ? groupItems
+                  : [groupItems[0]];
                 // Alterne la couleur de fond pour chaque groupe
                 const groupBg =
                   groupIdx % 2 === 0 ? "bg-white" : "bg-[#EBE7DB]";
-
 
                 return (
                   <React.Fragment key={groupType}>

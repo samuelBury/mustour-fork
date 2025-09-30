@@ -7,6 +7,7 @@ import Button from "@/components/Button";
 import LabelBlock from "@/components/Form/LabelBlock";
 import Input from "@/components/Form/Input";
 import { ArrowLeft } from "lucide-react";
+import Image from "@/components/Image/Image";
 
 interface TripSubmitResult {
   success: boolean;
@@ -50,6 +51,9 @@ export default function OrganigrammeModal({
   showBackButton = false,
 }: OrganigrammeModalProps) {
   const [direction, setDirection] = useState({ aller: true, retour: false });
+  const [localTransportType, setLocalTransportType] = useState<string>(
+    selectedTransportType || "flight"
+  );
 
   const selectDirection = (type: "aller" | "retour") => {
     // Sélection exclusive : quand on sélectionne un, l'autre se désélectionne
@@ -72,12 +76,25 @@ export default function OrganigrammeModal({
     return `Configuration ${currentSection}`;
   };
 
+  const transportTypeOptions = [
+    {
+      value: "flight",
+      label: "Vol",
+      icon: "/svgs/plane.svg",
+    },
+    {
+      value: "autocar",
+      label: "Autocar",
+      icon: "/svgs/bus-outbound.svg",
+    },
+  ];
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       classNames={{
-        content: "max-w-[55rem]",
+        content: "max-w-[70rem]",
       }}
       title={
         <div className="flex items-center gap-3 w-full">
@@ -101,7 +118,7 @@ export default function OrganigrammeModal({
             title={getModalTitle()}
             rightElementOutside={
               showDirectionControls ? (
-                <div className="flex ml-8 items-center gap-8">
+                <div className="flex ml-8 items-center justify-between w-full gap-8">
                   <LabelBlock
                     label="ALLER"
                     className={{
@@ -114,7 +131,7 @@ export default function OrganigrammeModal({
                       name="direction"
                       checked={direction.aller}
                       onChange={() => selectDirection("aller")}
-                      className="form-radio h-5 w-5 text-blue-600 cursor-pointer"
+                      className="h-6 w-6 cursor-pointer accent-red-500 checked:bg-red-500 checked:border-red-500 focus:ring-red-500"
                     />
                   </LabelBlock>
                   <LabelBlock
@@ -129,7 +146,7 @@ export default function OrganigrammeModal({
                       name="direction"
                       checked={direction.retour}
                       onChange={() => selectDirection("retour")}
-                      className="form-radio h-5 w-5 text-blue-600 cursor-pointer"
+                      className="h-6 w-6 cursor-pointer accent-red-500 checked:bg-red-500 checked:border-red-500 focus:ring-red-500"
                     />
                   </LabelBlock>
                 </div>
@@ -139,6 +156,35 @@ export default function OrganigrammeModal({
         </div>
       }
     >
+      {/* Select for transport type when section is transport */}
+      {currentSection === "transport" && (
+        <div className="mb-4">
+          <LabelBlock label="Type de transport">
+            <div className="flex gap-3">
+              {transportTypeOptions.map((option) => (
+                <Button
+                  key={option.value}
+                  onClick={() => setLocalTransportType(option.value)}
+                  variant="transparent"
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg border-2 transition-colors ${
+                    localTransportType === option.value
+                      ? "border-[#EF6D00] bg-[#EF6D00]/10"
+                      : "border-gray-300 hover:border-gray-400"
+                  }`}
+                >
+                  <Image
+                    src={option.icon}
+                    alt={option.label}
+                    width={24}
+                    height={24}
+                  />
+                  <span className="font-medium">{option.label}</span>
+                </Button>
+              ))}
+            </div>
+          </LabelBlock>
+        </div>
+      )}
       {currentSection && (
         <ItemSearchPanel
           type={currentSection}
@@ -152,9 +198,10 @@ export default function OrganigrammeModal({
                   linkedItemType,
                   linkedItemSection,
                   // Pour les transferts liés à un vol, ajouter linkedFlightId
-                  ...(currentSection === "transfert" && linkedItemSection === "transport" && {
-                    linkedFlightId: linkedItemId,
-                  }),
+                  ...(currentSection === "transfert" &&
+                    linkedItemSection === "transport" && {
+                      linkedFlightId: linkedItemId,
+                    }),
                   // Déterminer si c'est un transfert aller ou retour en fonction de l'élément lié
                   direction: {
                     aller: linkedItemType?.includes("ALLER") || false,
@@ -168,7 +215,11 @@ export default function OrganigrammeModal({
                 };
             addItem(currentSection, enrichedItem);
           }}
-          selectedTransportType={selectedTransportType}
+          selectedTransportType={
+            currentSection === "transport"
+              ? localTransportType
+              : selectedTransportType
+          }
           onRemoveItem={(id) => removeItem(currentSection, id)}
           tripId={tripId}
           isEditing={isEditing}

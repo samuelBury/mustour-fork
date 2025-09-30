@@ -27,7 +27,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(function Modal(
     <div className={twMerge("fixed inset-0 z-50", classNames?.modal)}>
       {/* Overlay */}
       <div
-        className={twMerge("fixed inset-0 bg-black/60", classNames?.overlay)}
+        className={twMerge("fixed inset-0 bg-black/60 backdrop-blur-sm", classNames?.overlay)}
         onClick={(e) => {
           e.stopPropagation();
           onClose();
