@@ -75,32 +75,42 @@ const formatTripData = (data: {
           arrivalDate: formatDateToISO(new Date(flight.flight.arrivalDate)),
           departureDate: formatDateToISO(new Date(flight.flight.departureDate)),
           departureTime: flight.flight.departureTime,
+          departureTerminal: flight.flight.departureTerminal,
+          arrivalTerminal: flight.flight.arrivalTerminal,
+          departureGateTime: flight.flight.departureGateTime,
+          arrivalGateTime: flight.flight.arrivalLandingTime,
           direction: formatDirection(flight.direction),
           departureAirport: flight.flight.departureAirport,
           arrivalAirport: flight.flight.arrivalAirport,
           pax: flight.flight.totalSeats,
           // Ajouter les transferts liés
           linkedTransfers: flight.linkedTransfers
-            ? flight.linkedTransfers.map((transfer: TripTransfer & { autocar: Autocar }) => ({
-                ...transfer,
-                dbId: transfer.id,
-                section: 'transfert',
-                departureDate: formatDateToISO(
-                  new Date(transfer.autocar.departureDate)
-                ),
-                arrivalDate: formatDateToISO(new Date(transfer.autocar.arrivalDate)),
-                departureCity: transfer.autocar.departureCity,
-                arrivalCity: transfer.autocar.arrivalCity,
-                departureCountry: transfer.autocar.departureCountry,
-                arrivalCountry: transfer.autocar.arrivalCountry,
-                flightNumber: transfer.autocar.flightNumber,
-                departureTerminal: transfer.autocar.departureTerminal,
-                departureGateTime: transfer.autocar.departureGateTime,
-                direction: formatDirection(transfer.direction),
-                pax: transfer.autocar.totalSeats,
-              }))
+            ? flight.linkedTransfers.map(
+                (transfer: TripTransfer & { autocar: Autocar }) => ({
+                  ...transfer,
+                  dbId: transfer.id,
+                  section: "transfert",
+                  departureDate: formatDateToISO(
+                    new Date(transfer.autocar.departureDate)
+                  ),
+                  arrivalDate: formatDateToISO(
+                    new Date(transfer.autocar.arrivalDate)
+                  ),
+                  departureCity: transfer.autocar.departureCity,
+                  arrivalCity: transfer.autocar.arrivalCity,
+                  departureCountry: transfer.autocar.departureCountry,
+                  arrivalCountry: transfer.autocar.arrivalCountry,
+                  flightNumber: transfer.autocar.flightNumber,
+                  departureTerminal: transfer.autocar.departureTerminal,
+                  departureGateTime: transfer.autocar.departureGateTime,
+                  direction: formatDirection(transfer.direction),
+                  pax: transfer.autocar.totalSeats,
+                })
+              )
             : [],
-          linkedTransfersCount: flight.linkedTransfers ? flight.linkedTransfers.length : 0,
+          linkedTransfersCount: flight.linkedTransfers
+            ? flight.linkedTransfers.length
+            : 0,
         }))
       : [],
     transfers: data.transfers

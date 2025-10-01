@@ -29,6 +29,22 @@ interface TripSubmitResult {
   data?: { id: string };
 }
 
+interface FlightTransferData {
+  departureAirport?: string;
+  arrivalAirport?: string;
+  departureCity?: string;
+  arrivalCity?: string;
+  departureGateTime?: string;
+  arrivalTime?: string;
+  departureDate?: Date;
+  arrivalDate?: Date;
+  flightNumber?: string;
+  airline?: string;
+  departureTerminal?: string;
+  departureCountry?: string;
+  arrivalCountry?: string;
+}
+
 interface ItemSearchPanelProps {
   type: OrganigrammeSection;
   selectedItems: OrganigrammeItem[];
@@ -38,6 +54,7 @@ interface ItemSearchPanelProps {
   tripId?: string | null;
   isEditing?: boolean;
   onSubmitTrip?: () => Promise<TripSubmitResult>;
+  defaultValues?: FlightTransferData; // Nouvelle prop
 }
 
 // Configuration spécifique à chaque type
@@ -131,7 +148,8 @@ const typeConfig = {
         </p>
         <p className="text-sm text-gray-600">
           {item.departureDate as string}
-          {item.departureGateTime && ` - Convocation: ${item.departureGateTime}`}
+          {item.departureGateTime &&
+            ` - Convocation: ${item.departureGateTime}`}
         </p>
       </>
     ),
@@ -285,10 +303,34 @@ export default function ItemSearchPanel({
   tripId,
   isEditing,
   onSubmitTrip,
+  defaultValues, // Nouvelle prop
 }: ItemSearchPanelProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [isSearching, setIsSearching] = useState(false);
-  const [searchParams, setSearchParams] = useState<Record<string, string>>({});
+
+  // Initialiser searchParams avec les valeurs par défaut du vol
+  const [searchParams, setSearchParams] = useState<Record<string, string>>(
+    () => {
+      if (!defaultValues) return {};
+
+      const params: Record<string, string> = {};
+
+      // Convertir les données du vol en paramètres de recherche
+      Object.entries(defaultValues).forEach(([key, value]) => {
+        if (value) {
+          // Pour les dates, les formater correctement
+          if (value instanceof Date) {
+            params[key] = value.toISOString().split("T")[0];
+          } else {
+            params[key] = String(value);
+          }
+        }
+      });
+
+      return params;
+    }
+  );
+
   const { direction } = useOrganigramme();
 
   // Choisir la configuration à utiliser en fonction du type et du transport sélectionné
@@ -438,28 +480,34 @@ export default function ItemSearchPanel({
     <div className={`space-y-6 ${!config.apiEndpoint ? "opacity-50" : ""}`}>
       {searchFields.length > 0 && (
         <div className="grid grid-cols-2 gap-3 mb-4">
-          {searchFields.map((field) => (
-            <LabelBlock key={field.id} label={field.label}>
-              {field.type === "select" ? (
-                <Select
-                  options={field.options || []}
-                  value={searchParams[field.id] || ""}
-                  onChange={(e) => handleInputChange(field.id, e.target.value)}
-                  className="w-full"
-                  disabled={!config.apiEndpoint}
-                />
-              ) : (
-                <Input
-                  type={field.type}
-                  placeholder={field.placeholder}
-                  value={searchParams[field.id] || ""}
-                  onChange={(e) => handleInputChange(field.id, e.target.value)}
-                  className="w-full"
-                  disabled={!config.apiEndpoint}
-                />
-              )}
-            </LabelBlock>
-          ))}
+          {searchFields.map((field) => {
+            return (
+              <LabelBlock key={field.id} label={field.label}>
+                {field.type === "select" ? (
+                  <Select
+                    options={field.options || []}
+                    value={searchParams[field.id] || ""}
+                    onChange={(e) =>
+                      handleInputChange(field.id, e.target.value)
+                    }
+                    className="w-full"
+                    disabled={!config.apiEndpoint}
+                  />
+                ) : (
+                  <Input
+                    type={field.type}
+                    placeholder={field.placeholder}
+                    value={searchParams[field.id] || ""}
+                    onChange={(e) =>
+                      handleInputChange(field.id, e.target.value)
+                    }
+                    className="w-full"
+                    disabled={!config.apiEndpoint}
+                  />
+                )}
+              </LabelBlock>
+            );
+          })}
           <div className="flex gap-6">
             <Button
               onClick={handleSearch}

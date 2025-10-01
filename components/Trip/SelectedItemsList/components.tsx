@@ -184,7 +184,7 @@ export const TableRow = ({
           <Link target="_blank" href={getEditUrl(item)}>
             <Search size={16} />
           </Link>
-          {canHaveTransfert(item) && (
+          {canHaveTransfert(item) && onOpenTransfert && (
             <div
               onClick={() => onOpenTransfert(item)}
               className="p-1 rounded hover:bg-gray-100 cursor-pointer"

@@ -32,7 +32,7 @@ export interface TableRowProps {
   onRemove: (section: string, id: string) => void;
   onToggleExpansion: (type: string) => void;
   onToggleLinkedTransfers?: (itemKey: string) => void;
-  onOpenTransfert: (item: OrganigrammeItem) => void;
+  onOpenTransfert?: (item: OrganigrammeItem) => void;
   onOpenCreate: (section: string, item: OrganigrammeItem) => void;
   onOpenDocuments: (item: OrganigrammeItem) => void;
   onOpenPeriod: (item: OrganigrammeItem) => void;

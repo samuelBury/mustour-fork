@@ -176,6 +176,7 @@ export default function SelectedItemsList({
           linkedItemId={linkedItem.id}
           linkedItemType={linkedItem.type}
           linkedItemSection={linkedItem.section}
+          linkedFlightData={linkedItem.flightData}
         />
       )}
 

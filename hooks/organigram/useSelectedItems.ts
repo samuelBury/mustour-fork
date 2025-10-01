@@ -2,11 +2,28 @@ import { useState, useMemo } from "react";
 import { OrganigrammeItem } from "@/types/trip";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 
+export interface FlightTransferData {
+  departureAirport?: string;
+  arrivalAirport?: string;
+  departureCity?: string;
+  arrivalCity?: string;
+  departureGateTime?: string;
+  departureTerminal?: string;
+  arrivalTerminal?: string;
+  arrivalGateTime?: string;
+  arrivalTime?: string;
+  departureDate?: Date;
+  arrivalDate?: Date;
+  flightNumber?: string;
+  airline?: string;
+}
+
 export interface LinkedItem {
   id: string;
   section: string;
   type: string;
   direction?: { aller: boolean; retour: boolean };
+  flightData?: FlightTransferData;
 }
 
 export function useSelectedItems(
@@ -34,16 +51,47 @@ export function useSelectedItems(
 
   const handleOpenTransfertModal = (item: OrganigrammeItem) => {
     const itemType = getItemType(item);
+    const isOutbound = itemType === "ALLER";
     const transfertDirection = {
-      aller: itemType === "ALLER",
-      retour: itemType === "RETOUR",
+      aller: isOutbound,
+      retour: !isOutbound,
     };
 
+    // Extraire les données du vol pour pré-remplir le transfert
+    let flightData: FlightTransferData | undefined;
+
+    if (item.section === "transport") {
+      if (isOutbound) {
+        // Vol ALLER -> Transfert à l'arrivée
+        flightData = {
+          departureAirport: item.arrivalAirport as string | undefined,
+          departureCity: item.arrivalCity as string | undefined,
+          departureGateTime: item.arrivalLandingTime as string | undefined,
+          departureDate: item.arrivalDate as Date | undefined,
+          departureTerminal: item.arrivalTerminal as string | undefined,
+          flightNumber: item.flightNumber as string | undefined,
+          airline: item.airline as string | undefined,
+        };
+      } else {
+        // Vol RETOUR -> Transfert au départ
+        flightData = {
+          departureAirport: item.departureAirport as string | undefined,
+          departureCity: item.departureCity as string | undefined,
+          departureGateTime: item.departureGateTime as string | undefined,
+          departureTerminal: item.departureTerminal as string | undefined,
+          departureDate: item.departureDate as Date | undefined,
+          flightNumber: item.flightNumber as string | undefined,
+          airline: item.airline as string | undefined,
+        };
+      }
+    }
+
     setLinkedItem({
-      id: item.id,
-      section: item.section,
+      id: item.id!,
+      section: item.section!,
       type: item.section === "hebergement" ? "TRANSFERT" : itemType,
       direction: transfertDirection,
+      flightData,
     });
     setModalOpen(true);
   };
@@ -126,7 +174,7 @@ export function getItemType(item: OrganigrammeItem): string {
 
 export function canHaveTransfert(item: OrganigrammeItem): boolean {
   const type = getItemType(item);
-  return type === "ALLER" || type === "RETOUR" || type === "HEBERGEMENT";
+  return type === "ALLER" || type === "RETOUR";
 }
 
 export function getRowColor(type: string): string {

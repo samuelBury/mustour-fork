@@ -15,6 +15,22 @@ interface TripSubmitResult {
   data?: { id: string };
 }
 
+interface FlightTransferData {
+  departureAirport?: string;
+  arrivalAirport?: string;
+  departureCity?: string;
+  arrivalCity?: string;
+  departureGateTime?: string;
+  arrivalTime?: string;
+  departureDate?: Date;
+  arrivalDate?: Date;
+  flightNumber?: string;
+  airline?: string;
+  departureTerminal?: string;
+  departureCountry?: string;
+  arrivalCountry?: string;
+}
+
 interface OrganigrammeModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -25,6 +41,7 @@ interface OrganigrammeModalProps {
   linkedItemId?: string; // ID de l'élément auquel on veut lier un transfert
   linkedItemType?: string; // Type de l'élément lié (ALLER, RETOUR, etc.)
   linkedItemSection?: string; // Section de l'élément lié
+  linkedFlightData?: FlightTransferData; // Données du vol pour pré-remplir le transfert
   selectedTransportType?: string;
   tripId?: string | null;
   isEditing?: boolean;
@@ -43,6 +60,7 @@ export default function OrganigrammeModal({
   linkedItemId,
   linkedItemType,
   linkedItemSection,
+  linkedFlightData,
   selectedTransportType,
   tripId,
   isEditing,
@@ -197,6 +215,8 @@ export default function OrganigrammeModal({
                   linkedItemId,
                   linkedItemType,
                   linkedItemSection,
+                  // Ajouter les données du vol pour pré-remplir le transfert
+                  ...(linkedFlightData || {}),
                   // Pour les transferts liés à un vol, ajouter linkedFlightId
                   ...(currentSection === "transfert" &&
                     linkedItemSection === "transport" && {
@@ -224,6 +244,7 @@ export default function OrganigrammeModal({
           tripId={tripId}
           isEditing={isEditing}
           onSubmitTrip={onSubmitTrip}
+          defaultValues={linkedFlightData} // Passer les données du vol
         />
       )}
     </Modal>
