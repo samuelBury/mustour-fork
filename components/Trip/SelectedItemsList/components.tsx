@@ -5,8 +5,8 @@ import {
   Search,
   FileText,
   Edit,
-  BusFront,
   Info,
+  Edit3,
 } from "lucide-react";
 import Link from "next/link";
 import Button from "@/components/Button";
@@ -55,6 +55,7 @@ export const TableRow = ({
   isFirstOfGroup,
   groupLength,
   groupBg,
+  groupHasTemporary = false,
   onMove,
   onRemove,
   onToggleExpansion,
@@ -69,9 +70,21 @@ export const TableRow = ({
   showLinkedTransfers = false,
 }: TableRowProps) => {
   const type = getItemType(item);
+  const isTemporary = item.isTemporary;
+  // Apply reduced opacity for temporary products
+  const rowOpacity = isTemporary ? "opacity-50" : "";
+
+  // This should open the search modal with prefilled data
+  const handleOpenTemporaryEdit = () => {
+    if (item.isTemporary && item.temporaryData && onOpenCreate) {
+      // Call onOpenCreate which should open the OrganigrammeModal
+      // Pass the item to indicate it's a temporary edit
+      onOpenCreate(item.section, item);
+    }
+  };
 
   return (
-    <tr className={groupBg}>
+    <tr className={`${groupBg} ${rowOpacity}`}>
       <td className="p-2 border">
         <div className="flex flex-col">
           <Button
@@ -97,23 +110,26 @@ export const TableRow = ({
         </div>
       </td>
       <td className={`p-2 border font-bold ${getRowColor(type)}`}>
-        {/* Afficher le chevron seulement pour les non-transferts */}
-        {groupLength > 1 && isFirstOfGroup && item.section !== "transfert" && (
-          <Button
-            variant="transparent"
-            onClick={() => onToggleExpansion(type)}
-            className="p-1 hover:bg-gray-200 mb-1"
-          >
-            {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-          </Button>
-        )}
+        {/* Afficher le chevron pour les non-transferts OU pour les transferts avec items temporaires dans le groupe */}
+        {groupLength > 1 &&
+          isFirstOfGroup &&
+          (item.section !== "transfert" || groupHasTemporary) && (
+            <Button
+              variant="transparent"
+              onClick={() => onToggleExpansion(type)}
+              className="p-1 hover:bg-gray-200 mb-1"
+            >
+              {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </Button>
+          )}
         {type}
-        {/* Pour les transferts, afficher le nombre d'items groupés directement dans le type */}
-        {item.section === "transfert" && groupLength > 1 && isFirstOfGroup && (
-          <span className="ml-1">({groupLength})</span>
-        )}
-        {/* Pour les autres types, afficher le nombre seulement si non-expandé */}
-        {item.section !== "transfert" &&
+        {/* Pour les transferts sans items temporaires dans le groupe, afficher le nombre directement */}
+        {item.section === "transfert" &&
+          groupLength > 1 &&
+          isFirstOfGroup &&
+          !groupHasTemporary && <span className="ml-1">({groupLength})</span>}
+        {/* Pour les transferts avec items temporaires dans le groupe ou autres types, afficher le nombre si non-expandé */}
+        {(item.section !== "transfert" || groupHasTemporary) &&
           !isExpanded &&
           groupLength > 1 &&
           isFirstOfGroup && <span className="ml-1">({groupLength})</span>}
@@ -162,14 +178,25 @@ export const TableRow = ({
       <td className="p-2 border">{(item.pax as number) || 0}</td>
       <td className="p-2 border">
         <div className="flex items-center justify-center gap-2">
-          {onOpenEdit && (
+          {/* Show special edit icon for temporary products */}
+          {isTemporary ? (
             <div
-              onClick={onOpenEdit}
+              onClick={handleOpenTemporaryEdit}
               className="p-1 rounded hover:bg-gray-100 cursor-pointer"
-              title="Modifier"
+              title="Finaliser le produit temporaire"
             >
-              <Edit size={16} className="text-blue-600" />
+              <Edit3 size={16} className="text-orange-600" />
             </div>
+          ) : (
+            onOpenEdit && (
+              <div
+                onClick={onOpenEdit}
+                className="p-1 rounded hover:bg-gray-100 cursor-pointer"
+                title="Modifier"
+              >
+                <Edit size={16} className="text-blue-600" />
+              </div>
+            )
           )}
           <div
             onClick={() => onRemove(item.section, item.id)}
@@ -181,10 +208,12 @@ export const TableRow = ({
               className="w-5 h-5 text-red-500"
             />
           </div>
-          <Link target="_blank" href={getEditUrl(item)}>
-            <Search size={16} />
-          </Link>
-          {canHaveTransfert(item) && onOpenTransfert && (
+          {!isTemporary && (
+            <Link target="_blank" href={getEditUrl(item)}>
+              <Search size={16} />
+            </Link>
+          )}
+          {canHaveTransfert(item) && onOpenTransfert && !isTemporary && (
             <div
               onClick={() => onOpenTransfert(item)}
               className="p-1 rounded hover:bg-gray-100 cursor-pointer"
@@ -196,37 +225,40 @@ export const TableRow = ({
               />
             </div>
           )}
-          <div
-            onClick={() => onOpenCreate(item.section, item)}
-            className="p-1 rounded hover:bg-gray-100 cursor-pointer"
-          >
-            <ImageIcon
-              src="/svgs/icons/plus.svg"
-              alt="Créer"
-              className="w-5 h-5 text-green-500"
-            />
-          </div>
-          {(item.flightId ||
-            item.autocarId ||
-            (item.hostingId && item.pricingPeriodId)) && (
+          {!isTemporary && (
             <div
-              onClick={() => onOpenDocuments(item)}
-              className="p-1 rounded hover:bg-gray-100 cursor-pointer relative"
+              onClick={() => onOpenCreate(item.section, item)}
+              className="p-1 rounded hover:bg-gray-100 cursor-pointer"
             >
-              <FileText
-                size={16}
-                className="text-gray-600 hover:text-blue-600"
+              <ImageIcon
+                src="/svgs/icons/plus.svg"
+                alt="Créer"
+                className="w-5 h-5 text-green-500"
               />
-              {documentCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">
-                  {documentCount}
-                </span>
-              )}
             </div>
           )}
+          {!isTemporary &&
+            (item.flightId ||
+              item.autocarId ||
+              (item.hostingId && item.pricingPeriodId)) && (
+              <div
+                onClick={() => onOpenDocuments(item)}
+                className="p-1 rounded hover:bg-gray-100 cursor-pointer relative"
+              >
+                <FileText
+                  size={16}
+                  className="text-gray-600 hover:text-blue-600"
+                />
+                {documentCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">
+                    {documentCount}
+                  </span>
+                )}
+              </div>
+            )}
         </div>
         <div className="flex items-center justify-center gap-2">
-          {onOpenDetails && (
+          {onOpenDetails && !isTemporary && (
             <Info
               onClick={() => onOpenDetails(item)}
               size={16}
@@ -237,6 +269,7 @@ export const TableRow = ({
           {item.section === "transport" &&
           item.linkedTransfersCount &&
           item.linkedTransfersCount > 0 &&
+          !isTemporary &&
           onToggleLinkedTransfers ? (
             <div
               onClick={() =>

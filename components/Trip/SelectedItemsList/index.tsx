@@ -8,6 +8,7 @@ import PeriodSelectionModal from "../PeriodSelectionModal";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 import { useSelectedItems } from "@/hooks/organigram/useSelectedItems";
 import { useStepNavigation } from "@/hooks/organigram/useStepNavigation";
+import { useOrganigrammeWithTemporary } from "@/hooks/organigram/useOrganigrammeWithTemporary";
 import { DocumentsModal } from "@/components/Form/DocumentsModal";
 import { OrganigrammeItem, OrganigrammeSection } from "@/types/trip";
 import { SelectedItemsListProps } from "./types";
@@ -16,27 +17,50 @@ import ItemDetailsModal from "./ItemDetailsModal";
 import { useDocumentsManagement, useItemOrdering } from "./hooks";
 import { Plus } from "lucide-react";
 import Image from "@/components/Image/Image";
+import { deleteTemporaryProduct } from "@/actions/tripActions";
+import { toast } from "@/components/ui/use-toast";
 
 export default function SelectedItemsList({
   items,
   onRemoveItem,
   onReorderItems,
 }: SelectedItemsListProps) {
-  const {
-    selectedItems,
-    addItem,
-    removeItem,
-    updateAccommodationPeriod,
-    tripId,
-  } = useOrganigramme();
+  const { selectedItems, addItem, removeItem, updateAccommodationPeriod } =
+    useOrganigramme();
   const { watch } = useFormContext();
   const tripData = watch("trip");
+  const formData = watch();
+
+  // Merge real items with temporary products
+  const mergedItemsData = useOrganigrammeWithTemporary({
+    ...formData,
+    temporaryProducts: tripData?.temporaryProducts,
+  });
+
+  // Convert merged data to flat array for display
+  const allMergedItems = useMemo(() => {
+    const itemsArray: OrganigrammeItem[] = [];
+    Object.entries(mergedItemsData).forEach(([section, sectionItems]) => {
+      sectionItems.forEach((item) => {
+        itemsArray.push({
+          ...item,
+          section: section as OrganigrammeSection,
+        });
+      });
+    });
+    return itemsArray.sort((a, b) => (a.order || 0) - (b.order || 0));
+  }, [mergedItemsData]);
+
+  // Use merged items instead of props items
+  const displayItems = allMergedItems.length > 0 ? allMergedItems : items;
 
   const [periodModalOpen, setPeriodModalOpen] = useState(false);
   const [selectedAccommodation, setSelectedAccommodation] =
     useState<OrganigrammeItem | null>(null);
   const [detailsModalOpen, setDetailsModalOpen] = useState(false);
   const [selectedDetailsItem, setSelectedDetailsItem] =
+    useState<OrganigrammeItem | null>(null);
+  const [temporaryItemToEdit, setTemporaryItemToEdit] =
     useState<OrganigrammeItem | null>(null);
 
   // Navigation hook for product selector
@@ -65,10 +89,10 @@ export default function SelectedItemsList({
     getEntityInfo,
     setValue,
     watch: documentsWatch,
-  } = useDocumentsManagement(items);
+  } = useDocumentsManagement(displayItems);
 
   const { orderedItems, grouped, handleMove } = useItemOrdering(
-    items,
+    displayItems,
     onReorderItems
   );
 
@@ -76,7 +100,7 @@ export default function SelectedItemsList({
     modalState: { isOpen: modalOpen, linkedItem, close: closeModal },
     expandedGroups,
     actions: { openTransfertModal, toggleGroupExpansion },
-  } = useSelectedItems(items, onRemoveItem, onReorderItems);
+  } = useSelectedItems(displayItems, onRemoveItem, onReorderItems);
 
   // État pour gérer l'expansion des transferts liés
   const [expandedLinkedTransfers, setExpandedLinkedTransfers] = useState<
@@ -131,8 +155,12 @@ export default function SelectedItemsList({
   );
 
   const handleEditItem = useCallback(
-    (item: OrganigrammeItem) => {
-      openEditModal(item.section as OrganigrammeSection);
+    (section: OrganigrammeSection, item?: OrganigrammeItem) => {
+      if (item?.isTemporary) {
+        // Pour les items temporaires, stocker l'item et ouvrir le modal
+        setTemporaryItemToEdit(item);
+      }
+      openEditModal(section);
     },
     [openEditModal]
   );
@@ -141,6 +169,51 @@ export default function SelectedItemsList({
     setSelectedDetailsItem(item);
     setDetailsModalOpen(true);
   }, []);
+
+  // Custom remove handler that handles both temporary and regular products
+  const handleRemoveItem = useCallback(
+    async (section: OrganigrammeSection, id: string) => {
+      // Find the item to check if it's temporary
+      const itemToRemove = displayItems.find(
+        (item) => item.section === section && item.id === id
+      );
+
+      if (itemToRemove?.isTemporary) {
+        // Handle temporary product deletion
+        try {
+          const result = await deleteTemporaryProduct({
+            tripId: tripData.id,
+            tempProductId: id,
+          });
+
+          if (result.success) {
+            toast({
+              title: "Produit temporaire supprimé",
+              description: "Le produit temporaire a été supprimé avec succès",
+            });
+            // Trigger SWR revalidation to refresh the data
+          } else {
+            toast({
+              title: "Erreur",
+              description:
+                result.error || "Impossible de supprimer le produit temporaire",
+              variant: "destructive",
+            });
+          }
+        } catch (error) {
+          toast({
+            title: "Erreur",
+            description: "Une erreur est survenue lors de la suppression",
+            variant: "destructive",
+          });
+        }
+      } else {
+        // Handle regular product deletion
+        onRemoveItem(section, id);
+      }
+    },
+    [displayItems, tripData.id, onRemoveItem]
+  );
 
   return (
     <div className="bg-white rounded-lg shadow mt-6">
@@ -154,7 +227,10 @@ export default function SelectedItemsList({
       {/* Organigramme Modal for creating new items */}
       <OrganigrammeModal
         isOpen={searchModalOpen && navigationStack === "search" && !linkedItem}
-        onClose={closeSearchModal}
+        onClose={() => {
+          closeSearchModal();
+          setTemporaryItemToEdit(null); // Reset temporary item
+        }}
         currentSection={currentSection}
         selectedTransportType={currentSubType}
         selectedItems={selectedItems}
@@ -163,6 +239,7 @@ export default function SelectedItemsList({
         tripId={tripData.id}
         onBack={goBackToSelector}
         showBackButton={true}
+        temporaryItem={temporaryItemToEdit}
       />
 
       {/* Organigramme Modal for transfert */}
@@ -216,7 +293,7 @@ export default function SelectedItemsList({
         }}
         defaultFolded={false}
       >
-        {items.length === 0 ? (
+        {displayItems.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12">
             <p className="text-gray-500 mb-4">Aucun élément sélectionné</p>
             <Button
@@ -238,14 +315,21 @@ export default function SelectedItemsList({
                 const isExpanded = expandedGroups[groupType] || false;
                 // Récupère tous les éléments de ce groupe
                 const groupItems = grouped[groupType];
-                // Pour les transferts, toujours afficher qu'une seule ligne
+                // Pour les transferts, toujours afficher qu'une seule ligne SAUF si temporaire
                 // Pour les autres, respecter l'état d'expansion
                 const isTransferGroup = groupItems[0]?.section === "transfert";
-                const displayItems = isTransferGroup
-                  ? [groupItems[0]]
-                  : isExpanded
-                  ? groupItems
-                  : [groupItems[0]];
+                const hasTemporaryItem = groupItems.some(
+                  (item) => item.isTemporary
+                );
+
+                // Si c'est un groupe de transferts avec au moins un item temporaire, permettre l'expansion
+                // mais commencer fermé par défaut (sauf si explicitement ouvert)
+                const displayItems =
+                  isTransferGroup && !hasTemporaryItem
+                    ? [groupItems[0]]
+                    : isExpanded
+                    ? groupItems
+                    : [groupItems[0]];
                 // Alterne la couleur de fond pour chaque groupe
                 const groupBg =
                   groupIdx % 2 === 0 ? "bg-white" : "bg-[#EBE7DB]";
@@ -278,12 +362,18 @@ export default function SelectedItemsList({
                             isFirstOfGroup={displayItems[0] === item}
                             groupLength={groupItems.length}
                             groupBg={groupBg}
+                            groupHasTemporary={hasTemporaryItem}
                             onMove={handleMove}
-                            onRemove={onRemoveItem}
+                            onRemove={handleRemoveItem}
                             onToggleExpansion={toggleGroupExpansion}
                             onToggleLinkedTransfers={toggleLinkedTransfers}
                             onOpenTransfert={openTransfertModal}
-                            onOpenCreate={() => handleEditItem(item)}
+                            onOpenCreate={() =>
+                              handleEditItem(
+                                item.section as OrganigrammeSection,
+                                item
+                              )
+                            }
                             onOpenDocuments={openDocumentsModal}
                             onOpenPeriod={openPeriodModal}
                             onOpenDetails={handleOpenDetails}
@@ -305,10 +395,15 @@ export default function SelectedItemsList({
                                 groupLength={1}
                                 groupBg="bg-orange-50" // Couleur spéciale pour les transferts
                                 onMove={handleMove}
-                                onRemove={onRemoveItem}
+                                onRemove={handleRemoveItem}
                                 onToggleExpansion={() => {}} // Pas d'expansion pour les transferts
                                 onOpenTransfert={openTransfertModal}
-                                onOpenCreate={() => handleEditItem(transfer)}
+                                onOpenCreate={() =>
+                                  handleEditItem(
+                                    transfer.section as OrganigrammeSection,
+                                    transfer
+                                  )
+                                }
                                 onOpenDocuments={openDocumentsModal}
                                 onOpenPeriod={openPeriodModal}
                                 onOpenDetails={handleOpenDetails}

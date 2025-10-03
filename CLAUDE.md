@@ -315,6 +315,7 @@ Each trip can include multiple component types with sub-type options:
    - Visual indicators for component types and directions
    - Automatic transfer suggestions based on flight selections
    - **Smart Transfer Grouping**: Transfers with same date and direction are automatically grouped into a single display line with count indicator (e.g., "TRANSFERT ALLER (3)")
+   - **Temporary Products Support**: Users can create temporary products during the search phase that can later be finalized into real products
 
 2. **Component Selection System** (`/components/Trip/`):
    - **ProductSelectorModal**: Initial category selection with sub-type options
@@ -370,19 +371,99 @@ Each trip can include multiple component types with sub-type options:
 7. **Transfer Grouping Logic** (`/components/Trip/SelectedItemsList/hooks.ts`):
    - Automatic grouping of transfers by departure date and direction
    - Single-line display for grouped transfers with count
-   - No expansion needed for transfer groups (always shown as single line)
+   - Expansion available when group contains temporary products
    - Maintains first transfer's information as representative of the group
+
+8. **Temporary Products System**:
+   - **Purpose**: Allows users to save search criteria as temporary products when the exact product doesn't exist yet
+   - **Storage**: JSON field in Trip table for lightweight, flexible storage
+   - **User Workflow**:
+     1. User fills search form with desired criteria (dates, cities, etc.)
+     2. Clicks "Créer temporaire" button to save as temporary product
+     3. Product appears in trip list with 50% opacity and orange Edit3 icon
+     4. User can click the edit icon to reopen search form with prefilled data
+     5. User can then create the final product to replace the temporary one
+
+   - **Visual Indicators**:
+     - 50% opacity for temporary products
+     - Orange Edit3 icon instead of blue Edit icon
+     - No external link icon (since product doesn't exist yet)
+     - Special handling for transfer groups with temporary items (expandable dropdown)
+
+   - **Technical Implementation**:
+     - **Database Schema** (`/prisma/schema/trip.prisma`):
+       ```prisma
+       model Trip {
+         temporaryProducts Json? // Stores all temporary products as JSON
+       }
+       ```
+
+     - **Type Definitions** (`/types/trip.ts`):
+       ```typescript
+       interface TemporaryProduct {
+         id: string;
+         productType: "flight" | "autocar" | "hosting";
+         searchData: Record<string, any>; // Flexible search criteria
+         direction?: "aller" | "retour";
+         order: number;
+         createdAt: string;
+       }
+
+       interface TemporaryProductsCollection {
+         flights: TemporaryProduct[];
+         transfers: TemporaryProduct[];
+         accommodations: TemporaryProduct[];
+       }
+       ```
+
+     - **Data Flow**:
+       1. **Creation**: `ItemSearchPanel` → `createTemporaryProduct` action → Repository saves to JSON
+       2. **Display**: `useOrganigrammeWithTemporary` hook merges real and temporary products
+       3. **Editing**: Click edit → Opens `OrganigrammeModal` with `temporaryItem` prop → Prefills search form
+       4. **Finalization**: Save in product creation form → `finalizeTemporaryProduct` action → Replaces temporary with real product
+       5. **Deletion**: Custom `handleRemoveItem` → `deleteTemporaryProduct` action → Removes from JSON
+
+     - **Repository Layer** (`/repository/trip/mutations.ts`):
+       - `addTemporaryProduct`: Adds to JSON array
+       - `removeTemporaryProduct`: Removes from JSON array
+       - `updateTemporaryProduct`: Updates existing temporary product
+
+     - **Service Layer** (`/services/trip/trip.service.ts`):
+       - `createTemporaryProduct`: Business logic for creation
+       - `finalizeTemporaryProduct`: Converts temporary to real product
+       - `deleteTemporaryProduct`: Handles deletion
+
+     - **UI Components**:
+       - `ItemSearchPanel`: "Créer temporaire" button and logic
+       - `SelectedItemsList`: Display and management of temporary products
+       - `TableRow`: Special rendering for temporary products
+       - `OrganigrammeModal`: Handles editing of temporary products
+
+     - **State Management**:
+       - `useOrganigrammeWithTemporary`: Hook that merges real and temporary products for display
+       - SWR integration for data refresh after operations
+       - No page reload needed - uses `mutate()` for updates
+
+   - **Special Behaviors**:
+     - Transfer groups with temporary items are expandable (normally collapsed)
+     - Temporary products can't have documents attached
+     - Temporary products don't have external links
+     - All temporary product operations trigger SWR revalidation
 
 #### Technical Implementation
 - **Repository Layer**: `/repository/trip/` handles all database operations
 - **Service Layer**: `/services/trip/` orchestrates business logic
-- **Actions**: `/actions/trip.ts` for server-side mutations
+- **Actions**: `/actions/trip.ts` and `/actions/tripActions.ts` for server-side mutations
 - **Types**: `/types/trip.ts` defines all TypeScript interfaces
 - **API Routes**: `/api/trips/` for REST endpoints
 - **Product Categories Hook**: `/hooks/organigram/useProductCategories.ts`
   - Defines available options for each product category
   - Returns helper functions for accessing icons and labels
   - Central source of truth for product sub-types
+- **Temporary Products Actions** (`/actions/tripActions.ts`):
+  - `createTemporaryProduct`: Creates a new temporary product in JSON storage
+  - `finalizeTemporaryProduct`: Converts temporary product to real product
+  - `deleteTemporaryProduct`: Removes temporary product from JSON storage
 
 #### Best Practices
 - Always maintain trip component order for chronological consistency
@@ -390,6 +471,10 @@ Each trip can include multiple component types with sub-type options:
 - Validate direction consistency (aller components before retour)
 - Use the organigramme for visual trip building
 - Implement proper error handling for component conflicts
+- Use temporary products for planning trips when exact products don't exist yet
+- Always trigger SWR revalidation after modifying temporary products
+- Ensure visual differentiation between temporary and real products
+- Handle temporary product deletion separately from regular product deletion
 
 ### Hosting Pricing System
 Complex multi-dimensional pricing structure:

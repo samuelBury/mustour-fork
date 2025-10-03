@@ -2,6 +2,7 @@ import { validateSession } from "@/lib/lucia";
 import { db } from "@/lib/database/db";
 import Hebergement from "@/components/Hosting";
 import { hasFeature } from "@/actions/user-features";
+import { finalizeTemporaryProduct } from "@/actions/tripActions";
 import { FEATURES } from "@/app/constants/data";
 import { HostingFormData } from "@/types/hosting";
 
@@ -12,6 +13,8 @@ interface HebergementPageProps {
     city?: string;
     country?: string;
     tripId?: string;
+    isTemporary?: string;
+    tempProductId?: string;
   }>;
 }
 
@@ -32,6 +35,9 @@ const HebergementPage = async ({
     country: searchParams?.country,
   };
 
+  const isTemporary = searchParams?.isTemporary === "true";
+  const tempProductId = searchParams?.tempProductId;
+
   const { user } = await validateSession();
 
   const settings = await db.settings.findFirst({
@@ -51,11 +57,24 @@ const HebergementPage = async ({
     })) || [];
 
   return (
-    <Hebergement
-      prefilledData={initialData}
-      keyOptions={keyOptions}
-      initialTripId={searchParams?.tripId}
-    />
+    <>
+      {isTemporary && (
+        <div className="bg-orange-100 border-l-4 border-orange-500 p-4 mb-6">
+          <h2 className="text-lg font-semibold text-orange-900 mb-2">
+            Finaliser l'hébergement temporaire
+          </h2>
+          <p className="text-orange-700">
+            Vous finalisez un produit temporaire. Les champs sont pré-remplis
+            avec les données saisies.
+          </p>
+        </div>
+      )}
+      <Hebergement
+        prefilledData={initialData}
+        keyOptions={keyOptions}
+        initialTripId={searchParams?.tripId}
+      />
+    </>
   );
 };
 

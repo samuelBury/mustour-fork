@@ -48,6 +48,7 @@ interface OrganigrammeModalProps {
   onSubmitTrip?: () => Promise<TripSubmitResult>;
   onBack?: () => void; // Nouveau: callback pour retourner au sélecteur
   showBackButton?: boolean; // Nouveau: afficher le bouton retour
+  temporaryItem?: OrganigrammeItem; // Nouveau: item temporaire à éditer
 }
 
 export default function OrganigrammeModal({
@@ -67,6 +68,7 @@ export default function OrganigrammeModal({
   onSubmitTrip,
   onBack,
   showBackButton = false,
+  temporaryItem,
 }: OrganigrammeModalProps) {
   const [direction, setDirection] = useState({ aller: true, retour: false });
   const [localTransportType, setLocalTransportType] = useState<string>(
@@ -86,6 +88,10 @@ export default function OrganigrammeModal({
 
   const getModalTitle = () => {
     if (!currentSection) return "";
+
+    if (temporaryItem) {
+      return `Éditer le produit temporaire - ${currentSection}`;
+    }
 
     if (linkedItemId && linkedItemType) {
       return `Ajouter un transfert pour ${linkedItemType}`;
@@ -174,6 +180,16 @@ export default function OrganigrammeModal({
         </div>
       }
     >
+      {/* Message for temporary product editing */}
+      {temporaryItem && (
+        <div className="mb-4 p-4 bg-orange-100 border-l-4 border-orange-500 rounded">
+          <p className="text-orange-700">
+            <strong>Produit temporaire</strong> : Les champs sont pré-remplis avec vos données.
+            Cliquez sur "Créer" pour finaliser ce produit.
+          </p>
+        </div>
+      )}
+
       {/* Select for transport type when section is transport */}
       {currentSection === "transport" && (
         <div className="mb-4">
@@ -244,7 +260,12 @@ export default function OrganigrammeModal({
           tripId={tripId}
           isEditing={isEditing}
           onSubmitTrip={onSubmitTrip}
-          defaultValues={linkedFlightData} // Passer les données du vol
+          defaultValues={
+            temporaryItem?.temporaryData
+              ? temporaryItem.temporaryData as FlightTransferData
+              : linkedFlightData
+          } // Passer les données temporaires ou du vol
+          temporaryProductId={temporaryItem?.id}
         />
       )}
     </Modal>

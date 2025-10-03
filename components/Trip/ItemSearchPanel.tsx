@@ -57,6 +57,7 @@ interface ItemSearchPanelProps {
   isEditing?: boolean;
   onSubmitTrip?: () => Promise<TripSubmitResult>;
   defaultValues?: FlightTransferData; // Nouvelle prop
+  temporaryProductId?: string; // ID du produit temporaire à remplacer
 }
 
 // Configuration spécifique à chaque type
@@ -306,6 +307,7 @@ export default function ItemSearchPanel({
   isEditing,
   onSubmitTrip,
   defaultValues, // Nouvelle prop
+  temporaryProductId,
 }: ItemSearchPanelProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [isSearching, setIsSearching] = useState(false);
@@ -578,6 +580,12 @@ export default function ItemSearchPanel({
       params.append("direction", "aller");
     } else if (direction.retour) {
       params.append("direction", "retour");
+    }
+
+    // Ajouter l'ID du produit temporaire si présent
+    if (temporaryProductId) {
+      params.append("tempProductId", temporaryProductId);
+      params.append("isTemporary", "true");
     }
 
     const url = `${config.createUrl}?${params.toString()}`;

@@ -28,6 +28,7 @@ export interface TableRowProps {
   isFirstOfGroup: boolean;
   groupLength: number;
   groupBg: string;
+  groupHasTemporary?: boolean;
   onMove: (index: number, direction: "up" | "down") => void;
   onRemove: (section: string, id: string) => void;
   onToggleExpansion: (type: string) => void;

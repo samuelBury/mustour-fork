@@ -1,5 +1,6 @@
 import { createAutocar } from "@/actions/autocar.actions";
 import { hasFeature } from "@/actions/user-features";
+import { finalizeTemporaryProduct } from "@/actions/tripActions";
 import { FEATURES } from "@/app/constants/data";
 import AutocarForm from "@/components/Autocar/CreateAutocar";
 import { AutocarFormData } from "@/types/autocar";
@@ -17,8 +18,15 @@ interface AddAutocarPageProps {
     departureCity?: string;
     arrivalCountry?: string;
     arrivalCity?: string;
+    departureDate?: string;
+    arrivalDate?: string;
+    departureGateTime?: string;
+    flightNumber?: string;
+    departureTerminal?: string;
     tripId?: string;
     direction?: string;
+    isTemporary?: string;
+    tempProductId?: string;
   }>;
 }
 const AddAutocarPage = async ({
@@ -36,7 +44,15 @@ const AddAutocarPage = async ({
     departureCity: searchParams?.departureCity || "",
     arrivalCountry: searchParams?.arrivalCountry || "",
     arrivalCity: searchParams?.arrivalCity || "",
+    departureDate: searchParams?.departureDate || "",
+    arrivalDate: searchParams?.arrivalDate || "",
+    departureGateTime: searchParams?.departureGateTime || "",
+    flightNumber: searchParams?.flightNumber || "",
+    departureTerminal: searchParams?.departureTerminal || "",
   };
+
+  const isTemporary = searchParams?.isTemporary === "true";
+  const tempProductId = searchParams?.tempProductId;
 
   const handleCreateAutocar = async (data: AutocarFormData) => {
     "use server";
@@ -45,6 +61,16 @@ const AddAutocarPage = async ({
       const result = await createAutocar(data, searchParams?.tripId, searchParams?.direction);
 
       if (result.success) {
+        // If this was a temporary product, finalize it
+        if (isTemporary && tempProductId && searchParams?.tripId) {
+          await finalizeTemporaryProduct({
+            tripId: searchParams.tripId,
+            tempProductId: tempProductId,
+            realProductId: result.autocarId,
+            productType: "autocar",
+          });
+        }
+
         return { success: true, autocarId: result.autocarId };
       } else {
         return {
@@ -73,7 +99,16 @@ const AddAutocarPage = async ({
         backgroundImage: "url('/images/plane.webp')",
       }}
     >
-      <h1 className="text-2xl font-bold mb-6">Ajouter un nouvel autocar</h1>
+      <h1 className="text-2xl font-bold mb-6">
+        {isTemporary ? "Finaliser l'autocar temporaire" : "Ajouter un nouvel autocar"}
+      </h1>
+      {isTemporary && (
+        <div className="bg-orange-100 border-l-4 border-orange-500 p-4 mb-6">
+          <p className="text-orange-700">
+            Vous finalisez un produit temporaire. Les champs sont pré-remplis avec les données saisies.
+          </p>
+        </div>
+      )}
       <AutocarForm prefilledData={initialData} onSubmit={handleCreateAutocar} />
     </div>
   );
