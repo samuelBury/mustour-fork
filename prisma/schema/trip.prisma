@@ -1,32 +1,33 @@
 /// ------------------------------------------------
 /// 1. Le voyage
 model Trip {
-  id              String              @id @default(uuid())
-  code            String
-  name            String
-  organizationId  String
-  responsibleName String?
-  responsibleType String?
-  companyName     String?
-  currency        String              @default("EUR")
-  country         String?
-  city            String?
-  category        String?
-  hostingType     String?
-  hostingName     String?
-  type            String?
-  information     String?
-  photo           String?
-  startDate       DateTime
-  endDate         DateTime
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
-  organization    Organization        @relation(fields: [organizationId], references: [id])
-  accommodations  TripAccommodation[]
-  flights         TripFlight[]
-  transfers       TripTransfer[]
-  Reservation     Reservation[]
-  documents       Document[]
+  id                String              @id @default(uuid())
+  code              String
+  name              String
+  organizationId    String
+  responsibleName   String?
+  responsibleType   String?
+  companyName       String?
+  currency          String              @default("EUR")
+  country           String?
+  city              String?
+  category          String?
+  hostingType       String?
+  hostingName       String?
+  type              String?
+  information       String?
+  photo             String?
+  temporaryProducts Json?
+  startDate         DateTime
+  endDate           DateTime
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  organization      Organization        @relation(fields: [organizationId], references: [id])
+  accommodations    TripAccommodation[]
+  flights           TripFlight[]
+  transfers         TripTransfer[]
+  Reservation       Reservation[]
+  documents         Document[]
 }
 
 /// ------------------------------------------------

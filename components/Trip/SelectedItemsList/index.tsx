@@ -31,6 +31,7 @@ export default function SelectedItemsList({
   } = useOrganigramme();
   const { watch } = useFormContext();
   const tripData = watch("trip");
+
   const [periodModalOpen, setPeriodModalOpen] = useState(false);
   const [selectedAccommodation, setSelectedAccommodation] =
     useState<OrganigrammeItem | null>(null);
@@ -159,7 +160,7 @@ export default function SelectedItemsList({
         selectedItems={selectedItems}
         addItem={addItem}
         removeItem={removeItem}
-        tripId={tripId}
+        tripId={tripData.id}
         onBack={goBackToSelector}
         showBackButton={true}
       />
@@ -172,6 +173,7 @@ export default function SelectedItemsList({
           currentSection="transfert"
           selectedItems={selectedItems}
           addItem={addItem}
+          tripId={tripData.id}
           removeItem={removeItem}
           linkedItemId={linkedItem.id}
           linkedItemType={linkedItem.type}

@@ -5,7 +5,11 @@ import {
   TripFlightSchemaData,
   TripSchemaData,
   TripTransferSchemaData,
+  TemporaryProduct,
+  TemporaryProductsCollection,
+  OrganigrammeSection,
 } from "@/types/trip";
+import { logger } from "@/utils/logger";
 import {
   Prisma,
   Trip,
@@ -405,4 +409,189 @@ export async function deleteTrip(id: string, tx?: Prisma.TransactionClient) {
   return client.trip.delete({
     where: { id },
   });
+}
+
+// Helper function to parse temporary products JSON
+function parseTemporaryProducts(
+  json: unknown
+): TemporaryProductsCollection {
+  try {
+    if (typeof json === "string") {
+      return JSON.parse(json);
+    }
+    if (json && typeof json === "object") {
+      return json as TemporaryProductsCollection;
+    }
+    return { flights: [], transfers: [], accommodations: [] };
+  } catch (error) {
+    logger({
+      message: "Error parsing temporary products",
+      context: error,
+    }).error();
+    
+    return { flights: [], transfers: [], accommodations: [] };
+  }
+}
+
+// Helper function to get section key from product type
+function getSectionKey(
+  section: OrganigrammeSection
+): keyof TemporaryProductsCollection {
+  if (section === "transport") return "flights";
+  if (section === "transfert") return "transfers";
+  if (section === "hebergement") return "accommodations";
+  return "flights";
+}
+
+// Add a temporary product to a trip
+export async function addTemporaryProduct({
+  tripId,
+  section,
+  productData,
+  tx,
+}: {
+  tripId: string;
+  section: OrganigrammeSection;
+  productData: TemporaryProduct;
+  tx?: Prisma.TransactionClient;
+}): Promise<TemporaryProduct> {
+  const client = tx || db;
+
+  // Get the current trip with temporaryProducts
+  const trip = await client.trip.findUnique({
+    where: { id: tripId },
+    select: { temporaryProducts: true },
+  });
+
+  if (!trip) {
+    throw new Error("Trip not found");
+  }
+
+  // Parse existing temporary products
+  const temporaryProducts = parseTemporaryProducts(trip.temporaryProducts);
+
+  // Add new product to the appropriate section
+  const sectionKey = getSectionKey(section);
+  temporaryProducts[sectionKey].push(productData);
+
+  // Update the trip with new temporary products
+  await client.trip.update({
+    where: { id: tripId },
+    data: {
+      temporaryProducts: temporaryProducts as unknown as Prisma.InputJsonValue,
+    },
+  });
+
+  return productData;
+}
+
+// Remove a temporary product from a trip
+export async function removeTemporaryProduct({
+  tripId,
+  tempProductId,
+  tx,
+}: {
+  tripId: string;
+  tempProductId: string;
+  tx?: Prisma.TransactionClient;
+}): Promise<void> {
+  const client = tx || db;
+
+  // Get the current trip with temporaryProducts
+  const trip = await client.trip.findUnique({
+    where: { id: tripId },
+    select: { temporaryProducts: true },
+  });
+
+  if (!trip) {
+    throw new Error("Trip not found");
+  }
+
+  // Parse existing temporary products
+  const temporaryProducts = parseTemporaryProducts(trip.temporaryProducts);
+
+  // Remove the product from all sections
+  temporaryProducts.flights = temporaryProducts.flights.filter(
+    (p) => p.id !== tempProductId
+  );
+  temporaryProducts.transfers = temporaryProducts.transfers.filter(
+    (p) => p.id !== tempProductId
+  );
+  temporaryProducts.accommodations = temporaryProducts.accommodations.filter(
+    (p) => p.id !== tempProductId
+  );
+
+  // Update the trip with modified temporary products
+  await client.trip.update({
+    where: { id: tripId },
+    data: {
+      temporaryProducts: temporaryProducts as unknown as Prisma.InputJsonValue,
+    },
+  });
+}
+
+// Update a temporary product
+export async function updateTemporaryProduct({
+  tripId,
+  tempProductId,
+  updatedData,
+  tx,
+}: {
+  tripId: string;
+  tempProductId: string;
+  updatedData: Partial<TemporaryProduct>;
+  tx?: Prisma.TransactionClient;
+}): Promise<TemporaryProduct | null> {
+  const client = tx || db;
+
+  // Get the current trip with temporaryProducts
+  const trip = await client.trip.findUnique({
+    where: { id: tripId },
+    select: { temporaryProducts: true },
+  });
+
+  if (!trip) {
+    throw new Error("Trip not found");
+  }
+
+  // Parse existing temporary products
+  const temporaryProducts = parseTemporaryProducts(trip.temporaryProducts);
+
+  let updatedProduct: TemporaryProduct | null = null;
+
+  // Find and update the product in all sections
+  const sections: (keyof TemporaryProductsCollection)[] = [
+    "flights",
+    "transfers",
+    "accommodations",
+  ];
+
+  for (const section of sections) {
+    const productIndex = temporaryProducts[section].findIndex(
+      (p) => p.id === tempProductId
+    );
+
+    if (productIndex !== -1) {
+      temporaryProducts[section][productIndex] = {
+        ...temporaryProducts[section][productIndex],
+        ...updatedData,
+      };
+      updatedProduct = temporaryProducts[section][productIndex];
+      break;
+    }
+  }
+
+  if (!updatedProduct) {
+    return null;
+  }
+
+  // Update the trip with modified temporary products
+  await client.trip.update({
+    where: { id: tripId },
+    data: {
+      temporaryProducts: temporaryProducts as unknown as Prisma.InputJsonValue,
+    },
+  });
+
+  return updatedProduct;
 }

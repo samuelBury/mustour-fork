@@ -22,6 +22,8 @@ import Select from "@/components/Form/Select";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 import { toast } from "@/components/ui/use-toast";
+import { createTemporaryProduct } from "@/actions/tripActions";
+import Image from "@/components/Image/Image";
 
 interface TripSubmitResult {
   success: boolean;
@@ -307,6 +309,7 @@ export default function ItemSearchPanel({
 }: ItemSearchPanelProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [isSearching, setIsSearching] = useState(false);
+  const [isCreatingTemporary, setIsCreatingTemporary] = useState(false);
 
   // Initialiser searchParams avec les valeurs par défaut du vol
   const [searchParams, setSearchParams] = useState<Record<string, string>>(
@@ -422,6 +425,111 @@ export default function ItemSearchPanel({
     setSearchParams({});
   };
 
+  const handleCreateTemporary = async () => {
+    // Vérifier qu'au moins un champ de recherche est rempli
+    const hasSearchData = Object.values(searchParams).some(
+      (v) => v.trim() !== ""
+    );
+
+    if (!hasSearchData) {
+      toast({
+        title: "Données manquantes",
+        description: "Veuillez remplir au moins un champ de recherche.",
+        status: "error",
+      });
+      return;
+    }
+
+    let currentTripId = tripId;
+
+    // Si on est en création et qu'on n'a pas encore de tripId, soumettre d'abord
+    if (!isEditing && !tripId && onSubmitTrip) {
+      try {
+        const result = await onSubmitTrip();
+        if (result.success && result.data?.id) {
+          currentTripId = result.data.id;
+        } else {
+          toast({
+            title: "Erreur",
+            description:
+              result.error ||
+              "Impossible de créer le voyage. Veuillez réessayer.",
+            variant: "destructive",
+          });
+          return;
+        }
+      } catch (error) {
+        toast({
+          title: "Erreur",
+          description:
+            "Une erreur inattendue est survenue lors de la création du voyage.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
+    if (!currentTripId) {
+      toast({
+        title: "Erreur",
+        description: "Aucun voyage associé.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsCreatingTemporary(true);
+
+    try {
+      // Calculer l'ordre du nouveau produit
+      const allItems = Object.values(selectedItems).flat();
+      const maxOrder =
+        allItems.length > 0
+          ? Math.max(...allItems.map((item) => item.order || 0))
+          : 0;
+
+      // Créer le produit temporaire
+      const result = await createTemporaryProduct({
+        tripId: currentTripId,
+        section: type,
+        searchData: searchParams,
+        direction: direction.aller
+          ? "aller"
+          : direction.retour
+          ? "retour"
+          : undefined,
+        order: maxOrder + 1,
+      });
+
+      if (result.success) {
+        toast({
+          title: "Produit temporaire créé",
+          description:
+            "Cliquez sur l'icône pour finaliser la création du produit.",
+        });
+
+        // Réinitialiser les champs de recherche
+        setSearchParams({});
+        setSearchTerm("");
+      } else {
+        toast({
+          title: "Erreur",
+          description:
+            result.error || "Impossible de créer le produit temporaire.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Une erreur inattendue est survenue.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreatingTemporary(false);
+    }
+  };
+
   const openNewItemTab = async () => {
     let currentTripId = tripId;
 
@@ -508,7 +616,7 @@ export default function ItemSearchPanel({
               </LabelBlock>
             );
           })}
-          <div className="flex gap-6">
+          <div className="flex gap-3 col-span-2">
             <Button
               onClick={handleSearch}
               className="bg-blue-600 text-white p-2 rounded-md"
@@ -519,11 +627,28 @@ export default function ItemSearchPanel({
             <Button
               type="button"
               onClick={openNewItemTab}
-              className="bg-green-600 text-white p-2 rounded-md flex items-center ml-2"
+              className="bg-green-600 text-white p-2 rounded-md flex items-center"
               disabled={!config.apiEndpoint}
             >
               <Plus className="w-5 h-5 mr-1" />
               Créer
+            </Button>
+            <Button
+              onClick={handleCreateTemporary}
+              variant="transparent"
+              disabled={!config.apiEndpoint || isCreatingTemporary}
+            >
+              {isCreatingTemporary ? (
+                <Loader2 className="w-5 h-5 mr-1 animate-spin" />
+              ) : (
+                <Image
+                  src="/svgs/icons/creation2.svg"
+                  alt="creation"
+                  width={24}
+                  height={24}
+                  className="w-[2rem] h-[2rem]"
+                />
+              )}
             </Button>
           </div>
         </div>

@@ -1,7 +1,12 @@
 "use server";
 
 import { TripService } from "@/services/trip/trip.service";
-import { TripFormSchema, TripFormDataWithPhoto } from "@/types/trip";
+import {
+  TripFormSchema,
+  TripFormDataWithPhoto,
+  OrganigrammeSection,
+  ProductType,
+} from "@/types/trip";
 import { logger } from "@/utils/logger";
 import { revalidatePath } from "next/cache";
 
@@ -126,6 +131,97 @@ export async function updateTrip(id: string, data: TripFormDataWithPhoto) {
   } catch (error) {
     logger({
       message: `Erreur lors de la mise à jour du voyage ${id}`,
+      context: error,
+    }).error();
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Une erreur est survenue",
+    };
+  }
+}
+
+// Create a temporary product
+export async function createTemporaryProduct(data: {
+  tripId: string;
+  section: OrganigrammeSection;
+  searchData: Record<string, string | number | boolean>;
+  direction?: "aller" | "retour";
+  order?: number;
+}) {
+  try {
+    const tripService = new TripService();
+    const result = await tripService.createTemporaryProduct(
+      data.tripId,
+      data.section,
+      data.searchData,
+      data.direction,
+      data.order
+    );
+
+    // Revalidate the trip page to show the new temporary product
+    revalidatePath(`/dashboard/trip/${data.tripId}`);
+
+    return { success: true, data: result };
+  } catch (error) {
+    logger({
+      message: "Erreur lors de la création du produit temporaire",
+      context: error,
+    }).error();
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Une erreur est survenue",
+    };
+  }
+}
+
+// Finalize temporary product (convert to real product)
+export async function finalizeTemporaryProduct(data: {
+  tripId: string;
+  tempProductId: string;
+  realProductId: string;
+  productType: ProductType;
+}) {
+  try {
+    const tripService = new TripService();
+    await tripService.finalizeTemporaryProduct(
+      data.tripId,
+      data.tempProductId,
+      data.realProductId,
+      data.productType
+    );
+
+    // Revalidate the trip page to reflect changes
+    revalidatePath(`/dashboard/trip/${data.tripId}`);
+
+    return { success: true };
+  } catch (error) {
+    logger({
+      message: "Erreur lors de la finalisation du produit temporaire",
+      context: error,
+    }).error();
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Une erreur est survenue",
+    };
+  }
+}
+
+// Delete a temporary product
+export async function deleteTemporaryProduct(data: {
+  tripId: string;
+  tempProductId: string;
+}) {
+  try {
+    const tripService = new TripService();
+    await tripService.deleteTemporaryProduct(data.tripId, data.tempProductId);
+
+    // Revalidate the trip page to reflect changes
+    revalidatePath(`/dashboard/trip/${data.tripId}`);
+
+    return { success: true };
+  } catch (error) {
+    logger({
+      message: "Erreur lors de la suppression du produit temporaire",
       context: error,
     }).error();
     return {

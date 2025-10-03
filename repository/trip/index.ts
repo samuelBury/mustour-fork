@@ -17,6 +17,9 @@ export class TripRepository {
 
   deleteTripAccommodations = mutations.deleteTripAccommodations;
 
+  addTemporaryProduct = mutations.addTemporaryProduct;
+  removeTemporaryProduct = mutations.removeTemporaryProduct;
+
   // Redirection vers les queries
   findAllTrips = queries.findAllTrips;
   findTripById = queries.findTripById;
@@ -26,4 +29,5 @@ export class TripRepository {
   getTripFlights = queries.getTripFlights;
   getTripTransfers = queries.getTripTransfers;
   getTripAccommodations = queries.getTripAccommodations;
+  getTemporaryProducts = queries.getTemporaryProducts;
 }

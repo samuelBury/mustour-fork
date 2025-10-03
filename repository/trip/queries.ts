@@ -1,6 +1,29 @@
 import { db } from "@/lib/database/db";
-import { TripWithAllRelations } from "@/types/trip";
+import {
+  TripWithAllRelations,
+  TemporaryProductsCollection,
+} from "@/types/trip";
 import { Prisma } from "@prisma/client";
+import { logger } from "@/utils/logger";
+
+// Helper function to parse temporary products JSON
+function parseTemporaryProducts(json: unknown): TemporaryProductsCollection {
+  try {
+    if (typeof json === "string") {
+      return JSON.parse(json);
+    }
+    if (json && typeof json === "object") {
+      return json as TemporaryProductsCollection;
+    }
+    return { flights: [], transfers: [], accommodations: [] };
+  } catch (error) {
+    logger({
+      message: "Error parsing temporary products",
+      context: error,
+    }).error();
+    return { flights: [], transfers: [], accommodations: [] };
+  }
+}
 
 export async function findAllTrips() {
   return db.trip.findMany({
@@ -121,6 +144,22 @@ export async function getTripAccommodations(tripId: string) {
       partialPricings: true, // Inclure les tarifications partielles
     },
   });
+}
+
+// Get temporary products for a trip
+export async function getTemporaryProducts(
+  tripId: string
+): Promise<TemporaryProductsCollection> {
+  const trip = await db.trip.findUnique({
+    where: { id: tripId },
+    select: { temporaryProducts: true },
+  });
+
+  if (!trip) {
+    throw new Error("Trip not found");
+  }
+
+  return parseTemporaryProducts(trip.temporaryProducts);
 }
 
 // Récupérer les transferts liés à un vol spécifique

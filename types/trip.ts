@@ -148,6 +148,24 @@ export type OrganigrammeSection =
   | "other";
 export type Direction = "aller" | "retour";
 
+// Temporary Products Types
+export type ProductType = "flight" | "autocar" | "hosting";
+
+export interface TemporaryProduct {
+  id: string;
+  productType: ProductType;
+  searchData: Record<string, string | number | boolean>;
+  direction?: "aller" | "retour";
+  order: number;
+  createdAt: string;
+}
+
+export interface TemporaryProductsCollection {
+  flights: TemporaryProduct[];
+  transfers: TemporaryProduct[];
+  accommodations: TemporaryProduct[];
+}
+
 export interface OrganigrammeItem {
   direction?: DirectionSchema;
   id?: string;
@@ -176,15 +194,19 @@ export interface OrganigrammeItem {
     | "ACTIVITE"
     | "OTHER";
   partialPricings?: TripAccommodationPartialPricing[];
+  isTemporary?: boolean;
+  temporaryData?: Record<string, string | number | boolean>;
 
   [key: string]:
     | string
     | number
     | undefined
     | Date
+    | boolean
     | DirectionSchema
     | TripAccommodationPartialPricing[]
-    | OrganigrammeItem[];
+    | OrganigrammeItem[]
+    | Record<string, string | number | boolean>;
 }
 
 export type TripAccommodationPartialPricing =

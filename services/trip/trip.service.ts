@@ -1,5 +1,11 @@
 import { TripRepository } from "@/repository/trip";
-import { TripFormDataWithPhoto } from "@/types/trip";
+import {
+  TripFormDataWithPhoto,
+  TemporaryProduct,
+  OrganigrammeSection,
+  ProductType,
+  TemporaryProductsCollection,
+} from "@/types/trip";
 import formatTripData from "@/lib/trip/helpers";
 import { db } from "@/lib/database/db";
 import { getCurrentUser } from "@/lib/lucia";
@@ -9,6 +15,7 @@ import {
 } from "@/lib/storageUtilities/photo";
 import { documentService } from "@/lib/services/documentService";
 import { PrismaClient } from "@prisma/client";
+import * as uuid from "uuid";
 
 export class TripService {
   private repository: TripRepository;
@@ -171,6 +178,87 @@ export class TripService {
       }
 
       return updatedTrip;
+    });
+  }
+
+  // Create a temporary product
+  async createTemporaryProduct(
+    tripId: string,
+    section: OrganigrammeSection,
+    searchData: Record<string, string | number | boolean>,
+    direction?: "aller" | "retour",
+    order?: number
+  ): Promise<TemporaryProduct> {
+    // Determine product type based on section
+    let productType: ProductType;
+    if (section === "transport") {
+      productType = "flight";
+    } else if (section === "transfert") {
+      productType = "autocar";
+    } else if (section === "hebergement") {
+      productType = "hosting";
+    } else {
+      throw new Error(`Unsupported section: ${section}`);
+    }
+
+    // Generate unique ID for temporary product
+    const tempId = `temp-${section}-${uuid.v4()}`;
+
+    // Create temporary product object
+    const temporaryProduct: TemporaryProduct = {
+      id: tempId,
+      productType,
+      searchData,
+      direction,
+      order: order ?? 0,
+      createdAt: new Date().toISOString(),
+    };
+
+    // Add to database via repository
+    return await this.repository.addTemporaryProduct({
+      tripId,
+      section,
+      productData: temporaryProduct,
+    });
+  }
+
+  // Finalize temporary product (convert to real product)
+  async finalizeTemporaryProduct(
+    tripId: string,
+    tempProductId: string,
+    realProductId: string,
+    productType: ProductType
+  ): Promise<void> {
+    await db.$transaction(async (tx) => {
+      // Remove temporary product
+      await this.repository.removeTemporaryProduct({
+        tripId,
+        tempProductId,
+        tx,
+      });
+
+      // The real product has already been created by the specific product creation action
+      // We just need to link it to the trip if not already done
+      // This depends on the product type
+      // For now, we just remove the temporary product as the real product is created separately
+    });
+  }
+
+  // Get temporary products for a trip
+  async getTemporaryProductsForTrip(
+    tripId: string
+  ): Promise<TemporaryProductsCollection> {
+    return await this.repository.getTemporaryProducts(tripId);
+  }
+
+  // Delete a temporary product
+  async deleteTemporaryProduct(
+    tripId: string,
+    tempProductId: string
+  ): Promise<void> {
+    await this.repository.removeTemporaryProduct({
+      tripId,
+      tempProductId,
     });
   }
 }
