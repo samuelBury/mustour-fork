@@ -25,31 +25,27 @@ export default function SelectedItemsList({
   onRemoveItem,
   onReorderItems,
 }: SelectedItemsListProps) {
-  const { selectedItems, addItem, removeItem, updateAccommodationPeriod } =
-    useOrganigramme();
+  const {
+    selectedItems,
+    addItem,
+    removeItem,
+    updateAccommodationPeriod,
+    mutate,
+  } = useOrganigramme();
   const { watch } = useFormContext();
   const tripData = watch("trip");
   const formData = watch();
 
   // Merge real items with temporary products
-  const mergedItemsData = useOrganigrammeWithTemporary({
+  const { getAllItemsFlat } = useOrganigrammeWithTemporary({
     ...formData,
     temporaryProducts: tripData?.temporaryProducts,
   });
 
   // Convert merged data to flat array for display
   const allMergedItems = useMemo(() => {
-    const itemsArray: OrganigrammeItem[] = [];
-    Object.entries(mergedItemsData).forEach(([section, sectionItems]) => {
-      sectionItems.forEach((item) => {
-        itemsArray.push({
-          ...item,
-          section: section as OrganigrammeSection,
-        });
-      });
-    });
-    return itemsArray.sort((a, b) => (a.order || 0) - (b.order || 0));
-  }, [mergedItemsData]);
+    return getAllItemsFlat();
+  }, [getAllItemsFlat]);
 
   // Use merged items instead of props items
   const displayItems = allMergedItems.length > 0 ? allMergedItems : items;
@@ -179,12 +175,22 @@ export default function SelectedItemsList({
       );
 
       if (itemToRemove?.isTemporary) {
+        const confirm = window.confirm(
+          "Voulez-vous vraiment supprimer ce produit temporaire ?"
+        );
+
+        if (!confirm) return;
+
         // Handle temporary product deletion
         try {
           const result = await deleteTemporaryProduct({
             tripId: tripData.id,
             tempProductId: id,
           });
+
+          if (mutate) {
+            mutate(undefined, { revalidate: true });
+          }
 
           if (result.success) {
             toast({
@@ -208,7 +214,6 @@ export default function SelectedItemsList({
           });
         }
       } else {
-        // Handle regular product deletion
         onRemoveItem(section, id);
       }
     },

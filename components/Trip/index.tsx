@@ -14,6 +14,7 @@ import {
   OrganigrammeProvider,
   useOrganigramme,
 } from "@/contexts/OrganigrammeContext";
+import { OrganigrammeSection } from "@/types/trip";
 import { getTripById } from "@/actions/tripActions";
 import { TripDataFromServer } from "@/lib/trip/helpers";
 
@@ -36,7 +37,7 @@ function TripContent({
 }) {
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
   const {
-    removeItem,
+    removeItem: contextRemoveItem,
     onReorderAllItems,
     getAllItemsOrdered,
     tripId: contextTripId,
@@ -46,6 +47,24 @@ function TripContent({
 
   const orderedItems = getAllItemsOrdered();
   const documents = methods.watch("documents") || [];
+
+  // Enhanced removeItem that updates both context AND form data
+  const removeItem = (section: OrganigrammeSection, itemId: string) => {
+    // Update context
+    contextRemoveItem(section, itemId);
+
+    // Update form data based on section
+    if (section === "transport") {
+      const currentFlights = methods.getValues("flights") || [];
+      methods.setValue("flights", currentFlights.filter(f => f.id !== itemId));
+    } else if (section === "transfert") {
+      const currentTransfers = methods.getValues("transfers") || [];
+      methods.setValue("transfers", currentTransfers.filter(t => t.id !== itemId));
+    } else if (section === "hebergement") {
+      const currentAccommodations = methods.getValues("accommodations") || [];
+      methods.setValue("accommodations", currentAccommodations.filter(a => a.id !== itemId));
+    }
+  };
 
   return (
     <FormProvider {...methods}>

@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { useMemo, useCallback } from "react";
 import {
   OrganigrammeItem,
   TemporaryProductsCollection,
   TemporaryProduct,
+  OrganigrammeSection,
 } from "@/types/trip";
 
 // Parse temporary products JSON safely
@@ -24,14 +25,14 @@ function parseTemporaryProducts(json: unknown): TemporaryProductsCollection {
 // Convert temporary product to OrganigrammeItem
 function convertTemporaryToOrganigrammeItem(
   temp: TemporaryProduct,
-  section: string
+  section: OrganigrammeSection
 ): OrganigrammeItem {
   const item: OrganigrammeItem = {
     id: temp.id,
     isTemporary: true,
     temporaryData: temp.searchData,
     order: temp.order,
-    section: section as any,
+    section: section as OrganigrammeSection,
   };
 
   // Add direction for flights and transfers
@@ -122,5 +123,34 @@ export function useOrganigrammeWithTemporary(tripData?: any) {
     };
   }, [tripData]);
 
-  return mergedItems;
+  // Method to get items with a specific item removed (optimistic update)
+  const getItemsWithoutItem = useCallback(
+    (section: OrganigrammeSection, itemId: string) => {
+      return {
+        ...mergedItems,
+        [section]: mergedItems[section].filter((item) => item.id !== itemId),
+      };
+    },
+    [mergedItems]
+  );
+
+  // Convert merged items to flat array
+  const getAllItemsFlat = useCallback(() => {
+    const itemsArray: OrganigrammeItem[] = [];
+    Object.entries(mergedItems).forEach(([section, sectionItems]) => {
+      sectionItems.forEach((item) => {
+        itemsArray.push({
+          ...item,
+          section: section as OrganigrammeSection,
+        });
+      });
+    });
+    return itemsArray.sort((a, b) => (a.order || 0) - (b.order || 0));
+  }, [mergedItems]);
+
+  return {
+    mergedItems,
+    getItemsWithoutItem,
+    getAllItemsFlat,
+  };
 }

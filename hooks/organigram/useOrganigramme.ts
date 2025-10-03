@@ -10,7 +10,12 @@ import { TripDataFromServer } from "@/lib/trip/helpers";
 
 export function useOrganigramme(
   initialTripData?: TripFormData | TripDataFromServer,
-  mutate?: () => void
+  mutate?: (
+    data?: unknown,
+    options?: {
+      revalidate?: boolean;
+    }
+  ) => void
 ) {
   const [transport, setTransport] = useState<string>("flight");
   const [restauration, setRestauration] = useState<string>("standard");
@@ -332,5 +337,6 @@ export function useOrganigramme(
     updateAccommodationPeriod,
     tripId,
     setTripId,
+    mutate,
   };
 }
