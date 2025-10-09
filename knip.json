@@ -1,0 +1,28 @@
+{
+    "$schema": "https://unpkg.com/knip@latest/schema.json",
+    "ignore": [
+        ".next/**",
+        "node_modules/**",
+        "**/__tests__/**",
+        "**/__mocks__/**"
+    ],
+    "entry": [
+        "next.config.{js,ts}",
+        "middleware.{js,ts}",
+        "app/**/*.{ts,tsx}",
+        "app/**/route.{ts,tsx}",
+        "pages/**/*.{ts,tsx}",
+        "pages/api/**/*.{ts,tsx}",
+        "server/**/*.{ts,tsx}"
+    ],
+    "project": [
+        "components/**/*.{ts,tsx}",
+        "hooks/**/*.{ts,tsx}",
+        "lib/**/*.{ts,tsx}",
+        "services/**/*.{ts,tsx}",
+        "repository/**/*.{ts,tsx}",
+        "types/**/*.{ts,tsx}",
+        "utils/**/*.{ts,tsx}",
+        "actions/**/*.{ts,tsx}"
+    ]
+}

@@ -10,7 +10,8 @@
     "prisma:generate": "npx prisma generate --schema=prisma/schema",
     "createProduct": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/subscriptions.ts",
     "test": "jest",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "check:unused": "knip"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.744.0",
@@ -131,6 +132,7 @@
     "jest": "^30.0.4",
     "jest-environment-jsdom": "^30.0.4",
     "jest-mock-extended": "^4.0.0",
+    "knip": "^5.64.2",
     "postcss": "^8",
     "tailwindcss": "^3.3.0",
     "ts-jest": "^29.4.0",
