@@ -1,74 +1,33 @@
 import { z } from "zod";
-import {
-  EntitySheetConfig,
-  commonFieldSchemas,
-  transformStringField,
-} from "./types";
-import { documentSchema, fileSchema } from "@/types";
+import { EntitySheetConfig, transformStringField } from "./types";
 import { SECTION_IDS } from "../constants";
+import {
+  baseAddressSchema,
+  baseContactSchema,
+  basePersonSchema,
+  baseRatingInfoSchema,
+  baseLogoPhotoSchema,
+  secondaryAddressSchema,
+  baseDocumentsSchema,
+} from "./commonSchemas";
 
-const contactInformationSchema = z.object({
-  phone: commonFieldSchemas.phone,
-  homePhone: commonFieldSchemas.phone,
-  officePhone: commonFieldSchemas.phone,
-  email: commonFieldSchemas.email,
-  fax: z.string().optional(),
-  address: z
-    .string()
-    .min(1, "L'adresse est requise")
-    .transform(transformStringField),
-  postalCode: z.string().min(1, "Le code postal est requis"),
-  city: z
-    .string()
-    .min(1, "La ville est requise")
-    .transform(transformStringField),
-  country: z.string().min(1, "Le pays est requis"),
-});
+const contactInformationSchema = baseAddressSchema
+  .merge(baseContactSchema)
+  .extend({
+    homePhone: z.string().optional(),
+    officePhone: z.string().optional(),
+  });
 
-const personalInformationSchema = z.object({
-  civility: z.string({
-    required_error: "La civilité est requise",
-  }),
-  firstName: z
-    .string()
-    .min(2, "Le prénom doit contenir au moins 2 caractères")
-    .transform(transformStringField),
-  lastName: z
-    .string()
-    .min(2, "Le nom doit contenir au moins 2 caractères")
-    .transform(transformStringField),
-  birthDate: z.string().optional().nullish(),
-  birthPlace: z.string().nullish().transform(transformStringField),
-  nationality: z.string().optional().nullish(),
-  profession: z.string().optional().nullish().transform(transformStringField),
-  rating: z
-    .number()
-    .min(0, "La note doit être supérieure ou égale à 0")
-    .max(5, "La note doit être inférieure ou égale à 5")
-    .optional(),
-  info: z.string().optional(),
-  company: z.string().optional(),
-  photo: z.union([z.string(), fileSchema, z.null()]).optional(),
-});
-
-const secondaryAddressSchema = z.object({
-  id: z.string().optional(),
-  address: z
-    .string()
-    .min(1, "L'adresse secondaire est requise")
-    .transform(transformStringField),
-  postalCode: z.string().min(1, "Le code postal secondaire est requis"),
-  city: z
-    .string()
-    .min(1, "La ville secondaire est requise")
-    .transform(transformStringField),
-  country: z.string().min(1, "Le pays secondaire est requis"),
-  phone: z.string().optional().nullish(),
-  officePhone: z.string().optional().nullish(),
-  email: commonFieldSchemas.email,
-  fax: z.string().optional().nullish(),
-  dbId: z.string().optional(),
-});
+const personalInformationSchema = basePersonSchema
+  .merge(baseRatingInfoSchema)
+  .extend({
+    birthDate: z.string().optional().nullish(),
+    birthPlace: z.string().nullish().transform(transformStringField),
+    nationality: z.string().optional().nullish(),
+    profession: z.string().optional().nullish().transform(transformStringField),
+    company: z.string().optional(),
+    photo: baseLogoPhotoSchema,
+  });
 
 const linkedClientSchema = z.object({
   id: z.string().optional(),
@@ -77,21 +36,20 @@ const linkedClientSchema = z.object({
   relationship: z.string().min(1, "Le type de relation est requis"),
   ...personalInformationSchema.shape,
   ...contactInformationSchema.shape,
-  documents: z.array(documentSchema).optional().default([]),
+  ...baseDocumentsSchema.shape,
 });
 
 export const clientSchema = z.object({
   id: z.string().optional(),
   ...personalInformationSchema.shape,
   ...contactInformationSchema.shape,
-  documents: z.array(documentSchema).optional().default([]),
+  ...baseDocumentsSchema.shape,
   secondaryAddresses: z.array(secondaryAddressSchema).optional().default([]),
   linkedClients: z.array(linkedClientSchema).optional().default([]),
 });
 
 export type ClientFormData = z.infer<typeof clientSchema>;
 export type LinkedClientFormData = z.infer<typeof linkedClientSchema>;
-export type SecondaryAddressFormData = z.infer<typeof secondaryAddressSchema>;
 
 export const clientConfig: EntitySheetConfig = {
   entityType: "client",

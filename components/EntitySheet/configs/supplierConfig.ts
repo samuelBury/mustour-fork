@@ -1,37 +1,43 @@
 import { z } from "zod";
 import {
   EntitySheetConfig,
-  commonFieldSchemas,
   transformStringField,
+  commonFieldSchemas,
 } from "./types";
-import { documentSchema, fileSchema } from "@/types";
+import {
+  baseAddressSchema,
+  baseContactSchema,
+  baseLegalInfoSchema,
+  baseWebInfoSchema,
+  baseRatingInfoSchema,
+  baseLogoPhotoSchema,
+  baseDocumentsSchema,
+} from "./commonSchemas";
 
-const supplierInfoSchema = z.object({
-  supplierName: z
-    .string()
-    .min(2, "Le nom du fournisseur doit contenir au moins 2 caractères")
-    .transform(transformStringField),
-  supplierCode: z.string().optional(), // Internal supplier code
-  category: z.string().min(1, "La catégorie est requise"),
-  subcategory: z.string().optional(),
-  serviceTypes: z.array(z.string()).optional().default([]),
-  siret: z.string().optional(),
-  vatNumber: z.string().optional(),
-  registrationNumber: z.string().optional(),
-  website: z.string().url().optional().or(z.literal("")),
-  description: z.string().optional(),
-  logo: z.union([z.string(), fileSchema, z.null()]).optional(),
-});
+const supplierInfoSchema = baseLegalInfoSchema
+  .merge(baseWebInfoSchema)
+  .merge(baseRatingInfoSchema)
+  .extend({
+    supplierName: z
+      .string()
+      .min(2, "Le nom du fournisseur doit contenir au moins 2 caractères")
+      .transform(transformStringField),
+    supplierCode: z.string().optional(),
+    category: z.string().min(1, "La catégorie est requise"),
+    subcategory: z.string().optional(),
+    serviceTypes: z.array(z.string()).optional().default([]),
+    logo: baseLogoPhotoSchema,
+  });
 
 const paymentTermsSchema = z.object({
-  paymentDelay: z.number().optional(), // Days
+  paymentDelay: z.number().optional(),
   paymentMethod: z.string().optional(),
   bankAccount: z.string().optional(),
   iban: z.string().optional(),
   bic: z.string().optional(),
   currency: z.string().default("EUR"),
   creditLimit: z.number().optional(),
-  discountRate: z.number().optional(), // Percentage
+  discountRate: z.number().optional(),
 });
 
 const certificationSchema = z.object({
@@ -40,23 +46,10 @@ const certificationSchema = z.object({
   issuedBy: z.string().optional(),
   issueDate: z.string().optional(),
   expiryDate: z.string().optional(),
-  document: z.string().optional(), // URL or file reference
+  document: z.string().optional(),
 });
 
-const contactSchema = z.object({
-  address: z
-    .string()
-    .min(1, "L'adresse est requise")
-    .transform(transformStringField),
-  postalCode: z.string().min(1, "Le code postal est requis"),
-  city: z
-    .string()
-    .min(1, "La ville est requise")
-    .transform(transformStringField),
-  country: z.string().min(1, "Le pays est requis"),
-  phone: commonFieldSchemas.phone,
-  fax: z.string().optional(),
-  email: commonFieldSchemas.email,
+const contactSchema = baseAddressSchema.merge(baseContactSchema).extend({
   contactPerson: z.string().optional(),
   contactPosition: z.string().optional(),
   contactPhone: commonFieldSchemas.phone,
@@ -69,9 +62,7 @@ export const supplierSchema = z.object({
   ...contactSchema.shape,
   ...paymentTermsSchema.shape,
   certifications: z.array(certificationSchema).optional().default([]),
-  documents: z.array(documentSchema).optional().default([]),
-  rating: z.number().min(0).max(5).optional(),
-  info: z.string().optional(),
+  ...baseDocumentsSchema.shape,
   isActive: z.boolean().default(true),
   contractStartDate: z.string().optional(),
   contractEndDate: z.string().optional(),

@@ -1,64 +1,48 @@
 import { z } from "zod";
+import { EntitySheetConfig, transformStringField } from "./types";
 import {
-  EntitySheetConfig,
-  commonFieldSchemas,
-  transformStringField,
-} from "./types";
-import { documentSchema, fileSchema } from "@/types";
+  baseAddressSchema,
+  baseContactSchema,
+  basePersonSchema,
+  baseLegalInfoSchema,
+  baseWebInfoSchema,
+  baseRatingInfoSchema,
+  baseLogoPhotoSchema,
+  baseDocumentsSchema,
+} from "./commonSchemas";
 
-const companyInfoSchema = z.object({
-  companyName: z
-    .string()
-    .min(2, "Le nom de la société doit contenir au moins 2 caractères")
-    .transform(transformStringField),
-  legalForm: z.string().optional(), // SARL, SAS, SA, etc.
-  siret: z.string().optional(),
-  vatNumber: z.string().optional(),
-  registrationNumber: z.string().optional(),
-  capital: z.number().optional(),
-  foundedDate: z.string().optional().nullish(),
-  sector: z.string().optional(),
-  employeeCount: z.number().optional(),
-  website: z.string().url().optional().or(z.literal("")),
-  description: z.string().optional(),
-  logo: z.union([z.string(), fileSchema, z.null()]).optional(),
-});
+const companyInfoSchema = baseLegalInfoSchema
+  .merge(baseWebInfoSchema)
+  .merge(baseRatingInfoSchema)
+  .extend({
+    companyName: z
+      .string()
+      .min(2, "Le nom de la société doit contenir au moins 2 caractères")
+      .transform(transformStringField),
+    legalForm: z.string().optional(),
+    capital: z.number().optional(),
+    foundedDate: z.string().optional().nullish(),
+    sector: z.string().optional(),
+    employeeCount: z.number().optional(),
+    logo: baseLogoPhotoSchema,
+  });
 
-const contactPersonSchema = z.object({
+const contactPersonSchema = basePersonSchema.extend({
   id: z.string().optional(),
-  civility: z.string(),
-  firstName: z.string().min(2, "Le prénom doit contenir au moins 2 caractères"),
-  lastName: z.string().min(2, "Le nom doit contenir au moins 2 caractères"),
   position: z.string().optional(),
-  phone: commonFieldSchemas.phone,
-  email: commonFieldSchemas.email,
+  phone: z.string().optional(),
+  email: z.string().optional(),
   isPrimary: z.boolean().default(false),
 });
 
-const addressSchema = z.object({
-  address: z
-    .string()
-    .min(1, "L'adresse est requise")
-    .transform(transformStringField),
-  postalCode: z.string().min(1, "Le code postal est requis"),
-  city: z
-    .string()
-    .min(1, "La ville est requise")
-    .transform(transformStringField),
-  country: z.string().min(1, "Le pays est requis"),
-  phone: commonFieldSchemas.phone,
-  fax: z.string().optional(),
-  email: commonFieldSchemas.email,
-});
+const addressSchema = baseAddressSchema.merge(baseContactSchema);
 
 export const companySchema = z.object({
   id: z.string().optional(),
   ...companyInfoSchema.shape,
   ...addressSchema.shape,
   contactPersons: z.array(contactPersonSchema).optional().default([]),
-  documents: z.array(documentSchema).optional().default([]),
-  rating: z.number().min(0).max(5).optional(),
-  info: z.string().optional(),
+  ...baseDocumentsSchema.shape,
 });
 
 export type CompanyFormData = z.infer<typeof companySchema>;
