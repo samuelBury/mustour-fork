@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useFieldArray, FieldValues } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { EntitySheetConfig } from "../configs/types";
 import {
@@ -12,14 +12,26 @@ import {
 import { logger } from "@/utils/logger";
 import { DocumentData } from "@/types";
 
+type BaseEntityFormData = {
+  id?: string;
+  documents?: DocumentData[];
+  secondaryAddresses?: Array<Record<string, unknown>>;
+  linkedClients?: Array<Record<string, unknown>>;
+  linkedEntities?: Array<Record<string, unknown>>;
+  contactPersons?: Array<Record<string, unknown>>;
+  certifications?: Array<Record<string, unknown>>;
+};
+
 interface UseEntityFormProps {
   config: EntitySheetConfig;
-  entityData?: any;
+  entityData?: Record<string, unknown>;
 }
 
 export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
   const [photo, setPhoto] = useState<File | string | null>(
-    entityData?.photo || entityData?.logo || null
+    (entityData?.photo as File | string | null) ||
+      (entityData?.logo as File | string | null) ||
+      null
   );
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<boolean>(false);
@@ -38,7 +50,7 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
     setValue,
     formState: { errors, isSubmitting },
     reset,
-  } = useForm({
+  } = useForm<BaseEntityFormData>({
     resolver: zodResolver(config.schema),
     defaultValues: {
       ...config.defaultValues,
@@ -46,13 +58,17 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
       // Handle specific entity type defaults
       ...(config.entityType === "client" &&
         entityData?.linkedClients && {
-          linkedClients: entityData.linkedClients.map((client: any) => ({
+          linkedClients: (
+            entityData.linkedClients as Array<Record<string, unknown>>
+          ).map((client) => ({
             ...client,
             dbId: client.id,
           })),
         }),
       ...(entityData?.secondaryAddresses && {
-        secondaryAddresses: entityData.secondaryAddresses.map((addr: any) => ({
+        secondaryAddresses: (
+          entityData.secondaryAddresses as Array<Record<string, unknown>>
+        ).map((addr) => ({
           ...addr,
           dbId: addr.id,
         })),
@@ -105,7 +121,7 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
   };
 
   // Form submission handler
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: Record<string, unknown>) => {
     try {
       // Apply data transformation if provided
       const transformedData = config.transformData
@@ -130,7 +146,7 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
       }
 
       // Handle documents
-      const documents = data.documents || [];
+      const documents = (data.documents as DocumentData[]) || [];
       await Promise.all(
         documents.map(async (doc: DocumentData) => {
           if (doc.url.startsWith("blob:")) {
@@ -148,10 +164,13 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
 
       // Handle linked entities documents (for clients)
       if (config.entityType === "client" && data.linkedClients) {
+        const linkedClients = data.linkedClients as Array<
+          Record<string, unknown>
+        >;
         await Promise.all(
-          data.linkedClients.flatMap(async (client) => {
-            const clientDocs = client.documents || [];
-            const clientPhoto = client.photo;
+          linkedClients.flatMap(async (client) => {
+            const clientDocs = (client.documents as DocumentData[]) || [];
+            const clientPhoto = client.photo as File | string | undefined;
             if (clientPhoto instanceof File) {
               formData.append(`linkedClientPhoto_${client.id}`, clientPhoto);
             }
@@ -178,7 +197,7 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
           if (typeof value === "object") {
             formData.append(key, JSON.stringify(value));
           } else {
-            formData.append(key, value.toString());
+            formData.append(key, String(value));
           }
         }
       });

@@ -4,7 +4,8 @@ import {
   commonFieldSchemas,
   transformStringField,
 } from "./types";
-import { documentSchema } from "@/types";
+import { documentSchema, fileSchema } from "@/types";
+import { SECTION_IDS } from "../constants";
 
 const contactInformationSchema = z.object({
   phone: commonFieldSchemas.phone,
@@ -47,7 +48,7 @@ const personalInformationSchema = z.object({
     .optional(),
   info: z.string().optional(),
   company: z.string().optional(),
-  photo: z.union([z.string(), z.any(), z.null()]).optional(),
+  photo: z.union([z.string(), fileSchema, z.null()]).optional(),
 });
 
 const secondaryAddressSchema = z.object({
@@ -88,6 +89,10 @@ export const clientSchema = z.object({
   linkedClients: z.array(linkedClientSchema).optional().default([]),
 });
 
+export type ClientFormData = z.infer<typeof clientSchema>;
+export type LinkedClientFormData = z.infer<typeof linkedClientSchema>;
+export type SecondaryAddressFormData = z.infer<typeof secondaryAddressSchema>;
+
 export const clientConfig: EntitySheetConfig = {
   entityType: "client",
   entityLabel: "Client",
@@ -103,7 +108,7 @@ export const clientConfig: EntitySheetConfig = {
   },
   sections: [
     {
-      id: "personal",
+      id: SECTION_IDS.PERSONAL,
       title: "Informations personnelles",
       color: "#ffffff",
       fields: [
@@ -175,7 +180,7 @@ export const clientConfig: EntitySheetConfig = {
       ],
     },
     {
-      id: "contact",
+      id: SECTION_IDS.CONTACT,
       title: "Coordonnées",
       color: "#166678",
       fields: [
@@ -234,18 +239,18 @@ export const clientConfig: EntitySheetConfig = {
       ],
     },
     {
-      id: "secondaryAddresses",
+      id: SECTION_IDS.SECONDARY_ADDRESSES,
       title: "Coordonnées secondaires",
       color: "#d8d7c3",
       defaultFolded: true,
     },
     {
-      id: "commercial",
+      id: SECTION_IDS.COMMERCIAL,
       title: "Suivi commercial",
       color: "#166678",
     },
     {
-      id: "linkedClients",
+      id: SECTION_IDS.LINKED_CLIENTS,
       title: "Clients Adjoints",
       color: "#d8d7c3",
     },

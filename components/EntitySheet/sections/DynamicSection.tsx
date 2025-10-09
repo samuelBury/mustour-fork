@@ -1,25 +1,49 @@
 "use client";
 
-import { Control, FieldErrors, UseFormRegister, UseFormWatch } from "react-hook-form";
+import {
+  Control,
+  FieldErrors,
+  UseFormRegister,
+  UseFormWatch,
+  FieldValues,
+} from "react-hook-form";
 import { SectionConfig } from "../configs/types";
 import DynamicFieldRenderer from "./DynamicFieldRenderer";
 import { useState } from "react";
 import Image from "next/image";
 import InputFilePhoto from "@/components/Form/InputFilePhoto";
 import Button from "@/components/Button";
-import { Files, History, CreditCard, Shield, Building2, Copy, Trash } from "lucide-react";
+import {
+  Files,
+  History,
+  CreditCard,
+  Shield,
+  Building2,
+  Copy,
+  Trash,
+} from "lucide-react";
 import { DocumentsModal } from "@/components/Form/DocumentsModal";
 import { TO_DELETE } from "@/app/constants/client";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { ageByDate } from "@/utils/date";
+import {
+  SECTION_IDS,
+  PERSONAL_LAYOUT_SECTIONS,
+  CONTACT_LAYOUT_SECTIONS,
+  PERSONAL_FIELDS_COL1,
+  PERSONAL_FIELDS_COL2_START,
+  PERSONAL_FIELDS_COL2_END,
+  PERSONAL_FIELDS_COL3,
+  SPECIAL_FIELDS,
+} from "../constants";
 
-interface DynamicSectionProps {
+interface DynamicSectionProps<TFormData extends FieldValues = FieldValues> {
   section: SectionConfig;
-  register: UseFormRegister<any>;
-  control: Control<any>;
-  errors: FieldErrors;
-  watch: UseFormWatch<any>;
-  setValue: (name: string, value: any) => void;
+  register: UseFormRegister<TFormData>;
+  control: Control<TFormData>;
+  errors: FieldErrors<TFormData>;
+  watch: UseFormWatch<TFormData>;
+  setValue: (name: keyof TFormData, value: TFormData[keyof TFormData]) => void;
   photo?: File | string | null;
   setPhoto?: (photo: File | string | null) => void;
   onDeleteDocument?: (id: string) => void;
@@ -29,7 +53,7 @@ interface DynamicSectionProps {
  * Composant qui rend une section complète avec ses champs
  * Respecte les bonnes pratiques : DRY, utilise les composants existants
  */
-const DynamicSection = ({
+const DynamicSection = <TFormData extends FieldValues = FieldValues>({
   section,
   register,
   control,
@@ -39,10 +63,12 @@ const DynamicSection = ({
   photo,
   setPhoto,
   onDeleteDocument,
-}: DynamicSectionProps) => {
+}: DynamicSectionProps<TFormData>) => {
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
   const values = watch();
-  const documents = watch("documents");
+  const documents = (values as Record<string, unknown>).documents as
+    | Array<unknown>
+    | undefined;
 
   // Si la section a un composant personnalisé, l'utiliser
   if (section.component) {
@@ -65,7 +91,9 @@ const DynamicSection = ({
   }
 
   // Gestion spéciale pour la section personnelle avec photo
-  const isPersonalSection = ["personal", "companyInfo", "supplierInfo"].includes(section.id);
+  const isPersonalSection = PERSONAL_LAYOUT_SECTIONS.includes(
+    section.id as never
+  );
   const hasPhoto = isPersonalSection && photo !== undefined && setPhoto;
 
   const handleDeletePhoto = () => {
@@ -84,7 +112,9 @@ const DynamicSection = ({
             {photo && photo !== TO_DELETE && (
               <div className="relative">
                 <Image
-                  src={photo instanceof File ? URL.createObjectURL(photo) : photo}
+                  src={
+                    photo instanceof File ? URL.createObjectURL(photo) : photo
+                  }
                   alt="Photo"
                   width={300}
                   height={100}
@@ -101,7 +131,11 @@ const DynamicSection = ({
               </div>
             )}
             <div className="flex gap-4 items-center">
-              <InputFilePhoto onChange={(e) => setPhoto && setPhoto(e.target.files?.[0] || null)} />
+              <InputFilePhoto
+                onChange={(e) =>
+                  setPhoto && setPhoto(e.target.files?.[0] || null)
+                }
+              />
             </div>
           </div>
         )}
@@ -110,8 +144,8 @@ const DynamicSection = ({
         <div className="flex-1 flex gap-8">
           {/* Colonne 1: Civilité, Nom, Né le, Nationalité */}
           <div className="flex-1 flex flex-col gap-8 min-w-[250px]">
-            {["civility", "lastName", "birthDate", "nationality"].map((fieldName) => {
-              const field = section.fields.find(f => f.name === fieldName);
+            {PERSONAL_FIELDS_COL1.map((fieldName) => {
+              const field = section.fields.find((f) => f.name === fieldName);
               return field ? (
                 <DynamicFieldRenderer
                   key={field.name}
@@ -128,8 +162,8 @@ const DynamicSection = ({
 
           {/* Colonne 2: Note, Prénom, (Né à + Âge), Profession */}
           <div className="flex-1 flex flex-col gap-8 min-w-[250px]">
-            {["rating", "firstName"].map((fieldName) => {
-              const field = section.fields.find(f => f.name === fieldName);
+            {PERSONAL_FIELDS_COL2_START.map((fieldName) => {
+              const field = section.fields.find((f) => f.name === fieldName);
               return field ? (
                 <DynamicFieldRenderer
                   key={field.name}
@@ -146,11 +180,16 @@ const DynamicSection = ({
             {/* Né à + Âge sur la même ligne */}
             <div className="flex-1 flex gap-4">
               {(() => {
-                const birthPlaceField = section.fields.find(f => f.name === "birthPlace");
+                const birthPlaceField = section.fields.find(
+                  (f) => f.name === SPECIAL_FIELDS.BIRTH_PLACE
+                );
                 return birthPlaceField ? (
                   <div className="flex-1">
                     <DynamicFieldRenderer
-                      field={{...birthPlaceField, className: { containerOuter: "max-w-[200px]" }}}
+                      field={{
+                        ...birthPlaceField,
+                        className: { containerOuter: "max-w-[200px]" },
+                      }}
                       register={register}
                       control={control}
                       errors={errors}
@@ -165,14 +204,18 @@ const DynamicSection = ({
               <div className="flex-1">
                 <LabelBlock label="Âge">
                   <span className="text-black min-w-[50px]">
-                    {values.birthDate ? ageByDate(values.birthDate as string) : ""}
+                    {values.birthDate
+                      ? ageByDate(values.birthDate as string)
+                      : ""}
                   </span>
                 </LabelBlock>
               </div>
             </div>
 
             {(() => {
-              const professionField = section.fields.find(f => f.name === "profession");
+              const professionField = section.fields.find(
+                (f) => f.name === PERSONAL_FIELDS_COL2_END[0]
+              );
               return professionField ? (
                 <DynamicFieldRenderer
                   key={professionField.name}
@@ -189,8 +232,8 @@ const DynamicSection = ({
 
           {/* Colonne 3: Informations, Société */}
           <div className="flex-1 flex flex-col gap-4 min-w-[300px]">
-            {["info", "company"].map((fieldName) => {
-              const field = section.fields.find(f => f.name === fieldName);
+            {PERSONAL_FIELDS_COL3.map((fieldName) => {
+              const field = section.fields.find((f) => f.name === fieldName);
               return field ? (
                 <DynamicFieldRenderer
                   key={field.name}
@@ -207,7 +250,7 @@ const DynamicSection = ({
         </div>
 
         {/* Boutons d'action si section personnelle client */}
-        {section.id === "personal" && (
+        {section.id === SECTION_IDS.PERSONAL && (
           <div className="flex flex-col flex-wrap gap-4">
             <div className="flex flex-col max-w-[180px] gap-4">
               <Button
@@ -284,7 +327,7 @@ const DynamicSection = ({
   }
 
   // Mise en page pour les sections de contact (grille 12 colonnes)
-  if (["contact", "headquarters"].includes(section.id)) {
+  if (CONTACT_LAYOUT_SECTIONS.includes(section.id as never)) {
     return (
       <div className="grid grid-cols-12 gap-4">
         {section.fields.map((field) => {

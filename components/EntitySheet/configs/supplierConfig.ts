@@ -1,6 +1,10 @@
 import { z } from "zod";
-import { EntitySheetConfig, commonFieldSchemas, transformStringField } from "./types";
-import { documentSchema } from "@/types";
+import {
+  EntitySheetConfig,
+  commonFieldSchemas,
+  transformStringField,
+} from "./types";
+import { documentSchema, fileSchema } from "@/types";
 
 const supplierInfoSchema = z.object({
   supplierName: z
@@ -16,7 +20,7 @@ const supplierInfoSchema = z.object({
   registrationNumber: z.string().optional(),
   website: z.string().url().optional().or(z.literal("")),
   description: z.string().optional(),
-  logo: z.union([z.string(), z.any(), z.null()]).optional(),
+  logo: z.union([z.string(), fileSchema, z.null()]).optional(),
 });
 
 const paymentTermsSchema = z.object({
@@ -72,6 +76,9 @@ export const supplierSchema = z.object({
   contractStartDate: z.string().optional(),
   contractEndDate: z.string().optional(),
 });
+
+export type SupplierFormData = z.infer<typeof supplierSchema>;
+export type CertificationFormData = z.infer<typeof certificationSchema>;
 
 export const supplierConfig: EntitySheetConfig = {
   entityType: "supplier",

@@ -1,6 +1,10 @@
 import { z } from "zod";
-import { EntitySheetConfig, commonFieldSchemas, transformStringField } from "./types";
-import { documentSchema } from "@/types";
+import {
+  EntitySheetConfig,
+  commonFieldSchemas,
+  transformStringField,
+} from "./types";
+import { documentSchema, fileSchema } from "@/types";
 
 const companyInfoSchema = z.object({
   companyName: z
@@ -17,7 +21,7 @@ const companyInfoSchema = z.object({
   employeeCount: z.number().optional(),
   website: z.string().url().optional().or(z.literal("")),
   description: z.string().optional(),
-  logo: z.union([z.string(), z.any(), z.null()]).optional(),
+  logo: z.union([z.string(), fileSchema, z.null()]).optional(),
 });
 
 const contactPersonSchema = z.object({
@@ -56,6 +60,9 @@ export const companySchema = z.object({
   rating: z.number().min(0).max(5).optional(),
   info: z.string().optional(),
 });
+
+export type CompanyFormData = z.infer<typeof companySchema>;
+export type ContactPersonFormData = z.infer<typeof contactPersonSchema>;
 
 export const companyConfig: EntitySheetConfig = {
   entityType: "company",
