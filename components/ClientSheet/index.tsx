@@ -1,5 +1,39 @@
 "use client";
 
+import EntitySheet from "@/components/EntitySheet";
+import { clientConfig } from "@/components/EntitySheet/configs/clientConfig";
+import { ClientAndDBData } from "@/types/client";
+
+/**
+ * ClientSheet maintenant utilise le nouveau système EntitySheet
+ * tout en gardant la même interface pour la compatibilité
+ */
+const ClientSheet = ({
+  client,
+  userRole,
+}: {
+  client?: ClientAndDBData;
+  userRole?: string;
+}) => {
+  return (
+    <EntitySheet
+      config={clientConfig}
+      entityData={client}
+      userRole={userRole}
+    />
+  );
+};
+
+export default ClientSheet;
+
+// ===============================================
+// Code original conservé en commentaire pour référence
+// Il peut être supprimé une fois la migration validée
+// ===============================================
+
+/*
+"use client";
+
 import { useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -28,7 +62,7 @@ import { Modal } from "@/components/ui/Modal";
 import Commercial from "./Commercial";
 import Family from "@/assets/Family";
 
-const ClientSheet = ({
+const ClientSheet_OLD = ({
   client,
   userRole,
 }: {
@@ -362,3 +396,4 @@ const ClientSheet = ({
 };
 
 export default ClientSheet;
+*/

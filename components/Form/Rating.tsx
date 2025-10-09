@@ -1,31 +1,37 @@
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import { Star } from "lucide-react";
-import { UseFormRegister } from "react-hook-form";
-import { ClientFormData } from "@/types/client";
+import { UseFormRegister, FieldValues } from "react-hook-form";
 import { twMerge } from "tailwind-merge";
 
-interface RatingProps {
-  name: keyof ClientFormData | `linkedClients.${number}.rating`;
+interface RatingProps<TFormData extends FieldValues = FieldValues> {
+  name: string;
   value: number;
-  register?: UseFormRegister<ClientFormData>;
+  register?: UseFormRegister<TFormData>;
   className?: {
     root?: string;
     item?: string;
   };
 }
 
-const Rating = ({ name, value, register, className }: RatingProps) => {
+const Rating = <TFormData extends FieldValues = FieldValues>({
+  name,
+  value,
+  register,
+  className
+}: RatingProps<TFormData>) => {
   return (
     <RadioGroup.Root
       defaultValue={String(value)}
       onValueChange={(newValue) => {
-        const event = {
-          target: {
-            name,
-            value: Number(newValue),
-          },
-        };
-        register?.(name).onChange(event);
+        if (register) {
+          const event = {
+            target: {
+              name,
+              value: Number(newValue),
+            },
+          };
+          register(name as never).onChange(event);
+        }
       }}
       className={twMerge("flex gap-1", className?.root)}
       aria-label="Rating"

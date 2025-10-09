@@ -370,6 +370,9 @@ export function LinkedClients({
       <Modal
         isOpen={isModalOpen}
         onClose={handleCloseModal}
+        classNames={{
+          content: "max-w-[120rem]",
+        }}
         title={
           existingClient
             ? "Modifier un client adjoint"

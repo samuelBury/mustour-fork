@@ -1,0 +1,226 @@
+"use client";
+
+import { EntitySheetProps, SectionConfig } from "./configs/types";
+import { useEntityForm } from "./hooks/useEntityForm";
+import Top from "../ClientSheet/Top";
+import Button from "@/components/Button";
+import BlockTitle from "@/components/BlockTitle";
+import { Modal } from "@/components/ui/Modal";
+import { Plus } from "lucide-react";
+import { useState } from "react";
+import { ClientAndDBData } from "@/types/client";
+
+// Import dynamic sections
+import DynamicSection from "./sections/DynamicSection";
+
+// Import existing sections (fallback for complex sections)
+import { SecondaryAddresses } from "../ClientSheet/SecondaryAddresses";
+import { LinkedClients } from "../ClientSheet/LinkedClients";
+import Commercial from "../ClientSheet/Commercial";
+
+const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
+  const [linkedClientsModalOpen, setLinkedClientsModalOpen] = useState(false);
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    getValues,
+    setValue,
+    errors,
+    isSubmitting,
+    onSubmit,
+    photo,
+    setPhoto,
+    error,
+    success,
+    setError,
+    setSuccess,
+    secondaryAddresses,
+    linkedEntities,
+    onDeleteDocument,
+    onDeleteSecondaryAddress,
+  } = useEntityForm({ config, entityData });
+
+  // Map section ID to component
+  const renderSection = (section: SectionConfig) => {
+    // Pour les sections avec champs définis, utiliser le rendu dynamique
+    if (section.fields && section.fields.length > 0) {
+      return (
+        <DynamicSection
+          section={section}
+          register={register}
+          control={control}
+          errors={errors}
+          watch={watch}
+          setValue={setValue}
+          photo={photo}
+          setPhoto={setPhoto}
+          onDeleteDocument={onDeleteDocument}
+        />
+      );
+    }
+
+    // Sections spéciales qui gardent leurs composants existants
+    switch (section.id) {
+      case "secondaryAddresses":
+        return (
+          <SecondaryAddresses
+            register={register}
+            errors={errors}
+            control={control}
+            getValues={getValues}
+            secondaryAddresses={secondaryAddresses.fields}
+            removeSecondaryAddress={secondaryAddresses.remove}
+            onDelete={onDeleteSecondaryAddress}
+          />
+        );
+
+      case "linkedClients":
+        if (config.entityType === "client") {
+          return (
+            <LinkedClients
+              onDeleteDocument={onDeleteDocument}
+              control={control}
+              setValue={setValue}
+              errors={errors}
+              setIsModalOpen={setLinkedClientsModalOpen}
+              isModalOpen={linkedClientsModalOpen}
+              removeLinkedClient={(id: string, index: number) => {
+                if (id) {
+                  const linkedClients = getValues("linkedClients");
+                  linkedClients[index].isActive = false;
+                  setValue("linkedClients", linkedClients);
+                } else {
+                  linkedEntities.remove(index);
+                }
+              }}
+              currentClientId={entityData?.id as string | undefined}
+              userRole={userRole}
+            />
+          );
+        }
+        return null;
+
+      case "commercial":
+        return <Commercial {...(entityData as ClientAndDBData)} />;
+
+      case "contactPersons":
+      case "paymentTerms":
+      case "certifications":
+        // Placeholder for future implementation
+        return (
+          <div className="p-4 bg-gray-50 rounded">
+            <p className="text-gray-500">
+              Section {section.title} - À implémenter
+            </p>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="w-full flex-wrap flex gap-4">
+      <Top client={entityData as ClientAndDBData} />
+      <form
+        onSubmit={handleSubmit(onSubmit, (errors) => {
+          console.log("Form errors:", errors);
+        })}
+        className="flex flex-col justify-end w-full p-6 gap-6"
+      >
+        {/* Render sections based on configuration */}
+        {config.sections.map((section) => {
+          const content = renderSection(section);
+
+          // Some sections are rendered without BlockTitle wrapper
+          if (
+            ["personal", "companyInfo", "supplierInfo"].includes(section.id)
+          ) {
+            return <div key={section.id}>{content}</div>;
+          }
+
+          return (
+            <BlockTitle
+              key={section.id}
+              color={section.color || "#166678"}
+              classNames={section.className || { title: "text-white" }}
+              title={section.title}
+              defaultFolded={section.defaultFolded}
+              forceCanBeFolded={
+                section.id === "secondaryAddresses" &&
+                secondaryAddresses.fields.length > 0
+              }
+              actionButton={
+                (section.id === "secondaryAddresses" ||
+                  section.id === "linkedClients" ||
+                  section.id === "contactPersons" ||
+                  section.id === "certifications") && (
+                  <Button
+                    type="button"
+                    variant="transparent"
+                    size="md"
+                    icon={Plus}
+                    className="w-fit"
+                    onClick={() => {
+                      if (section.id === "secondaryAddresses") {
+                        secondaryAddresses.append({
+                          address: "",
+                          postalCode: "",
+                          city: "",
+                          country: "",
+                          phone: "",
+                          email: "",
+                          fax: "",
+                        });
+                      } else if (section.id === "linkedClients") {
+                        setLinkedClientsModalOpen(true);
+                      }
+                      // Handle other dynamic sections
+                    }}
+                  />
+                )
+              }
+            >
+              {content}
+            </BlockTitle>
+          );
+        })}
+
+        {/* Submit button */}
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          className={`ml-auto bg-[#0D7D4C] hover:bg-[#0a6b41] text-white px-6 ${
+            isSubmitting ? "opacity-50" : ""
+          }`}
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Enregistrement en cours..." : "Enregistrer"}
+        </Button>
+      </form>
+
+      {/* Success Modal */}
+      {success && (
+        <Modal isOpen={true} onClose={() => setSuccess(false)} title="Succès">
+          <div className="text-green-500">
+            {config.messages?.success ||
+              `${config.entityLabel} enregistré(e) avec succès`}
+          </div>
+        </Modal>
+      )}
+
+      {/* Error Modal */}
+      {error && (
+        <Modal isOpen={true} onClose={() => setError(null)} title="Erreur">
+          <div className="text-red-500">{error}</div>
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+export default EntitySheet;

@@ -21,6 +21,7 @@ export const mockTrip: Trip = {
   type: "",
   information: "",
   photo: "",
+  temporaryProducts: null,
 };
 
 export const mockClient: Client = {
