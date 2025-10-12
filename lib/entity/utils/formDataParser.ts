@@ -1,0 +1,239 @@
+import { TO_DELETE } from "@/app/constants/client";
+import { EntityType, EntityFormDataParsed } from "@/types/entity";
+import { LinkedClientFormData, SecondaryAddress } from "@/types/client";
+
+/**
+ * Generic form data parser for entity operations
+ * Converts FormData to typed objects for any entity type
+ */
+
+/**
+ * Parse form data for entity operations
+ */
+export async function parseEntityFormData(
+  request: Request,
+  entityType: EntityType
+): Promise<EntityFormDataParsed> {
+  const input = await request.formData();
+  // Parse common fields
+  const documents = input.getAll("documents");
+  const documentsToDelete = JSON.parse(
+    input.get("documentsToDelete")?.toString() || "[]"
+  );
+
+  // Parse linked entities data
+  const linkedEntitiesData = JSON.parse(
+    input.get("linkedClients")?.toString() || "[]"
+  );
+  const linkedEntitiesFiles = input.getAll("linkedClientsFiles");
+
+  // Process linked entities with their files
+  const linkedEntities = processLinkedEntitiesData(
+    linkedEntitiesData,
+    linkedEntitiesFiles,
+    input
+  );
+
+  // Parse secondary addresses
+  const secondaryAddresses: SecondaryAddress[] = JSON.parse(
+    input.get("secondaryAddresses")?.toString() || "[]"
+  );
+
+  const secondaryAddressesToDelete = JSON.parse(
+    input.get("secondaryAddressesToDelete")?.toString() || "[]"
+  );
+
+  // Get photo file
+  const photoFile = input.get("photo") as File | null;
+
+  // Parse entity-specific fields based on type
+  const entityData = parseEntitySpecificFields(input, entityType);
+
+  return {
+    ...entityData,
+    linkedClients: linkedEntities,
+    secondaryAddresses,
+    secondaryAddressesToDelete,
+    photoFile,
+    documentFiles: documents as (File | string)[],
+    documentsToDelete,
+  };
+}
+
+/**
+ * Process linked entities data with their associated files
+ */
+function processLinkedEntitiesData(
+  linkedEntitiesData: LinkedClientFormData[],
+  linkedEntitiesFiles: FormDataEntryValue[],
+  input: FormData
+): LinkedClientFormData[] {
+  return linkedEntitiesData.map((entity: LinkedClientFormData) => {
+    // Get the photo specific to this linked entity
+    const entityPhoto = input.get(`linkedClientPhoto_${entity.id}`);
+
+    // Process documents for this linked entity
+    const entityFiles = entity.documents?.map((doc) => {
+      if (doc.url.startsWith("blob:")) {
+        const file = linkedEntitiesFiles.find(
+          (f): f is File =>
+            f instanceof File && f.name === doc.name && f.size === doc.size
+        );
+        if (file) {
+          return {
+            ...doc,
+            file,
+          };
+        }
+      }
+      return doc;
+    });
+
+    return {
+      ...entity,
+      documents: entityFiles || [],
+      photo: entityPhoto instanceof File ? entityPhoto : entity.photo,
+    };
+  });
+}
+
+/**
+ * Parse entity-specific fields based on entity type
+ */
+function parseEntitySpecificFields(
+  input: FormData,
+  entityType: EntityType
+): Record<string, unknown> {
+  if (entityType === "client") {
+    return parseClientFields(input);
+  }
+
+  // Future entity types will be handled here
+  throw new Error(
+    `Form data parsing not implemented for entity type: ${entityType}`
+  );
+}
+
+/**
+ * Parse client-specific fields
+ */
+function parseClientFields(input: FormData): Record<string, unknown> {
+  return {
+    firstName: input.get("firstName")?.toString() || "",
+    lastName: input.get("lastName")?.toString() || "",
+    civility: input.get("civility")?.toString() || "",
+    birthDate: input.get("birthDate")?.toString(),
+    birthPlace: input.get("birthPlace")?.toString() || "",
+    nationality: input.get("nationality")?.toString() || "",
+    profession: input.get("profession")?.toString() || "",
+    rating: Number(input.get("rating")?.toString() || "0"),
+    address: input.get("address")?.toString() || "",
+    postalCode: input.get("postalCode")?.toString() || "",
+    city: input.get("city")?.toString() || "",
+    country: input.get("country")?.toString() || "",
+    info: input.get("info")?.toString() || "",
+    phone: input.get("phone")?.toString() || "",
+    homePhone: input.get("homePhone")?.toString() || "",
+    officePhone: input.get("officePhone")?.toString() || "",
+    email: input.get("email")?.toString() || "",
+  };
+}
+
+/**
+ * Validate form data against entity schema
+ */
+export function validateEntityFormData(
+  data: EntityFormDataParsed,
+  entityType: EntityType
+): { isValid: boolean; errors?: Record<string, string> } {
+  // For now, basic validation
+  // In the future, this will use Zod schemas from entityFactory
+
+  if (entityType === "client") {
+    const errors: Record<string, string> = {};
+
+    if (!data.firstName) {
+      errors.firstName = "Le prénom est requis";
+    }
+    if (!data.lastName) {
+      errors.lastName = "Le nom est requis";
+    }
+    if (!data.address) {
+      errors.address = "L'adresse est requise";
+    }
+    if (!data.postalCode) {
+      errors.postalCode = "Le code postal est requis";
+    }
+    if (!data.city) {
+      errors.city = "La ville est requise";
+    }
+    if (!data.country) {
+      errors.country = "Le pays est requis";
+    }
+
+    return {
+      isValid: Object.keys(errors).length === 0,
+      errors: Object.keys(errors).length > 0 ? errors : undefined,
+    };
+  }
+
+  return { isValid: true };
+}
+
+/**
+ * Transform form data before saving to database
+ */
+export function transformEntityFormData(
+  data: EntityFormDataParsed,
+  entityType: EntityType
+): EntityFormDataParsed {
+  // Apply transformations based on entity type
+  if (entityType === "client") {
+    return {
+      ...data,
+      // Convert strings to lowercase and trim
+      firstName:
+        typeof data.firstName === "string"
+          ? data.firstName.toLowerCase().trim()
+          : data.firstName,
+      lastName:
+        typeof data.lastName === "string"
+          ? data.lastName.toLowerCase().trim()
+          : data.lastName,
+      city:
+        typeof data.city === "string"
+          ? data.city.toLowerCase().trim()
+          : data.city,
+      // Ensure rating is a number
+      rating:
+        typeof data.rating === "number"
+          ? data.rating
+          : Number(data.rating) || 0,
+    };
+  }
+
+  return data;
+}
+
+/**
+ * Extract unique identifiers for duplicate checking
+ */
+export function extractUniqueIdentifiers(
+  data: EntityFormDataParsed,
+  entityType: EntityType
+): Record<string, unknown> {
+  if (entityType === "client") {
+    return {
+      firstName: data.firstName,
+      lastName: data.lastName,
+      address: data.address,
+      postalCode: data.postalCode,
+      city: data.city,
+      country: data.country,
+    };
+  }
+
+  throw new Error(
+    `Unique identifiers not defined for entity type: ${entityType}`
+  );
+}

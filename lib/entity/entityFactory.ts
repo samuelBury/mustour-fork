@@ -1,0 +1,174 @@
+import { PrismaClient } from "@prisma/client";
+import { db } from "@/lib/database/db";
+import { EntityType, EntityModel, EntityConfig } from "@/types/entity";
+import { clientSchema, linkedClientSchema, secondaryAddressSchema } from "@/types/client";
+
+/**
+ * Entity configurations - defines how each entity type behaves
+ * Object-based architecture for easy extension
+ */
+const entityConfigurations: Record<EntityType, EntityConfig> = {
+  client: {
+    entityType: "client",
+    tableName: "client",
+    referencePrefix: "CLI",
+    features: {
+      hasLinkedEntities: true,
+      hasSecondaryAddresses: true,
+      hasDocuments: true,
+      hasPhoto: true,
+      hasRating: true,
+      hasCommercialTracking: true,
+    },
+    validation: {
+      mainSchema: clientSchema,
+      linkedSchema: linkedClientSchema,
+      secondaryAddressSchema: secondaryAddressSchema,
+    },
+  },
+};
+
+/**
+ * Model getters - maps entity types to their Prisma models
+ */
+const modelGetters: Record<EntityType, (prisma: PrismaClient) => EntityModel> = {
+  client: (prisma) => prisma.client as unknown as EntityModel,
+};
+
+/**
+ * Linked entity model getters
+ */
+const linkedEntityModelGetters: Record<EntityType, (prisma: PrismaClient) => unknown> = {
+  client: (prisma) => prisma.payerLink,
+};
+
+/**
+ * Document relation field mappings
+ */
+const documentRelationFields: Record<EntityType, string> = {
+  client: "clientId",
+};
+
+/**
+ * Secondary address relation field mappings
+ */
+const secondaryAddressRelationFields: Record<EntityType, string> = {
+  client: "clientId",
+};
+
+/**
+ * Factory class for getting the appropriate Prisma model based on entity type
+ * Uses object-based architecture for clean extension
+ */
+export class EntityFactory {
+  private prisma: PrismaClient;
+  private configs: Record<EntityType, EntityConfig>;
+  private models: Record<EntityType, (prisma: PrismaClient) => EntityModel>;
+
+  constructor(prisma: PrismaClient = db) {
+    this.prisma = prisma;
+    this.configs = entityConfigurations;
+    this.models = modelGetters;
+  }
+
+  /**
+   * Get the configuration for an entity type
+   */
+  getConfig(entityType: EntityType): EntityConfig {
+    const config = this.configs[entityType];
+    if (!config) {
+      throw new Error(`Entity type "${entityType}" is not supported`);
+    }
+    return config;
+  }
+
+  /**
+   * Get the Prisma model for a given entity type
+   */
+  getModel(entityType: EntityType): EntityModel {
+    const modelGetter = this.models[entityType];
+    if (!modelGetter) {
+      throw new Error(`Entity type "${entityType}" is not supported`);
+    }
+    return modelGetter(this.prisma);
+  }
+
+  /**
+   * Get the document relation field name
+   */
+  getDocumentRelationField(entityType: EntityType): string {
+    const field = documentRelationFields[entityType];
+    if (!field) {
+      throw new Error(`Entity type "${entityType}" does not support documents`);
+    }
+    return field;
+  }
+
+  /**
+   * Get the secondary address relation field name
+   */
+  getSecondaryAddressRelationField(entityType: EntityType): string {
+    const field = secondaryAddressRelationFields[entityType];
+    if (!field) {
+      throw new Error(`Entity type "${entityType}" does not support secondary addresses`);
+    }
+    return field;
+  }
+
+  /**
+   * Get the linked entity model
+   */
+  getLinkedEntityModel(entityType: EntityType) {
+    const modelGetter = linkedEntityModelGetters[entityType];
+    if (!modelGetter) {
+      throw new Error(`Entity type "${entityType}" does not support linked entities`);
+    }
+    return modelGetter(this.prisma);
+  }
+
+  /**
+   * Get the reference prefix for an entity type
+   */
+  getReferencePrefix(entityType: EntityType): string {
+    return this.getConfig(entityType).referencePrefix;
+  }
+
+  /**
+   * Check if an entity type supports a specific feature
+   */
+  hasFeature(entityType: EntityType, feature: keyof EntityConfig["features"]): boolean {
+    const config = this.getConfig(entityType);
+    return config.features[feature] || false;
+  }
+
+  /**
+   * Get all features for an entity type
+   */
+  getFeatures(entityType: EntityType): EntityConfig["features"] {
+    return this.getConfig(entityType).features;
+  }
+
+  /**
+   * Get validation schemas for an entity type
+   */
+  getValidationSchemas(entityType: EntityType): EntityConfig["validation"] {
+    return this.getConfig(entityType).validation;
+  }
+
+  /**
+   * Get the database connection for transactions
+   */
+  getDatabase(): PrismaClient {
+    return this.prisma;
+  }
+
+  /**
+   * Create a new factory instance with a transaction prisma client
+   */
+  withTransaction(prisma: PrismaClient): EntityFactory {
+    return new EntityFactory(prisma);
+  }
+}
+
+// Export a singleton instance
+export const entityFactory = new EntityFactory();

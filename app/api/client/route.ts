@@ -3,26 +3,32 @@ import { validateSession } from "@/lib/lucia";
 import { logger } from "@/utils/logger";
 import { NextResponse } from "next/server";
 import { errors } from "@/app/constants/client";
-import {
-  checkClientExists,
-  processLinkedClients,
-  createMainClient,
-  createSecondaryAddresses,
-  createPayerLinks,
-} from "@/lib/request";
-import { generateClientReference } from "@/lib/reference";
-import {
-  formDataToObject,
-  deleteAndUploadPhoto,
-  deleteAndUploadDocuments,
-} from "./util";
+
+// Old imports - keeping commented for reference
+// import {
+//   checkClientExists,
+//   processLinkedClients,
+//   createMainClient,
+//   createSecondaryAddresses,
+//   createPayerLinks,
+// } from "@/lib/request";
+// import { generateClientReference } from "@/lib/reference";
+// import {
+//   formDataToObject,
+//   deleteAndUploadPhoto,
+//   deleteAndUploadDocuments,
+// } from "./util";
+
+// New entity system imports
+import { entityService } from "@/services/entity/entity.service";
+import { parseEntityFormData } from "@/lib/entity/utils/formDataParser";
+import { EntityType } from "@/types/entity";
 
 import { isEmpty } from "@/utils/checker";
 import { PrismaClient } from "@prisma/client";
 
 export async function POST(request: Request) {
   const { user } = await validateSession();
-  const input = await formDataToObject(request);
 
   if (!user) {
     return NextResponse.json(
@@ -32,6 +38,31 @@ export async function POST(request: Request) {
   }
 
   try {
+    // Parse form data using new entity system
+    const entityType: EntityType = "client";
+    const input = await parseEntityFormData(request, entityType);
+
+    // Use new entity service for creation
+    const result = await entityService.create(
+      entityType,
+      input,
+      user.organizationId,
+      user.id
+    );
+
+    if (!result.success) {
+      const statusCode = result.code === "ENTITY_ALREADY_EXISTS" ? 409 : 500;
+      return NextResponse.json(
+        { code: result.code || errors.SERVER_ERROR.code, error: result.error },
+        { status: statusCode }
+      );
+    }
+
+    return NextResponse.json(result.data, { status: 201 });
+
+    /* OLD IMPLEMENTATION - KEPT FOR REFERENCE
+    const input = await formDataToObject(request);
+
     const existingClient = await checkClientExists(input);
     if (existingClient) {
       return NextResponse.json(
@@ -102,6 +133,7 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(result, { status: 201 });
+    */
   } catch (error) {
     // its due to a prisma error with nextjs 15 and react 19
     if (error instanceof Error) {
@@ -110,7 +142,7 @@ export async function POST(request: Request) {
 
     logger({ message: `Error creating client`, context: error }).error();
     return NextResponse.json(
-      { code: errors.SERVER_ERROR.code, error: error.message },
+      { code: errors.SERVER_ERROR.code, error: error instanceof Error ? error.message : "Unknown error" },
       { status: 500 }
     );
   }

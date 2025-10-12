@@ -71,6 +71,7 @@ export function LinkedClients({
   const [photo, setPhoto] = useState<File | typeof TO_DELETE | string | null>(
     existingClient?.photo || null
   );
+
   const { fields, append, remove, update } = useFieldArray({
     control,
     name: "linkedClients",
@@ -169,7 +170,7 @@ export function LinkedClients({
     append({
       ...data,
       isActive: true,
-      photo: photo,
+      photo: photo, 
       id: data.id || tempId,
     });
     resetLinked();
@@ -183,7 +184,7 @@ export function LinkedClients({
       update(editingIndex, {
         ...data,
         isActive: true,
-        photo: photo,
+        photo: photo, 
         id: fields[editingIndex].id,
         dbId: fields[editingIndex].dbId,
       });
@@ -227,7 +228,9 @@ export function LinkedClients({
           >
             <Image
               src={
-                typeof client.photo === "string"
+                typeof client.photo === "string" &&
+                client.photo &&
+                client.photo !== TO_DELETE
                   ? client.photo
                   : client.photo instanceof File
                   ? URL.createObjectURL(client.photo)

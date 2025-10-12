@@ -3,17 +3,24 @@ import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
 import { logger } from "@/utils/logger";
 import { NextResponse } from "next/server";
-import {
-  processLinkedClients,
-  upsertPayerLinks,
-  upsertSecondaryAddresses,
-  validateOrganizationAccess,
-} from "@/lib/request";
-import {
-  formDataToObject,
-  deleteAndUploadPhoto,
-  deleteAndUploadDocuments,
-} from "../util";
+
+// Old imports - keeping commented for reference
+// import {
+//   processLinkedClients,
+//   upsertPayerLinks,
+//   upsertSecondaryAddresses,
+//   validateOrganizationAccess,
+// } from "@/lib/request";
+// import {
+//   formDataToObject,
+//   deleteAndUploadPhoto,
+//   deleteAndUploadDocuments,
+// } from "../util";
+
+// New entity system imports
+import { entityService } from "@/services/entity/entity.service";
+import { parseEntityFormData } from "@/lib/entity/utils/formDataParser";
+import { EntityType } from "@/types/entity";
 
 import { PrismaClient } from "@prisma/client";
 
@@ -32,6 +39,33 @@ export async function PUT(
   }
 
   try {
+    // Parse form data using new entity system
+    const entityType: EntityType = "client";
+    const input = await parseEntityFormData(request, entityType);
+
+    // Use new entity service for update
+    const result = await entityService.update(
+      entityType,
+      id,
+      input,
+      user.id
+    );
+
+    if (!result.success) {
+      const statusCode =
+        result.code === "UNAUTHORIZED" ? 401 :
+        result.code === "ENTITY_ALREADY_EXISTS" ? 409 :
+        result.code === "ENTITY_NOT_FOUND" ? 404 : 500;
+
+      return NextResponse.json(
+        { code: result.code || errors.SERVER_ERROR.code, error: result.error },
+        { status: statusCode }
+      );
+    }
+
+    return NextResponse.json(result.data, { status: 200 });
+
+    /* OLD IMPLEMENTATION - KEPT FOR REFERENCE
     const hasAccess = await validateOrganizationAccess(user.id, id);
 
     if (!hasAccess) {
@@ -166,6 +200,7 @@ export async function PUT(
     }
 
     return NextResponse.json(result, { status: 200 });
+    */
   } catch (error) {
     if (error instanceof Error) {
       console.log("Error: ", error.stack);
