@@ -26,17 +26,11 @@ export async function generateEntityReference({
   isMainEntity?: boolean;
   mainEntityStartNumber?: number;
 }): Promise<EntityReferenceValues> {
-  const factory = entityFactory;
-  const prefix = factory.getReferencePrefix(entityType);
-  const currentYear = new Date().getFullYear();
-
   if (entityType === "client") {
     return generateClientReference({
       organizationId,
-      isMainEntity,
-      mainEntityStartNumber,
-      prefix,
-      currentYear,
+      isMainClient: isMainEntity,
+      mainClientStartNumber: mainEntityStartNumber,
     });
   }
 
@@ -46,68 +40,74 @@ export async function generateEntityReference({
 /**
  * Generate reference for client entity
  */
-async function generateClientReference({
+export async function generateClientReference({
   organizationId,
-  isMainEntity,
-  mainEntityStartNumber,
-  prefix,
-  currentYear,
+  isMainClient,
+  mainClientStartNumber,
 }: {
   organizationId: string;
-  isMainEntity: boolean;
-  mainEntityStartNumber?: number;
-  prefix: string;
-  currentYear: number;
+  isMainClient: boolean;
+  mainClientStartNumber?: number;
 }): Promise<EntityReferenceValues> {
-  // Get the last client created for this organization
-  const lastClient = await db.client.findFirst({
-    where: { organizationId },
-    orderBy: { startNumber: "desc" },
-  }) as ClientWithNumbers | null;
+  // Use entityFactory to get reference config from database
+  const referenceConfig = await entityFactory.getReferenceConfig(
+    "client",
+    organizationId
+  );
+
 
   let startNumber: number;
   let familyNumber: number;
-  let fetishNumber: number;
 
-  if (isMainEntity) {
-    // For main clients, increment from the last client
-    startNumber = (lastClient?.startNumber || 0) + 1;
-    familyNumber = startNumber;
-    fetishNumber = startNumber;
+  console.log({ isMainClient, mainClientStartNumber });
+
+  if (isMainClient) {
+    const lastMainClient = await db.client.findFirst({
+      where: {
+        organizationId,
+        familyNumber: 1,
+      },
+      orderBy: {
+        startNumber: "desc",
+      },
+    });
+
+    startNumber = lastMainClient
+      ? lastMainClient.startNumber + 1
+      : referenceConfig?.startNumber || 1;
+    familyNumber = 1;
   } else {
-    // For linked clients, use the main client's numbers
-    if (!mainEntityStartNumber) {
-      throw new Error("Main entity start number is required for linked entities");
+    if (!mainClientStartNumber) {
+      throw new Error(
+        "Main client start number is required for linked clients"
+      );
     }
+    startNumber = mainClientStartNumber;
 
-    // Find the last linked client with the same family number
     const lastLinkedClient = await db.client.findFirst({
       where: {
         organizationId,
-        familyNumber: mainEntityStartNumber,
-        startNumber: { not: mainEntityStartNumber },
+        startNumber: mainClientStartNumber,
+        NOT: {
+          familyNumber: 1,
+        },
       },
-      orderBy: { fetishNumber: "desc" },
-    }) as ClientWithNumbers | null;
+      orderBy: {
+        familyNumber: "desc",
+      },
+    });
 
-    startNumber = mainEntityStartNumber;
-    familyNumber = mainEntityStartNumber;
-
-    // Increment fetish number for linked clients
-    if (lastLinkedClient) {
-      fetishNumber = lastLinkedClient.fetishNumber + 1;
-    } else {
-      // First linked client gets fetishNumber = familyNumber + 1
-      fetishNumber = mainEntityStartNumber + 1;
-    }
+    familyNumber = lastLinkedClient ? lastLinkedClient.familyNumber + 1 : 2;
   }
 
+  const currentYear = new Date().getFullYear();
+
   return {
-    prefix,
+    prefix: referenceConfig?.prefix || "26",
     startNumber,
+    year: referenceConfig?.currentYear ? currentYear : null,
+    fetishNumber: referenceConfig?.fetishNumber || 1,
     familyNumber,
-    fetishNumber,
-    year: currentYear,
   };
 }
 

@@ -168,6 +168,38 @@ export class EntityFactory {
   withTransaction(prisma: PrismaClient): EntityFactory {
     return new EntityFactory(prisma);
   }
+
+  /**
+   * Get reference configuration from database for an entity type
+   * For client entity, fetches config from settings table
+   * Returns null if no config found (will use default values)
+   */
+  async getReferenceConfig(
+    entityType: EntityType,
+    organizationId: string
+  ): Promise<{
+    prefix: string;
+    startNumber: number;
+    currentYear: boolean;
+    fetishNumber: number;
+  } | null> {
+    if (entityType === "client") {
+      const settings = await this.prisma.settings.findFirst({
+        where: {
+          organizationId,
+          key: "reference",
+        },
+        include: {
+          reference: true,
+        },
+      });
+      return settings?.reference || null;
+    }
+
+    // For other entity types, return null
+    // They will use static config or their own logic
+    return null;
+  }
 }
 
 // Export a singleton instance
