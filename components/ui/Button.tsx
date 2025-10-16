@@ -1,6 +1,23 @@
 import React from "react";
 import Icon from "@/components/ui/Icon";
 import Link from "next/link";
+
+interface ButtonProps {
+  text?: string;
+  type?: "button" | "submit" | "reset";
+  isLoading?: boolean;
+  disabled?: boolean;
+  className?: string;
+  children?: React.ReactNode;
+  icon?: string;
+  loadingClass?: string;
+  iconPosition?: "left" | "right";
+  iconClass?: string;
+  link?: string;
+  onClick?: () => void;
+  div?: boolean;
+}
+
 function Button({
   text,
   type = "button",
@@ -15,7 +32,7 @@ function Button({
   link,
   onClick,
   div,
-}) {
+}: ButtonProps) {
   return (
     <>
       {!link && !div && (
@@ -40,12 +57,12 @@ function Button({
                   className={`
           ${iconPosition === "right" ? "order-1 ltr:ml-2 rtl:mr-2" : " "}
           ${text && iconPosition === "left" ? "ltr:mr-2 rtl:ml-2" : ""}
-          
+
           ${iconClass}
-          
+
           `}
                 >
-                  <Icon icon={icon} />
+                  <Icon icon={icon} className="" width={undefined} rotate={undefined} hFlip={undefined} vFlip={undefined} />
                 </span>
               )}
               <span>{text}</span>
@@ -101,12 +118,12 @@ function Button({
                   className={`
           ${iconPosition === "right" ? "order-1 ltr:ml-2 rtl:mr-2" : " "}
           ${text && iconPosition === "left" ? "ltr:mr-2 rtl:ml-2" : ""}
-          
+
           ${iconClass}
-          
+
           `}
                 >
-                  <Icon icon={icon} />
+                  <Icon icon={icon} className="" width={undefined} rotate={undefined} hFlip={undefined} vFlip={undefined} />
                 </span>
               )}
               <span>{text}</span>
@@ -162,12 +179,12 @@ function Button({
                   className={`
           ${iconPosition === "right" ? "order-1 ltr:ml-2 rtl:mr-2" : " "}
           ${text && iconPosition === "left" ? "ltr:mr-2 rtl:ml-2" : ""}
-          
+
           ${iconClass}
-          
+
           `}
                 >
-                  <Icon icon={icon} />
+                  <Icon icon={icon} className="" width={undefined} rotate={undefined} hFlip={undefined} vFlip={undefined} />
                 </span>
               )}
               <span>{text}</span>

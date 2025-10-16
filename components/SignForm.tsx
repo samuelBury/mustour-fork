@@ -4,7 +4,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import Button from "@/components/ui/button";
+import Button from "@/components/ui/Button";
 import {
   Form,
   FormControl,
@@ -244,15 +244,8 @@ export function SignForm() {
             </Link>
           </div>
           <div className="mb-6 mt-6">
-            <Button type="submit" disabled={isLoading} className="w-full">
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Chargement...
-                </>
-              ) : (
-                "Connexion"
-              )}
+            <Button type="submit" disabled={isLoading} isLoading={isLoading} className="w-full">
+              Connexion
             </Button>
           </div>
         </form>

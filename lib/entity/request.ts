@@ -279,32 +279,30 @@ async function addLinkedEntity({
 
     console.log("linkedEntity", linkedEntity);
 
-    // Handle photo
-    if (linkedEntity.photo instanceof File) {
-      const photoUrl = await deleteAndUploadPhoto({
-        photoFile: linkedEntity.photo,
-        entityId: client.id,
-        entityType,
-        createdBy: user.id,
-        prisma: db,
-      });
+    // Prepare upload promises to run in parallel
+    const uploadPromises: Promise<unknown>[] = [];
 
-      if (photoUrl) {
-        await db.client.update({
-          where: { id: client.id },
-          data: { photo: photoUrl },
-        });
-      }
-    } else if (linkedEntity.photo === TO_DELETE) {
-      // deleteAndUploadPhoto will handle both file deletion and DB update
-      await deleteAndUploadPhoto({
+    // Handle photo
+    let photoUploadPromise: Promise<string | undefined> | null = null;
+    if (linkedEntity.photo instanceof File) {
+      photoUploadPromise = deleteAndUploadPhoto({
         photoFile: linkedEntity.photo,
         entityId: client.id,
         entityType,
         createdBy: user.id,
         prisma: db,
       });
-      // No need for second update, deleteAndUploadPhoto already sets photo to null
+      uploadPromises.push(photoUploadPromise);
+    } else if (linkedEntity.photo === TO_DELETE) {
+      uploadPromises.push(
+        deleteAndUploadPhoto({
+          photoFile: linkedEntity.photo,
+          entityId: client.id,
+          entityType,
+          createdBy: user.id,
+          prisma: db,
+        })
+      );
     }
 
     // Handle documents
@@ -316,13 +314,29 @@ async function addLinkedEntity({
         return doc.url;
       });
 
-      await deleteAndUploadDocuments({
-        documentFiles,
-        entityId: client.id,
-        entityType,
-        createdBy: user.id,
-        prisma: db,
-      });
+      uploadPromises.push(
+        deleteAndUploadDocuments({
+          documentFiles,
+          entityId: client.id,
+          entityType,
+          createdBy: user.id,
+          prisma: db,
+        })
+      );
+    }
+
+    // Wait for all uploads in parallel
+    await Promise.all(uploadPromises);
+
+    // Update photo URL if needed
+    if (photoUploadPromise && linkedEntity.photo instanceof File) {
+      const photoUrl = await photoUploadPromise;
+      if (photoUrl) {
+        await db.client.update({
+          where: { id: client.id },
+          data: { photo: photoUrl },
+        });
+      }
     }
 
     return client;

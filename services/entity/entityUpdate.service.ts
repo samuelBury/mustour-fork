@@ -90,12 +90,79 @@ class EntityUpdateService {
         };
       }
 
+      // Get current entity BEFORE transaction (needed for processLinkedEntities)
+      const model = this.factory.getModel(entityType);
+      const currentEntity = await model.findUnique({
+        where: { id: entityId },
+      });
+
+      if (!currentEntity) {
+        return {
+          success: false,
+          error: "Entity not found",
+          code: "ENTITY_NOT_FOUND",
+        };
+      }
+
+      const clientEntity = currentEntity as ClientEntity;
+
+      // ========== FILE OPERATIONS BEFORE TRANSACTION ==========
+
+      // Process linked entities
+      let linkedEntitiesResults = [];
+      console.log("input.linkedClients", input.linkedClients);
+      if (input.linkedClients) {
+        linkedEntitiesResults = await processLinkedEntities({
+          entityType,
+          linkedEntities: input.linkedClients,
+          mainEntityStartNumber: clientEntity.startNumber,
+          documentsToDelete: input.documentsToDelete,
+          prisma: db, // Use db, NOT transaction prisma
+        });
+      }
+
+      // Prepare upload promises to run in parallel
+      const uploadPromises: Promise<unknown>[] = [];
+
+      // Handle photo update
+      let photoUploadPromise: Promise<string | undefined> | null = null;
+      if (input.photoFile) {
+        photoUploadPromise = deleteAndUploadPhoto({
+          photoFile: input.photoFile,
+          entityId,
+          entityType,
+          createdBy: userId,
+          prisma: db, // Use db, NOT transaction prisma
+        });
+        uploadPromises.push(photoUploadPromise);
+      }
+
+      // Handle documents
+      uploadPromises.push(
+        deleteAndUploadDocuments({
+          documentFiles: input.documentFiles || [],
+          documentsToDelete: input.documentsToDelete,
+          entityId,
+          entityType,
+          createdBy: userId,
+          prisma: db, // Use db, NOT transaction prisma
+        })
+      );
+
+      // Wait for all uploads in parallel
+      await Promise.all(uploadPromises);
+
+      // Get photoUrl from promise if it was uploaded
+      const photoUrl = photoUploadPromise ? await photoUploadPromise : undefined;
+
+      // ========== TRANSACTION: ONLY DATABASE OPERATIONS ==========
+
       const result = await db.$transaction(async (prisma: PrismaClient) => {
         const transactionFactory = this.factory.withTransaction(prisma);
-        const model = transactionFactory.getModel(entityType);
+        const transactionModel = transactionFactory.getModel(entityType);
 
-        // Get current entity
-        const entity = await model.findUnique({
+        // Get current entity again to ensure it still exists
+        const entity = await transactionModel.findUnique({
           where: { id: entityId },
         });
 
@@ -116,48 +183,12 @@ class EntityUpdateService {
           });
         }
 
-        // Process linked entities
-        let linkedEntitiesResults = [];
-        console.log("input.linkedClients", input.linkedClients);
-        if (input.linkedClients) {
-          const clientEntity = entity as ClientEntity;
-          linkedEntitiesResults = await processLinkedEntities({
-            entityType,
-            linkedEntities: input.linkedClients,
-            mainEntityStartNumber: clientEntity.startNumber,
-            documentsToDelete: input.documentsToDelete,
-            prisma,
-          });
-        }
-
-        // Handle photo update
-        let photoUrl: string | undefined;
-        if (input.photoFile) {
-          photoUrl = await deleteAndUploadPhoto({
-            photoFile: input.photoFile,
-            entityId,
-            entityType,
-            createdBy: userId,
-            prisma,
-          });
-        }
-
-        // Handle documents
-        await deleteAndUploadDocuments({
-          documentFiles: input.documentFiles || [],
-          documentsToDelete: input.documentsToDelete,
-          entityId,
-          entityType,
-          createdBy: userId,
-          prisma,
-        });
-
-        // Update main entity
+        // Update main entity (with photoUrl from earlier uploads)
         const updatedEntity = await this.updateEntityData(
           entityType,
           entityId,
           input,
-          photoUrl,
+          photoUrl, // photoUrl from uploads done before transaction
           prisma
         );
 
@@ -171,22 +202,24 @@ class EntityUpdateService {
           });
         }
 
-        // Update entity links
-        if (input.linkedClients && input.linkedClients.length > 0) {
-          await upsertEntityLinks({
-            entityType,
-            mainEntityId: entityId,
-            linkedEntitiesResults,
-            linkedEntities: input.linkedClients,
-            prisma,
-          });
-        }
-
         return updatedEntity;
       });
 
       if (result && typeof result === "object" && "error" in result) {
         return result as EntityOperationResult;
+      }
+
+      // ========== AFTER TRANSACTION: UPDATE ENTITY LINKS ==========
+
+      // Update entity links (with linkedEntitiesResults from earlier)
+      if (input.linkedClients && input.linkedClients.length > 0) {
+        await upsertEntityLinks({
+          entityType,
+          mainEntityId: entityId,
+          linkedEntitiesResults, // from processLinkedEntities done before transaction
+          linkedEntities: input.linkedClients,
+          prisma: db, // Use db, NOT transaction prisma
+        });
       }
 
       return {
@@ -219,7 +252,7 @@ class EntityUpdateService {
     input: EntityFormDataExtended,
     photoUrl: string | undefined,
     prisma: PrismaClient
-  ): Promise<BaseEntity> {
+  ) {
     const factory = this.factory.withTransaction(prisma);
     const model = factory.getModel(entityType);
 
@@ -249,10 +282,10 @@ class EntityUpdateService {
         info: typedInput.info,
       };
 
-      return (await model.update({
+      return await model.update({
         where: { id: entityId },
         data: updateData,
-      })) as BaseEntity;
+      });
     }
 
     throw new Error(`Update not implemented for entity type: ${entityType}`);
