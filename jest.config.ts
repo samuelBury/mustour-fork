@@ -8,23 +8,80 @@ const createJestConfig = nextJest({
 
 // Add any custom config to be passed to Jest
 const config: Config = {
-  testEnvironment: "jest-environment-jsdom",
-  setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
   testPathIgnorePatterns: ["<rootDir>/.next/", "<rootDir>/node_modules/"],
-  moduleNameMapper: {
-    "^@/(.*)$": "<rootDir>/$1",
-  },
-  transform: {
-    "^.+\\.(ts|tsx)$": [
-      "ts-jest",
-      {
-        tsconfig: {
-          jsx: "react-jsx",
-        },
-      },
-    ],
-  },
   moduleFileExtensions: ["ts", "tsx", "js", "jsx"],
+  maxWorkers: 1, // Run tests serially to avoid database conflicts
+  // Separate test environments for frontend and backend
+  projects: [
+    {
+      displayName: "backend-unit",
+      testEnvironment: "node",
+      testMatch: ["**/__tests__/backend/**/*.test.ts"],
+      testPathIgnorePatterns: ["<rootDir>/.next/", "<rootDir>/node_modules/"],
+      testTimeout: 10000,
+      setupFilesAfterEnv: [
+        "<rootDir>/__tests__/setup/backend.setup.ts",
+      ],
+      moduleNameMapper: {
+        "^@/(.*)$": "<rootDir>/$1",
+      },
+      transform: {
+        "^.+\\.(ts|tsx)$": [
+          "ts-jest",
+          {
+            tsconfig: {
+              jsx: "react-jsx",
+            },
+          },
+        ],
+      },
+      maxWorkers: 1,
+    },
+    {
+      displayName: "integration",
+      testEnvironment: "node",
+      testMatch: ["**/__tests__/company*.test.ts"],
+      testPathIgnorePatterns: ["<rootDir>/.next/", "<rootDir>/node_modules/"],
+      testTimeout: 30000, // Integration tests need more time
+      setupFilesAfterEnv: [
+        "<rootDir>/__tests__/setup/integration.setup.ts",
+      ],
+      moduleNameMapper: {
+        "^@/(.*)$": "<rootDir>/$1",
+      },
+      transform: {
+        "^.+\\.(ts|tsx)$": [
+          "ts-jest",
+          {
+            tsconfig: {
+              jsx: "react-jsx",
+            },
+          },
+        ],
+      },
+      maxWorkers: 1, // Integration tests must run serially
+    },
+    {
+      displayName: "frontend",
+      testEnvironment: "jest-environment-jsdom",
+      testMatch: ["**/__tests__/**/*.test.tsx"],
+      testPathIgnorePatterns: ["<rootDir>/.next/", "<rootDir>/node_modules/"],
+      setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
+      moduleNameMapper: {
+        "^@/(.*)$": "<rootDir>/$1",
+      },
+      transform: {
+        "^.+\\.(ts|tsx)$": [
+          "ts-jest",
+          {
+            tsconfig: {
+              jsx: "react-jsx",
+            },
+          },
+        ],
+      },
+    },
+  ],
 };
 
 // createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async

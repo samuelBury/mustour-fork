@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { db } from "@/lib/database/db";
 import { EntityType, EntityModel, EntityConfig } from "@/types/entity";
 import { clientSchema, linkedClientSchema, secondaryAddressSchema } from "@/types/client";
+import { companySchema, employeeSchema } from "@/types/company";
 
 /**
  * Entity configurations - defines how each entity type behaves
@@ -26,6 +27,24 @@ const entityConfigurations: Record<EntityType, EntityConfig> = {
       secondaryAddressSchema: secondaryAddressSchema,
     },
   },
+  company: {
+    entityType: "company",
+    tableName: "companies",
+    referencePrefix: "SOC",
+    features: {
+      hasLinkedEntities: true, // Pour les employés
+      hasSecondaryAddresses: false,
+      hasDocuments: true,
+      hasPhoto: true, // Pour le logo
+      hasRating: true,
+      hasCommercialTracking: true,
+    },
+    validation: {
+      mainSchema: companySchema,
+      linkedSchema: employeeSchema,
+      secondaryAddressSchema: secondaryAddressSchema,
+    },
+  },
 };
 
 /**
@@ -33,6 +52,7 @@ const entityConfigurations: Record<EntityType, EntityConfig> = {
  */
 const modelGetters: Record<EntityType, (prisma: PrismaClient) => EntityModel> = {
   client: (prisma) => prisma.client as unknown as EntityModel,
+  company: (prisma) => prisma.company as unknown as EntityModel,
 };
 
 /**
@@ -40,6 +60,7 @@ const modelGetters: Record<EntityType, (prisma: PrismaClient) => EntityModel> = 
  */
 const linkedEntityModelGetters: Record<EntityType, (prisma: PrismaClient) => unknown> = {
   client: (prisma) => prisma.payerLink,
+  company: (prisma) => prisma.employeeCompany,
 };
 
 /**
@@ -47,6 +68,7 @@ const linkedEntityModelGetters: Record<EntityType, (prisma: PrismaClient) => unk
  */
 const documentRelationFields: Record<EntityType, string> = {
   client: "clientId",
+  company: "companyId",
 };
 
 /**
@@ -54,6 +76,7 @@ const documentRelationFields: Record<EntityType, string> = {
  */
 const secondaryAddressRelationFields: Record<EntityType, string> = {
   client: "clientId",
+  company: "companyId",
 };
 
 /**

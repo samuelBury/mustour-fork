@@ -67,11 +67,15 @@ model Document {
   autocarId        String?
   tripId           String?
   pricingPeriodId  String?
+  companyId        String?
+  employeeId       String?
   Autocar          Autocar?        @relation(fields: [autocarId], references: [id])
   client           Client?         @relation(fields: [clientId], references: [id])
   flight           Flight?         @relation(fields: [flightId], references: [id])
   trip             Trip?           @relation(fields: [tripId], references: [id])
   pricingPeriod    PricingPeriod?  @relation(fields: [pricingPeriodId], references: [id])
+  company          Company?        @relation(fields: [companyId], references: [id])
+  employee         Employee?       @relation(fields: [employeeId], references: [id])
 }
 
 model Client {
@@ -96,7 +100,7 @@ model Client {
   homePhone          String?
   officePhone        String?
   email              String?
-  companyId          String?
+  companyId          String?  // @deprecated - use companyClients relation instead
   info               String?
   organizationId     String?
   familyNumber       Int?
@@ -105,13 +109,13 @@ model Client {
   year               Int?
   fetishNumber       Int?
   documents          Document[]
-  company            Company?             @relation(fields: [companyId], references: [id])
   organization       Organization?        @relation(fields: [organizationId], references: [id])
   commercialActions  CommercialAction[]
   commercialFollowUp CommercialFollowUp[]
   payers             PayerLink[]          @relation("ClientPayers")
   paying_for         PayerLink[]          @relation("PayingForClients")
   secondaryAddresses SecondaryAddress[]
+  companyClients     CompanyClient[]      // Relation many-to-many avec Company
   Reservation        Reservation[]
 
   @@unique([firstName, lastName, address, postalCode, city, country])
@@ -127,11 +131,14 @@ model SecondaryAddress {
   phone       String?
   email       String?
   fax         String?
-  clientId    String
+  clientId    String?
+  companyId   String?
   officePhone String?
-  client      Client  @relation(fields: [clientId], references: [id])
+  client      Client?  @relation(fields: [clientId], references: [id])
+  company     Company? @relation(fields: [companyId], references: [id])
 
   @@unique([clientId, address, postalCode, city, country])
+  @@unique([companyId, address, postalCode, city, country])
   @@map("secondary_addresses")
 }
 
@@ -141,8 +148,10 @@ model CommercialFollowUp {
   type     String
   action   String
   status   String   @default("pending")
-  clientId String
-  client   Client   @relation(fields: [clientId], references: [id])
+  clientId String?
+  companyId String?
+  client   Client?   @relation(fields: [clientId], references: [id])
+  company  Company?  @relation(fields: [companyId], references: [id])
 
   @@map("commercial_follow_ups")
 }
@@ -162,14 +171,7 @@ model PayerLink {
   @@map("payer_links")
 }
 
-model Company {
-  id      String   @id @default(uuid())
-  name    String   @unique
-  logo    String?
-  clients Client[]
-
-  @@map("companies")
-}
+// Company model moved to company.prisma with extended fields
 
 model CommercialAction {
   id          String    @id @default(uuid())
@@ -179,12 +181,14 @@ model CommercialAction {
   email       String?
   observation String?
   date        DateTime?
-  clientId    String
+  clientId    String?
+  companyId   String?
   userId      String
   firstName   String?
   lastName    String?
   title       String
-  client      Client    @relation(fields: [clientId], references: [id])
+  client      Client?   @relation(fields: [clientId], references: [id])
+  company     Company?  @relation(fields: [companyId], references: [id])
   user        User      @relation(fields: [userId], references: [id])
 
   @@map("commercial_actions")

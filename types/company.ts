@@ -1,0 +1,241 @@
+import { z } from "zod";
+import { documentSchema } from ".";
+import { secondaryAddressSchema } from "./client";
+
+// Fonction de transformation pour normaliser les chaînes
+function transform(val: string) {
+  if (val === "" || val === null || val === undefined) return undefined;
+  return val.toLowerCase().trim();
+}
+
+// Schema pour les informations légales
+const legalInformationSchema = z.object({
+  legalForm: z
+    .string({
+      invalid_type_error: "La forme juridique doit être une chaîne de caractères",
+    })
+    .optional(),
+  siret: z
+    .string({
+      invalid_type_error: "Le SIRET doit être une chaîne de caractères",
+    })
+    .optional(),
+  vatNumber: z
+    .string({
+      invalid_type_error: "Le numéro TVA doit être une chaîne de caractères",
+    })
+    .optional(),
+  rcs: z
+    .string({
+      invalid_type_error: "Le RCS doit être une chaîne de caractères",
+    })
+    .optional(),
+  apeCode: z
+    .string({
+      invalid_type_error: "Le code APE doit être une chaîne de caractères",
+    })
+    .optional(),
+  capital: z
+    .number({
+      invalid_type_error: "Le capital doit être un nombre",
+    })
+    .optional(),
+  foundingDate: z
+    .union([z.string(), z.date()])
+    .optional()
+    .nullable(),
+});
+
+// Schema pour les informations de contact
+const companyContactSchema = z.object({
+  address: z
+    .string({
+      invalid_type_error: "L'adresse doit être une chaîne de caractères",
+    })
+    .optional(),
+  postalCode: z
+    .string({
+      invalid_type_error: "Le code postal doit être une chaîne de caractères",
+    })
+    .optional(),
+  city: z
+    .string({
+      invalid_type_error: "La ville doit être une chaîne de caractères",
+    })
+    .optional(),
+  country: z
+    .string({
+      invalid_type_error: "Le pays doit être une chaîne de caractères",
+    })
+    .optional(),
+  phone: z
+    .string({
+      invalid_type_error: "Le téléphone doit être une chaîne de caractères",
+    })
+    .optional(),
+  fax: z
+    .string({
+      invalid_type_error: "Le fax doit être une chaîne de caractères",
+    })
+    .optional(),
+  email: z
+    .string()
+    .email("L'adresse email n'est pas valide")
+    .or(z.literal(""))
+    .optional(),
+  website: z
+    .string()
+    .url("L'URL du site web n'est pas valide")
+    .or(z.literal(""))
+    .optional(),
+});
+
+// Schema pour les informations complémentaires
+const additionalInformationSchema = z.object({
+  sector: z
+    .string({
+      invalid_type_error: "Le secteur d'activité doit être une chaîne de caractères",
+    })
+    .optional(),
+  rating: z
+    .number({
+      invalid_type_error: "La note doit être un nombre",
+    })
+    .min(0, "La note doit être entre 0 et 5")
+    .max(5, "La note doit être entre 0 et 5")
+    .default(0),
+  description: z
+    .string({
+      invalid_type_error: "La description doit être une chaîne de caractères",
+    })
+    .optional(),
+});
+
+// Schema pour un employé (équivalent à linkedClientSchema)
+export const employeeSchema = z.object({
+  id: z.string().optional(),
+  dbId: z.string().optional(),
+
+  // Informations personnelles
+  civility: z
+    .string({
+      invalid_type_error: "La civilité doit être une chaîne de caractères",
+    })
+    .optional(),
+  firstName: z
+    .string({
+      invalid_type_error: "Le prénom doit être une chaîne de caractères",
+    })
+    .min(1, "Le prénom est requis")
+    .transform(transform),
+  lastName: z
+    .string({
+      invalid_type_error: "Le nom doit être une chaîne de caractères",
+    })
+    .min(1, "Le nom est requis")
+    .transform(transform),
+  photo: z.string().optional(),
+
+  // Contact professionnel
+  email: z
+    .string()
+    .email("L'adresse email n'est pas valide")
+    .or(z.literal(""))
+    .optional(),
+  phone: z.string().optional(),
+  mobile: z.string().optional(),
+  extension: z.string().optional(),
+
+  // Informations professionnelles dans la société
+  position: z
+    .string({
+      invalid_type_error: "Le poste doit être une chaîne de caractères",
+    })
+    .optional(),
+  department: z
+    .string({
+      invalid_type_error: "Le département doit être une chaîne de caractères",
+    })
+    .optional(),
+  startDate: z.union([z.string(), z.date()]).optional().nullable(),
+  endDate: z.union([z.string(), z.date()]).optional().nullable(),
+  isActive: z.boolean().default(true),
+
+  // Notes
+  notes: z.string().optional(),
+
+  // Documents
+  documents: z.array(documentSchema).optional().default([]),
+});
+
+export type EmployeeFormData = z.infer<typeof employeeSchema>;
+
+// Schema principal pour Company
+export const companySchema = z.object({
+  id: z.string().optional(),
+
+  // Informations de base
+  name: z
+    .string({
+      invalid_type_error: "La raison sociale doit être une chaîne de caractères",
+    })
+    .min(1, "La raison sociale est requise")
+    .transform(transform),
+  logo: z.string().optional(),
+
+  // Informations légales
+  ...legalInformationSchema.shape,
+
+  // Informations de contact
+  ...companyContactSchema.shape,
+
+  // Informations complémentaires
+  ...additionalInformationSchema.shape,
+
+  // Relations
+  documents: z.array(documentSchema).optional().default([]),
+  secondaryAddresses: z.array(secondaryAddressSchema).optional().default([]),
+  employees: z.array(employeeSchema).optional().default([]),
+});
+
+export type CompanyFormData = z.infer<typeof companySchema>;
+
+// Type pour Company avec données DB
+export type CompanyAndDBData = CompanyFormData & {
+  reference: string;
+  createdAt: Date;
+  updatedAt: Date;
+  organizationId: string;
+};
+
+// Schema pour lier un client à une société
+export const companyClientLinkSchema = z.object({
+  clientId: z.string().min(1, "Le client est requis"),
+  companyId: z.string().min(1, "La société est requise"),
+  relationshipType: z.string().optional(),
+  notes: z.string().optional(),
+  startDate: z.union([z.string(), z.date()]).optional(),
+  endDate: z.union([z.string(), z.date()]).optional().nullable(),
+  isActive: z.boolean().default(true),
+});
+
+export type CompanyClientLinkFormData = z.infer<typeof companyClientLinkSchema>;
+
+// Schema pour action commerciale Company (réutilisé de client)
+export const commercialActionCompanySchema = z.object({
+  title: z.string().min(1, "Le titre est requis"),
+  lastName: z.string().optional(),
+  firstName: z.string().optional(),
+  phone: z.string().optional(),
+  email: z
+    .string()
+    .email("L'adresse email n'est pas valide")
+    .or(z.literal(""))
+    .optional(),
+  observation: z.string().optional(),
+  date: z.union([z.string(), z.date(), z.null()]).optional(),
+  companyId: z.string().optional(),
+  id: z.string().optional(),
+});
+
+export type CommercialActionCompanyFormData = z.infer<typeof commercialActionCompanySchema>;

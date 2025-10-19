@@ -192,7 +192,7 @@ function getEntityIncludeClause(entityType: EntityType) {
       },
       commercialFollowUps: true,
       commercialActions: true,
-      company: true,
+      companyClients: true,
     };
   }
 

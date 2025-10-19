@@ -1,0 +1,159 @@
+// ===============================================
+// MODÈLE COMPANY (Société)
+// ===============================================
+model Company {
+  id             String   @id @default(uuid())
+  reference      String   @unique  // Format: SOC-2024-00001
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Informations de base
+  name           String   // Raison sociale (obligatoire)
+  legalForm      String?  // Forme juridique (SAS, SARL, etc.)
+  logo           String?  // URL du logo
+
+  // Informations légales (toutes optionnelles)
+  siret          String?  // Numéro SIRET
+  vatNumber      String?  // Numéro TVA intracommunautaire
+  rcs            String?  // RCS (Registre du Commerce)
+  apeCode        String?  // Code APE/NAF
+  capital        Decimal? // Capital social
+  foundingDate   DateTime? // Date de création
+
+  // Informations de contact principal (siège social)
+  address        String?
+  postalCode     String?
+  city           String?
+  country        String?
+  phone          String?
+  fax            String?
+  email          String?
+  website        String?
+
+  // Informations complémentaires
+  sector         String?  // Secteur d'activité
+  rating         Int      @default(0) // Note de 0 à 5
+  description    String?  // Description/Notes
+
+  // Multi-tenant
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  // Relations
+  employeeCompanies   EmployeeCompany[]     // Relation avec les employés
+  documents           Document[]            // Documents attachés
+  secondaryAddresses  SecondaryAddress[]    // Adresses secondaires
+  companyClients      CompanyClient[]       // Relation many-to-many avec Client
+  commercialActions   CommercialAction[]    // Actions commerciales
+  commercialFollowUp  CommercialFollowUp[]  // Suivi commercial
+
+  // Indexes pour la performance
+  @@index([organizationId])
+  @@index([name])
+  @@index([siret])
+  @@map("companies")
+}
+
+// ===============================================
+// MODÈLE EMPLOYEE (Collaborateur/Employé)
+// ===============================================
+model Employee {
+  id              String   @id @default(uuid())
+  reference       String   @unique  // Format: EMP-2024-00001
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Informations personnelles
+  civility        String?  // M., Mme, Mlle
+  firstName       String
+  lastName        String
+  photo           String?  // Photo de profil
+
+  // Contact professionnel
+  email           String?
+  phone           String?  // Ligne directe
+  mobile          String?  // Mobile professionnel
+  extension       String?  // Extension téléphonique
+
+  // Informations complémentaires
+  notes           String?  // Notes/Commentaires
+
+  // Multi-tenant
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id])
+
+  // Relations
+  employeeCompanies EmployeeCompany[]  // Historique des sociétés
+  documents         Document[]          // Documents attachés
+
+  // Indexes pour la performance
+  @@index([organizationId])
+  @@index([email])
+  @@index([firstName, lastName])
+  @@map("employees")
+}
+
+// ===============================================
+// TABLE DE JOINTURE EMPLOYEE-COMPANY
+// Gère l'historique des employés dans les sociétés
+// ===============================================
+model EmployeeCompany {
+  id              String    @id @default(uuid())
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relations
+  employeeId      String
+  employee        Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  companyId       String
+  company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  // Informations professionnelles dans cette société
+  position        String?   // Poste/Fonction
+  department      String?   // Service/Département
+  startDate       DateTime? // Date d'entrée dans la société
+  endDate         DateTime? // Date de sortie (null si toujours en poste)
+  isActive        Boolean   @default(true) // Toujours dans la société
+
+  // Métadonnées
+  notes           String?   // Notes sur ce poste
+
+  // Contrainte d'unicité : un employé peut avoir plusieurs postes dans la même société
+  // mais pas à la même période
+  @@unique([employeeId, companyId, startDate])
+  @@index([employeeId])
+  @@index([companyId])
+  @@index([isActive])
+  @@map("employee_companies")
+}
+
+// ===============================================
+// TABLE DE LIAISON COMPANY-CLIENT (Many-to-Many)
+// ===============================================
+model CompanyClient {
+  id              String    @id @default(uuid())
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relations
+  companyId       String
+  company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  clientId        String
+  client          Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  // Métadonnées de la relation
+  relationshipType String?   // Type de relation (prospect, client, partenaire, etc.)
+  startDate       DateTime  @default(now())
+  endDate         DateTime? // null = relation active
+  isActive        Boolean   @default(true)
+  notes           String?   // Notes sur la relation
+
+  // Contrainte d'unicité pour éviter les doublons
+  @@unique([companyId, clientId])
+  @@index([companyId])
+  @@index([clientId])
+  @@index([isActive])
+  @@map("company_clients")
+}

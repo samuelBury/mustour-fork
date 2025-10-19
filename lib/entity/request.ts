@@ -1,4 +1,4 @@
-import { PrismaClient, Client, Prisma } from "@prisma/client";
+import { PrismaClient, Client, Company, Prisma } from "@prisma/client";
 import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
 import { entityFactory } from "@/lib/entity/entityFactory";
@@ -29,6 +29,29 @@ interface ClientData extends EntityFormData {
   country: string;
 }
 
+interface CompanyData extends EntityFormData {
+  name: string;
+  legalForm?: string;
+  logo?: string;
+  siret?: string;
+  vatNumber?: string;
+  rcs?: string;
+  apeCode?: string;
+  capital?: number;
+  foundingDate?: string | Date;
+  address?: string;
+  postalCode?: string;
+  city?: string;
+  country?: string;
+  phone?: string;
+  fax?: string;
+  email?: string;
+  website?: string;
+  sector?: string;
+  rating?: number;
+  description?: string;
+}
+
 /**
  * Check if an entity already exists based on unique fields
  */
@@ -50,6 +73,17 @@ export async function checkEntityExists(
     };
 
     const existing = await db.client.findFirst({ where: whereClause });
+    return !!existing;
+  }
+
+  if (entityType === "company") {
+    const companyData = data as CompanyData;
+    const whereClause = {
+      name: companyData.name,
+      siret: companyData.siret,
+      ...(excludeId ? { NOT: { id: excludeId } } : {}),
+    };
+    const existing = await db.company.findFirst({ where: whereClause });
     return !!existing;
   }
 
@@ -94,7 +128,7 @@ export async function createMainEntity({
   organizationId: string;
   mainEntityReference: EntityReferenceValues;
   prisma: PrismaClient;
-}): Promise<Client> {
+}): Promise<Client | Company> {
   if (entityType === "client") {
     const clientData = input as ClientData;
     return await prisma.client.create({
@@ -121,6 +155,41 @@ export async function createMainEntity({
         officePhone: clientData.officePhone || "",
         email: clientData.email || "",
         info: clientData.info || "",
+        organizationId,
+      },
+    });
+  }
+
+  if (entityType === "company") {
+    const companyData = input as CompanyData;
+    // Format reference: SOC-YYYY-NNNNN
+    const reference = `${mainEntityReference.prefix}-${mainEntityReference.year}-${mainEntityReference.startNumber.toString().padStart(5, "0")}`;
+
+    return await prisma.company.create({
+      data: {
+        reference,
+        name: companyData.name,
+        legalForm: companyData.legalForm || null,
+        logo: companyData.logo as string | undefined,
+        siret: companyData.siret || null,
+        vatNumber: companyData.vatNumber || null,
+        rcs: companyData.rcs || null,
+        apeCode: companyData.apeCode || null,
+        capital: companyData.capital || null,
+        foundingDate: companyData.foundingDate
+          ? new Date(companyData.foundingDate)
+          : null,
+        address: companyData.address || null,
+        postalCode: companyData.postalCode || null,
+        city: companyData.city || null,
+        country: companyData.country || null,
+        phone: companyData.phone || null,
+        fax: companyData.fax || null,
+        email: companyData.email || null,
+        website: companyData.website || null,
+        sector: companyData.sector || null,
+        rating: companyData.rating || 0,
+        description: companyData.description || null,
         organizationId,
       },
     });
@@ -375,7 +444,7 @@ export async function createSecondaryAddresses({
         phone: addr.phone || undefined,
         fax: addr.fax || undefined,
         clientId: entityType === "client" ? entityId : undefined,
-        // Add other entity types as we expand
+        companyId: entityType === "company" ? entityId : undefined,
       };
 
       return baseData;
@@ -433,7 +502,8 @@ export async function upsertSecondaryAddresses({
           officePhone: addr.officePhone || undefined,
           client:
             entityType === "client" ? { connect: { id: entityId } } : undefined,
-          // Add other entity types as we expand
+          company:
+            entityType === "company" ? { connect: { id: entityId } } : undefined,
         };
 
         return prisma.secondaryAddress.create({
@@ -518,4 +588,241 @@ export async function upsertEntityLinks({
       )
     );
   }
+}
+
+/**
+ * Create employees for a company
+ */
+export async function createEmployees({
+  companyId,
+  employees,
+  organizationId,
+  prisma,
+}: {
+  companyId: string;
+  employees: EmployeeFormData[];
+  organizationId: string;
+  prisma: PrismaClient;
+}): Promise<void> {
+  if (!employees || employees.length === 0) return;
+
+  // Get the last employee reference for this organization
+  const lastEmployee = await prisma.employee.findFirst({
+    where: { organizationId },
+    orderBy: { reference: "desc" },
+  });
+
+  let nextNumber = 1;
+  if (lastEmployee) {
+    // Extract the number from reference (EMP-2024-00001 -> 1)
+    const parts = lastEmployee.reference.split("-");
+    if (parts.length === 3) {
+      const lastNum = parseInt(parts[2], 10);
+      if (!isNaN(lastNum)) {
+        nextNumber = lastNum + 1;
+      }
+    }
+  }
+
+  const currentYear = new Date().getFullYear();
+
+  await Promise.all(
+    employees.map(async (employee, index) => {
+      const employeeNumber = nextNumber + index;
+      const reference = `EMP-${currentYear}-${employeeNumber.toString().padStart(5, "0")}`;
+
+      // Create employee
+      const createdEmployee = await prisma.employee.create({
+        data: {
+          reference,
+          firstName: employee.firstName,
+          lastName: employee.lastName,
+          civility: employee.civility || null,
+          email: employee.email || null,
+          phone: employee.phone || null,
+          mobile: employee.mobile || null,
+          notes: employee.notes || null,
+          organizationId,
+        },
+      });
+
+      // Create EmployeeCompany relation
+      await prisma.employeeCompany.create({
+        data: {
+          employeeId: createdEmployee.id,
+          companyId: companyId,
+          position: employee.position || null,
+          department: employee.departement || null,
+          startDate: employee.startDate
+            ? new Date(employee.startDate)
+            : new Date(),
+          endDate: employee.endDate
+            ? new Date(employee.endDate)
+            : null,
+          isActive: employee.isActive ?? true,
+        },
+      });
+    })
+  );
+}
+
+/**
+ * Update employees for a company
+ * Gère intelligemment les créations, mises à jour et suppressions
+ */
+export async function updateEmployees({
+  companyId,
+  employees,
+  organizationId,
+  prisma,
+}: {
+  companyId: string;
+  employees: EmployeeFormData[];
+  organizationId: string;
+  prisma: PrismaClient;
+}): Promise<void> {
+  if (!employees || employees.length === 0) {
+    // Si la liste est vide, supprimer toutes les relations
+    await prisma.employeeCompany.deleteMany({
+      where: { companyId },
+    });
+    return;
+  }
+
+  // Récupérer les relations existantes
+  const existingRelations = await prisma.employeeCompany.findMany({
+    where: { companyId },
+    select: { employeeId: true },
+  });
+  const existingEmployeeIds = existingRelations.map(r => r.employeeId);
+
+  // Générer la référence de base pour les nouveaux employés
+  const lastEmployee = await prisma.employee.findFirst({
+    where: { organizationId },
+    orderBy: { reference: "desc" },
+  });
+
+  let nextNumber = 1;
+  if (lastEmployee) {
+    const parts = lastEmployee.reference.split("-");
+    if (parts.length === 3) {
+      const lastNum = parseInt(parts[2], 10);
+      if (!isNaN(lastNum)) {
+        nextNumber = lastNum + 1;
+      }
+    }
+  }
+
+  const currentYear = new Date().getFullYear();
+  let newEmployeeCounter = 0;
+
+  // Traiter chaque employé
+  const processedEmployeeIds: string[] = [];
+
+  await Promise.all(
+    employees.map(async (emp) => {
+      if (emp.id) {
+        // EMPLOYÉ EXISTANT - UPDATE
+        processedEmployeeIds.push(emp.id);
+
+        // Extraire les champs qui vont dans Employee vs EmployeeCompany
+        const { id, position, departement, startDate, endDate, isActive, ...employeeData } = emp;
+
+        // Update Employee et EmployeeCompany en parallèle
+        await Promise.all([
+          // Update Employee (SANS toucher à reference ni organizationId)
+          prisma.employee.update({
+            where: { id },
+            data: {
+              ...employeeData,
+            },
+          }),
+
+          // Update EmployeeCompany
+          prisma.employeeCompany.updateMany({
+            where: {
+              companyId,
+              employeeId: id,
+            },
+            data: {
+              position: position || null,
+              department: departement || null,
+              startDate: startDate ? new Date(startDate) : null,
+              endDate: endDate ? new Date(endDate) : null,
+              isActive: isActive ?? true,
+            },
+          }),
+        ]);
+
+      } else {
+        // NOUVEL EMPLOYÉ - CREATE
+        const employeeNumber = nextNumber + newEmployeeCounter;
+        const reference = `EMP-${currentYear}-${employeeNumber.toString().padStart(5, "0")}`;
+        newEmployeeCounter++;
+
+        // Extraire les champs qui vont dans Employee vs EmployeeCompany
+        const { id, position, departement, startDate, endDate, isActive, ...employeeData } = emp;
+
+        const newEmployee = await prisma.employee.create({
+          data: {
+            reference,
+            organizationId,
+            ...employeeData,
+          },
+        });
+
+        processedEmployeeIds.push(newEmployee.id);
+
+        // Créer la relation EmployeeCompany
+        await prisma.employeeCompany.create({
+          data: {
+            employeeId: newEmployee.id,
+            companyId: companyId,
+            position: position || null,
+            department: departement || null,
+            startDate: startDate ? new Date(startDate) : new Date(),
+            endDate: endDate ? new Date(endDate) : null,
+            isActive: isActive ?? true,
+          },
+        });
+      }
+    })
+  );
+
+  // Marquer comme inactifs les employés qui ne sont plus dans la liste
+  const employeeIdsToDeactivate = existingEmployeeIds.filter(
+    id => !processedEmployeeIds.includes(id)
+  );
+
+  if (employeeIdsToDeactivate.length > 0) {
+    await prisma.employeeCompany.updateMany({
+      where: {
+        companyId,
+        employeeId: {
+          in: employeeIdsToDeactivate,
+        },
+      },
+      data: {
+        isActive: false,
+        endDate: new Date(), // Marquer la date de fin
+      },
+    });
+  }
+}
+
+// Employee form data interface
+interface EmployeeFormData {
+  id?: string;
+  firstName: string;
+  lastName: string;
+  civility?: string;
+  email?: string;
+  phone?: string;
+  mobile?: string;
+  position?: string;
+  departement?: string;
+  notes?: string;
+  startDate?: string | Date;
+  endDate?: string | Date;
+  isActive?: boolean;
 }

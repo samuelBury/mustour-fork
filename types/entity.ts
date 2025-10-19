@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { Client, SecondaryAddress, PayerLink, Document, PrismaClient } from "@prisma/client";
+import { Client, SecondaryAddress, PayerLink, Document, PrismaClient, Company, EmployeeCompany } from "@prisma/client";
 import { ClientFormData, LinkedClientFormData, SecondaryAddress as SecondaryAddressTyped } from "./client";
 
-// Entity type - currently only client, ready for expansion
-export type EntityType = "client";
+// Entity type - now supports client and company
+export type EntityType = "client" | "company";
 
 // Base entity interface that all entities must implement
 export interface BaseEntity {
@@ -29,7 +29,8 @@ export interface BaseEntityFormData {
   secondaryAddresses?: SecondaryAddressTyped[];
 }
 
-// Generic entity form data - uses existing client types for now
+// Generic entity form data - using ClientFormData as base for backward compatibility
+// TODO: Refactor to properly support polymorphic types
 export type EntityFormData = ClientFormData;
 export type LinkedEntityFormData = LinkedClientFormData;
 
@@ -99,6 +100,7 @@ export type SecondaryAddressCreateData = {
   fax?: string;
   officePhone?: string;
   clientId?: string;
+  companyId?: string;
   // Add other possible entity relation fields as we extend to other entities
 };
 

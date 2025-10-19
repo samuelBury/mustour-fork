@@ -58,6 +58,8 @@ model Organization {
   Trip               Trip[]
   users              User[]
   clients            Client[]
+  companies          Company[]
+  employees          Employee[]
   Reservation        Reservation[]
 }
 

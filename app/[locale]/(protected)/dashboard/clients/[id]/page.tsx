@@ -30,7 +30,7 @@ export default async function ClientPage({
           },
         },
       },
-      company: true,
+      companyClients: true,
       commercialActions: true,
       documents: true,
     },

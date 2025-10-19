@@ -1,11 +1,12 @@
-import { httpBatchLink } from "@trpc/client";
-
 import { appRouter } from "@/server";
+import { validateSession } from "@/lib/lucia";
 
-export const serverClient = appRouter.createCaller({
-  links: [
-    httpBatchLink({
-      url: "http://localhost:3001/api/trpc",
-    }),
-  ],
-});
+export async function getServerClient() {
+  const { user, session } = await validateSession();
+
+  return appRouter.createCaller({
+    user,
+    session,
+    organizationId: user?.organizationId
+  });
+}

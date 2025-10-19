@@ -172,6 +172,23 @@ class EntityService {
       };
     }
 
+    if (entityType === "company") {
+      return {
+        documents: true,
+        secondaryAddresses: false,
+        employeeCompanies: {
+          include: {
+            employee: true
+          }
+        },
+        companyClients: {
+          include: {
+            client: true
+          }
+        },
+      };
+    }
+
     // Default include for future entity types
     return {
       documents: true,

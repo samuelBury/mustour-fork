@@ -13,6 +13,7 @@ import {
   processLinkedEntities,
   createSecondaryAddresses,
   createEntityLinks,
+  createEmployees,
 } from "@/lib/entity/request";
 import { generateEntityReference } from "@/lib/entity/reference";
 import {
@@ -24,6 +25,22 @@ import { logger } from "@/utils/logger";
 
 interface ClientEntity extends BaseEntity {
   startNumber: number;
+}
+
+interface CompanyEntityFormData extends EntityFormDataExtended {
+  employees?: {
+    id?: string;
+    firstName: string;
+    lastName: string;
+    email?: string;
+    phone?: string;
+    position?: string;
+    departement?: string;
+    birthDate?: string | Date;
+    startDate?: string | Date;
+    endDate?: string | Date;
+    isActive?: boolean;
+  }[];
 }
 
 /**
@@ -156,6 +173,19 @@ class EntityCreateService {
           linkedEntities: input.linkedClients,
           prisma: db, // Use db, NOT transaction prisma
         });
+      }
+
+      // Create employees for companies (AFTER transaction)
+      if (entityType === "company") {
+        const companyInput = input as CompanyEntityFormData;
+        if (companyInput.employees && companyInput.employees.length > 0) {
+          await createEmployees({
+            companyId: createdEntity.id,
+            employees: companyInput.employees,
+            organizationId,
+            prisma: db,
+          });
+        }
       }
 
       return {

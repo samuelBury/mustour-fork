@@ -14,6 +14,7 @@ import {
   upsertSecondaryAddresses,
   upsertEntityLinks,
   validateEntityAccess,
+  updateEmployees,
 } from "@/lib/entity/request";
 import {
   deleteAndUploadPhoto,
@@ -46,6 +47,43 @@ interface ClientFormDataTyped extends EntityFormData {
   info?: string;
 }
 
+interface CompanyFormDataTyped extends EntityFormData {
+  secondaryAddressesToDelete?: string[];
+  name: string;
+  legalForm?: string;
+  logo?: string;
+  siret?: string;
+  vatNumber?: string;
+  rcs?: string;
+  apeCode?: string;
+  capital?: number;
+  foundingDate?: string | Date;
+  address?: string;
+  postalCode?: string;
+  city?: string;
+  country?: string;
+  phone?: string;
+  fax?: string;
+  email?: string;
+  website?: string;
+  sector?: string;
+  rating?: number;
+  description?: string;
+  employees?: {
+    id?: string;
+    firstName: string;
+    lastName: string;
+    email?: string;
+    phone?: string;
+    position?: string;
+    departement?: string;
+    birthDate?: string | Date;
+    startDate?: string | Date;
+    endDate?: string | Date;
+    isActive?: boolean;
+  }[];
+}
+
 /**
  * Service handling entity updates
  */
@@ -76,19 +114,7 @@ class EntityUpdateService {
         };
       }
 
-      // Check for duplicate (excluding current entity)
-      const existingEntity = await checkEntityExists(
-        entityType,
-        input,
-        entityId
-      );
-      if (existingEntity) {
-        return {
-          success: false,
-          error: "Entity with same details already exists",
-          code: "ENTITY_ALREADY_EXISTS",
-        };
-      }
+   
 
       // Get current entity BEFORE transaction (needed for processLinkedEntities)
       const model = this.factory.getModel(entityType);
@@ -110,7 +136,6 @@ class EntityUpdateService {
 
       // Process linked entities
       let linkedEntitiesResults = [];
-      console.log("input.linkedClients", input.linkedClients);
       if (input.linkedClients) {
         linkedEntitiesResults = await processLinkedEntities({
           entityType,
@@ -222,6 +247,27 @@ class EntityUpdateService {
         });
       }
 
+      // Update employees for companies
+      if (entityType === "company") {
+        const companyInput = input as CompanyFormDataTyped;
+        if (companyInput.employees) {
+          // Get organizationId from the company
+          const company = await db.company.findUnique({
+            where: { id: entityId },
+            select: { organizationId: true },
+          });
+
+          if (company) {
+            await updateEmployees({
+              companyId: entityId,
+              employees: companyInput.employees,
+              organizationId: company.organizationId,
+              prisma: db,
+            });
+          }
+        }
+      }
+
       return {
         success: true,
         data: result as BaseEntity,
@@ -256,7 +302,7 @@ class EntityUpdateService {
     const factory = this.factory.withTransaction(prisma);
     const model = factory.getModel(entityType);
 
-    // For now, we only have client
+    // For client entity
     if (entityType === "client") {
       const typedInput = input as ClientFormDataTyped;
       const updateData = {
@@ -280,6 +326,40 @@ class EntityUpdateService {
         officePhone: typedInput.officePhone,
         email: typedInput.email,
         info: typedInput.info,
+      };
+
+      return await model.update({
+        where: { id: entityId },
+        data: updateData,
+      });
+    }
+
+    // For company entity
+    if (entityType === "company") {
+      const typedInput = input as CompanyFormDataTyped;
+      const updateData = {
+        name: typedInput.name,
+        legalForm: typedInput.legalForm || null,
+        ...(photoUrl && { logo: photoUrl }),
+        siret: typedInput.siret || null,
+        vatNumber: typedInput.vatNumber || null,
+        rcs: typedInput.rcs || null,
+        apeCode: typedInput.apeCode || null,
+        capital: typedInput.capital || null,
+        foundingDate: typedInput.foundingDate
+          ? new Date(typedInput.foundingDate)
+          : null,
+        address: typedInput.address || null,
+        postalCode: typedInput.postalCode || null,
+        city: typedInput.city || null,
+        country: typedInput.country || null,
+        phone: typedInput.phone || null,
+        fax: typedInput.fax || null,
+        email: typedInput.email || null,
+        website: typedInput.website || null,
+        sector: typedInput.sector || null,
+        rating: typedInput.rating || 0,
+        description: typedInput.description || null,
       };
 
       return await model.update({

@@ -34,6 +34,12 @@ export async function generateEntityReference({
     });
   }
 
+  if (entityType === "company") {
+    return generateCompanyReference({
+      organizationId,
+    });
+  }
+
   throw new Error(`Reference generation not implemented for entity type: ${entityType}`);
 }
 
@@ -112,6 +118,52 @@ export async function generateClientReference({
 }
 
 /**
+ * Generate reference for company entity
+ * Format: SOC-YYYY-NNNNN (e.g., SOC-2024-00001)
+ */
+export async function generateCompanyReference({
+  organizationId,
+}: {
+  organizationId: string;
+}): Promise<EntityReferenceValues> {
+  const currentYear = new Date().getFullYear();
+
+  // Get the last company for this organization and year
+  const lastCompany = await db.company.findFirst({
+    where: {
+      organizationId,
+      reference: {
+        startsWith: `SOC-${currentYear}-`,
+      },
+    },
+    orderBy: {
+      reference: "desc",
+    },
+  });
+
+  let nextNumber = 1;
+
+  if (lastCompany) {
+    // Extract the number from the reference (SOC-2024-00001 -> 1)
+    const parts = lastCompany.reference.split("-");
+    if (parts.length === 3) {
+      const lastNumber = parseInt(parts[2], 10);
+      if (!isNaN(lastNumber)) {
+        nextNumber = lastNumber + 1;
+      }
+    }
+  }
+
+  return {
+    prefix: "SOC",
+    startNumber: nextNumber,
+    year: currentYear,
+    fetishNumber: 1, // Not used for companies but required by the type
+    familyNumber: 1, // Not used for companies but required by the type
+  };
+}
+
+/**
  * Format entity reference for display
  */
 export function formatEntityReference(
@@ -120,7 +172,12 @@ export function formatEntityReference(
 ): string {
   const { prefix, year, startNumber, fetishNumber } = referenceValues;
 
-  // Format: PREFIX-YEAR-START-FETISH
+  // Company format: SOC-YYYY-NNNNN (e.g., SOC-2024-00001)
+  if (entityType === "company") {
+    return `${prefix}-${year}-${startNumber.toString().padStart(5, "0")}`;
+  }
+
+  // Client format: PREFIX-YEAR-START-FETISH
   return `${prefix}-${year}-${startNumber.toString().padStart(5, "0")}-${fetishNumber.toString().padStart(5, "0")}`;
 }
 
