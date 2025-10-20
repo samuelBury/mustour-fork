@@ -157,9 +157,11 @@ class EntityCreateService {
         const photoUrl = await photoUploadPromise;
         if (photoUrl) {
           const model = this.factory.getModel(entityType);
+          // Use correct field name based on entity type (logo for company, photo for others)
+          const photoFieldName = entityType === "company" ? "logo" : "photo";
           finalEntity = await model.update({
             where: { id: createdEntity.id },
-            data: { photo: photoUrl },
+            data: { [photoFieldName]: photoUrl },
           }) as BaseEntity;
         }
       }

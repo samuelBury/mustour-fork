@@ -2,8 +2,8 @@ import { z } from "zod";
 import { Client, SecondaryAddress, PayerLink, Document, PrismaClient, Company, EmployeeCompany } from "@prisma/client";
 import { ClientFormData, LinkedClientFormData, SecondaryAddress as SecondaryAddressTyped } from "./client";
 
-// Entity type - now supports client and company
-export type EntityType = "client" | "company";
+// Entity type - now supports client, company, and employee
+export type EntityType = "client" | "company" | "employee";
 
 // Base entity interface that all entities must implement
 export interface BaseEntity {

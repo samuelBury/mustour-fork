@@ -11,6 +11,7 @@ const config: Config = {
   testPathIgnorePatterns: ["<rootDir>/.next/", "<rootDir>/node_modules/"],
   moduleFileExtensions: ["ts", "tsx", "js", "jsx"],
   maxWorkers: 1, // Run tests serially to avoid database conflicts
+  forceExit: true, // Force exit after all tests (integration tests use Firebase/external services)
   // Separate test environments for frontend and backend
   projects: [
     {

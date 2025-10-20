@@ -168,7 +168,12 @@ export const employeeSchema = z.object({
   documents: z.array(documentSchema).optional().default([]),
 });
 
-export type EmployeeFormData = z.infer<typeof employeeSchema>;
+export type EmployeeFormData = z.infer<typeof employeeSchema> & {
+  // File upload support (not in schema as Files cannot be validated by Zod)
+  photoFile?: File | string | null;
+  documentFiles?: (File | string)[];
+  documentsToDelete?: string[];
+};
 
 // Schema principal pour Company
 export const companySchema = z.object({

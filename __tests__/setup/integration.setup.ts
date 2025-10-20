@@ -40,4 +40,10 @@ jest.mock("@/lib/lucia", () => ({
   },
 }));
 
+// Global cleanup - fermer la connexion Prisma après tous les tests
+afterAll(async () => {
+  const { db } = await import("@/lib/database/db");
+  await db.$disconnect();
+});
+
 export {};

@@ -8,8 +8,9 @@
 5. [Routes tRPC](#routes-trpc)
 6. [Services métier](#services-métier)
 7. [Gestion des employés](#gestion-des-employés)
-8. [Tests et validation](#tests-et-validation)
-9. [Utilisation](#utilisation)
+8. [Gestion des fichiers (Photos et Documents)](#gestion-des-fichiers-photos-et-documents)
+9. [Tests et validation](#tests-et-validation)
+10. [Utilisation](#utilisation)
 
 ---
 
@@ -316,8 +317,10 @@ company: {
 **Fichier**: `types/entity.ts`
 
 ```typescript
-export type EntityType = "client" | "company";
+export type EntityType = "client" | "company" | "employee";
 ```
+
+**Note**: Le type `employee` a été ajouté pour supporter la gestion des fichiers (photos et documents) des employés.
 
 ### 3. Création d'entité Company
 
@@ -1231,27 +1234,341 @@ export async function updateEmployees({
 }
 ```
 
-**Note**: Stratégie actuelle = suppression/recréation complète. Pourrait être optimisée avec un upsert pour préserver l'historique.
+**Gestion intelligente avec stratégie Update-Create-Deactivate**:
+- Les employés existants (avec `id`) sont mis à jour
+- Les nouveaux employés sont créés avec une nouvelle référence
+- Les employés absents de la liste sont marqués comme inactifs (`isActive = false`)
+- Les photos et documents sont gérés pour chaque employé
 
 ### 3. Interface EmployeeFormData
 
+**Fichier**: `types/company.ts`
+
 ```typescript
-interface EmployeeFormData {
-  id?: string;
-  firstName: string;
-  lastName: string;
-  civility?: string;
-  email?: string;
-  phone?: string;
-  mobile?: string;
-  position?: string;
-  departement?: string;
-  notes?: string;
-  startDate?: string | Date;
-  endDate?: string | Date;
-  isActive?: boolean;
+export const employeeSchema = z.object({
+  id: z.string().optional(),
+  dbId: z.string().optional(),
+
+  // Informations personnelles
+  civility: z.string().optional(),
+  firstName: z.string().min(1, "Le prénom est requis").transform(transform),
+  lastName: z.string().min(1, "Le nom est requis").transform(transform),
+  photo: z.string().optional(),
+
+  // Contact professionnel
+  email: z.string().email("L'adresse email n'est pas valide").or(z.literal("")).optional(),
+  phone: z.string().optional(),
+  mobile: z.string().optional(),
+  extension: z.string().optional(),
+
+  // Informations professionnelles dans la société
+  position: z.string().optional(),
+  department: z.string().optional(),
+  startDate: z.union([z.string(), z.date()]).optional().nullable(),
+  endDate: z.union([z.string(), z.date()]).optional().nullable(),
+  isActive: z.boolean().default(true),
+
+  // Notes
+  notes: z.string().optional(),
+
+  // Documents
+  documents: z.array(documentSchema).optional().default([]),
+});
+
+export type EmployeeFormData = z.infer<typeof employeeSchema> & {
+  // File upload support (not in schema as Files cannot be validated by Zod)
+  photoFile?: File | string | null;
+  documentFiles?: (File | string)[];
+  documentsToDelete?: string[];
+};
+```
+
+**Caractéristiques**:
+- Validation Zod complète avec transformations
+- Support des fichiers pour photo et documents
+- Gestion de la suppression de documents via `documentsToDelete`
+
+---
+
+## Gestion des fichiers (Photos et Documents)
+
+Le système de gestion des fichiers supporte l'upload de photos de profil et documents pour les entités Company et Employee, en utilisant Firebase Storage.
+
+### 1. Configuration de l'EntityFactory pour les uploads
+
+**Fichier**: `lib/entity/entityFactory.ts`
+
+```typescript
+const entityConfigurations: Record<EntityType, EntityConfig> = {
+  company: {
+    entityType: "company",
+    tableName: "companies",
+    referencePrefix: "SOC",
+    features: {
+      hasLinkedEntities: true,
+      hasSecondaryAddresses: false,
+      hasDocuments: true,      // ✅ Support documents
+      hasPhoto: true,           // ✅ Support logo
+      hasRating: true,
+      hasCommercialTracking: true,
+    },
+    // ...
+  },
+  employee: {
+    entityType: "employee",
+    tableName: "employees",
+    referencePrefix: "EMP",
+    features: {
+      hasLinkedEntities: false,
+      hasSecondaryAddresses: false,
+      hasDocuments: true,       // ✅ Support documents
+      hasPhoto: true,           // ✅ Support photo de profil
+      hasRating: false,
+      hasCommercialTracking: false,
+    },
+    // ...
+  },
+};
+```
+
+### 2. Upload de logo pour Company
+
+**Champ utilisé**: `logo` (et non `photo`)
+
+```typescript
+// Dans entityCreate.service.ts
+if (photoUploadPromise) {
+  const photoUrl = await photoUploadPromise;
+  if (photoUrl) {
+    const model = this.factory.getModel(entityType);
+    // Utilise le bon nom de champ selon le type d'entité
+    const photoFieldName = entityType === "company" ? "logo" : "photo";
+    finalEntity = await model.update({
+      where: { id: createdEntity.id },
+      data: { [photoFieldName]: photoUrl },
+    }) as BaseEntity;
+  }
 }
 ```
+
+**Fonctionnalités**:
+- Upload du logo lors de la création d'une société
+- Remplacement du logo lors de la mise à jour
+- Suppression automatique de l'ancien logo lors du remplacement
+- Stockage dans Firebase Storage : `photos/company/{companyId}/`
+
+### 3. Upload de photo pour Employee
+
+**Fichier**: `lib/entity/request.ts` (fonction `createEmployees`)
+
+```typescript
+// Handle photo upload if provided
+if (employee.photoFile) {
+  const photoUrl = await deleteAndUploadPhoto({
+    photoFile: employee.photoFile,
+    entityId: createdEmployee.id,
+    entityType: "employee" as EntityType,
+    createdBy: organizationId,
+    prisma,
+  });
+
+  if (photoUrl) {
+    await prisma.employee.update({
+      where: { id: createdEmployee.id },
+      data: { photo: photoUrl },
+    });
+  }
+}
+```
+
+**Fonctionnalités**:
+- Upload de photo de profil lors de la création d'un employé
+- Remplacement de la photo lors de la mise à jour
+- Suppression automatique de l'ancienne photo lors du remplacement
+- Stockage dans Firebase Storage : `photos/employee/{employeeId}/`
+
+### 4. Upload de documents
+
+**Pour Company** (dans `entityCreate.service.ts`):
+```typescript
+// Documents
+if (!isEmpty(input.documentFiles)) {
+  uploadPromises.push(
+    deleteAndUploadDocuments({
+      documentFiles: input.documentFiles,
+      documentsToDelete: input.documentsToDelete,
+      entityId: createdEntity.id,
+      entityType,
+      createdBy: userId,
+      prisma: db,
+    })
+  );
+}
+```
+
+**Pour Employee** (dans `createEmployees` et `updateEmployees`):
+```typescript
+// Handle document uploads if provided
+if (employee.documentFiles && employee.documentFiles.length > 0) {
+  await deleteAndUploadDocuments({
+    documentFiles: employee.documentFiles,
+    documentsToDelete: employee.documentsToDelete,
+    entityId: createdEmployee.id,
+    entityType: "employee" as EntityType,
+    createdBy: organizationId,
+    prisma,
+  });
+}
+```
+
+**Fonctionnalités**:
+- Upload de plusieurs documents simultanément
+- Suppression sélective de documents via `documentsToDelete`
+- Création d'entrées dans la table `Document` avec relation vers l'entité
+- Stockage dans Firebase Storage : `documents/{entityType}/{entityId}/`
+- Support de tous types de fichiers (PDF, images, etc.)
+
+### 5. Utilitaires de gestion de fichiers
+
+**Fichier**: `lib/entity/utils/fileManager.ts`
+
+```typescript
+/**
+ * Upload et gestion de photo avec suppression de l'ancienne
+ */
+export async function deleteAndUploadPhoto({
+  photoFile,
+  entityId,
+  entityType,
+  createdBy,
+  prisma,
+}: EntityPhotoParams): Promise<string | undefined> {
+  // Si photoFile est déjà une URL, la retourner
+  if (typeof photoFile === "string") return photoFile;
+
+  // Supprimer l'ancienne photo si elle existe
+  const entity = await getEntityById(entityType, entityId, prisma);
+  const oldPhotoUrl = entityType === "company"
+    ? (entity as Company)?.logo
+    : (entity as Client | Employee)?.photo;
+
+  if (oldPhotoUrl) {
+    await fileUtils.deleteFile(oldPhotoUrl);
+  }
+
+  // Upload de la nouvelle photo
+  const photoUrl = await fileUtils.uploadFile(
+    photoFile,
+    { entityId, entityType, createdBy },
+    `photos/${entityType}`
+  );
+
+  return photoUrl;
+}
+
+/**
+ * Upload et gestion de documents avec suppression sélective
+ */
+export async function deleteAndUploadDocuments({
+  documentFiles,
+  documentsToDelete,
+  entityId,
+  entityType,
+  createdBy,
+  prisma,
+}: EntityDocumentParams): Promise<void> {
+  const factory = new EntityFactory(prisma);
+
+  // Supprimer les documents marqués pour suppression
+  if (documentsToDelete && documentsToDelete.length > 0) {
+    const documentsToDeleteRecords = await prisma.document.findMany({
+      where: {
+        id: { in: documentsToDelete },
+        [factory.getDocumentRelationField(entityType)]: entityId
+      },
+    });
+
+    // Supprimer les fichiers du storage
+    await Promise.all(
+      documentsToDeleteRecords.map(doc => fileUtils.deleteFile(doc.fileUrl))
+    );
+
+    // Supprimer les entrées de la base de données
+    await prisma.document.deleteMany({
+      where: { id: { in: documentsToDelete } },
+    });
+  }
+
+  // Upload des nouveaux documents
+  if (documentFiles && documentFiles.length > 0) {
+    const fileDocuments = documentFiles.filter((file): file is File =>
+      file instanceof File
+    );
+
+    await Promise.all(
+      fileDocuments.map(async (file) => {
+        const fileUrl = await fileUtils.uploadFile(
+          file,
+          { entityId, entityType, createdBy },
+          `documents/${entityType}`
+        );
+
+        await prisma.document.create({
+          data: {
+            name: file.name,
+            fileUrl,
+            [factory.getDocumentRelationField(entityType)]: entityId,
+            createdBy,
+          },
+        });
+      })
+    );
+  }
+}
+```
+
+### 6. Service de stockage Firebase
+
+**Fichier**: `lib/storage/FirebaseStorageService.ts`
+
+Le service Firebase Storage gère :
+- Upload de fichiers avec génération d'URL publiques
+- Suppression de fichiers
+- Gestion des métadonnées (type MIME, taille, etc.)
+- Organisation des fichiers par dossiers (`photos/`, `documents/`)
+
+### 7. Relation Document dans Prisma
+
+```prisma
+model Document {
+  id              String    @id @default(uuid())
+  name            String
+  fileUrl         String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  createdBy       String
+
+  // Relations polymorphiques
+  clientId        String?
+  client          Client?   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  companyId       String?
+  company         Company?  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  employeeId      String?
+  employee        Employee? @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([companyId])
+  @@index([employeeId])
+  @@map("documents")
+}
+```
+
+**Caractéristiques**:
+- Relation polymorphique (peut appartenir à Client, Company ou Employee)
+- Cascade delete : les documents sont supprimés quand l'entité est supprimée
+- Indexes sur les clés étrangères pour performance
 
 ---
 
@@ -1370,7 +1687,223 @@ async function testCompanyRoutes() {
 
 **Résultat**: ✅ Tous les tests passent
 
-### 2. Test de création avec employés
+### 2. Tests d'upload de fichiers
+
+**Fichier**: `__tests__/company-basic.test.ts`
+
+```typescript
+it("should create a company with logo upload", async () => {
+  const caller = appRouter.createCaller(mockContext());
+
+  // Create a mock logo file
+  const logoFile = createMockFile("logo.png", "fake-logo-content", "image/png");
+
+  const newCompany = {
+    name: "Company with Logo",
+    legalForm: "SAS",
+    address: "456 Logo Street",
+    postalCode: "75002",
+    city: "Paris",
+    country: "France",
+    phone: "+33987654321",
+    email: "logo@company.fr",
+    rating: 5,
+    employees: [],
+    secondaryAddresses: [],
+    documents: [],
+    photoFile: logoFile, // Upload logo
+  };
+
+  const createdCompany = await caller.company.create(newCompany);
+
+  expect(createdCompany).toBeDefined();
+  expect(createdCompany.id).toBeDefined();
+  expect(createdCompany.logo).toBeDefined();
+  expect(typeof createdCompany.logo).toBe("string");
+
+  createdCompanyIds.push(createdCompany.id);
+  if (createdCompany.logo) {
+    uploadedFileUrls.push(createdCompany.logo);
+  }
+});
+
+it("should create a company with documents upload", async () => {
+  const caller = appRouter.createCaller(mockContext());
+
+  // Create mock document files
+  const doc1 = createMockFile("contract.pdf", "fake-contract-content", "application/pdf");
+  const doc2 = createMockFile("invoice.pdf", "fake-invoice-content", "application/pdf");
+
+  const newCompany = {
+    name: "Company with Documents",
+    legalForm: "SARL",
+    address: "789 Documents Blvd",
+    postalCode: "75003",
+    city: "Paris",
+    country: "France",
+    rating: 4,
+    employees: [],
+    secondaryAddresses: [],
+    documents: [],
+    documentFiles: [doc1, doc2], // Upload documents
+  };
+
+  const createdCompany = await caller.company.create(newCompany);
+
+  expect(createdCompany).toBeDefined();
+  expect(createdCompany.id).toBeDefined();
+
+  // Check that documents were created
+  const documents = await db.document.findMany({
+    where: { companyId: createdCompany.id },
+  });
+
+  expect(documents.length).toBe(2);
+  documents.forEach(doc => {
+    expect(doc.fileUrl).toBeDefined();
+    uploadedFileUrls.push(doc.fileUrl);
+  });
+
+  createdCompanyIds.push(createdCompany.id);
+});
+
+it("should create a company with employee photo upload", async () => {
+  const caller = appRouter.createCaller(mockContext());
+
+  // Create mock employee photo
+  const employeePhoto = createMockFile("employee.jpg", "fake-photo-content", "image/jpeg");
+
+  const newCompany = {
+    name: "Company with Employee Photo",
+    legalForm: "SAS",
+    address: "321 Employee St",
+    postalCode: "75004",
+    city: "Paris",
+    country: "France",
+    rating: 5,
+    employees: [
+      {
+        firstName: "Jean",
+        lastName: "Dupont",
+        email: "jean.dupont@company.fr",
+        phone: "+33123456789",
+        position: "Manager",
+        department: "Sales",
+        isActive: true,
+        photoFile: employeePhoto, // Upload employee photo
+      },
+    ],
+    secondaryAddresses: [],
+    documents: [],
+  };
+
+  const createdCompany = await caller.company.create(newCompany);
+
+  expect(createdCompany).toBeDefined();
+  expect(createdCompany.id).toBeDefined();
+
+  // Check that employee was created with photo
+  const employees = await db.employee.findMany({
+    where: {
+      organizationId: testOrgId,
+      employeeCompanies: {
+        some: {
+          companyId: createdCompany.id,
+        },
+      },
+    },
+  });
+
+  expect(employees.length).toBe(1);
+  expect(employees[0].photo).toBeDefined();
+  expect(typeof employees[0].photo).toBe("string");
+  if (employees[0].photo) {
+    uploadedFileUrls.push(employees[0].photo);
+  }
+
+  createdCompanyIds.push(createdCompany.id);
+});
+
+it("should update company logo", async () => {
+  const caller = appRouter.createCaller(mockContext());
+
+  expect(createdCompanyIds.length).toBeGreaterThan(0);
+  const companyId = createdCompanyIds[0];
+
+  // Create a new logo file
+  const newLogoFile = createMockFile("new-logo.png", "new-fake-logo-content", "image/png");
+
+  const updatedCompany = await caller.company.update({
+    id: companyId,
+    data: {
+      name: "Test Company SAS",
+      legalForm: "SAS",
+      siret: "12345678901234",
+      address: "123 Rue de Test",
+      postalCode: "75001",
+      city: "Paris",
+      country: "France",
+      phone: "+33123456789",
+      email: "contact@testcompany.fr",
+      description: "Updated with new logo",
+      rating: 4,
+      employees: [],
+      secondaryAddresses: [],
+      documents: [],
+      photoFile: newLogoFile, // Update logo
+    },
+  });
+
+  expect(updatedCompany).toBeDefined();
+  expect(updatedCompany.logo).toBeDefined();
+  expect(typeof updatedCompany.logo).toBe("string");
+  if (updatedCompany.logo) {
+    uploadedFileUrls.push(updatedCompany.logo);
+  }
+});
+```
+
+**Résultat des tests** :
+```
+PASS integration __tests__/company-basic.test.ts
+  Company Basic Operations
+    ✓ should create a company (238 ms)
+    ✓ should get company by ID (123 ms)
+    ✓ should search companies (30 ms)
+    ✓ should update company (214 ms)
+    ✓ should get all companies (17 ms)
+    ✓ should create a company with logo upload (580 ms)
+    ✓ should create a company with documents upload (472 ms)
+    ✓ should create a company with employee photo upload (654 ms)
+    ✓ should update company logo (547 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       9 passed, 9 total
+```
+
+**Cleanup automatique** :
+```typescript
+afterAll(async () => {
+  // Supprimer les fichiers uploadés
+  if (uploadedFileUrls.length > 0) {
+    const storageService = new FirebaseStorageService();
+    await Promise.all(
+      uploadedFileUrls.map(async (url) => {
+        try {
+          await storageService.deleteFile(url);
+        } catch (error) {
+          console.error(`Failed to delete file ${url}:`, error);
+        }
+      })
+    );
+  }
+
+  // Cleanup de la base de données...
+  await db.$disconnect();
+});
+```
+
+### 3. Test de création avec employés
 
 **Fichier**: `test-company-with-employees.ts`
 
@@ -1627,34 +2160,35 @@ await trpc.company.delete.mutate("company-id");
 
 ### Améliorations futures
 
-1. **Historique des employés**
-   - Implémenter un vrai système d'historique au lieu de delete/recreate
-   - Upsert intelligent basé sur employeeId
-
-2. **Validation métier**
+1. **Validation métier**
    - Vérification de la validité des SIRET
    - Validation des emails professionnels
    - Contraintes sur les dates (endDate > startDate)
 
-3. **Recherche avancée**
+2. **Recherche avancée**
    - Recherche full-text
    - Filtres par secteur, forme juridique, etc.
    - Recherche géographique
 
-4. **Relations Company-Client**
+3. **Relations Company-Client**
    - Interface pour gérer les relations
    - Types de relations prédéfinis
    - Workflow de gestion des prospects → clients
 
-5. **Documents et fichiers**
-   - Upload de documents légaux (Kbis, statuts, etc.)
-   - Gestion des logos avec redimensionnement
-   - Stockage organisé par type de document
+4. **Traitement d'images**
+   - Redimensionnement automatique des logos
+   - Génération de thumbnails pour les photos d'employés
+   - Compression des images pour optimiser le stockage
 
-6. **Audit et logs**
+5. **Audit et logs**
    - Traçabilité des modifications
    - Historique des changements d'employés
    - Logs des accès aux données sensibles
+
+6. **Gestion avancée des documents**
+   - Catégorisation des documents (Kbis, statuts, contrats, etc.)
+   - Versioning des documents
+   - Dates d'expiration et rappels automatiques
 
 ---
 
@@ -1664,7 +2198,13 @@ await trpc.company.delete.mutate("company-id");
 # Générer le client Prisma après modification du schéma
 yarn generate
 
-# Exécuter les tests
+# Exécuter les tests unitaires Jest
+yarn test __tests__/company-basic.test.ts
+
+# Exécuter les tests avec détection des ressources ouvertes
+yarn test __tests__/company-basic.test.ts --detectOpenHandles
+
+# Exécuter les anciens tests tRPC (scripts de test)
 npx tsx test-company-trpc.ts
 npx tsx test-company-with-employees.ts
 
@@ -1687,5 +2227,29 @@ Le système de gestion des sociétés est maintenant entièrement fonctionnel c�
 ✅ **Tests complets** validant toutes les fonctionnalités
 ✅ **Multi-tenancy** avec isolation par organisation
 ✅ **Support documents et adresses secondaires**
+✅ **Upload de fichiers** (logo de société, photos d'employés, documents)
+✅ **Stockage Firebase** avec gestion automatique des suppressions
+✅ **9/9 tests passent** incluant les tests d'upload
+
+### Nouveautés de la gestion des fichiers
+
+**Company** :
+- Upload et mise à jour du logo via le champ `photoFile`
+- Upload de documents via le champ `documentFiles`
+- Suppression automatique de l'ancien logo lors du remplacement
+- Suppression sélective des documents via `documentsToDelete`
+
+**Employee** :
+- Upload et mise à jour de photo de profil via le champ `photoFile`
+- Upload de documents professionnels via le champ `documentFiles`
+- Suppression automatique de l'ancienne photo lors du remplacement
+- Gestion des documents liés à l'employé
+
+**Infrastructure** :
+- Service Firebase Storage avec organisation par dossiers (`photos/`, `documents/`)
+- Fonction utilitaire `deleteAndUploadPhoto` pour la gestion des photos
+- Fonction utilitaire `deleteAndUploadDocuments` pour la gestion des documents
+- Support de Employee comme entité dans l'EntityFactory
+- Cleanup automatique dans les tests avec `db.$disconnect()`
 
 Le système est prêt pour l'implémentation frontend qui pourra réutiliser les patterns existants du système Client.

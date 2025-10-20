@@ -662,6 +662,36 @@ export async function createEmployees({
           isActive: employee.isActive ?? true,
         },
       });
+
+      // Handle photo upload if provided
+      if (employee.photoFile) {
+        const photoUrl = await deleteAndUploadPhoto({
+          photoFile: employee.photoFile,
+          entityId: createdEmployee.id,
+          entityType: "employee" as EntityType,
+          createdBy: organizationId,
+          prisma,
+        });
+
+        if (photoUrl) {
+          await prisma.employee.update({
+            where: { id: createdEmployee.id },
+            data: { photo: photoUrl },
+          });
+        }
+      }
+
+      // Handle document uploads if provided
+      if (employee.documentFiles && employee.documentFiles.length > 0) {
+        await deleteAndUploadDocuments({
+          documentFiles: employee.documentFiles,
+          documentsToDelete: employee.documentsToDelete,
+          entityId: createdEmployee.id,
+          entityType: "employee" as EntityType,
+          createdBy: organizationId,
+          prisma,
+        });
+      }
     })
   );
 }
@@ -726,7 +756,7 @@ export async function updateEmployees({
         processedEmployeeIds.push(emp.id);
 
         // Extraire les champs qui vont dans Employee vs EmployeeCompany
-        const { id, position, departement, startDate, endDate, isActive, ...employeeData } = emp;
+        const { id, position, departement, startDate, endDate, isActive, photoFile, documentFiles, documentsToDelete, ...employeeData } = emp;
 
         // Update Employee et EmployeeCompany en parallèle
         await Promise.all([
@@ -754,6 +784,36 @@ export async function updateEmployees({
           }),
         ]);
 
+        // Handle photo upload/update if provided
+        if (photoFile) {
+          const photoUrl = await deleteAndUploadPhoto({
+            photoFile,
+            entityId: id,
+            entityType: "employee" as EntityType,
+            createdBy: organizationId,
+            prisma,
+          });
+
+          if (photoUrl) {
+            await prisma.employee.update({
+              where: { id },
+              data: { photo: photoUrl },
+            });
+          }
+        }
+
+        // Handle document uploads if provided
+        if (documentFiles && documentFiles.length > 0) {
+          await deleteAndUploadDocuments({
+            documentFiles,
+            documentsToDelete,
+            entityId: id,
+            entityType: "employee" as EntityType,
+            createdBy: organizationId,
+            prisma,
+          });
+        }
+
       } else {
         // NOUVEL EMPLOYÉ - CREATE
         const employeeNumber = nextNumber + newEmployeeCounter;
@@ -761,7 +821,7 @@ export async function updateEmployees({
         newEmployeeCounter++;
 
         // Extraire les champs qui vont dans Employee vs EmployeeCompany
-        const { id, position, departement, startDate, endDate, isActive, ...employeeData } = emp;
+        const { id, position, departement, startDate, endDate, isActive, photoFile, documentFiles, documentsToDelete, ...employeeData } = emp;
 
         const newEmployee = await prisma.employee.create({
           data: {
@@ -785,6 +845,36 @@ export async function updateEmployees({
             isActive: isActive ?? true,
           },
         });
+
+        // Handle photo upload if provided
+        if (photoFile) {
+          const photoUrl = await deleteAndUploadPhoto({
+            photoFile,
+            entityId: newEmployee.id,
+            entityType: "employee" as EntityType,
+            createdBy: organizationId,
+            prisma,
+          });
+
+          if (photoUrl) {
+            await prisma.employee.update({
+              where: { id: newEmployee.id },
+              data: { photo: photoUrl },
+            });
+          }
+        }
+
+        // Handle document uploads if provided
+        if (documentFiles && documentFiles.length > 0) {
+          await deleteAndUploadDocuments({
+            documentFiles,
+            documentsToDelete,
+            entityId: newEmployee.id,
+            entityType: "employee" as EntityType,
+            createdBy: organizationId,
+            prisma,
+          });
+        }
       }
     })
   );
@@ -822,6 +912,9 @@ interface EmployeeFormData {
   position?: string;
   departement?: string;
   notes?: string;
+  photoFile?: File;
+  documentFiles?: File[];
+  documentsToDelete?: string[];
   startDate?: string | Date;
   endDate?: string | Date;
   isActive?: boolean;

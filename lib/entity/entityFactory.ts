@@ -45,6 +45,22 @@ const entityConfigurations: Record<EntityType, EntityConfig> = {
       secondaryAddressSchema: secondaryAddressSchema,
     },
   },
+  employee: {
+    entityType: "employee",
+    tableName: "employees",
+    referencePrefix: "EMP",
+    features: {
+      hasLinkedEntities: false,
+      hasSecondaryAddresses: false,
+      hasDocuments: true,
+      hasPhoto: true,
+      hasRating: false,
+      hasCommercialTracking: false,
+    },
+    validation: {
+      mainSchema: employeeSchema,
+    },
+  },
 };
 
 /**
@@ -53,14 +69,16 @@ const entityConfigurations: Record<EntityType, EntityConfig> = {
 const modelGetters: Record<EntityType, (prisma: PrismaClient) => EntityModel> = {
   client: (prisma) => prisma.client as unknown as EntityModel,
   company: (prisma) => prisma.company as unknown as EntityModel,
+  employee: (prisma) => prisma.employee as unknown as EntityModel,
 };
 
 /**
  * Linked entity model getters
  */
-const linkedEntityModelGetters: Record<EntityType, (prisma: PrismaClient) => unknown> = {
+const linkedEntityModelGetters: Partial<Record<EntityType, (prisma: PrismaClient) => unknown>> = {
   client: (prisma) => prisma.payerLink,
   company: (prisma) => prisma.employeeCompany,
+  // employee doesn't have linked entities
 };
 
 /**
@@ -69,14 +87,16 @@ const linkedEntityModelGetters: Record<EntityType, (prisma: PrismaClient) => unk
 const documentRelationFields: Record<EntityType, string> = {
   client: "clientId",
   company: "companyId",
+  employee: "employeeId",
 };
 
 /**
  * Secondary address relation field mappings
  */
-const secondaryAddressRelationFields: Record<EntityType, string> = {
+const secondaryAddressRelationFields: Partial<Record<EntityType, string>> = {
   client: "clientId",
   company: "companyId",
+  // employee doesn't have secondary addresses
 };
 
 /**
