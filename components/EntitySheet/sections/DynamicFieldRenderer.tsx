@@ -30,6 +30,18 @@ interface DynamicFieldRendererProps<
 }
 
 /**
+ * Merge className avec max-w-none pour containerOuter
+ */
+const mergeClassNameWithMaxWidth = (
+  className?: FieldConfig["className"]
+): FieldConfig["className"] => {
+  return {
+    ...className,
+    containerOuter: className?.containerOuter || "max-w-none",
+  };
+};
+
+/**
  * Composant qui rend un champ dynamiquement selon sa configuration
  * Respecte les bonnes pratiques : utilise les composants Form existants
  */
@@ -117,7 +129,9 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
           label={field.label}
           error={fieldError?.message}
           icon={getIcon()}
-          className={field.className || { content: "bg-[#e4e4e4]" }}
+          className={mergeClassNameWithMaxWidth(
+            field.className || { content: "bg-[#e4e4e4]" }
+          )}
         >
           <Controller
             name={fieldName as never}
@@ -159,7 +173,11 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
       // Gestion spéciale pour le rating
       if (field.name === "rating") {
         return (
-          <LabelBlock label={field.label} error={fieldError?.message}>
+          <LabelBlock
+            label={field.label}
+            error={fieldError?.message}
+            className={mergeClassNameWithMaxWidth()}
+          >
             <Rating<TFormData>
               name={fieldName}
               value={(values[field.name as keyof TFormData] as number) || 0}
@@ -174,7 +192,7 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
           label={field.label}
           error={fieldError?.message}
           icon={getIcon()}
-          className={field.className}
+          className={mergeClassNameWithMaxWidth(field.className)}
         >
           <Input
             type="number"
@@ -190,7 +208,7 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
           label={field.label}
           error={fieldError?.message}
           icon={getIcon()}
-          className={field.className}
+          className={mergeClassNameWithMaxWidth(field.className)}
         >
           <Input
             type="date"
@@ -206,7 +224,7 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
           label={field.label}
           error={fieldError?.message}
           icon={getIcon()}
-          className={field.className}
+          className={mergeClassNameWithMaxWidth(field.className)}
         >
           <Input
             type="email"
@@ -222,7 +240,7 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
           label={field.label}
           error={fieldError?.message}
           icon={getIcon()}
-          className={field.className}
+          className={mergeClassNameWithMaxWidth(field.className)}
         >
           <Input
             type="phone"
@@ -243,7 +261,7 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
           label={field.label}
           error={fieldError?.message}
           icon={getIcon()}
-          className={field.className}
+          className={mergeClassNameWithMaxWidth(field.className)}
         >
           <Input
             type="text"

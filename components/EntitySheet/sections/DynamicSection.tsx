@@ -37,6 +37,26 @@ import {
   SPECIAL_FIELDS,
 } from "../constants";
 
+/**
+ * Merge className avec max-w-none pour containerOuter
+ */
+const mergeClassNameWithMaxWidth = (className?: {
+  container?: string;
+  label?: string;
+  content?: string;
+  containerOuter?: string;
+}): {
+  container?: string;
+  label?: string;
+  content?: string;
+  containerOuter?: string;
+} => {
+  return {
+    ...className,
+    containerOuter: className?.containerOuter || "max-w-none",
+  };
+};
+
 interface DynamicSectionProps<TFormData extends FieldValues = FieldValues> {
   section: SectionConfig;
   register: UseFormRegister<TFormData>;
@@ -202,7 +222,10 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
 
               {/* Calcul et affichage de l'âge */}
               <div className="flex-1">
-                <LabelBlock label="Âge">
+                <LabelBlock
+                  label="Âge"
+                  className={mergeClassNameWithMaxWidth()}
+                >
                   <span className="text-black min-w-[50px]">
                     {values.birthDate
                       ? ageByDate(values.birthDate as string)

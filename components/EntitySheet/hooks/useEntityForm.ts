@@ -11,13 +11,13 @@ import {
 } from "@/app/constants/client";
 import { logger } from "@/utils/logger";
 import { DocumentData } from "@/types";
+import { LinkedClientFormData } from "@/types/client";
 
 type BaseEntityFormData = {
   id?: string;
   documents?: DocumentData[];
   secondaryAddresses?: Array<Record<string, unknown>>;
-  linkedClients?: Array<Record<string, unknown>>;
-  linkedEntities?: Array<Record<string, unknown>>;
+  linkedClients?: LinkedClientFormData[];
   contactPersons?: Array<Record<string, unknown>>;
   certifications?: Array<Record<string, unknown>>;
 };
@@ -59,7 +59,7 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
       ...(config.entityType === "client" &&
         entityData?.linkedClients && {
           linkedClients: (
-            entityData.linkedClients as Array<Record<string, unknown>>
+            entityData.linkedClients as LinkedClientFormData[]
           ).map((client) => ({
             ...client,
             dbId: client.id,
@@ -80,11 +80,6 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
   const secondaryAddresses = useFieldArray({
     control,
     name: "secondaryAddresses",
-  });
-
-  const linkedEntities = useFieldArray({
-    control,
-    name: config.entityType === "client" ? "linkedClients" : "linkedEntities",
   });
 
   const contactPersons = useFieldArray({
@@ -259,7 +254,6 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
 
     // Field arrays
     secondaryAddresses,
-    linkedEntities,
     contactPersons,
     certifications,
 

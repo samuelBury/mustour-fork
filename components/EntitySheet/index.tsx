@@ -12,11 +12,15 @@ import { ClientAndDBData } from "@/types/client";
 
 // Import dynamic sections
 import DynamicSection from "./sections/DynamicSection";
+import { LinkedEntitiesList } from "./sections/LinkedEntitiesList";
 
 // Import existing sections (fallback for complex sections)
 import { SecondaryAddresses } from "../ClientSheet/SecondaryAddresses";
 import { LinkedClients } from "../ClientSheet/LinkedClients";
 import Commercial from "../ClientSheet/Commercial";
+
+// Import configurations
+import { linkedClientsConfig } from "./configs/linkedClientsConfig";
 
 const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
   const [linkedClientsModalOpen, setLinkedClientsModalOpen] = useState(false);
@@ -37,7 +41,6 @@ const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
     setError,
     setSuccess,
     secondaryAddresses,
-    linkedEntities,
     onDeleteDocument,
     onDeleteSecondaryAddress,
   } = useEntityForm({ config, entityData });
@@ -79,24 +82,22 @@ const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
       case "linkedClients":
         if (config.entityType === "client") {
           return (
-            <LinkedClients
-              onDeleteDocument={onDeleteDocument}
+            <LinkedEntitiesList
               control={control}
-              setValue={setValue}
               errors={errors}
-              setIsModalOpen={setLinkedClientsModalOpen}
-              isModalOpen={linkedClientsModalOpen}
-              removeLinkedClient={(id: string, index: number) => {
-                if (id) {
-                  const linkedClients = getValues("linkedClients");
-                  linkedClients[index].isActive = false;
-                  setValue("linkedClients", linkedClients);
-                } else {
-                  linkedEntities.remove(index);
-                }
-              }}
-              currentClientId={entityData?.id as string | undefined}
+              setValue={setValue}
+              config={linkedClientsConfig}
+              currentEntityId={entityData?.id as string | undefined}
+              onDeleteDocument={onDeleteDocument}
               userRole={userRole}
+              isModalOpen={linkedClientsModalOpen}
+              setIsModalOpen={setLinkedClientsModalOpen}
+              removeEntity={(id: string, index: number) => {
+                const linkedClients = getValues("linkedClients");
+                linkedClients[index].isActive = false;
+                setValue("linkedClients", linkedClients);
+              }}
+              companies={[]}
             />
           );
         }

@@ -50,19 +50,15 @@ export function SecondaryAddresses({
   getValues,
   control,
 }: SecondaryAddressesProps) {
-  const handleDelete = (index: number, field: any) => {
+  const handleDelete = (index: number, field: SecondaryAddress) => {
     if (field.dbId && onDelete) {
       onDelete(field.dbId);
     }
     removeSecondaryAddress(index);
   };
 
-  const country = useCallback(
-    (index: number) => {
-      return getValues(`secondaryAddresses.${index}.country`);
-    },
-    [secondaryAddresses, control]
-  );
+  const country = (index: number) =>
+    getValues(`secondaryAddresses.${index}.country`);
 
   return (
     <div className="space-y-4">
