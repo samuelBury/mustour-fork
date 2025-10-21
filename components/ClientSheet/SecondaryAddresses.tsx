@@ -14,7 +14,6 @@ import { ClientFormData, SecondaryAddress } from "@/types/client";
 import LabelBlock from "@/components/Form/LabelBlock";
 import {
   House,
-  Phone,
   Smartphone,
   Mail,
   Globe,
@@ -22,7 +21,6 @@ import {
   Building2,
 } from "lucide-react";
 import OldPhone from "@/assets/OldPhone";
-import { useCallback } from "react";
 import Flag from "@/components/Flag";
 
 interface SecondaryAddressesProps {

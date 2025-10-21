@@ -16,7 +16,6 @@ import { LinkedEntitiesList } from "./sections/LinkedEntitiesList";
 
 // Import existing sections (fallback for complex sections)
 import { SecondaryAddresses } from "../ClientSheet/SecondaryAddresses";
-import { LinkedClients } from "../ClientSheet/LinkedClients";
 import Commercial from "../ClientSheet/Commercial";
 
 // Import configurations
