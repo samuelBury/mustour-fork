@@ -14,8 +14,8 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { linkedClientSchema } from "@/types/client";
 import { Modal } from "@/components/ui/Modal";
-import PersonalInformation from "@/components/ClientSheet/PersonalInformation";
-import ContactInformation from "@/components/ClientSheet/ContactInformation";
+import EntityPersonalInformation from "./EntityPersonalInformation";
+import EntityContactInformation from "./EntityContactInformation";
 import Select from "@/components/Form/Select";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { logger } from "@/utils/logger";
@@ -24,13 +24,9 @@ import { Settings } from "lucide-react";
 import Link from "next/link";
 import { buildReference } from "@/lib/reference";
 import Image from "next/image";
-import useSWR from "swr";
-import {
-  LinkedEntity,
-  LinkedEntitiesListProps,
-  RelationTypeOption,
-} from "../configs/commonTypes";
+import { LinkedEntity, LinkedEntitiesListProps } from "../configs/commonTypes";
 import { useClientRelationTypes } from "@/hooks/clients/useClientRelationTypes";
+import { getEntityFieldConfig } from "../configs/entityFieldsConfig";
 
 /**
  * Composant générique pour gérer une liste d'entités liées (clients adjoints, contacts, etc.)
@@ -88,6 +84,15 @@ export function LinkedEntitiesList<TFormData extends Record<string, unknown>>({
 
   // Hook pour récupérer les types de relation (configurable)
   const { relationTypes } = useClientRelationTypes();
+
+  // Récupération de la configuration des champs selon le type d'entité
+  const entityFieldConfig = getEntityFieldConfig(
+    config.entityType === "client"
+      ? "client"
+      : config.entityType === "company"
+      ? "company"
+      : "supplier"
+  );
 
   /**
    * Vérifie les doublons dans la liste locale
@@ -443,31 +448,33 @@ export function LinkedEntitiesList<TFormData extends Record<string, unknown>>({
             : `Ajouter un ${config.entityLabel}`
         }
       >
-        {/* Réutilisation de PersonalInformation si configuré */}
+        {/* Réutilisation de EntityPersonalInformation si configuré */}
         {config.showPersonalInfo && (
-          <PersonalInformation
-            register={registerEntity as never}
-            errors={entityErrors as never}
-            control={controlEntity as never}
+          <EntityPersonalInformation
+            register={registerEntity}
+            errors={entityErrors}
+            control={controlEntity}
             photo={photo}
-            watch={watch as never}
+            watch={watch}
             onDeleteDocument={onDeleteDocument}
-            setValue={setValueEntity as never}
+            setValue={setValueEntity}
             setPhoto={setPhoto}
             companies={companies}
-            values={values as never}
-            nationality={values.nationality || ""}
+            values={values}
+            nationality={values.nationality as string | undefined}
+            config={entityFieldConfig}
           />
         )}
 
-        {/* Réutilisation de ContactInformation si configuré */}
+        {/* Réutilisation de EntityContactInformation si configuré */}
         {config.showContactInfo && (
           <div className="mt-20 flex flex-col gap-4">
-            <ContactInformation
-              values={values as never}
-              control={controlEntity as never}
-              register={registerEntity as never}
-              errors={entityErrors as never}
+            <EntityContactInformation
+              values={values}
+              control={controlEntity}
+              register={registerEntity}
+              errors={entityErrors}
+              config={entityFieldConfig}
             />
           </div>
         )}
