@@ -18,7 +18,7 @@ interface ButtonProps {
   div?: boolean;
 }
 
-function Button({
+const Button: React.FC<ButtonProps> = ({
   text,
   type = "button",
   isLoading,
@@ -32,7 +32,7 @@ function Button({
   link,
   onClick,
   div,
-}: ButtonProps) {
+}): React.ReactNode => {
   return (
     <>
       {!link && !div && (
@@ -62,7 +62,14 @@ function Button({
 
           `}
                 >
-                  <Icon icon={icon} className="" width={undefined} rotate={undefined} hFlip={undefined} vFlip={undefined} />
+                  <Icon
+                    icon={icon}
+                    className=""
+                    width={undefined}
+                    rotate={undefined}
+                    hFlip={undefined}
+                    vFlip={undefined}
+                  />
                 </span>
               )}
               <span>{text}</span>
@@ -123,7 +130,14 @@ function Button({
 
           `}
                 >
-                  <Icon icon={icon} className="" width={undefined} rotate={undefined} hFlip={undefined} vFlip={undefined} />
+                  <Icon
+                    icon={icon}
+                    className=""
+                    width={undefined}
+                    rotate={undefined}
+                    hFlip={undefined}
+                    vFlip={undefined}
+                  />
                 </span>
               )}
               <span>{text}</span>
@@ -184,7 +198,14 @@ function Button({
 
           `}
                 >
-                  <Icon icon={icon} className="" width={undefined} rotate={undefined} hFlip={undefined} vFlip={undefined} />
+                  <Icon
+                    icon={icon}
+                    className=""
+                    width={undefined}
+                    rotate={undefined}
+                    hFlip={undefined}
+                    vFlip={undefined}
+                  />
                 </span>
               )}
               <span>{text}</span>
@@ -221,6 +242,6 @@ function Button({
       )}
     </>
   );
-}
+};
 
 export default Button;
