@@ -1,45 +1,14 @@
-import Autocomplete from "../Form/Autocomplete";
-import { useCallback, useState } from "react";
-import { debounce } from "@/utils/debounce";
-import { toast } from "@/components/ui/use-toast";
-import { ClientFormData } from "@/types/client";
-import Link from "next/link";
+/**
+ * DEPRECATED: Utilisez EntitySearch à la place
+ * Ce composant est conservé pour la rétrocompatibilité
+ */
+import EntitySearch from "@/components/EntitySheet/sections/EntitySearch";
+import { getEntityTopConfig } from "@/components/EntitySheet/configs/entityTopConfig";
 
 const ClientSearch = () => {
-  const [suggestions, setSuggestions] = useState([]);
+  const clientConfig = getEntityTopConfig("client");
 
-  const handleSearch = useCallback(
-    debounce((query: string) => {
-      fetch(`/api/client/search?q=${encodeURIComponent(query)}`)
-        .then((res) => res.json())
-        .then((data) => {
-          const suggestions = data.map((client: ClientFormData) => ({
-            label: `${client.lastName} ${client.firstName} ${client.email} ${client.phone}`,
-            link: `/dashboard/clients/${client.id}`,
-          }));
-          setSuggestions(suggestions);
-        })
-        .catch(() => {
-          toast({
-            title: "Erreur lors de la recherche",
-            status: "error",
-          });
-        });
-    }, 500),
-    []
-  );
-  return (
-    <Autocomplete
-      suggestions={suggestions}
-      onSearch={handleSearch}
-      onSelect={(item) => console.log("Selected:", item)}
-      renderItem={(item: { label: string; link: string }) => (
-        <Link href={item.link || ""} className="block p-2 hover:bg-gray-100">
-          {item.label}
-        </Link>
-      )}
-    />
-  );
+  return <EntitySearch config={clientConfig} />;
 };
 
 export default ClientSearch;

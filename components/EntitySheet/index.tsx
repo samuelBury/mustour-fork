@@ -2,7 +2,8 @@
 
 import { EntitySheetProps, SectionConfig } from "./configs/types";
 import { useEntityForm } from "./hooks/useEntityForm";
-import Top from "../ClientSheet/Top";
+import EntityTop from "./sections/EntityTop";
+import { getEntityTopConfig } from "./configs/entityTopConfig";
 import Button from "@/components/Button";
 import BlockTitle from "@/components/BlockTitle";
 import { Modal } from "@/components/ui/Modal";
@@ -23,6 +24,7 @@ import { linkedClientsConfig } from "./configs/linkedClientsConfig";
 
 const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
   const [linkedClientsModalOpen, setLinkedClientsModalOpen] = useState(false);
+  const topConfig = getEntityTopConfig(config.entityType);
   const {
     register,
     control,
@@ -124,7 +126,7 @@ const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
 
   return (
     <div className="w-full flex-wrap flex gap-4">
-      <Top client={entityData as ClientAndDBData} />
+      {entityData && <EntityTop entity={entityData} config={topConfig} />}
       <form
         onSubmit={handleSubmit(onSubmit, (errors) => {
           console.log("Form errors:", errors);
