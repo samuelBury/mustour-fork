@@ -32,7 +32,7 @@ const Button: React.FC<ButtonProps> = ({
   link,
   onClick,
   div,
-}): React.ReactNode => {
+}) => {
   return (
     <>
       {!link && !div && (
