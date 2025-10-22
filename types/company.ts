@@ -116,7 +116,7 @@ export const employeeSchema = z.object({
     .string({
       invalid_type_error: "La civilité doit être une chaîne de caractères",
     })
-    .optional(),
+    .nullish(),
   firstName: z
     .string({
       invalid_type_error: "Le prénom doit être une chaîne de caractères",
@@ -137,33 +137,28 @@ export const employeeSchema = z.object({
       fileSchema,
       z.null(),
     ])
-    .optional(),
+    .nullish(),
   email: z
     .string()
     .email("L'adresse email n'est pas valide")
     .or(z.literal(""))
-    .optional(),
-  phone: z.string().optional(),
-  mobile: z.string().optional(),
-  extension: z.string().optional(),
+    .nullish(),
+  phone: z.string().nullish(),
+  mobile: z.string().nullish(),
 
   // Informations professionnelles dans la société
   position: z
     .string({
       invalid_type_error: "Le poste doit être une chaîne de caractères",
     })
-    .optional(),
-  department: z
-    .string({
-      invalid_type_error: "Le département doit être une chaîne de caractères",
-    })
-    .optional(),
+    .nullish(),
+
   startDate: z.union([z.string(), z.date()]).optional().nullable(),
   endDate: z.union([z.string(), z.date()]).optional().nullable(),
   isActive: z.boolean().default(true),
 
   // Notes
-  notes: z.string().optional(),
+  notes: z.string().nullish(),
 
   // Documents
   documents: z.array(documentSchema).optional().default([]),
@@ -187,7 +182,7 @@ export const linkedEmployeeSchema = z.object({
     .string({
       invalid_type_error: "La civilité doit être une chaîne de caractères",
     })
-    .optional(),
+    .nullish(),
   firstName: z
     .string({
       invalid_type_error: "Le prénom doit être une chaîne de caractères",
@@ -208,65 +203,61 @@ export const linkedEmployeeSchema = z.object({
       fileSchema,
       z.null(),
     ])
-    .optional(),
+    .nullish(),
 
   // Contact (optionnels pour employés)
   email: z
     .string()
     .email("L'adresse email n'est pas valide")
     .or(z.literal(""))
-    .optional(),
-  phone: z.string().optional(),
-  mobile: z.string().optional(),
-  extension: z.string().optional(),
+    .nullish(),
+  phone: z.string().nullish(),
+  mobile: z.string().nullish(),
+  extension: z.string().nullish(),
 
   // Adresse (optionnelle pour employés, contrairement aux clients liés)
   address: z
     .string({
       invalid_type_error: "L'adresse doit être une chaîne de caractères",
     })
-    .optional(),
+    .nullish(),
   postalCode: z
     .string({
       invalid_type_error: "Le code postal doit être une chaîne de caractères",
     })
-    .optional(),
+    .nullish(),
   city: z
     .string({
       invalid_type_error: "La ville doit être une chaîne de caractères",
     })
-    .optional(),
+    .nullish(),
   country: z
     .string({
       invalid_type_error: "Le pays doit être une chaîne de caractères",
     })
-    .optional(),
+    .nullish(),
 
   // Informations professionnelles
   position: z
     .string({
       invalid_type_error: "Le poste doit être une chaîne de caractères",
     })
-    .optional(),
-  department: z
-    .string({
-      invalid_type_error: "Le département doit être une chaîne de caractères",
-    })
-    .optional(),
-  relationship: z.string().optional(), // Pour compatibilité avec LinkedEntitiesList
+    .nullish(),
+
+  relationship: z.string().nullish(), // Pour compatibilité avec LinkedEntitiesList
   startDate: z.union([z.string(), z.date()]).optional().nullable(),
   endDate: z.union([z.string(), z.date()]).optional().nullable(),
   isActive: z.boolean().default(true),
 
   // Champs de référence (optionnels, pour compatibilité)
-  prefix: z.string().optional().nullish(),
+  prefix: z.string().nullish(),
   fetishNumber: z.number().optional().nullish(),
   year: z.number().optional().nullish(),
   startNumber: z.number().optional().nullish(),
   familyNumber: z.number().optional().nullish(),
 
   // Notes et documents
-  notes: z.string().optional(),
+  notes: z.string().nullish(),
   documents: z.array(documentSchema).optional().default([]),
 });
 

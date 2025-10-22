@@ -50,6 +50,13 @@ export default async function CompanyDetailPage({ params }: PageProps) {
   const companyData = {
     ...company,
     // Convertir Decimal en number
+    documents: company.documents?.map((doc) => ({
+      id: doc.id,
+      name: doc.fileName,
+      size: doc.fileSize,
+      type: doc.mimeType,
+      url: doc.fileUrl,
+    })),
     capital: company.capital ? company.capital.toNumber() : undefined,
     // Transformer employeeCompanies pour inclure les données de l'employé à plat
     employeeCompanies: company.employeeCompanies.map((ec) => ({

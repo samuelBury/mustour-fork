@@ -204,7 +204,7 @@ export async function createMainEntity({
           },
         });
       } catch (error: any) {
-        if (error.code === 'P2002' && retryCount < maxRetries - 1) {
+        if (error.code === "P2002" && retryCount < maxRetries - 1) {
           // Unique constraint violation, retry with next number
           retryCount++;
         } else {
@@ -678,7 +678,7 @@ export async function createEmployees({
           });
           break; // Success, exit retry loop
         } catch (error: any) {
-          if (error.code === 'P2002' && retryCount < maxRetries - 1) {
+          if (error.code === "P2002" && retryCount < maxRetries - 1) {
             // Unique constraint violation, retry with next number
             retryCount++;
             employeeNumber = nextNumber + employees.length + retryCount;
@@ -692,7 +692,9 @@ export async function createEmployees({
       }
 
       if (!createdEmployee) {
-        throw new Error(`Failed to create employee after ${maxRetries} retries`);
+        throw new Error(
+          `Failed to create employee after ${maxRetries} retries`
+        );
       }
 
       // Create EmployeeCompany relation
@@ -798,10 +800,10 @@ export async function updateEmployees({
 
   await Promise.all(
     employees.map(async (emp) => {
-      // Vérifier que ce n'est pas un ID temporaire
-      if (emp.id && !emp.id.startsWith("temp_")) {
+      // Vérifier que ce n'est pas un ID temporaire (utiliser dbId qui contient l'ID de la base de données)
+      if (emp.dbId && !emp.dbId.startsWith("temp_")) {
         // EMPLOYÉ EXISTANT - UPDATE
-        processedEmployeeIds.push(emp.id);
+        processedEmployeeIds.push(emp.dbId);
 
         // Extraire les champs qui vont dans Employee vs EmployeeCompany
         // Exclure photo et documents qui ne sont pas des champs Prisma valides
@@ -817,6 +819,7 @@ export async function updateEmployees({
           documentsToDelete,
           photo,
           documents,
+          dbId,
           ...employeeData
         } = emp;
 
@@ -824,7 +827,7 @@ export async function updateEmployees({
         await Promise.all([
           // Update Employee (SANS toucher à reference ni organizationId)
           prisma.employee.update({
-            where: { id },
+            where: { id: dbId || id },
             data: {
               ...employeeData,
             },
@@ -834,7 +837,7 @@ export async function updateEmployees({
           prisma.employeeCompany.updateMany({
             where: {
               companyId,
-              employeeId: id,
+              employeeId: dbId || id,
             },
             data: {
               position: position || null,
@@ -850,7 +853,7 @@ export async function updateEmployees({
         if (photoFile) {
           const photoUrl = await deleteAndUploadPhoto({
             photoFile,
-            entityId: id,
+            entityId: dbId || id,
             entityType: "employee" as EntityType,
             createdBy: organizationId,
             prisma,
@@ -858,7 +861,7 @@ export async function updateEmployees({
 
           if (photoUrl) {
             await prisma.employee.update({
-              where: { id },
+              where: { id: dbId || id },
               data: { photo: photoUrl },
             });
           }
@@ -869,7 +872,7 @@ export async function updateEmployees({
           await deleteAndUploadDocuments({
             documentFiles,
             documentsToDelete,
-            entityId: id,
+            entityId: dbId || id,
             entityType: "employee" as EntityType,
             createdBy: organizationId,
             prisma,
@@ -980,6 +983,7 @@ export async function updateEmployees({
 // Employee form data interface
 interface EmployeeFormData {
   id?: string;
+  dbId?: string;
   firstName: string;
   lastName: string;
   civility?: string;

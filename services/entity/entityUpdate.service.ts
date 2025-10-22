@@ -114,8 +114,6 @@ class EntityUpdateService {
         };
       }
 
-   
-
       // Get current entity BEFORE transaction (needed for processLinkedEntities)
       const model = this.factory.getModel(entityType);
       const currentEntity = await model.findUnique({
@@ -173,12 +171,13 @@ class EntityUpdateService {
           prisma: db, // Use db, NOT transaction prisma
         })
       );
-
       // Wait for all uploads in parallel
       await Promise.all(uploadPromises);
 
       // Get photoUrl from promise if it was uploaded
-      const photoUrl = photoUploadPromise ? await photoUploadPromise : undefined;
+      const photoUrl = photoUploadPromise
+        ? await photoUploadPromise
+        : undefined;
 
       // ========== TRANSACTION: ONLY DATABASE OPERATIONS ==========
 
