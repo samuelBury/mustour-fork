@@ -1,6 +1,7 @@
 import { TO_DELETE } from "@/app/constants/client";
 import { EntityType, EntityFormDataParsed } from "@/types/entity";
 import { LinkedClientFormData, SecondaryAddress } from "@/types/client";
+import { DocumentData } from "@/types";
 
 /**
  * Generic form data parser for entity operations
@@ -64,21 +65,26 @@ export async function parseEntityFormData(
 }
 
 /**
- * Process linked entities data with their associated files
+ * Generic function to process linked entities (clients, employees, etc.) with their files
+ * @param entitiesData Array of entities data from JSON
+ * @param entitiesFiles Array of all files for these entities
+ * @param input FormData to extract individual photos
+ * @param photoPrefix Prefix for photo field names
  */
-function processLinkedEntitiesData(
-  linkedEntitiesData: LinkedClientFormData[],
-  linkedEntitiesFiles: FormDataEntryValue[],
-  input: FormData
-): LinkedClientFormData[] {
-  return linkedEntitiesData.map((entity: LinkedClientFormData) => {
-    // Get the photo specific to this linked entity
-    const entityPhoto = input.get(`linkedClientPhoto_${entity.id}`);
+function processLinkedEntitiesWithFiles(
+  entitiesData: Array<Record<string, unknown>>,
+  entitiesFiles: FormDataEntryValue[],
+  input: FormData,
+  photoPrefix: string
+): Array<Record<string, unknown>> {
+  return entitiesData.map((entity: Record<string, unknown>) => {
+    // Get the photo specific to this entity
+    const entityPhoto = input.get(`${photoPrefix}_${entity.id}`);
 
-    // Process documents for this linked entity
-    const entityFiles = entity.documents?.map((doc) => {
-      if (doc.url.startsWith("blob:")) {
-        const file = linkedEntitiesFiles.find(
+    // Process documents for this entity
+    const entityDocs = (entity.documents as DocumentData[])?.map((doc) => {
+      if (doc.url?.startsWith("blob:")) {
+        const file = entitiesFiles.find(
           (f): f is File =>
             f instanceof File && f.name === doc.name && f.size === doc.size
         );
@@ -90,14 +96,35 @@ function processLinkedEntitiesData(
         }
       }
       return doc;
-    });
+    }) || [];
 
+    // Return entity with processed files
     return {
       ...entity,
-      documents: entityFiles || [],
+      photoFile: entityPhoto instanceof File ? entityPhoto : undefined,
+      documentFiles: entityDocs.filter((doc: any) => doc.file).map((doc: any) => doc.file),
+      documents: entityDocs,
       photo: entityPhoto instanceof File ? entityPhoto : entity.photo,
     };
   });
+}
+
+/**
+ * Process linked entities data with their associated files (legacy wrapper for backward compatibility)
+ * @deprecated Use processLinkedEntitiesWithFiles instead
+ */
+function processLinkedEntitiesData(
+  linkedEntitiesData: LinkedClientFormData[],
+  linkedEntitiesFiles: FormDataEntryValue[],
+  input: FormData
+): LinkedClientFormData[] {
+  // Use the generic function with linkedClient-specific prefix
+  return processLinkedEntitiesWithFiles(
+    linkedEntitiesData as Array<Record<string, unknown>>,
+    linkedEntitiesFiles,
+    input,
+    "linkedClientPhoto"
+  ) as LinkedClientFormData[];
 }
 
 /**
@@ -152,9 +179,20 @@ function parseClientFields(input: FormData): Record<string, unknown> {
 function parseCompanyFields(input: FormData): Record<string, unknown> {
   // Parse employee companies data if present
   const employeeCompaniesData = input.get("employeeCompanies")?.toString();
-  const employeeCompanies = employeeCompaniesData
+  const employeeCompaniesRaw = employeeCompaniesData
     ? JSON.parse(employeeCompaniesData)
     : [];
+
+  // Get all employee files
+  const employeesFiles = input.getAll("employeesFiles");
+
+  // Process employees with their files using the generic function
+  const employeeCompanies = processLinkedEntitiesWithFiles(
+    employeeCompaniesRaw,
+    employeesFiles,
+    input,
+    "employeePhoto"
+  );
 
   return {
     // Basic information

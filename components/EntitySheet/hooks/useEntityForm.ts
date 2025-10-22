@@ -125,6 +125,44 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
     setPhoto(file);
   };
 
+  /**
+   * Process linked entities (clients or employees) photos and documents
+   * @param entities Array of linked entities
+   * @param formData FormData to append files to
+   * @param photoPrefix Prefix for photo field names (e.g., "linkedClientPhoto", "employeePhoto")
+   * @param filesFieldName Field name for files array (e.g., "linkedClientsFiles", "employeesFiles")
+   */
+  const processLinkedEntitiesFiles = async (
+    entities: Array<Record<string, unknown>>,
+    formData: FormData,
+    photoPrefix: string,
+    filesFieldName: string
+  ) => {
+    await Promise.all(
+      entities.flatMap(async (entity) => {
+        const entityDocs = (entity.documents as DocumentData[]) || [];
+        const entityPhoto = entity.photo as File | string | undefined;
+
+        // Handle photo
+        if (entityPhoto instanceof File) {
+          formData.append(`${photoPrefix}_${entity.id}`, entityPhoto);
+        }
+
+        // Handle documents
+        return Promise.all(
+          entityDocs.map(async (doc: DocumentData) => {
+            if (doc.url.startsWith("blob:")) {
+              const response = await fetch(doc.url);
+              const blob = await response.blob();
+              const file = new File([blob], doc.name, { type: doc.type });
+              formData.append(filesFieldName, file);
+            }
+          })
+        );
+      })
+    );
+  };
+
   // Form submission handler
   const onSubmit = async (data: Record<string, unknown>) => {
     try {
@@ -167,30 +205,22 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
         })
       );
 
-      // Handle linked entities documents (for clients)
+      // Handle linked entities documents
       if (config.entityType === "client" && data.linkedClients) {
-        const linkedClients = data.linkedClients as Array<
-          Record<string, unknown>
-        >;
-        await Promise.all(
-          linkedClients.flatMap(async (client) => {
-            const clientDocs = (client.documents as DocumentData[]) || [];
-            const clientPhoto = client.photo as File | string | undefined;
-            if (clientPhoto instanceof File) {
-              formData.append(`linkedClientPhoto_${client.id}`, clientPhoto);
-            }
+        await processLinkedEntitiesFiles(
+          data.linkedClients as Array<Record<string, unknown>>,
+          formData,
+          "linkedClientPhoto",
+          "linkedClientsFiles"
+        );
+      }
 
-            return Promise.all(
-              clientDocs.map(async (doc: DocumentData) => {
-                if (doc.url.startsWith("blob:")) {
-                  const response = await fetch(doc.url);
-                  const blob = await response.blob();
-                  const file = new File([blob], doc.name, { type: doc.type });
-                  formData.append("linkedClientsFiles", file);
-                }
-              })
-            );
-          })
+      if (config.entityType === "company" && data.employeeCompanies) {
+        await processLinkedEntitiesFiles(
+          data.employeeCompanies as Array<Record<string, unknown>>,
+          formData,
+          "employeePhoto",
+          "employeesFiles"
         );
       }
 

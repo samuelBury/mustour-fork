@@ -30,7 +30,11 @@ export default async function CompanyDetailPage({ params }: PageProps) {
       secondaryAddresses: true,
       employeeCompanies: {
         include: {
-          employee: true,
+          employee: {
+            include: {
+              documents: true,
+            },
+          },
         },
       },
       commercialActions: {
@@ -67,10 +71,19 @@ export default async function CompanyDetailPage({ params }: PageProps) {
       startDate: ec.startDate,
       endDate: ec.endDate,
       isActive: ec.isActive,
+      documents: ec.employee.documents?.map((doc) => ({
+        id: doc.id,
+        name: doc.fileName,
+        size: doc.fileSize,
+        type: doc.mimeType,
+        url: doc.fileUrl,
+      })),
       isPrimaryContact:
         ec.position === "Directeur Général" || ec.position === "CEO",
     })),
   };
+
+  console.log(company.employeeCompanies);
 
   return (
     <div className="p-4">
