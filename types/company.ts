@@ -39,50 +39,6 @@ const legalInformationSchema = z.object({
   foundingDate: z.union([z.string(), z.date()]).optional().nullable(),
 });
 
-// Schema pour les informations de contact
-const companyContactSchema = z.object({
-  address: z
-    .string({
-      invalid_type_error: "L'adresse doit être une chaîne de caractères",
-    })
-    .optional(),
-  postalCode: z
-    .string({
-      invalid_type_error: "Le code postal doit être une chaîne de caractères",
-    })
-    .optional(),
-  city: z
-    .string({
-      invalid_type_error: "La ville doit être une chaîne de caractères",
-    })
-    .optional(),
-  country: z
-    .string({
-      invalid_type_error: "Le pays doit être une chaîne de caractères",
-    })
-    .optional(),
-  phone: z
-    .string({
-      invalid_type_error: "Le téléphone doit être une chaîne de caractères",
-    })
-    .optional(),
-  fax: z
-    .string({
-      invalid_type_error: "Le fax doit être une chaîne de caractères",
-    })
-    .optional(),
-  email: z
-    .string()
-    .email("L'adresse email n'est pas valide")
-    .or(z.literal(""))
-    .optional(),
-  website: z
-    .string()
-    .url("L'URL du site web n'est pas valide")
-    .or(z.literal(""))
-    .optional(),
-});
-
 // Schema pour les informations complémentaires
 const additionalInformationSchema = z.object({
   sector: z
@@ -175,6 +131,102 @@ export type EmployeeFormData = z.infer<typeof employeeSchema> & {
   documentsToDelete?: string[];
 };
 
+// Schema pour un employé lié (utilisé dans LinkedEntitiesList pour Company)
+// Inclut les champs minimum requis avec address optionnelle
+export const linkedEmployeeSchema = z.object({
+  id: z.string().optional(),
+  dbId: z.string().optional(),
+
+  // Informations personnelles (requises pour l'affichage)
+  civility: z
+    .string({
+      invalid_type_error: "La civilité doit être une chaîne de caractères",
+    })
+    .optional(),
+  firstName: z
+    .string({
+      invalid_type_error: "Le prénom doit être une chaîne de caractères",
+    })
+    .min(1, "Le prénom est requis")
+    .transform(transform),
+  lastName: z
+    .string({
+      invalid_type_error: "Le nom doit être une chaîne de caractères",
+    })
+    .min(1, "Le nom est requis")
+    .transform(transform),
+  photo: z
+    .union([
+      z.string({
+        invalid_type_error: "La photo doit être une chaîne de caractères",
+      }),
+      fileSchema,
+      z.null(),
+    ])
+    .optional(),
+
+  // Contact (optionnels pour employés)
+  email: z
+    .string()
+    .email("L'adresse email n'est pas valide")
+    .or(z.literal(""))
+    .optional(),
+  phone: z.string().optional(),
+  mobile: z.string().optional(),
+  extension: z.string().optional(),
+
+  // Adresse (optionnelle pour employés, contrairement aux clients liés)
+  address: z
+    .string({
+      invalid_type_error: "L'adresse doit être une chaîne de caractères",
+    })
+    .optional(),
+  postalCode: z
+    .string({
+      invalid_type_error: "Le code postal doit être une chaîne de caractères",
+    })
+    .optional(),
+  city: z
+    .string({
+      invalid_type_error: "La ville doit être une chaîne de caractères",
+    })
+    .optional(),
+  country: z
+    .string({
+      invalid_type_error: "Le pays doit être une chaîne de caractères",
+    })
+    .optional(),
+
+  // Informations professionnelles
+  position: z
+    .string({
+      invalid_type_error: "Le poste doit être une chaîne de caractères",
+    })
+    .optional(),
+  department: z
+    .string({
+      invalid_type_error: "Le département doit être une chaîne de caractères",
+    })
+    .optional(),
+  relationship: z.string().optional(), // Pour compatibilité avec LinkedEntitiesList
+  startDate: z.union([z.string(), z.date()]).optional().nullable(),
+  endDate: z.union([z.string(), z.date()]).optional().nullable(),
+  isActive: z.boolean().default(true),
+
+  // Champs de référence (optionnels, pour compatibilité)
+  prefix: z.string().optional().nullish(),
+  fetishNumber: z.number().optional().nullish(),
+  year: z.number().optional().nullish(),
+  startNumber: z.number().optional().nullish(),
+  familyNumber: z.number().optional().nullish(),
+
+  // Notes et documents
+  notes: z.string().optional(),
+  documents: z.array(documentSchema).optional().default([]),
+});
+
+export type LinkedEmployeeFormData = z.infer<typeof linkedEmployeeSchema>;
+
 // Schema principal pour Company
 export const companySchema = z.object({
   id: z.string().optional(),
@@ -193,7 +245,7 @@ export const companySchema = z.object({
   ...legalInformationSchema.shape,
 
   // Informations de contact
-  ...companyContactSchema.shape,
+  // ...companyContactSchema.shape,
 
   // Informations complémentaires
   ...additionalInformationSchema.shape,

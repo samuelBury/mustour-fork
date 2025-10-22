@@ -1,5 +1,5 @@
 import { LinkedEntitiesConfig } from "./commonTypes";
-import { ClientFormData } from "@/types/client";
+import { ClientFormData, linkedClientSchema } from "@/types/client";
 
 /**
  * Configuration pour la liste des clients adjoints
@@ -34,6 +34,9 @@ export const linkedClientsConfig: LinkedEntitiesConfig<ClientFormData> = {
     "postalCode",
     "city",
   ],
+
+  // Schéma de validation Zod pour les clients adjoints
+  validationSchema: linkedClientSchema,
 
   // Configuration de l'admin
   adminSettingsUrl: "/admin/client-relation-types",

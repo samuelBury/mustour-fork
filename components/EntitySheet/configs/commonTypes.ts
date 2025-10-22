@@ -6,6 +6,7 @@ import {
   UseFormRegister,
   UseFormWatch,
 } from "react-hook-form";
+import { ZodSchema } from "zod";
 
 /**
  * Configuration pour une liste d'entités liées (clients adjoints, contacts, etc.)
@@ -33,6 +34,9 @@ export interface LinkedEntitiesConfig<TFormData extends Record<string, unknown>>
 
   // Champs à utiliser pour la détection de doublons
   duplicateCheckFields: Array<keyof LinkedEntity>;
+
+  // Schéma de validation Zod pour le formulaire
+  validationSchema?: ZodSchema<LinkedEntity>;
 
   // Callbacks personnalisables (Dependency Inversion)
   onDuplicateDetected?: (entity: LinkedEntity) => void;

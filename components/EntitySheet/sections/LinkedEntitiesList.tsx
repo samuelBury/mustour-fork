@@ -78,7 +78,7 @@ export function LinkedEntitiesList<TFormData extends Record<string, unknown>>({
     control: controlEntity,
     formState: { errors: entityErrors },
   } = useForm<LinkedEntity>({
-    resolver: zodResolver(linkedClientSchema),
+    resolver: zodResolver(config.validationSchema),
   });
 
   const values = watch();
@@ -468,6 +468,7 @@ export function LinkedEntitiesList<TFormData extends Record<string, unknown>>({
           <div className="mt-20 flex flex-col gap-4">
             <EntityContactInformation
               values={values}
+              prefix={config.fieldArrayName as string}
               control={controlEntity}
               register={registerEntity}
               errors={entityErrors}

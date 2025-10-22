@@ -228,7 +228,7 @@ const EntityPersonalInformation = <
             </LabelBlock>
           )}
 
-          {(fields.showBirthPlace || age) && (
+          {(fields.showBirthPlace || (age !== null && age !== undefined)) && (
             <div className="flex-1 flex gap-4">
               {fields.showBirthPlace && (
                 <div className="flex-1">

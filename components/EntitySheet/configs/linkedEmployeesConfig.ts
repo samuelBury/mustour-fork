@@ -1,5 +1,6 @@
 import { LinkedEntitiesConfig } from "./commonTypes";
 import { CompanyFormData } from "./companyConfig";
+import { linkedEmployeeSchema } from "@/types/company";
 
 /**
  * Configuration pour la liste des employés
@@ -21,7 +22,7 @@ export const linkedEmployeesConfig: LinkedEntitiesConfig<CompanyFormData> = {
   // Visibilité des sections
   showPersonalInfo: true, // Afficher PersonalInformation (civility, firstName, lastName)
   showContactInfo: true, // Afficher ContactInformation (email, phone, mobile)
-  showRelationship: true, // Afficher le champ position/department
+  showRelationship: false, // Afficher le champ position/department
   showPhoto: true, // Afficher la gestion de photo
 
   // Mapping de champs pour react-hook-form
@@ -29,6 +30,9 @@ export const linkedEmployeesConfig: LinkedEntitiesConfig<CompanyFormData> = {
 
   // Champs utilisés pour la détection de doublons (requis par LinkedEntitiesList)
   duplicateCheckFields: ["firstName", "lastName", "email"],
+
+  // Schéma de validation Zod pour les employés
+  validationSchema: linkedEmployeeSchema,
 
   // Configuration de l'admin
   adminSettingsUrl: "/admin/employee-departments",

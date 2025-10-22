@@ -5,10 +5,7 @@ import {
   companySchema as baseCompanySchema,
   employeeSchema as baseEmployeeSchema,
 } from "@/types/company";
-import type {
-  CompanyFormData as BaseCompanyFormData,
-  EmployeeFormData as BaseEmployeeFormData,
-} from "@/types/company";
+
 import { z } from "zod";
 
 // Étendre le schéma company pour ajouter employeeCompanies (relation many-to-many)

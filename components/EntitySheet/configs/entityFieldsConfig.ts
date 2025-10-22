@@ -33,6 +33,11 @@ export interface EntityFieldConfig {
     showMobile: boolean;
     showFax: boolean;
     showWebsite: boolean;
+    showEmail?: boolean;
+    showAddress?: boolean;
+    showPostalCode?: boolean;
+    showCity?: boolean;
+    showCountry?: boolean;
     // Labels personnalisés
     addressLabel?: string;
     phoneLabel?: string;
@@ -64,6 +69,11 @@ export const entityFieldsConfigs: Record<EntityType, EntityFieldConfig> = {
       showMobile: false,
       showFax: false,
       showWebsite: false,
+      showEmail: true,
+      showAddress: true,
+      showPostalCode: true,
+      showCity: true,
+      showCountry: true,
     },
   },
   company: {
@@ -73,25 +83,24 @@ export const entityFieldsConfigs: Record<EntityType, EntityFieldConfig> = {
       showFirstName: true,
       showLastName: true,
       showBirthDate: true,
-      showBirthPlace: false,
+      showBirthPlace: true,
       showNationality: true,
       showProfession: true,
       showRating: true,
       showInfo: true,
-      showCompany: false, // Les sociétés n'ont pas de lien vers d'autres sociétés
-      showPhoto: true, // Logo
+      showCompany: false,
+      showPhoto: true,
       showDocuments: true,
       showButtons: true,
-      lastNameLabel: "Raison sociale",
-      birthDateLabel: "Date de création",
       infoLabel: "Description",
     },
     contactFields: {
       showHomePhone: false,
       showOfficePhone: true,
-      showMobile: false,
+      showMobile: true,
       showFax: true,
-      showWebsite: true,
+      showEmail: true,
+      showWebsite: false,
       addressLabel: "Siège social",
       phoneLabel: "Téléphone principal",
     },
