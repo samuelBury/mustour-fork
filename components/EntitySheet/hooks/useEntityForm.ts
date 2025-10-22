@@ -206,7 +206,8 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
           }
         }
       });
-      console.log("formData", formattedData);
+
+      formData.append("entityType", config.entityType);
 
       // Make API request
       const response = await fetch(

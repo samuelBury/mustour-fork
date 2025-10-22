@@ -71,35 +71,37 @@ class EntityCreateService {
 
       // ========== TRANSACTION: ONLY DATABASE OPERATIONS ==========
 
-      const createdEntity = await db.$transaction(async (prisma: PrismaClient) => {
-        // Generate reference for main entity
-        const mainEntityReference = await generateEntityReference({
-          entityType,
-          organizationId,
-          isMainEntity: true,
-        });
-
-        // Create main entity
-        const entity = await createMainEntity({
-          entityType,
-          input,
-          organizationId,
-          mainEntityReference,
-          prisma,
-        });
-
-        // Create secondary addresses - all entity types support this
-        if (input.secondaryAddresses) {
-          await createSecondaryAddresses({
+      const createdEntity = await db.$transaction(
+        async (prisma: PrismaClient) => {
+          // Generate reference for main entity
+          const mainEntityReference = await generateEntityReference({
             entityType,
-            entityId: entity.id,
-            addresses: input.secondaryAddresses,
+            organizationId,
+            isMainEntity: true,
+          });
+
+          // Create main entity
+          const entity = await createMainEntity({
+            entityType,
+            input,
+            organizationId,
+            mainEntityReference,
             prisma,
           });
-        }
 
-        return entity;
-      });
+          // Create secondary addresses - all entity types support this
+          if (input.secondaryAddresses) {
+            await createSecondaryAddresses({
+              entityType,
+              entityId: entity.id,
+              addresses: input.secondaryAddresses,
+              prisma,
+            });
+          }
+
+          return entity;
+        }
+      );
 
       // Cast to typed entity for linked entities
       const clientEntity = createdEntity as ClientEntity;
@@ -159,10 +161,10 @@ class EntityCreateService {
           const model = this.factory.getModel(entityType);
           // Use correct field name based on entity type (logo for company, photo for others)
           const photoFieldName = entityType === "company" ? "logo" : "photo";
-          finalEntity = await model.update({
+          finalEntity = (await model.update({
             where: { id: createdEntity.id },
             data: { [photoFieldName]: photoUrl },
-          }) as BaseEntity;
+          })) as BaseEntity;
         }
       }
 

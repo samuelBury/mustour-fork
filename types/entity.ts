@@ -1,6 +1,15 @@
 import { z } from "zod";
-import { Client, SecondaryAddress, PayerLink, Document, PrismaClient, Company, EmployeeCompany } from "@prisma/client";
-import { ClientFormData, LinkedClientFormData, SecondaryAddress as SecondaryAddressTyped } from "./client";
+import {
+  SecondaryAddress,
+  PayerLink,
+  Document,
+  PrismaClient,
+} from "@prisma/client";
+import {
+  ClientFormData,
+  LinkedClientFormData,
+  SecondaryAddress as SecondaryAddressTyped,
+} from "./client";
 
 // Entity type - now supports client, company, and employee
 export type EntityType = "client" | "company" | "employee";
@@ -104,7 +113,10 @@ export type SecondaryAddressCreateData = {
   // Add other possible entity relation fields as we extend to other entities
 };
 
-export type SecondaryAddressUpdateData = Omit<SecondaryAddressCreateData, 'clientId'>;
+export type SecondaryAddressUpdateData = Omit<
+  SecondaryAddressCreateData,
+  "clientId"
+>;
 
 // Document upload parameters
 export interface EntityDocumentParams {

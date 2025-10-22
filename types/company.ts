@@ -3,7 +3,8 @@ import { documentSchema, fileSchema } from ".";
 
 // Fonction de transformation pour normaliser les chaînes
 function transform(val: string) {
-  if (val === "" || val === null || val === undefined) return undefined;
+  if (val === null || val === undefined) return undefined;
+  if (val === "") return val; // Garder les chaînes vides telles quelles
   return val.toLowerCase().trim();
 }
 
@@ -14,29 +15,68 @@ const legalInformationSchema = z.object({
       invalid_type_error:
         "La forme juridique doit être une chaîne de caractères",
     })
-    .optional(),
+    .nullish(),
   siret: z
     .string({
       invalid_type_error: "Le SIRET doit être une chaîne de caractères",
     })
-    .optional(),
+    .nullish(),
   vatNumber: z
     .string({
       invalid_type_error: "Le numéro TVA doit être une chaîne de caractères",
     })
-    .optional(),
+    .nullish(),
   rcs: z
     .string({
       invalid_type_error: "Le RCS doit être une chaîne de caractères",
     })
-    .optional(),
+    .nullish(),
   apeCode: z
     .string({
       invalid_type_error: "Le code APE doit être une chaîne de caractères",
     })
-    .optional(),
+    .nullish(),
   capital: z.union([z.number(), z.nan()]).optional().nullable(),
   foundingDate: z.union([z.string(), z.date()]).optional().nullable(),
+});
+
+// Schema pour les informations de contact
+const companyContactSchema = z.object({
+  address: z
+    .string({
+      invalid_type_error: "L'adresse doit être une chaîne de caractères",
+    })
+    .nullish(),
+  postalCode: z
+    .string({
+      invalid_type_error: "Le code postal doit être une chaîne de caractères",
+    })
+    .nullish(),
+  city: z
+    .string({
+      invalid_type_error: "La ville doit être une chaîne de caractères",
+    })
+    .nullish(),
+  country: z
+    .string({
+      invalid_type_error: "Le pays doit être une chaîne de caractères",
+    })
+    .nullish(),
+  phone: z
+    .string({
+      invalid_type_error: "Le téléphone doit être une chaîne de caractères",
+    })
+    .nullish(),
+  fax: z
+    .string({
+      invalid_type_error: "Le fax doit être une chaîne de caractères",
+    })
+    .nullish(),
+  email: z
+    .string()
+    .email("L'adresse email n'est pas valide")
+    .or(z.literal(""))
+    .nullish(),
 });
 
 // Schema pour les informations complémentaires
@@ -46,7 +86,7 @@ const additionalInformationSchema = z.object({
       invalid_type_error:
         "Le secteur d'activité doit être une chaîne de caractères",
     })
-    .optional(),
+    .nullish(),
   rating: z
     .number({
       invalid_type_error: "La note doit être un nombre",
@@ -58,7 +98,12 @@ const additionalInformationSchema = z.object({
     .string({
       invalid_type_error: "La description doit être une chaîne de caractères",
     })
-    .optional(),
+    .nullish(),
+  website: z
+    .string()
+    .url("L'URL du site web n'est pas valide")
+    .or(z.literal(""))
+    .nullish(),
 });
 
 // Schema pour un employé (équivalent à linkedClientSchema)
@@ -239,13 +284,13 @@ export const companySchema = z.object({
     })
     .min(1, "La raison sociale est requise")
     .transform(transform),
-  logo: z.string().optional(),
+  logo: z.string().nullish(),
 
   // Informations légales
   ...legalInformationSchema.shape,
 
   // Informations de contact
-  // ...companyContactSchema.shape,
+  ...companyContactSchema.shape,
 
   // Informations complémentaires
   ...additionalInformationSchema.shape,

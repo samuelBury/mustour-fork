@@ -108,6 +108,10 @@ function parseEntitySpecificFields(
     return parseClientFields(input);
   }
 
+  if (entityType === "company") {
+    return parseCompanyFields(input);
+  }
+
   // Future entity types will be handled here
   throw new Error(
     `Form data parsing not implemented for entity type: ${entityType}`
@@ -136,6 +140,52 @@ function parseClientFields(input: FormData): Record<string, unknown> {
     homePhone: input.get("homePhone")?.toString() || "",
     officePhone: input.get("officePhone")?.toString() || "",
     email: input.get("email")?.toString() || "",
+  };
+}
+
+/**
+ * Parse company-specific fields
+ */
+function parseCompanyFields(input: FormData): Record<string, unknown> {
+  // Parse employee companies data if present
+  const employeeCompaniesData = input.get("employeeCompanies")?.toString();
+  const employeeCompanies = employeeCompaniesData
+    ? JSON.parse(employeeCompaniesData)
+    : [];
+
+  return {
+    // Basic information
+    name: input.get("name")?.toString() || "",
+    legalForm: input.get("legalForm")?.toString() || "",
+    logo: input.get("logo")?.toString() || "",
+
+    // Legal information
+    siret: input.get("siret")?.toString() || "",
+    vatNumber: input.get("vatNumber")?.toString() || "",
+    rcs: input.get("rcs")?.toString() || "",
+    apeCode: input.get("apeCode")?.toString() || "",
+    capital: input.get("capital")?.toString()
+      ? Number(input.get("capital")?.toString())
+      : undefined,
+    foundedDate: input.get("foundedDate")?.toString() || undefined,
+
+    // Additional information
+    sector: input.get("sector")?.toString() || "",
+    rating: Number(input.get("rating")?.toString() || "0"),
+    description: input.get("description")?.toString() || "",
+    website: input.get("website")?.toString() || "",
+
+    // Contact information
+    address: input.get("address")?.toString() || "",
+    postalCode: input.get("postalCode")?.toString() || "",
+    city: input.get("city")?.toString() || "",
+    country: input.get("country")?.toString() || "",
+    phone: input.get("phone")?.toString() || "",
+    fax: input.get("fax")?.toString() || "",
+    email: input.get("email")?.toString() || "",
+
+    // Employees (linked entities for company)
+    employees: employeeCompanies,
   };
 }
 

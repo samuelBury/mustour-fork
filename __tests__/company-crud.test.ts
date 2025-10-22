@@ -9,20 +9,33 @@ describe("Company CRUD with Employees", () => {
 
   // Setup avant tous les tests
   beforeAll(async () => {
+    // Nettoyer TOUTES les companies et employés pour éviter les collisions de référence
+    // D'abord supprimer toutes les relations
+    await db.employeeCompany.deleteMany({});
+    await db.document.deleteMany({
+      where: {
+        OR: [
+          { companyId: { not: null } },
+          { employeeId: { not: null } }
+        ]
+      }
+    });
+    await db.secondaryAddress.deleteMany({
+      where: { companyId: { not: null } }
+    });
+    // Supprimer toutes les companies
+    await db.company.deleteMany({});
+    // Supprimer TOUS les employés pour éviter les collisions de référence
+    await db.employee.deleteMany({});
+
     // Nettoyer les données de test existantes
     const existingOrg = await db.organization.findFirst({
       where: { name: "Test Organization CRUD" },
     });
 
     if (existingOrg) {
-      // Supprimer tous les employés et sociétés de cette org
-      await db.employeeCompany.deleteMany({
-        where: { company: { organizationId: existingOrg.id } },
-      });
+      // Supprimer les employés
       await db.employee.deleteMany({
-        where: { organizationId: existingOrg.id },
-      });
-      await db.company.deleteMany({
         where: { organizationId: existingOrg.id },
       });
       await db.user.deleteMany({
@@ -74,8 +87,12 @@ describe("Company CRUD with Employees", () => {
       });
     }
 
-    // Supprimer l'organisation de test
+    // Supprimer toutes les companies restantes de l'organisation avant de supprimer l'organisation
     if (testOrgId) {
+      await db.company.deleteMany({
+        where: { organizationId: testOrgId },
+      });
+
       await db.organization.delete({
         where: { id: testOrgId },
       });

@@ -162,37 +162,58 @@ export async function createMainEntity({
 
   if (entityType === "company") {
     const companyData = input as CompanyData;
-    // Format reference: SOC-YYYY-NNNNN
-    const reference = `${mainEntityReference.prefix}-${mainEntityReference.year}-${mainEntityReference.startNumber.toString().padStart(5, "0")}`;
 
-    return await prisma.company.create({
-      data: {
-        reference,
-        name: companyData.name,
-        legalForm: companyData.legalForm || null,
-        logo: companyData.logo as string | undefined,
-        siret: companyData.siret || null,
-        vatNumber: companyData.vatNumber || null,
-        rcs: companyData.rcs || null,
-        apeCode: companyData.apeCode || null,
-        capital: companyData.capital || null,
-        foundingDate: companyData.foundingDate
-          ? new Date(companyData.foundingDate)
-          : null,
-        address: companyData.address || null,
-        postalCode: companyData.postalCode || null,
-        city: companyData.city || null,
-        country: companyData.country || null,
-        phone: companyData.phone || null,
-        fax: companyData.fax || null,
-        email: companyData.email || null,
-        website: companyData.website || null,
-        sector: companyData.sector || null,
-        rating: companyData.rating || 0,
-        description: companyData.description || null,
-        organizationId,
-      },
-    });
+    // Create company with retry for unique constraint
+    let retryCount = 0;
+    const maxRetries = 5;
+
+    while (retryCount < maxRetries) {
+      try {
+        // Format reference: SOC-YYYY-NNNNN
+        const adjustedNumber = mainEntityReference.startNumber + retryCount;
+        const reference = `${mainEntityReference.prefix}-${
+          mainEntityReference.year
+        }-${adjustedNumber.toString().padStart(5, "0")}`;
+
+        return await prisma.company.create({
+          data: {
+            reference,
+            name: companyData.name,
+            legalForm: companyData.legalForm || null,
+            logo: companyData.logo as string | undefined,
+            siret: companyData.siret || null,
+            vatNumber: companyData.vatNumber || null,
+            rcs: companyData.rcs || null,
+            apeCode: companyData.apeCode || null,
+            capital: companyData.capital || null,
+            foundingDate: companyData.foundingDate
+              ? new Date(companyData.foundingDate)
+              : null,
+            address: companyData.address || null,
+            postalCode: companyData.postalCode || null,
+            city: companyData.city || null,
+            country: companyData.country || null,
+            phone: companyData.phone || null,
+            fax: companyData.fax || null,
+            email: companyData.email || null,
+            website: companyData.website || null,
+            sector: companyData.sector || null,
+            rating: companyData.rating || 0,
+            description: companyData.description || null,
+            organizationId,
+          },
+        });
+      } catch (error: any) {
+        if (error.code === 'P2002' && retryCount < maxRetries - 1) {
+          // Unique constraint violation, retry with next number
+          retryCount++;
+        } else {
+          throw error; // Re-throw if not a unique constraint or max retries reached
+        }
+      }
+    }
+
+    throw new Error(`Failed to create company after ${maxRetries} retries`);
   }
 
   throw new Error(`Create main entity not implemented for type: ${entityType}`);
@@ -503,7 +524,9 @@ export async function upsertSecondaryAddresses({
           client:
             entityType === "client" ? { connect: { id: entityId } } : undefined,
           company:
-            entityType === "company" ? { connect: { id: entityId } } : undefined,
+            entityType === "company"
+              ? { connect: { id: entityId } }
+              : undefined,
         };
 
         return prisma.secondaryAddress.create({
@@ -628,23 +651,49 @@ export async function createEmployees({
 
   await Promise.all(
     employees.map(async (employee, index) => {
-      const employeeNumber = nextNumber + index;
-      const reference = `EMP-${currentYear}-${employeeNumber.toString().padStart(5, "0")}`;
+      let employeeNumber = nextNumber + index;
+      let reference = `EMP-${currentYear}-${employeeNumber
+        .toString()
+        .padStart(5, "0")}`;
 
-      // Create employee
-      const createdEmployee = await prisma.employee.create({
-        data: {
-          reference,
-          firstName: employee.firstName,
-          lastName: employee.lastName,
-          civility: employee.civility || null,
-          email: employee.email || null,
-          phone: employee.phone || null,
-          mobile: employee.mobile || null,
-          notes: employee.notes || null,
-          organizationId,
-        },
-      });
+      // Create employee with retry for unique constraint
+      let createdEmployee;
+      let retryCount = 0;
+      const maxRetries = 5;
+
+      while (retryCount < maxRetries) {
+        try {
+          createdEmployee = await prisma.employee.create({
+            data: {
+              reference,
+              firstName: employee.firstName,
+              lastName: employee.lastName,
+              civility: employee.civility || null,
+              email: employee.email || null,
+              phone: employee.phone || null,
+              mobile: employee.mobile || null,
+              notes: employee.notes || null,
+              organizationId,
+            },
+          });
+          break; // Success, exit retry loop
+        } catch (error: any) {
+          if (error.code === 'P2002' && retryCount < maxRetries - 1) {
+            // Unique constraint violation, retry with next number
+            retryCount++;
+            employeeNumber = nextNumber + employees.length + retryCount;
+            reference = `EMP-${currentYear}-${employeeNumber
+              .toString()
+              .padStart(5, "0")}`;
+          } else {
+            throw error; // Re-throw if not a unique constraint or max retries reached
+          }
+        }
+      }
+
+      if (!createdEmployee) {
+        throw new Error(`Failed to create employee after ${maxRetries} retries`);
+      }
 
       // Create EmployeeCompany relation
       await prisma.employeeCompany.create({
@@ -656,9 +705,7 @@ export async function createEmployees({
           startDate: employee.startDate
             ? new Date(employee.startDate)
             : new Date(),
-          endDate: employee.endDate
-            ? new Date(employee.endDate)
-            : null,
+          endDate: employee.endDate ? new Date(employee.endDate) : null,
           isActive: employee.isActive ?? true,
         },
       });
@@ -724,7 +771,7 @@ export async function updateEmployees({
     where: { companyId },
     select: { employeeId: true },
   });
-  const existingEmployeeIds = existingRelations.map(r => r.employeeId);
+  const existingEmployeeIds = existingRelations.map((r) => r.employeeId);
 
   // Générer la référence de base pour les nouveaux employés
   const lastEmployee = await prisma.employee.findFirst({
@@ -751,12 +798,27 @@ export async function updateEmployees({
 
   await Promise.all(
     employees.map(async (emp) => {
-      if (emp.id) {
+      // Vérifier que ce n'est pas un ID temporaire
+      if (emp.id && !emp.id.startsWith("temp_")) {
         // EMPLOYÉ EXISTANT - UPDATE
         processedEmployeeIds.push(emp.id);
 
         // Extraire les champs qui vont dans Employee vs EmployeeCompany
-        const { id, position, departement, startDate, endDate, isActive, photoFile, documentFiles, documentsToDelete, ...employeeData } = emp;
+        // Exclure photo et documents qui ne sont pas des champs Prisma valides
+        const {
+          id,
+          position,
+          departement,
+          startDate,
+          endDate,
+          isActive,
+          photoFile,
+          documentFiles,
+          documentsToDelete,
+          photo,
+          documents,
+          ...employeeData
+        } = emp;
 
         // Update Employee et EmployeeCompany en parallèle
         await Promise.all([
@@ -813,15 +875,30 @@ export async function updateEmployees({
             prisma,
           });
         }
-
       } else {
         // NOUVEL EMPLOYÉ - CREATE
         const employeeNumber = nextNumber + newEmployeeCounter;
-        const reference = `EMP-${currentYear}-${employeeNumber.toString().padStart(5, "0")}`;
+        const reference = `EMP-${currentYear}-${employeeNumber
+          .toString()
+          .padStart(5, "0")}`;
         newEmployeeCounter++;
 
         // Extraire les champs qui vont dans Employee vs EmployeeCompany
-        const { id, position, departement, startDate, endDate, isActive, photoFile, documentFiles, documentsToDelete, ...employeeData } = emp;
+        // Exclure photo et documents qui ne sont pas des champs Prisma valides
+        const {
+          id,
+          position,
+          departement,
+          startDate,
+          endDate,
+          isActive,
+          photoFile,
+          documentFiles,
+          documentsToDelete,
+          photo,
+          documents,
+          ...employeeData
+        } = emp;
 
         const newEmployee = await prisma.employee.create({
           data: {
@@ -881,7 +958,7 @@ export async function updateEmployees({
 
   // Marquer comme inactifs les employés qui ne sont plus dans la liste
   const employeeIdsToDeactivate = existingEmployeeIds.filter(
-    id => !processedEmployeeIds.includes(id)
+    (id) => !processedEmployeeIds.includes(id)
   );
 
   if (employeeIdsToDeactivate.length > 0) {
@@ -911,6 +988,8 @@ interface EmployeeFormData {
   mobile?: string;
   position?: string;
   departement?: string;
+  photo?: string;
+  documents?: string[];
   notes?: string;
   photoFile?: File;
   documentFiles?: File[];
