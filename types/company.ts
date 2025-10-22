@@ -284,7 +284,15 @@ export const companySchema = z.object({
     })
     .min(1, "La raison sociale est requise")
     .transform(transform),
-  logo: z.string().nullish(),
+  photo: z
+    .union([
+      z.string({
+        invalid_type_error: "La photo doit être une chaîne de caractères",
+      }),
+      fileSchema,
+      z.null(),
+    ])
+    .optional(),
 
   // Informations légales
   ...legalInformationSchema.shape,

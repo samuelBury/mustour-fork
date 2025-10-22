@@ -43,8 +43,11 @@ export async function parseEntityFormData(
     input.get("secondaryAddressesToDelete")?.toString() || "[]"
   );
 
-  // Get photo file
-  const photoFile = input.get("photo") as File | null;
+  // Get photo/logo file based on entity type
+  const photoFile =
+    entityType === "company"
+      ? (input.get("logo") as File | null)
+      : (input.get("photo") as File | null);
 
   // Parse entity-specific fields based on type
   const entityData = parseEntitySpecificFields(input, entityType);
@@ -157,7 +160,7 @@ function parseCompanyFields(input: FormData): Record<string, unknown> {
     // Basic information
     name: input.get("name")?.toString() || "",
     legalForm: input.get("legalForm")?.toString() || "",
-    logo: input.get("logo")?.toString() || "",
+    // Note: logo is handled separately as photoFile
 
     // Legal information
     siret: input.get("siret")?.toString() || "",
@@ -167,7 +170,7 @@ function parseCompanyFields(input: FormData): Record<string, unknown> {
     capital: input.get("capital")?.toString()
       ? Number(input.get("capital")?.toString())
       : undefined,
-    foundedDate: input.get("foundedDate")?.toString() || undefined,
+    foundingDate: input.get("foundingDate")?.toString() || undefined,
 
     // Additional information
     sector: input.get("sector")?.toString() || "",

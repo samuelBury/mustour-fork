@@ -107,11 +107,6 @@ export const companyConfig: EntitySheetConfig = {
         },
 
         {
-          name: "foundedDate",
-          label: "Date de création",
-          type: "date",
-        },
-        {
           name: "sector",
           label: "Secteur d'activité",
           type: "text",

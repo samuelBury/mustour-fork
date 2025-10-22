@@ -69,17 +69,17 @@ class EntityCreateService {
         };
       }
 
+      // Generate reference BEFORE transaction to avoid DB connection conflicts
+      const mainEntityReference = await generateEntityReference({
+        entityType,
+        organizationId,
+        isMainEntity: true,
+      });
+
       // ========== TRANSACTION: ONLY DATABASE OPERATIONS ==========
 
       const createdEntity = await db.$transaction(
         async (prisma: PrismaClient) => {
-          // Generate reference for main entity
-          const mainEntityReference = await generateEntityReference({
-            entityType,
-            organizationId,
-            isMainEntity: true,
-          });
-
           // Create main entity
           const entity = await createMainEntity({
             entityType,

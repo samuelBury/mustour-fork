@@ -1,7 +1,11 @@
 import { PrismaClient, Document as PrismaDocument } from "@prisma/client";
 import { db } from "@/lib/database/db";
 import { FirebaseStorageService } from "@/lib/storage/FirebaseStorageService";
-import { EntityType, EntityDocumentParams, EntityPhotoParams } from "@/types/entity";
+import {
+  EntityType,
+  EntityDocumentParams,
+  EntityPhotoParams,
+} from "@/types/entity";
 import { logger } from "@/utils/logger";
 import { TO_DELETE } from "@/app/constants/client";
 import { entityFactory } from "@/lib/entity/entityFactory";
@@ -80,27 +84,33 @@ async function deleteEntityPhoto({
   const factory = entityFactory.withTransaction(prisma || db);
   const model = factory.getModel(entityType);
 
-  const entity = await model.findUnique({
+  // Determine the correct field name based on entity type
+  const photoFieldName = entityType === "company" ? "logo" : "photo";
+
+  const entity = (await model.findUnique({
     where: { id: entityId },
-  }) as { photo?: string | null } | null;
+  })) as { photo?: string | null; logo?: string | null } | null;
 
   if (entity) {
+    // Get the photo/logo URL based on entity type
+    const photoUrl = entityType === "company" ? entity.logo : entity.photo;
+
     // Delete file from storage if it exists
-    if (entity.photo) {
+    if (photoUrl) {
       try {
-        await storageService.deleteFile(entity.photo);
+        await storageService.deleteFile(photoUrl);
       } catch (error) {
         logger({
-          message: `Failed to delete photo file from storage: ${entity.photo}`,
+          message: `Failed to delete ${photoFieldName} file from storage: ${photoUrl}`,
           context: error,
         }).error();
       }
     }
 
-    // Always update DB to set photo to null (even if no file to delete)
+    // Always update DB to set photo/logo to null (even if no file to delete)
     await model.update({
       where: { id: entityId },
-      data: { photo: null },
+      data: { [photoFieldName]: null },
     });
   }
 }

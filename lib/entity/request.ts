@@ -180,7 +180,7 @@ export async function createMainEntity({
             reference,
             name: companyData.name,
             legalForm: companyData.legalForm || null,
-            logo: companyData.logo as string | undefined,
+            // Logo will be handled separately via file upload
             siret: companyData.siret || null,
             vatNumber: companyData.vatNumber || null,
             rcs: companyData.rcs || null,
