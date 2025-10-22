@@ -69,19 +69,19 @@ export const entityFieldsConfigs: Record<EntityType, EntityFieldConfig> = {
   company: {
     entityType: "company",
     personalFields: {
-      showCivility: false,
-      showFirstName: false,
-      showLastName: false,
-      showBirthDate: false,
+      showCivility: true,
+      showFirstName: true,
+      showLastName: true,
+      showBirthDate: true,
       showBirthPlace: false,
-      showNationality: false,
-      showProfession: false,
+      showNationality: true,
+      showProfession: true,
       showRating: true,
       showInfo: true,
       showCompany: false, // Les sociétés n'ont pas de lien vers d'autres sociétés
       showPhoto: true, // Logo
       showDocuments: true,
-      showButtons: false,
+      showButtons: true,
       lastNameLabel: "Raison sociale",
       birthDateLabel: "Date de création",
       infoLabel: "Description",
@@ -126,6 +126,8 @@ export const entityFieldsConfigs: Record<EntityType, EntityFieldConfig> = {
   },
 };
 
-export function getEntityFieldConfig(entityType: EntityType): EntityFieldConfig {
+export function getEntityFieldConfig(
+  entityType: EntityType
+): EntityFieldConfig {
   return entityFieldsConfigs[entityType];
 }

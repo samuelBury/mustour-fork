@@ -164,7 +164,7 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
           />
           <textarea
             {...register(fieldName as never)}
-            className="w-full bg-[#E4E4E4] min-h-[120px] min-w-[300px] lg:min-w-[400px] resize-none focus:outline-none flex-1"
+            className="w-full bg-[#E4E4E4] min-h-[50px] resize-none focus:outline-none flex-1"
           />
         </div>
       );

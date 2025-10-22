@@ -21,9 +21,12 @@ import Commercial from "../ClientSheet/Commercial";
 
 // Import configurations
 import { linkedClientsConfig } from "./configs/linkedClientsConfig";
+import { linkedEmployeesConfig } from "./configs/linkedEmployeesConfig";
 
 const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
   const [linkedClientsModalOpen, setLinkedClientsModalOpen] = useState(false);
+  const [linkedEmployeesModalOpen, setLinkedEmployeesModalOpen] =
+    useState(false);
   const topConfig = getEntityTopConfig(config.entityType);
   const {
     register,
@@ -60,6 +63,7 @@ const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
           setValue={setValue}
           photo={photo}
           setPhoto={setPhoto}
+          config={config}
           onDeleteDocument={onDeleteDocument}
         />
       );
@@ -103,6 +107,27 @@ const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
           );
         }
         return null;
+
+      case "linkedEmployees":
+        return (
+          <LinkedEntitiesList
+            control={control}
+            errors={errors}
+            setValue={setValue}
+            config={linkedEmployeesConfig}
+            currentEntityId={entityData?.id as string | undefined}
+            onDeleteDocument={onDeleteDocument}
+            userRole={userRole}
+            isModalOpen={linkedEmployeesModalOpen}
+            setIsModalOpen={setLinkedEmployeesModalOpen}
+            removeEntity={(id: string, index: number) => {
+              const employees = getValues("employeeCompanies");
+              employees[index].isActive = false;
+              setValue("employeeCompanies", employees);
+            }}
+            companies={[]}
+          />
+        );
 
       case "commercial":
         return <Commercial {...(entityData as ClientAndDBData)} />;
@@ -159,6 +184,7 @@ const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
                 (section.id === "secondaryAddresses" ||
                   section.id === "linkedClients" ||
                   section.id === "contactPersons" ||
+                  section.id === "linkedEmployees" ||
                   section.id === "certifications") && (
                   <Button
                     type="button"
@@ -179,6 +205,8 @@ const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
                         });
                       } else if (section.id === "linkedClients") {
                         setLinkedClientsModalOpen(true);
+                      } else if (section.id === "linkedEmployees") {
+                        setLinkedEmployeesModalOpen(true);
                       }
                       // Handle other dynamic sections
                     }}

@@ -7,7 +7,7 @@ import {
   UseFormWatch,
   FieldValues,
 } from "react-hook-form";
-import { SectionConfig } from "../configs/types";
+import { EntitySheetConfig, SectionConfig } from "../configs/types";
 import DynamicFieldRenderer from "./DynamicFieldRenderer";
 import { useState } from "react";
 import Image from "next/image";
@@ -27,7 +27,6 @@ import { TO_DELETE } from "@/app/constants/client";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { ageByDate } from "@/utils/date";
 import {
-  SECTION_IDS,
   PERSONAL_LAYOUT_SECTIONS,
   CONTACT_LAYOUT_SECTIONS,
   PERSONAL_FIELDS_COL1,
@@ -35,6 +34,7 @@ import {
   PERSONAL_FIELDS_COL2_END,
   PERSONAL_FIELDS_COL3,
   SPECIAL_FIELDS,
+  COMPANY_FIELDS_ROW1,
 } from "../constants";
 
 /**
@@ -67,6 +67,7 @@ interface DynamicSectionProps<TFormData extends FieldValues = FieldValues> {
   photo?: File | string | null;
   setPhoto?: (photo: File | string | null) => void;
   onDeleteDocument?: (id: string) => void;
+  config: EntitySheetConfig;
 }
 
 /**
@@ -75,6 +76,7 @@ interface DynamicSectionProps<TFormData extends FieldValues = FieldValues> {
  */
 const DynamicSection = <TFormData extends FieldValues = FieldValues>({
   section,
+  config,
   register,
   control,
   errors,
@@ -114,7 +116,8 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
   const isPersonalSection = PERSONAL_LAYOUT_SECTIONS.includes(
     section.id as never
   );
-  const hasPhoto = isPersonalSection && photo !== undefined && setPhoto;
+  const hasPhoto = config.features?.hasPhoto && photo !== undefined && setPhoto;
+  const hasButtons = config.features?.hasButtons;
 
   const handleDeletePhoto = () => {
     if (setPhoto) {
@@ -204,35 +207,36 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
                   (f) => f.name === SPECIAL_FIELDS.BIRTH_PLACE
                 );
                 return birthPlaceField ? (
-                  <div className="flex-1">
-                    <DynamicFieldRenderer
-                      field={{
-                        ...birthPlaceField,
-                        className: { containerOuter: "max-w-[200px]" },
-                      }}
-                      register={register}
-                      control={control}
-                      errors={errors}
-                      values={values}
-                      setValue={setValue}
-                    />
-                  </div>
+                  <>
+                    {" "}
+                    <div className="flex-1">
+                      <DynamicFieldRenderer
+                        field={{
+                          ...birthPlaceField,
+                          className: { containerOuter: "max-w-[200px]" },
+                        }}
+                        register={register}
+                        control={control}
+                        errors={errors}
+                        values={values}
+                        setValue={setValue}
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <LabelBlock
+                        label="Âge"
+                        className={mergeClassNameWithMaxWidth()}
+                      >
+                        <span className="text-black min-w-[50px]">
+                          {values.birthDate
+                            ? ageByDate(values.birthDate as string)
+                            : ""}
+                        </span>
+                      </LabelBlock>
+                    </div>
+                  </>
                 ) : null;
               })()}
-
-              {/* Calcul et affichage de l'âge */}
-              <div className="flex-1">
-                <LabelBlock
-                  label="Âge"
-                  className={mergeClassNameWithMaxWidth()}
-                >
-                  <span className="text-black min-w-[50px]">
-                    {values.birthDate
-                      ? ageByDate(values.birthDate as string)
-                      : ""}
-                  </span>
-                </LabelBlock>
-              </div>
             </div>
 
             {(() => {
@@ -273,7 +277,7 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
         </div>
 
         {/* Boutons d'action si section personnelle client */}
-        {section.id === SECTION_IDS.PERSONAL && (
+        {hasButtons && (
           <div className="flex flex-col flex-wrap gap-4">
             <div className="flex flex-col max-w-[180px] gap-4">
               <Button
@@ -332,6 +336,27 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
             >
               Création fiche Société
             </Button>
+          </div>
+        )}
+
+        {COMPANY_FIELDS_ROW1.some((fieldName) =>
+          section.fields.find((f) => f.name === fieldName)
+        ) && (
+          <div className="w-full flex gap-4">
+            {COMPANY_FIELDS_ROW1.map((fieldName) => {
+              const field = section.fields.find((f) => f.name === fieldName);
+              return field ? (
+                <DynamicFieldRenderer
+                  key={field.name}
+                  field={field}
+                  register={register}
+                  control={control}
+                  errors={errors}
+                  values={values}
+                  setValue={setValue}
+                />
+              ) : null;
+            })}
           </div>
         )}
 

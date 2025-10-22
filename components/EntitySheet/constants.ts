@@ -12,6 +12,7 @@ export const SECTION_IDS = {
   CONTACT_PERSONS: "contactPersons",
   PAYMENT_TERMS: "paymentTerms",
   CERTIFICATIONS: "certifications",
+  LINKED_EMPLOYEES: "linkedEmployees",
 } as const;
 
 export type SectionId = (typeof SECTION_IDS)[keyof typeof SECTION_IDS];
@@ -45,13 +46,30 @@ export const PERSONAL_FIELDS_COL1 = [
   "lastName",
   "birthDate",
   "nationality",
+  "legalForm",
+  "name",
+  "country",
+  "capital",
 ] as const;
 
-export const PERSONAL_FIELDS_COL2_START = ["rating", "firstName"] as const;
+export const PERSONAL_FIELDS_COL2_START = [
+  "rating",
+  "firstName",
+  "vatNumber",
+  "siret",
+  "apeCode",
+] as const;
 
 export const PERSONAL_FIELDS_COL2_END = ["profession"] as const;
 
-export const PERSONAL_FIELDS_COL3 = ["info", "company"] as const;
+export const PERSONAL_FIELDS_COL3 = ["info", "company", "description"] as const;
+
+export const COMPANY_FIELDS_ROW1 = [
+  "address",
+  "postalCode",
+  "city",
+  "country",
+] as const;
 
 export const SPECIAL_FIELDS = {
   BIRTH_PLACE: "birthPlace",

@@ -63,6 +63,7 @@ export const clientConfig: EntitySheetConfig = {
     hasDocuments: true,
     hasRating: true,
     hasPhoto: true,
+    hasButtons: true,
   },
   sections: [
     {

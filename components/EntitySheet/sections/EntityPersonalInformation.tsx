@@ -25,7 +25,6 @@ import {
   Controller,
   FieldValues,
   Path,
-  PathValue,
 } from "react-hook-form";
 import { TO_DELETE } from "@/app/constants/client";
 import Flag from "@/components/Flag";
@@ -35,7 +34,9 @@ import { DocumentsModal } from "@/components/Form/DocumentsModal";
 import { nationalities } from "@/app/constants/country";
 import { EntityFieldConfig } from "../configs/entityFieldsConfig";
 
-interface EntityPersonalInformationProps<TFormData extends FieldValues = FieldValues> {
+interface EntityPersonalInformationProps<
+  TFormData extends FieldValues = FieldValues
+> {
   errors: FieldErrors<TFormData>;
   register: UseFormRegister<TFormData>;
   photo: File | string | null;
@@ -52,7 +53,9 @@ interface EntityPersonalInformationProps<TFormData extends FieldValues = FieldVa
   config: EntityFieldConfig;
 }
 
-const EntityPersonalInformation = <TFormData extends FieldValues = FieldValues>({
+const EntityPersonalInformation = <
+  TFormData extends FieldValues = FieldValues
+>({
   errors,
   register,
   photo,
@@ -79,13 +82,16 @@ const EntityPersonalInformation = <TFormData extends FieldValues = FieldValues>(
 
   const birthDateField = registerPrefix("birthDate" as Path<TFormData>);
   const birthDateValue = watch(birthDateField);
-  const age = config.personalFields.showBirthDate && birthDateValue
-    ? ageByDate(birthDateValue as string)
-    : null;
+  const age =
+    config.personalFields.showBirthDate && birthDateValue
+      ? ageByDate(birthDateValue as string)
+      : null;
 
   const handleDeletePhoto = () => setPhoto(TO_DELETE);
 
-  const documents = watch("documents" as Path<TFormData>) as unknown[] | undefined;
+  const documents = watch("documents" as Path<TFormData>) as
+    | unknown[]
+    | undefined;
   const fields = config.personalFields;
 
   return (
@@ -96,7 +102,9 @@ const EntityPersonalInformation = <TFormData extends FieldValues = FieldValues>(
             {photo && photo !== TO_DELETE && (
               <div className="relative">
                 <Image
-                  src={photo instanceof File ? URL.createObjectURL(photo) : photo}
+                  src={
+                    photo instanceof File ? URL.createObjectURL(photo) : photo
+                  }
                   alt="Photo"
                   width={300}
                   height={100}
@@ -112,7 +120,9 @@ const EntityPersonalInformation = <TFormData extends FieldValues = FieldValues>(
                 </button>
               </div>
             )}
-            <InputFilePhoto onChange={(e) => setPhoto(e.target.files?.[0] || null)} />
+            <InputFilePhoto
+              onChange={(e) => setPhoto(e.target.files?.[0] || null)}
+            />
           </div>
         )}
 
@@ -141,7 +151,7 @@ const EntityPersonalInformation = <TFormData extends FieldValues = FieldValues>(
             </LabelBlock>
           )}
 
-          {(fields.showLastName || config.entityType === "company") && (
+          {fields.showLastName && (
             <LabelBlock
               error={errors.lastName?.message as string}
               label={fields.lastNameLabel || "Nom"}
@@ -230,7 +240,9 @@ const EntityPersonalInformation = <TFormData extends FieldValues = FieldValues>(
                     <Input
                       type="text"
                       placeholder="Paris"
-                      {...register(registerPrefix("birthPlace" as Path<TFormData>))}
+                      {...register(
+                        registerPrefix("birthPlace" as Path<TFormData>)
+                      )}
                     />
                   </LabelBlock>
                 </div>
@@ -246,7 +258,10 @@ const EntityPersonalInformation = <TFormData extends FieldValues = FieldValues>(
           )}
 
           {fields.showProfession && (
-            <LabelBlock label="Profession" error={errors.profession?.message as string}>
+            <LabelBlock
+              label="Profession"
+              error={errors.profession?.message as string}
+            >
               <Input
                 type="text"
                 placeholder="Profession"
@@ -267,7 +282,9 @@ const EntityPersonalInformation = <TFormData extends FieldValues = FieldValues>(
             <LabelBlock
               label="Société"
               error={errors.company?.message as string}
-              className={{ label: "after:bg-[#d8d7c3] bg-[#d8d7c3] text-black" }}
+              className={{
+                label: "after:bg-[#d8d7c3] bg-[#d8d7c3] text-black",
+              }}
             >
               <Controller
                 name={registerPrefix("company" as Path<TFormData>)}

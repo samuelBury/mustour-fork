@@ -6,7 +6,15 @@ export type EntityType = "client" | "company" | "supplier";
 export interface FieldConfig {
   name: string;
   label: string;
-  type: "text" | "email" | "phone" | "date" | "select" | "textarea" | "number" | "file";
+  type:
+    | "text"
+    | "email"
+    | "phone"
+    | "date"
+    | "select"
+    | "textarea"
+    | "number"
+    | "file";
   required?: boolean;
   options?: { label: string; value: string }[];
   placeholder?: string;
@@ -54,6 +62,7 @@ export interface EntitySheetConfig {
     hasDocuments?: boolean;
     hasRating?: boolean;
     hasPhoto?: boolean;
+    hasButtons?: boolean;
   };
   transformData?: (data: Record<string, unknown>) => Record<string, unknown>; // Transform data before submission
   defaultValues?: Record<string, unknown>;
@@ -84,15 +93,20 @@ export const commonFieldSchemas = {
 
   phone: z
     .string({
-      invalid_type_error: "Le numéro de téléphone doit être une chaîne de caractères",
+      invalid_type_error:
+        "Le numéro de téléphone doit être une chaîne de caractères",
     })
     .optional(),
 
   required: (message: string) => z.string().min(1, message),
 
-  text: (minLength = 2, message?: string) => z
-    .string()
-    .min(minLength, message || `Ce champ doit contenir au moins ${minLength} caractères`),
+  text: (minLength = 2, message?: string) =>
+    z
+      .string()
+      .min(
+        minLength,
+        message || `Ce champ doit contenir au moins ${minLength} caractères`
+      ),
 };
 
 // Transform function to capitalize and trim strings

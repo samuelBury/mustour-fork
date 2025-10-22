@@ -1,6 +1,7 @@
 export const FEATURES = {
   CREATE_HOSTING: "CREATE_HOSTING",
   CREATE_CLIENT: "CREATE_CLIENT",
+  CREATE_COMPANY: "CREATE_COMPANY",
   CREATE_FLIGHT: "CREATE_FLIGHT",
   AGENCY_FLIGHT_ACCESS: "AGENCY_FLIGHT_ACCESS",
   CREATE_AUTO_CAR: "CREATE_AUTO_CAR",
@@ -10,6 +11,7 @@ export const FEATURES = {
 export const FEATURES_LABELS = {
   [FEATURES.CREATE_HOSTING]: "Création d'un hébergement",
   [FEATURES.CREATE_CLIENT]: "Création d'une fiche client",
+  [FEATURES.CREATE_COMPANY]: "Création d'une fiche société",
   [FEATURES.CREATE_FLIGHT]: "Création d'un vol",
   [FEATURES.AGENCY_FLIGHT_ACCESS]: "Accès aux vols de l'agence",
   [FEATURES.CREATE_AUTO_CAR]: "Création d'un autocar",
@@ -19,6 +21,7 @@ export const FEATURES_LABELS = {
 export const FEATURES_DESCRIPTIONS = {
   [FEATURES.CREATE_HOSTING]: "Permet de créer un nouvel hébergement",
   [FEATURES.CREATE_CLIENT]: "Permet de créer une nouvelle fiche client",
+  [FEATURES.CREATE_COMPANY]: "Permet de créer une nouvelle fiche société",
   [FEATURES.CREATE_FLIGHT]: "Permet de créer un nouveau vol",
   [FEATURES.AGENCY_FLIGHT_ACCESS]: "Permet de consulter les vols de l'agence",
   [FEATURES.CREATE_AUTO_CAR]: "Permet de créer un nouvel autocar",

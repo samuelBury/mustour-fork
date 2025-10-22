@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { documentSchema } from ".";
-import { secondaryAddressSchema } from "./client";
+import { documentSchema, fileSchema } from ".";
 
 // Fonction de transformation pour normaliser les chaînes
 function transform(val: string) {
@@ -12,7 +11,8 @@ function transform(val: string) {
 const legalInformationSchema = z.object({
   legalForm: z
     .string({
-      invalid_type_error: "La forme juridique doit être une chaîne de caractères",
+      invalid_type_error:
+        "La forme juridique doit être une chaîne de caractères",
     })
     .optional(),
   siret: z
@@ -35,15 +35,8 @@ const legalInformationSchema = z.object({
       invalid_type_error: "Le code APE doit être une chaîne de caractères",
     })
     .optional(),
-  capital: z
-    .number({
-      invalid_type_error: "Le capital doit être un nombre",
-    })
-    .optional(),
-  foundingDate: z
-    .union([z.string(), z.date()])
-    .optional()
-    .nullable(),
+  capital: z.union([z.number(), z.nan()]).optional().nullable(),
+  foundingDate: z.union([z.string(), z.date()]).optional().nullable(),
 });
 
 // Schema pour les informations de contact
@@ -94,7 +87,8 @@ const companyContactSchema = z.object({
 const additionalInformationSchema = z.object({
   sector: z
     .string({
-      invalid_type_error: "Le secteur d'activité doit être une chaîne de caractères",
+      invalid_type_error:
+        "Le secteur d'activité doit être une chaîne de caractères",
     })
     .optional(),
   rating: z
@@ -134,9 +128,15 @@ export const employeeSchema = z.object({
     })
     .min(1, "Le nom est requis")
     .transform(transform),
-  photo: z.string().optional(),
-
-  // Contact professionnel
+  photo: z
+    .union([
+      z.string({
+        invalid_type_error: "La photo doit être une chaîne de caractères",
+      }),
+      fileSchema,
+      z.null(),
+    ])
+    .optional(),
   email: z
     .string()
     .email("L'adresse email n'est pas valide")
@@ -182,7 +182,8 @@ export const companySchema = z.object({
   // Informations de base
   name: z
     .string({
-      invalid_type_error: "La raison sociale doit être une chaîne de caractères",
+      invalid_type_error:
+        "La raison sociale doit être une chaîne de caractères",
     })
     .min(1, "La raison sociale est requise")
     .transform(transform),
@@ -199,7 +200,6 @@ export const companySchema = z.object({
 
   // Relations
   documents: z.array(documentSchema).optional().default([]),
-  secondaryAddresses: z.array(secondaryAddressSchema).optional().default([]),
   employees: z.array(employeeSchema).optional().default([]),
 });
 
@@ -243,4 +243,6 @@ export const commercialActionCompanySchema = z.object({
   id: z.string().optional(),
 });
 
-export type CommercialActionCompanyFormData = z.infer<typeof commercialActionCompanySchema>;
+export type CommercialActionCompanyFormData = z.infer<
+  typeof commercialActionCompanySchema
+>;

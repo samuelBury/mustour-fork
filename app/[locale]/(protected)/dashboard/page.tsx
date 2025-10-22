@@ -17,6 +17,7 @@ export default async function Dashboard() {
   // Récupération des statistiques de l'utilisateur
   const [
     clientsCount,
+    companiesCount,
     hostingsCount,
     flightsCount,
     autocarsCount,
@@ -24,6 +25,9 @@ export default async function Dashboard() {
     reservationsCount
   ] = await Promise.all([
     db.client.count({
+      where: { organizationId: user.organizationId },
+    }),
+    db.company.count({
       where: { organizationId: user.organizationId },
     }),
     db.hosting.count({
@@ -45,6 +49,7 @@ export default async function Dashboard() {
 
   // Récupération des données pour les features spécifiques
   const hasCreateClientFeature = features.includes(FEATURES.CREATE_CLIENT);
+  const hasCreateCompanyFeature = features.includes(FEATURES.CREATE_COMPANY);
   const hasCreateHostingFeature = features.includes(FEATURES.CREATE_HOSTING);
   const hasCreateFlightFeature = features.includes(FEATURES.CREATE_FLIGHT);
   const hasAgencyFlightAccess = features.includes(
@@ -64,6 +69,17 @@ export default async function Dashboard() {
         : null,
       createText: "Nouveau client",
       color: "bg-blue-100 dark:bg-blue-900",
+    },
+    {
+      title: "Sociétés",
+      count: companiesCount,
+      icon: "🏢",
+      link: "/dashboard/companies",
+      createLink: hasCreateCompanyFeature
+        ? "/dashboard/companies/new"
+        : null,
+      createText: "Nouvelle société",
+      color: "bg-indigo-100 dark:bg-indigo-900",
     },
     {
       title: "Hébergements",
@@ -122,7 +138,7 @@ export default async function Dashboard() {
       link: "/dashboard/reservation",
       createLink: "/dashboard/reservation/add",
       createText: "Nouvelle réservation",
-      color: "bg-indigo-100 dark:bg-indigo-900",
+      color: "bg-pink-100 dark:bg-pink-900",
     },
   ];
 

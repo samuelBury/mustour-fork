@@ -27,6 +27,7 @@ import Image from "next/image";
 import { LinkedEntity, LinkedEntitiesListProps } from "../configs/commonTypes";
 import { useClientRelationTypes } from "@/hooks/clients/useClientRelationTypes";
 import { getEntityFieldConfig } from "../configs/entityFieldsConfig";
+import { EntityType } from "@/components/EntitySheet/configs/types";
 
 /**
  * Composant générique pour gérer une liste d'entités liées (clients adjoints, contacts, etc.)
@@ -87,11 +88,7 @@ export function LinkedEntitiesList<TFormData extends Record<string, unknown>>({
 
   // Récupération de la configuration des champs selon le type d'entité
   const entityFieldConfig = getEntityFieldConfig(
-    config.entityType === "client"
-      ? "client"
-      : config.entityType === "company"
-      ? "company"
-      : "supplier"
+    config.entityType as EntityType
   );
 
   /**
@@ -547,7 +544,9 @@ export function LinkedEntitiesList<TFormData extends Record<string, unknown>>({
           <button
             type="button"
             disabled={isChecking}
-            onClick={handleSubmitEntity(onSubmitEntity)}
+            onClick={handleSubmitEntity(onSubmitEntity, (data) => {
+              console.log("data", data);
+            })}
             className="px-4 py-2 bg-[rgb(22,102,120)] text-white rounded-md hover:bg-[rgb(22,102,120)]/90 transition-colors disabled:opacity-50"
           >
             {isChecking ? "Vérification..." : "Enregistrer"}

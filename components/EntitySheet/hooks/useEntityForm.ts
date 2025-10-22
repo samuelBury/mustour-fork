@@ -19,6 +19,7 @@ type BaseEntityFormData = {
   secondaryAddresses?: Array<Record<string, unknown>>;
   linkedClients?: LinkedClientFormData[];
   contactPersons?: Array<Record<string, unknown>>;
+  employeeCompanies?: Array<Record<string, unknown>>;
   certifications?: Array<Record<string, unknown>>;
 };
 
@@ -63,6 +64,15 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
           ).map((client) => ({
             ...client,
             dbId: client.id,
+          })),
+        }),
+      ...(config.entityType === "company" &&
+        entityData?.employeeCompanies && {
+          employeeCompanies: (
+            entityData.employeeCompanies as Array<Record<string, unknown>>
+          ).map((employee) => ({
+            ...employee,
+            dbId: employee.id,
           })),
         }),
       ...(entityData?.secondaryAddresses && {
@@ -196,6 +206,7 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
           }
         }
       });
+      console.log("formData", formattedData);
 
       // Make API request
       const response = await fetch(
