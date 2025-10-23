@@ -14,11 +14,11 @@ import EntityPersonalInformation from "./EntityPersonalInformation";
 import EntityContactInformation from "./EntityContactInformation";
 import { getEntityFieldConfig } from "../configs/entityFieldsConfig";
 import { TO_DELETE } from "@/app/constants/client";
-import { LinkedEmployeeFormData } from "@/types/company";
+import { ResponsibleEmployeeFormData } from "@/types/company";
 
 interface ResponsibleBlockProps<
   TFormData extends Record<string, unknown> & {
-    responsible?: LinkedEmployeeFormData;
+    responsible?: ResponsibleEmployeeFormData;
   }
 > {
   control: Control<TFormData>;
@@ -34,10 +34,11 @@ interface ResponsibleBlockProps<
  * Composant pour gérer le responsable d'une entité (entreprise, etc.)
  * Réutilisable et flexible, utilise les mêmes composants que les employés
  * mais affiché directement dans le formulaire principal
+ * Tous les champs sont optionnels permettant de sauvegarder sans responsable
  */
 export function ResponsibleBlock<
   TFormData extends Record<string, unknown> & {
-    responsible?: LinkedEmployeeFormData;
+    responsible?: ResponsibleEmployeeFormData;
   }
 >({
   control,
@@ -51,7 +52,7 @@ export function ResponsibleBlock<
   // Récupérer les valeurs du responsable avec le bon typage
   const responsiblePath = "responsible" as Path<TFormData>;
   const watchedData = watch(responsiblePath);
-  const responsibleData = watchedData as LinkedEmployeeFormData | undefined;
+  const responsibleData = watchedData as ResponsibleEmployeeFormData | undefined;
 
   // État pour la photo du responsable (initialisé avec la valeur existante)
   const [responsiblePhoto, setResponsiblePhoto] = useState<

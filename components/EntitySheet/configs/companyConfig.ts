@@ -4,6 +4,7 @@ import { SECTION_IDS } from "../constants";
 import {
   companySchema as baseCompanySchema,
   employeeSchema as baseEmployeeSchema,
+  responsibleEmployeeSchema,
 } from "@/types/company";
 
 import { z } from "zod";
@@ -13,7 +14,7 @@ import { ENTITY_THEMES } from "./themes";
 // On garde employees pour compatibilité mais on ajoute employeeCompanies pour l'UI
 export const companySchema = baseCompanySchema.extend({
   employeeCompanies: z.array(baseEmployeeSchema).optional().default([]),
-  responsible: baseEmployeeSchema.optional(),
+  responsible: responsibleEmployeeSchema.optional(),
 });
 
 // Étendre le schéma employee pour ajouter dbId (utilisé dans l'UI)

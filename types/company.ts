@@ -106,8 +106,8 @@ const additionalInformationSchema = z.object({
     .nullish(),
 });
 
-// Schema pour un employé (équivalent à linkedClientSchema)
-export const employeeSchema = z.object({
+// Schema de base contenant tous les champs communs aux employés (sauf firstName/lastName qui ont des validations différentes)
+const baseEmployeeFieldsSchema = z.object({
   id: z.string().optional(),
   dbId: z.string().optional(),
 
@@ -117,18 +117,6 @@ export const employeeSchema = z.object({
       invalid_type_error: "La civilité doit être une chaîne de caractères",
     })
     .nullish(),
-  firstName: z
-    .string({
-      invalid_type_error: "Le prénom doit être une chaîne de caractères",
-    })
-    .min(1, "Le prénom est requis")
-    .transform(transform),
-  lastName: z
-    .string({
-      invalid_type_error: "Le nom doit être une chaîne de caractères",
-    })
-    .min(1, "Le nom est requis")
-    .transform(transform),
   photo: z
     .union([
       z.string({
@@ -192,76 +180,8 @@ export const employeeSchema = z.object({
   documents: z.array(documentSchema).optional().default([]),
 });
 
-export type EmployeeFormData = z.infer<typeof employeeSchema> & {
-  // File upload support (not in schema as Files cannot be validated by Zod)
-  photoFile?: File | string | null;
-  documentFiles?: (File | string)[];
-  documentsToDelete?: string[];
-};
-
-// Schema pour un employé lié (utilisé dans LinkedEntitiesList pour Company)
-// Inclut les champs minimum requis avec address optionnelle
-export const linkedEmployeeSchema = z.object({
-  id: z.string().optional(),
-  dbId: z.string().optional(),
-
-  // Informations personnelles (requises pour l'affichage)
-  civility: z
-    .string({
-      invalid_type_error: "La civilité doit être une chaîne de caractères",
-    })
-    .nullish(),
-  firstName: z
-    .string({
-      invalid_type_error: "Le prénom doit être une chaîne de caractères",
-    })
-    .min(1, "Le prénom est requis")
-    .transform(transform),
-  lastName: z
-    .string({
-      invalid_type_error: "Le nom doit être une chaîne de caractères",
-    })
-    .min(1, "Le nom est requis")
-    .transform(transform),
-  photo: z
-    .union([
-      z.string({
-        invalid_type_error: "La photo doit être une chaîne de caractères",
-      }),
-      fileSchema,
-      z.null(),
-    ])
-    .nullish(),
-  birthDate: z.union([z.string(), z.date()]).optional().nullable(),
-  birthPlace: z
-    .string({
-      invalid_type_error: "Le lieu de naissance doit être une chaîne de caractères",
-    })
-    .nullish(),
-  nationality: z
-    .string({
-      invalid_type_error: "La nationalité doit être une chaîne de caractères",
-    })
-    .nullish(),
-  profession: z
-    .string({
-      invalid_type_error: "La profession doit être une chaîne de caractères",
-    })
-    .nullish(),
-
-  // Contact (optionnels pour employés)
-  email: z
-    .string()
-    .email("L'adresse email n'est pas valide")
-    .or(z.literal(""))
-    .nullish(),
-  phone: z.string().nullish(),
-  mobile: z.string().nullish(),
-  officePhone: z.string().nullish(),
-  fax: z.string().nullish(),
-  extension: z.string().nullish(),
-
-  // Adresse (optionnelle pour employés, contrairement aux clients liés)
+// Schema pour les champs d'adresse (utilisé par linkedEmployees et responsible)
+const addressFieldsSchema = z.object({
   address: z
     .string({
       invalid_type_error: "L'adresse doit être une chaîne de caractères",
@@ -282,39 +202,87 @@ export const linkedEmployeeSchema = z.object({
       invalid_type_error: "Le pays doit être une chaîne de caractères",
     })
     .nullish(),
+});
 
-  // Informations professionnelles
-  position: z
-    .string({
-      invalid_type_error: "Le poste doit être une chaîne de caractères",
-    })
-    .nullish(),
-
-  relationship: z.string().nullish(), // Pour compatibilité avec LinkedEntitiesList
-  startDate: z.union([z.string(), z.date()]).optional().nullable(),
-  endDate: z.union([z.string(), z.date()]).optional().nullable(),
-  isActive: z.boolean().default(true),
-
-  // Champs de référence (optionnels, pour compatibilité)
+// Schema pour les champs de référence (utilisé par linkedEmployees et responsible)
+const referenceFieldsSchema = z.object({
+  relationship: z.string().nullish(),
   prefix: z.string().nullish(),
   fetishNumber: z.number().optional().nullish(),
   year: z.number().optional().nullish(),
   startNumber: z.number().optional().nullish(),
   familyNumber: z.number().optional().nullish(),
-
-  // Informations complémentaires
-  rating: z
-    .number({
-      invalid_type_error: "La note doit être un nombre",
-    })
-    .min(0, "La note doit être entre 0 et 5")
-    .max(5, "La note doit être entre 0 et 5")
-    .default(0),
-  info: z.string().nullish(),
-  documents: z.array(documentSchema).optional().default([]),
 });
 
+// Schema pour un employé (équivalent à linkedClientSchema)
+// firstName/lastName REQUIS
+export const employeeSchema = baseEmployeeFieldsSchema.extend({
+  firstName: z
+    .string({
+      invalid_type_error: "Le prénom doit être une chaîne de caractères",
+    })
+    .min(1, "Le prénom est requis")
+    .transform(transform),
+  lastName: z
+    .string({
+      invalid_type_error: "Le nom doit être une chaîne de caractères",
+    })
+    .min(1, "Le nom est requis")
+    .transform(transform),
+});
+
+export type EmployeeFormData = z.infer<typeof employeeSchema> & {
+  // File upload support (not in schema as Files cannot be validated by Zod)
+  photoFile?: File | string | null;
+  documentFiles?: (File | string)[];
+  documentsToDelete?: string[];
+};
+
+// Schema pour un employé lié (utilisé dans LinkedEntitiesList pour Company)
+// Inclut les champs minimum requis avec address optionnelle
+// firstName/lastName REQUIS + address + référence
+export const linkedEmployeeSchema = baseEmployeeFieldsSchema
+  .extend({
+    firstName: z
+      .string({
+        invalid_type_error: "Le prénom doit être une chaîne de caractères",
+      })
+      .min(1, "Le prénom est requis")
+      .transform(transform),
+    lastName: z
+      .string({
+        invalid_type_error: "Le nom doit être une chaîne de caractères",
+      })
+      .min(1, "Le nom est requis")
+      .transform(transform),
+  })
+  .merge(addressFieldsSchema)
+  .merge(referenceFieldsSchema);
+
 export type LinkedEmployeeFormData = z.infer<typeof linkedEmployeeSchema>;
+
+// Schema pour un responsable (comme linkedEmployeeSchema mais avec firstName/lastName optionnels)
+// Permet de sauvegarder une company sans responsable ou avec responsable partiel
+// firstName/lastName OPTIONNELS + address + référence
+export const responsibleEmployeeSchema = baseEmployeeFieldsSchema
+  .extend({
+    firstName: z
+      .string({
+        invalid_type_error: "Le prénom doit être une chaîne de caractères",
+      })
+      .nullish()
+      .transform((val) => (val ? transform(val) : val)),
+    lastName: z
+      .string({
+        invalid_type_error: "Le nom doit être une chaîne de caractères",
+      })
+      .nullish()
+      .transform((val) => (val ? transform(val) : val)),
+  })
+  .merge(addressFieldsSchema)
+  .merge(referenceFieldsSchema);
+
+export type ResponsibleEmployeeFormData = z.infer<typeof responsibleEmployeeSchema>;
 
 // Schema principal pour Company
 export const companySchema = z.object({
@@ -351,8 +319,8 @@ export const companySchema = z.object({
   documents: z.array(documentSchema).optional().default([]),
   employees: z.array(employeeSchema).optional().default([]),
 
-  // Responsable (optionnel)
-  responsible: linkedEmployeeSchema.optional(),
+  // Responsable (optionnel avec tous les champs optionnels)
+  responsible: responsibleEmployeeSchema.optional(),
 });
 
 export type CompanyFormData = z.infer<typeof companySchema>;
