@@ -187,6 +187,8 @@ function parseCompanyFields(input: FormData): Record<string, unknown> {
   const employeesFiles = input.getAll("employeesFiles");
 
   // Process employees with their files using the generic function
+  // Note: Le responsable est déjà inclus dans employeeCompaniesRaw avec isResponsable: true
+  // grâce à la logique dans useEntityForm.ts
   const employeeCompanies = processLinkedEntitiesWithFiles(
     employeeCompaniesRaw,
     employeesFiles,

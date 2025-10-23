@@ -476,6 +476,7 @@ export function LinkedEntitiesList<TFormData extends Record<string, unknown>>({
               control={controlEntity}
               register={registerEntity}
               errors={entityErrors}
+              watch={watch}
               config={entityFieldConfig}
             />
           </div>

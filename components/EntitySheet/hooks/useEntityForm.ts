@@ -70,10 +70,13 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
         entityData?.employeeCompanies && {
           employeeCompanies: (
             entityData.employeeCompanies as Array<Record<string, unknown>>
-          ).map((employee) => ({
+          ).filter((employee) => !employee.isResponsable).map((employee) => ({
             ...employee,
             dbId: employee.id,
           })),
+          // Extraire le responsable s'il existe
+          responsible: (entityData.employeeCompanies as Array<Record<string, unknown>>)
+            .find((employee) => employee.isResponsable) || undefined,
         }),
       ...(entityData?.secondaryAddresses && {
         secondaryAddresses: (
@@ -171,7 +174,7 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
         ? config.transformData(data)
         : data;
 
-      const formattedData = {
+      const formattedData: any = {
         ...transformedData,
         secondaryAddressesToDelete,
         documentsToDelete,
@@ -215,13 +218,36 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
         );
       }
 
-      if (config.entityType === "company" && data.employeeCompanies) {
-        await processLinkedEntitiesFiles(
-          data.employeeCompanies as Array<Record<string, unknown>>,
-          formData,
-          "employeePhoto",
-          "employeesFiles"
-        );
+      if (config.entityType === "company") {
+        // Préparer le tableau des employés en incluant le responsable
+        let allEmployees = (data.employeeCompanies || []) as Array<Record<string, unknown>>;
+
+        // Si un responsable est défini, l'ajouter au tableau des employés avec isResponsable: true
+        if (data.responsible && Object.keys(data.responsible).some(key =>
+          key !== 'documents' && data.responsible[key] !== null && data.responsible[key] !== ''
+        )) {
+          const responsible = {
+            ...(data.responsible as Record<string, unknown>),
+            isResponsable: true
+          };
+          allEmployees = [responsible, ...allEmployees];
+        }
+
+        // Traiter les fichiers de tous les employés (y compris le responsable)
+        if (allEmployees.length > 0) {
+          await processLinkedEntitiesFiles(
+            allEmployees,
+            formData,
+            "employeePhoto",
+            "employeesFiles"
+          );
+
+          // Remplacer employeeCompanies par le tableau complet incluant le responsable
+          formattedData.employeeCompanies = allEmployees;
+        }
+
+        // Enlever le champ responsible car il est maintenant dans employeeCompanies
+        delete formattedData.responsible;
       }
 
       formData.append("documentsToDelete", JSON.stringify(documentsToDelete));

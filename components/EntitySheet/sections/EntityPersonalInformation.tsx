@@ -79,8 +79,11 @@ const EntityPersonalInformation = <
   const labelClasses = getLabelClasses(theme);
 
   const registerPrefix = <K extends Path<TFormData>>(name: K): K => {
-    if (prefix && index !== undefined) {
-      return `${prefix}.${index}.${name}` as K;
+    if (prefix) {
+      if (index !== undefined) {
+        return `${prefix}.${index}.${name}` as K;
+      }
+      return `${prefix}.${name}` as K;
     }
     return name;
   };

@@ -38,7 +38,7 @@ export const ENTITY_THEMES: Record<EntityType, EntityTheme> = {
   company: {
     // Thème vert émeraude
     primary: "#059669", // Vert émeraude pour sections principales
-    secondary: "#d8d7c3", // Vert clair pour sections secondaires
+    secondary: "#D8D7C2", // Vert clair pour sections secondaires
     neutral: "#ffffff", // Blanc pour sections neutres
     submit: "#047857", // Vert foncé pour bouton submit
     submitHover: "#065f46", // Vert très foncé au survol

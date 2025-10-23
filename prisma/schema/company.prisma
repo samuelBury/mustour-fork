@@ -122,6 +122,7 @@ model EmployeeCompany {
   startDate       DateTime? // Date d'entrée dans la société
   endDate         DateTime? // Date de sortie (null si toujours en poste)
   isActive        Boolean   @default(true) // Toujours dans la société
+  isResponsable   Boolean   @default(false) // Est le responsable de la société
 
   // Métadonnées
   notes           String?   // Notes sur ce poste

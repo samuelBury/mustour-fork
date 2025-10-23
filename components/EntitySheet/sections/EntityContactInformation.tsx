@@ -6,6 +6,7 @@ import {
   Control,
   FieldValues,
   Path,
+  UseFormWatch,
 } from "react-hook-form";
 import LabelBlock from "@/components/Form/LabelBlock";
 import Input from "@/components/Form/Input";
@@ -32,6 +33,7 @@ interface EntityContactInformationProps<
   values: TFormData;
   prefix?: string;
   index?: number;
+  watch: UseFormWatch<TFormData>;
   control: Control<TFormData>;
   config: EntityFieldConfig;
 }
@@ -46,12 +48,16 @@ const EntityContactInformation = <TFormData extends FieldValues = FieldValues>({
   errors,
   prefix,
   index,
+  watch,
   control,
   config,
 }: EntityContactInformationProps<TFormData>) => {
   const registerPrefix = <K extends Path<TFormData>>(name: K): K => {
-    if (prefix && index !== undefined) {
-      return `${prefix}.${index}.${name}` as K;
+    if (prefix) {
+      if (index !== undefined) {
+        return `${prefix}.${index}.${name}` as K;
+      }
+      return `${prefix}.${name}` as K;
     }
     return name;
   };

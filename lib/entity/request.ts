@@ -719,6 +719,7 @@ export async function createEmployees({
             : new Date(),
           endDate: employee.endDate ? new Date(employee.endDate) : null,
           isActive: employee.isActive ?? true,
+          isResponsable: employee.isResponsable ?? false,
         },
       });
 
@@ -824,6 +825,7 @@ export async function updateEmployees({
           startDate,
           endDate,
           isActive,
+          isResponsable,
           photoFile,
           documentFiles,
           documentsToDelete,
@@ -871,6 +873,7 @@ export async function updateEmployees({
               startDate: startDate ? new Date(startDate) : null,
               endDate: endDate ? new Date(endDate) : null,
               isActive: isActive ?? true,
+              isResponsable: isResponsable ?? false,
             },
           }),
         ]);
@@ -922,6 +925,7 @@ export async function updateEmployees({
           startDate,
           endDate,
           isActive,
+          isResponsable,
           photoFile,
           documentFiles,
           documentsToDelete,
@@ -966,6 +970,7 @@ export async function updateEmployees({
             startDate: startDate ? new Date(startDate) : new Date(),
             endDate: endDate ? new Date(endDate) : null,
             isActive: isActive ?? true,
+            isResponsable: isResponsable ?? false,
           },
         });
 
@@ -1052,4 +1057,5 @@ interface EmployeeFormData {
   startDate?: string | Date;
   endDate?: string | Date;
   isActive?: boolean;
+  isResponsable?: boolean;
 }

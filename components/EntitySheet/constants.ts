@@ -7,6 +7,7 @@ export const SECTION_IDS = {
   HEADQUARTERS: "headquarters",
 
   SECONDARY_ADDRESSES: "secondaryAddresses",
+  RESPONSIBLE: "responsible",
   COMMERCIAL: "commercial",
   LINKED_CLIENTS: "linkedClients",
   CONTACT_PERSONS: "contactPersons",

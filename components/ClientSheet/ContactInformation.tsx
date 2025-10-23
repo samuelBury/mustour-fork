@@ -6,6 +6,7 @@ import {
   UseFormRegister,
   FieldErrors,
   Control,
+  UseFormWatch,
 } from "react-hook-form";
 import { ClientFormData } from "@/types/client";
 import EntityContactInformation from "@/components/EntitySheet/sections/EntityContactInformation";
@@ -17,6 +18,7 @@ interface ContactInformationProps {
   values: ClientFormData;
   prefix?: "secondaryAddresses" | "linkedClients";
   index?: number;
+  watch: UseFormWatch<ClientFormData>;
   control: Control<ClientFormData>;
 }
 
@@ -32,6 +34,7 @@ const ContactInformation = (props: ContactInformationProps) => {
       {...props}
       config={clientConfig}
       prefix={props.prefix as string | undefined}
+      watch={props.watch}
     />
   );
 };

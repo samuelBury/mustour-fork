@@ -9,10 +9,11 @@ import {
 import { z } from "zod";
 import { ENTITY_THEMES } from "./themes";
 
-// Étendre le schéma company pour ajouter employeeCompanies (relation many-to-many)
+// Étendre le schéma company pour ajouter employeeCompanies (relation many-to-many) et responsible
 // On garde employees pour compatibilité mais on ajoute employeeCompanies pour l'UI
 export const companySchema = baseCompanySchema.extend({
   employeeCompanies: z.array(baseEmployeeSchema).optional().default([]),
+  responsible: baseEmployeeSchema.optional(),
 });
 
 // Étendre le schéma employee pour ajouter dbId (utilisé dans l'UI)
@@ -150,6 +151,11 @@ export const companyConfig: EntitySheetConfig = {
           options: [], // Will be populated dynamically
         },
       ],
+    },
+    {
+      id: SECTION_IDS.RESPONSIBLE,
+      title: "Responsable",
+      color: "#166678",
     },
     // {
     //   id: SECTION_IDS.CONTACT,

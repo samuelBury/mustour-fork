@@ -350,6 +350,9 @@ export const companySchema = z.object({
   // Relations
   documents: z.array(documentSchema).optional().default([]),
   employees: z.array(employeeSchema).optional().default([]),
+
+  // Responsable (optionnel)
+  responsible: linkedEmployeeSchema.optional(),
 });
 
 export type CompanyFormData = z.infer<typeof companySchema>;

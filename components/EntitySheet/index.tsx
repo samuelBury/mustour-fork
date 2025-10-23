@@ -14,6 +14,7 @@ import { ClientAndDBData } from "@/types/client";
 // Import dynamic sections
 import DynamicSection from "./sections/DynamicSection";
 import { LinkedEntitiesList } from "./sections/LinkedEntitiesList";
+import { ResponsibleBlock } from "./sections/ResponsibleBlock";
 
 // Import existing sections (fallback for complex sections)
 import { SecondaryAddresses } from "../ClientSheet/SecondaryAddresses";
@@ -134,6 +135,19 @@ const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
               setValue("employeeCompanies", employees);
             }}
             companies={[]}
+          />
+        );
+
+      case "responsible":
+        return (
+          <ResponsibleBlock
+            control={control}
+            register={register}
+            errors={errors}
+            watch={watch}
+            setValue={setValue}
+            onDeleteDocument={onDeleteDocument}
+            entityType={config.entityType}
           />
         );
 
