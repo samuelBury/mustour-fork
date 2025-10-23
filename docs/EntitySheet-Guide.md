@@ -370,6 +370,7 @@ export const SECTION_IDS = {
   PAYMENT_TERMS: "paymentTerms",
   CERTIFICATIONS: "certifications",
   LINKED_EMPLOYEES: "linkedEmployees",
+  RESPONSIBLE: "responsible",  // ✅ Nouveau : bloc responsable
 } as const;
 ```
 
@@ -997,6 +998,7 @@ interface SectionConfig {
 | `secondaryAddresses` | Custom | Adresses secondaires (liste) |
 | `linkedClients` | Custom | Clients adjoints |
 | `linkedEmployees` | Custom | Employés |
+| `responsible` | Custom | Responsable d'une entité (optionnel) |
 | `commercial` | Custom | Suivi commercial |
 
 ### 5.4 Créer une Section Custom
@@ -1202,6 +1204,142 @@ export interface LinkedEntity {
   [key: string]: unknown;
 }
 ```
+
+### 6.5 Bloc Responsable (ResponsibleBlock)
+
+Le **ResponsibleBlock** est une section spéciale pour gérer le responsable d'une entité (société, organisation, etc.). Contrairement aux entités liées qui utilisent `LinkedEntitiesList`, le responsable est affiché **directement dans le formulaire** sans modal.
+
+#### Différences entre Responsable et Entités Liées
+
+| Aspect | Responsable | Entités Liées |
+|--------|-------------|---------------|
+| **Affichage** | Inline dans le formulaire | Liste avec modal |
+| **Cardinalité** | Un seul (0 ou 1) | Plusieurs (0 à N) |
+| **Champs requis** | Tous optionnels | firstName/lastName requis |
+| **Use case** | Contact principal optionnel | Multiples employés/contacts |
+| **Composant** | `ResponsibleBlock` | `LinkedEntitiesList` |
+
+#### Exemple d'Implémentation
+
+**Étape 1** : Définir le schema avec champs optionnels
+
+```typescript
+// Dans /types/company.ts
+
+// Schema de base pour les champs communs
+const baseEmployeeFieldsSchema = z.object({
+  civility: z.string().nullish(),
+  photo: z.union([z.string(), fileSchema, z.null()]).nullish(),
+  birthDate: z.union([z.string(), z.date()]).optional().nullable(),
+  // ... autres champs
+});
+
+// Schema pour responsable avec firstName/lastName OPTIONNELS
+export const responsibleEmployeeSchema = baseEmployeeFieldsSchema
+  .extend({
+    firstName: z
+      .string()
+      .nullish()
+      .transform((val) => (val ? transform(val) : val)),
+    lastName: z
+      .string()
+      .nullish()
+      .transform((val) => (val ? transform(val) : val)),
+  })
+  .merge(addressFieldsSchema)
+  .merge(referenceFieldsSchema);
+
+export type ResponsibleEmployeeFormData = z.infer<typeof responsibleEmployeeSchema>;
+```
+
+**Étape 2** : Ajouter dans la configuration
+
+```typescript
+// Dans companyConfig.ts
+import { responsibleEmployeeSchema } from "@/types/company";
+
+export const companySchema = baseCompanySchema.extend({
+  employeeCompanies: z.array(baseEmployeeSchema).optional().default([]),
+  responsible: responsibleEmployeeSchema.optional(), // ✅ Tous les champs optionnels
+});
+
+sections: [
+  // ...
+  {
+    id: SECTION_IDS.RESPONSIBLE,
+    title: "Responsable",
+    color: "#166678",
+  },
+]
+```
+
+**Étape 3** : Utiliser dans EntitySheet
+
+```typescript
+// Dans EntitySheet/index.tsx
+import { ResponsibleBlock } from "./sections/ResponsibleBlock";
+
+case "responsible":
+  return (
+    <ResponsibleBlock
+      control={control}
+      register={register}
+      errors={errors}
+      watch={watch}
+      setValue={setValue}
+      onDeleteDocument={onDeleteDocument}
+      entityType={config.entityType}
+    />
+  );
+```
+
+#### Comportement en Base de Données
+
+Le responsable est stocké dans la même table que les employés avec un flag `isResponsable`:
+
+```typescript
+// Dans useEntityForm.ts - Lors du chargement
+responsible: (entityData.employeeCompanies as Array<Record<string, unknown>>)
+  .find((employee) => employee.isResponsable) || undefined,
+
+// Lors de la soumission
+if (data.responsible && Object.keys(data.responsible).some(key =>
+  key !== 'documents' && data.responsible[key] !== null && data.responsible[key] !== ''
+)) {
+  const responsible = {
+    ...(data.responsible as Record<string, unknown>),
+    isResponsable: true  // ✅ Flag pour identifier le responsable
+  };
+  allEmployees = [responsible, ...allEmployees];
+}
+```
+
+```prisma
+// Dans le schema Prisma
+model EmployeeCompany {
+  // ... autres champs
+  isActive        Boolean   @default(true)
+  isResponsable   Boolean   @default(false)  // ✅ Flag responsable
+}
+```
+
+#### Avantages du ResponsibleBlock
+
+- ✅ **Formulaire optionnel** : Permet de sauvegarder sans responsable
+- ✅ **Affichage inline** : Pas besoin de modal, meilleure UX
+- ✅ **Réutilisable** : Utilise `EntityPersonalInformation` et `EntityContactInformation`
+- ✅ **Type-safe** : TypeScript garantit la cohérence des types
+- ✅ **Validation flexible** : Tous les champs optionnels
+
+#### Notes Importantes
+
+⚠️ **Différence de validation** :
+- `linkedEmployeeSchema` : firstName/lastName avec `.min(1)` (requis)
+- `responsibleEmployeeSchema` : firstName/lastName avec `.nullish()` (optionnels)
+
+💡 **Quand utiliser ResponsibleBlock vs LinkedEntitiesList** :
+- **ResponsibleBlock** : Un seul contact optionnel affiché inline
+- **LinkedEntitiesList** : Multiples entités avec modal et gestion de liste
 
 ---
 
