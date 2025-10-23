@@ -138,6 +138,24 @@ export const employeeSchema = z.object({
       z.null(),
     ])
     .nullish(),
+  birthDate: z.union([z.string(), z.date()]).optional().nullable(),
+  birthPlace: z
+    .string({
+      invalid_type_error: "Le lieu de naissance doit être une chaîne de caractères",
+    })
+    .nullish(),
+  nationality: z
+    .string({
+      invalid_type_error: "La nationalité doit être une chaîne de caractères",
+    })
+    .nullish(),
+  profession: z
+    .string({
+      invalid_type_error: "La profession doit être une chaîne de caractères",
+    })
+    .nullish(),
+
+  // Contact professionnel
   email: z
     .string()
     .email("L'adresse email n'est pas valide")
@@ -145,6 +163,9 @@ export const employeeSchema = z.object({
     .nullish(),
   phone: z.string().nullish(),
   mobile: z.string().nullish(),
+  officePhone: z.string().nullish(),
+  fax: z.string().nullish(),
+  extension: z.string().nullish(),
 
   // Informations professionnelles dans la société
   position: z
@@ -157,8 +178,15 @@ export const employeeSchema = z.object({
   endDate: z.union([z.string(), z.date()]).optional().nullable(),
   isActive: z.boolean().default(true),
 
-  // Notes
-  notes: z.string().nullish(),
+  // Informations complémentaires
+  rating: z
+    .number({
+      invalid_type_error: "La note doit être un nombre",
+    })
+    .min(0, "La note doit être entre 0 et 5")
+    .max(5, "La note doit être entre 0 et 5")
+    .default(0),
+  info: z.string().nullish(),
 
   // Documents
   documents: z.array(documentSchema).optional().default([]),
@@ -204,6 +232,22 @@ export const linkedEmployeeSchema = z.object({
       z.null(),
     ])
     .nullish(),
+  birthDate: z.union([z.string(), z.date()]).optional().nullable(),
+  birthPlace: z
+    .string({
+      invalid_type_error: "Le lieu de naissance doit être une chaîne de caractères",
+    })
+    .nullish(),
+  nationality: z
+    .string({
+      invalid_type_error: "La nationalité doit être une chaîne de caractères",
+    })
+    .nullish(),
+  profession: z
+    .string({
+      invalid_type_error: "La profession doit être une chaîne de caractères",
+    })
+    .nullish(),
 
   // Contact (optionnels pour employés)
   email: z
@@ -213,6 +257,8 @@ export const linkedEmployeeSchema = z.object({
     .nullish(),
   phone: z.string().nullish(),
   mobile: z.string().nullish(),
+  officePhone: z.string().nullish(),
+  fax: z.string().nullish(),
   extension: z.string().nullish(),
 
   // Adresse (optionnelle pour employés, contrairement aux clients liés)
@@ -256,8 +302,15 @@ export const linkedEmployeeSchema = z.object({
   startNumber: z.number().optional().nullish(),
   familyNumber: z.number().optional().nullish(),
 
-  // Notes et documents
-  notes: z.string().nullish(),
+  // Informations complémentaires
+  rating: z
+    .number({
+      invalid_type_error: "La note doit être un nombre",
+    })
+    .min(0, "La note doit être entre 0 et 5")
+    .max(5, "La note doit être entre 0 et 5")
+    .default(0),
+  info: z.string().nullish(),
   documents: z.array(documentSchema).optional().default([]),
 });
 

@@ -669,10 +669,20 @@ export async function createEmployees({
               firstName: employee.firstName,
               lastName: employee.lastName,
               civility: employee.civility || null,
+              birthDate: employee.birthDate
+                ? new Date(employee.birthDate)
+                : null,
+              birthPlace: employee.birthPlace || null,
+              nationality: employee.nationality || null,
+              profession: employee.profession || null,
               email: employee.email || null,
               phone: employee.phone || null,
               mobile: employee.mobile || null,
-              notes: employee.notes || null,
+              officePhone: employee.officePhone || null,
+              fax: employee.fax || null,
+              extension: employee.extension || null,
+              rating: employee.rating || 0,
+              info: employee.info || null,
               organizationId,
             },
           });
@@ -829,7 +839,23 @@ export async function updateEmployees({
           prisma.employee.update({
             where: { id: dbId || id },
             data: {
-              ...employeeData,
+              firstName: employeeData.firstName,
+              lastName: employeeData.lastName,
+              civility: employeeData.civility || null,
+              birthDate: employeeData.birthDate
+                ? new Date(employeeData.birthDate)
+                : null,
+              birthPlace: employeeData.birthPlace || null,
+              nationality: employeeData.nationality || null,
+              profession: employeeData.profession || null,
+              email: employeeData.email || null,
+              phone: employeeData.phone || null,
+              mobile: employeeData.mobile || null,
+              officePhone: employeeData.officePhone || null,
+              fax: employeeData.fax || null,
+              extension: employeeData.extension || null,
+              rating: employeeData.rating ?? 0,
+              info: employeeData.info || null,
             },
           }),
 
@@ -908,7 +934,23 @@ export async function updateEmployees({
           data: {
             reference,
             organizationId,
-            ...employeeData,
+            firstName: employeeData.firstName,
+            lastName: employeeData.lastName,
+            civility: employeeData.civility || null,
+            birthDate: employeeData.birthDate
+              ? new Date(employeeData.birthDate)
+              : null,
+            birthPlace: employeeData.birthPlace || null,
+            nationality: employeeData.nationality || null,
+            profession: employeeData.profession || null,
+            email: employeeData.email || null,
+            phone: employeeData.phone || null,
+            mobile: employeeData.mobile || null,
+            officePhone: employeeData.officePhone || null,
+            fax: employeeData.fax || null,
+            extension: employeeData.extension || null,
+            rating: employeeData.rating ?? 0,
+            info: employeeData.info || null,
           },
         });
 
@@ -988,14 +1030,22 @@ interface EmployeeFormData {
   firstName: string;
   lastName: string;
   civility?: string;
+  birthDate?: string | Date;
+  birthPlace?: string;
+  nationality?: string;
+  profession?: string;
   email?: string;
   phone?: string;
   mobile?: string;
+  officePhone?: string;
+  fax?: string;
+  extension?: string;
+  rating?: number;
   position?: string;
   departement?: string;
   photo?: string;
   documents?: string[];
-  notes?: string;
+  info?: string;
   photoFile?: File;
   documentFiles?: File[];
   documentsToDelete?: string[];

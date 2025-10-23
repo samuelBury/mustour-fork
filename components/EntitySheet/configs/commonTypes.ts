@@ -62,7 +62,7 @@ export interface LinkedEntity {
   civility?: string;
   firstName?: string;
   lastName?: string;
-  birthDate?: string;
+  birthDate?: string | Date;
   birthPlace?: string;
   nationality?: string;
   profession?: string;

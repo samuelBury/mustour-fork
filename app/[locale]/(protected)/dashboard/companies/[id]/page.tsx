@@ -2,6 +2,7 @@ import { validateSession } from "@/lib/lucia";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/database/db";
 import CompanySheet from "@/components/CompanySheet";
+import { formatDate } from "@/utils/date";
 
 interface PageProps {
   params: Promise<{
@@ -71,6 +72,7 @@ export default async function CompanyDetailPage({ params }: PageProps) {
       startDate: ec.startDate,
       endDate: ec.endDate,
       isActive: ec.isActive,
+      birthDate: formatDate(ec.employee.birthDate, "yyyy-MM-dd"),
       documents: ec.employee.documents?.map((doc) => ({
         id: doc.id,
         name: doc.fileName,

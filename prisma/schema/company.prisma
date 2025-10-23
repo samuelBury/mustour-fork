@@ -68,15 +68,22 @@ model Employee {
   firstName       String
   lastName        String
   photo           String?  // Photo de profil
+  birthDate       DateTime? // Date de naissance
+  birthPlace      String?  // Lieu de naissance
+  nationality     String?  // Nationalité
+  profession      String?  // Profession
 
   // Contact professionnel
   email           String?
   phone           String?  // Ligne directe
   mobile          String?  // Mobile professionnel
+  officePhone     String?  // Téléphone bureau
+  fax             String?  // Fax
   extension       String?  // Extension téléphonique
 
   // Informations complémentaires
-  notes           String?  // Notes/Commentaires
+  rating          Int      @default(0) // Note de 0 à 5
+  info            String?  // Informations/Commentaires
 
   // Multi-tenant
   organizationId  String
