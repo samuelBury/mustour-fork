@@ -36,6 +36,7 @@ import {
   SPECIAL_FIELDS,
   COMPANY_FIELDS_ROW1,
 } from "../constants";
+import { EntityTheme, getLabelClasses } from "../configs/themes";
 
 /**
  * Merge className avec max-w-none pour containerOuter
@@ -68,6 +69,7 @@ interface DynamicSectionProps<TFormData extends FieldValues = FieldValues> {
   setPhoto?: (photo: File | string | null) => void;
   onDeleteDocument?: (id: string) => void;
   config: EntitySheetConfig;
+  theme: EntityTheme;
 }
 
 /**
@@ -85,12 +87,16 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
   photo,
   setPhoto,
   onDeleteDocument,
+  theme,
 }: DynamicSectionProps<TFormData>) => {
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
   const values = watch();
   const documents = (values as Record<string, unknown>).documents as
     | Array<unknown>
     | undefined;
+
+  // Calculer les classes LabelBlock basées sur le thème
+  const labelClasses = getLabelClasses(theme);
 
   // Si la section a un composant personnalisé, l'utiliser
   if (section.component) {
@@ -178,6 +184,7 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
                   errors={errors}
                   values={values}
                   setValue={setValue}
+                  labelClasses={labelClasses}
                 />
               ) : null;
             })}
@@ -196,6 +203,7 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
                   errors={errors}
                   values={values}
                   setValue={setValue}
+                  labelClasses={labelClasses}
                 />
               ) : null;
             })}
@@ -220,12 +228,13 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
                         errors={errors}
                         values={values}
                         setValue={setValue}
+                        labelClasses={labelClasses}
                       />
                     </div>
                     <div className="flex-1">
                       <LabelBlock
                         label="Âge"
-                        className={mergeClassNameWithMaxWidth()}
+                        className={mergeClassNameWithMaxWidth(labelClasses)}
                       >
                         <span className="text-black min-w-[50px]">
                           {values.birthDate
@@ -252,6 +261,7 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
                   errors={errors}
                   values={values}
                   setValue={setValue}
+                  labelClasses={labelClasses}
                 />
               ) : null;
             })()}
@@ -270,6 +280,7 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
                   errors={errors}
                   values={values}
                   setValue={setValue}
+                  labelClasses={labelClasses}
                 />
               ) : null;
             })}
@@ -354,6 +365,7 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
                   errors={errors}
                   values={values}
                   setValue={setValue}
+                  labelClasses={labelClasses}
                 />
               ) : null;
             })}
@@ -393,6 +405,7 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
                 errors={errors}
                 values={values}
                 setValue={setValue}
+                labelClasses={labelClasses}
               />
             </div>
           );
@@ -413,6 +426,7 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
           errors={errors}
           values={values}
           setValue={setValue}
+          labelClasses={labelClasses}
         />
       ))}
     </div>

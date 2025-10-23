@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ComponentType, ReactElement, ReactNode } from "react";
+import type { EntityTheme } from "./themes";
 
 export type EntityType = "client" | "company" | "supplier";
 
@@ -55,6 +56,7 @@ export interface EntitySheetConfig {
   sections: SectionConfig[];
   apiEndpoint: string;
   apiMethod?: "POST" | "PUT";
+  theme?: EntityTheme; // Thème de couleurs pour l'entité (optionnel, utilisera le thème par défaut si absent)
   features?: {
     hasLinkedEntities?: boolean;
     hasSecondaryAddresses?: boolean;

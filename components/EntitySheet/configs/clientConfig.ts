@@ -10,6 +10,7 @@ import {
   secondaryAddressSchema,
   baseDocumentsSchema,
 } from "./commonSchemas";
+import { ENTITY_THEMES } from "./themes";
 
 const contactInformationSchema = baseAddressSchema
   .merge(baseContactSchema)
@@ -56,6 +57,7 @@ export const clientConfig: EntitySheetConfig = {
   entityLabel: "Client",
   schema: clientSchema,
   apiEndpoint: "/api/client",
+  theme: ENTITY_THEMES.client,
   features: {
     hasLinkedEntities: true,
     hasSecondaryAddresses: true,

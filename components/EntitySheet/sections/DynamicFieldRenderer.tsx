@@ -27,10 +27,11 @@ interface DynamicFieldRendererProps<
   setValue?: (name: string, value: unknown) => void;
   prefix?: string;
   index?: number;
+  labelClasses?: { label: string };
 }
 
 /**
- * Merge className avec max-w-none pour containerOuter
+ * Merge className avec max-w-none pour containerOuter (ancienne fonction, gardée pour compatibilité)
  */
 const mergeClassNameWithMaxWidth = (
   className?: FieldConfig["className"]
@@ -38,6 +39,21 @@ const mergeClassNameWithMaxWidth = (
   return {
     ...className,
     containerOuter: className?.containerOuter || "max-w-none",
+  };
+};
+
+/**
+ * Merge les classes du thème avec les classes custom du field
+ * Le thème est prioritaire mais les autres propriétés (content, containerOuter) sont préservées
+ */
+const mergeWithTheme = (
+  labelClasses?: { label: string },
+  fieldClassName?: FieldConfig["className"]
+): FieldConfig["className"] => {
+  return {
+    ...fieldClassName,
+    ...labelClasses, // Thème en priorité
+    containerOuter: fieldClassName?.containerOuter || "max-w-none",
   };
 };
 
@@ -53,6 +69,7 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
   values,
   prefix,
   index,
+  labelClasses,
 }: DynamicFieldRendererProps<TFormData>) => {
   // Construction du nom complet du champ avec préfixe si nécessaire
   const fieldName =
@@ -129,7 +146,8 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
           label={field.label}
           error={fieldError?.message}
           icon={getIcon()}
-          className={mergeClassNameWithMaxWidth(
+          className={mergeWithTheme(
+            labelClasses,
             field.className || { content: "bg-[#e4e4e4]" }
           )}
         >
@@ -176,7 +194,7 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
           <LabelBlock
             label={field.label}
             error={fieldError?.message}
-            className={mergeClassNameWithMaxWidth()}
+            className={mergeWithTheme(labelClasses)}
           >
             <Rating<TFormData>
               name={fieldName}
@@ -192,7 +210,7 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
           label={field.label}
           error={fieldError?.message}
           icon={getIcon()}
-          className={mergeClassNameWithMaxWidth(field.className)}
+          className={mergeWithTheme(labelClasses, field.className)}
         >
           <Input
             type="number"
@@ -208,7 +226,7 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
           label={field.label}
           error={fieldError?.message}
           icon={getIcon()}
-          className={mergeClassNameWithMaxWidth(field.className)}
+          className={mergeWithTheme(labelClasses, field.className)}
         >
           <Input
             type="date"
@@ -224,7 +242,7 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
           label={field.label}
           error={fieldError?.message}
           icon={getIcon()}
-          className={mergeClassNameWithMaxWidth(field.className)}
+          className={mergeWithTheme(labelClasses, field.className)}
         >
           <Input
             type="email"
@@ -240,7 +258,7 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
           label={field.label}
           error={fieldError?.message}
           icon={getIcon()}
-          className={mergeClassNameWithMaxWidth(field.className)}
+          className={mergeWithTheme(labelClasses, field.className)}
         >
           <Input
             type="phone"
@@ -261,7 +279,7 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
           label={field.label}
           error={fieldError?.message}
           icon={getIcon()}
-          className={mergeClassNameWithMaxWidth(field.className)}
+          className={mergeWithTheme(labelClasses, field.className)}
         >
           <Input
             type="text"

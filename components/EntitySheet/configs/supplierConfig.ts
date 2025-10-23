@@ -13,6 +13,7 @@ import {
   baseLogoPhotoSchema,
   baseDocumentsSchema,
 } from "./commonSchemas";
+import { ENTITY_THEMES } from "./themes";
 
 const supplierInfoSchema = baseLegalInfoSchema
   .merge(baseWebInfoSchema)
@@ -76,6 +77,7 @@ export const supplierConfig: EntitySheetConfig = {
   entityLabel: "Fournisseur",
   schema: supplierSchema,
   apiEndpoint: "/api/supplier",
+  theme: ENTITY_THEMES.supplier,
   features: {
     hasLinkedEntities: false,
     hasSecondaryAddresses: false, // Suppliers typically have one address

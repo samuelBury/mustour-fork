@@ -33,6 +33,7 @@ import { useState } from "react";
 import { DocumentsModal } from "@/components/Form/DocumentsModal";
 import { nationalities } from "@/app/constants/country";
 import { EntityFieldConfig } from "../configs/entityFieldsConfig";
+import { getEntityTheme, getLabelClasses } from "../configs/themes";
 
 interface EntityPersonalInformationProps<
   TFormData extends FieldValues = FieldValues
@@ -72,6 +73,10 @@ const EntityPersonalInformation = <
   config,
 }: EntityPersonalInformationProps<TFormData>) => {
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
+
+  // Récupérer le thème et les classes pour LabelBlock basés sur l'entityType
+  const theme = getEntityTheme(config.entityType);
+  const labelClasses = getLabelClasses(theme);
 
   const registerPrefix = <K extends Path<TFormData>>(name: K): K => {
     if (prefix && index !== undefined) {
@@ -131,7 +136,7 @@ const EntityPersonalInformation = <
             <LabelBlock
               label="Civilité"
               error={errors.civility?.message as string}
-              className={{ content: "bg-[#e4e4e4]" }}
+              className={{ ...labelClasses, content: "bg-[#e4e4e4]" }}
             >
               <Controller
                 name={registerPrefix("civility" as Path<TFormData>)}
@@ -155,6 +160,7 @@ const EntityPersonalInformation = <
             <LabelBlock
               error={errors.lastName?.message as string}
               label={fields.lastNameLabel || "Nom"}
+              className={labelClasses}
             >
               <Input
                 type="text"
@@ -169,6 +175,7 @@ const EntityPersonalInformation = <
             <LabelBlock
               label={fields.birthDateLabel || "Né le"}
               error={errors.birthDate?.message as string}
+              className={labelClasses}
             >
               <Input
                 type="date"
@@ -182,7 +189,7 @@ const EntityPersonalInformation = <
             <LabelBlock
               label="Nationalité"
               error={errors.nationality?.message as string}
-              className={{ content: "bg-[#e4e4e4]" }}
+              className={{ ...labelClasses, content: "bg-[#e4e4e4]" }}
             >
               <Controller
                 name={registerPrefix("nationality" as Path<TFormData>)}
@@ -205,7 +212,11 @@ const EntityPersonalInformation = <
 
         <div className="flex-1 flex flex-col gap-8 min-w-[250px]">
           {fields.showRating && (
-            <LabelBlock label="Note" error={errors.rating?.message as string}>
+            <LabelBlock
+              label="Note"
+              error={errors.rating?.message as string}
+              className={labelClasses}
+            >
               <Rating
                 name={registerPrefix("rating" as Path<TFormData>)}
                 value={values.rating as number}
@@ -218,6 +229,7 @@ const EntityPersonalInformation = <
             <LabelBlock
               error={errors.firstName?.message as string}
               label={fields.firstNameLabel || "Prénom"}
+              className={labelClasses}
             >
               <Input
                 type="text"
@@ -235,7 +247,7 @@ const EntityPersonalInformation = <
                   <LabelBlock
                     label="Né à"
                     error={errors.birthPlace?.message as string}
-                    className={{ containerOuter: "max-w-[200px]" }}
+                    className={{ ...labelClasses, containerOuter: "max-w-[200px]" }}
                   >
                     <Input
                       type="text"
@@ -249,7 +261,7 @@ const EntityPersonalInformation = <
               )}
               {age && (
                 <div className="flex-1">
-                  <LabelBlock label="Age">
+                  <LabelBlock label="Age" className={labelClasses}>
                     <span className="text-black min-w-[50px]">{age}</span>
                   </LabelBlock>
                 </div>
@@ -261,6 +273,7 @@ const EntityPersonalInformation = <
             <LabelBlock
               label="Profession"
               error={errors.profession?.message as string}
+              className={labelClasses}
             >
               <Input
                 type="text"

@@ -23,10 +23,17 @@ import Commercial from "../ClientSheet/Commercial";
 import { linkedClientsConfig } from "./configs/linkedClientsConfig";
 import { linkedEmployeesConfig } from "./configs/linkedEmployeesConfig";
 
+// Import theme utilities
+import { getEntityTheme, getSectionColor } from "./configs/themes";
+
 const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
   const [linkedClientsModalOpen, setLinkedClientsModalOpen] = useState(false);
   const [linkedEmployeesModalOpen, setLinkedEmployeesModalOpen] =
     useState(false);
+
+  // Récupère le thème de l'entité (utilise le thème par défaut si non défini dans config)
+  const theme = config.theme || getEntityTheme(config.entityType);
+
   const topConfig = getEntityTopConfig(config.entityType);
   const {
     register,
@@ -65,6 +72,7 @@ const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
           setPhoto={setPhoto}
           config={config}
           onDeleteDocument={onDeleteDocument}
+          theme={theme}
         />
       );
     }
@@ -172,7 +180,7 @@ const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
           return (
             <BlockTitle
               key={section.id}
-              color={section.color || "#166678"}
+              color={getSectionColor(section.id, theme)}
               classNames={section.className || { title: "text-white" }}
               title={section.title}
               defaultFolded={section.defaultFolded}
@@ -224,9 +232,12 @@ const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
           type="submit"
           variant="primary"
           size="md"
-          className={`ml-auto bg-[#0D7D4C] hover:bg-[#0a6b41] text-white px-6 ${
+          className={`ml-auto text-white px-6 transition-colors ${
             isSubmitting ? "opacity-50" : ""
-          }`}
+          } hover:opacity-90`}
+          style={{
+            backgroundColor: theme.submit,
+          }}
           disabled={isSubmitting}
         >
           {isSubmitting ? "Enregistrement en cours..." : "Enregistrer"}

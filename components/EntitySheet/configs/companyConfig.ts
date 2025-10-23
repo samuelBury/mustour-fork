@@ -7,6 +7,7 @@ import {
 } from "@/types/company";
 
 import { z } from "zod";
+import { ENTITY_THEMES } from "./themes";
 
 // Étendre le schéma company pour ajouter employeeCompanies (relation many-to-many)
 // On garde employees pour compatibilité mais on ajoute employeeCompanies pour l'UI
@@ -27,6 +28,7 @@ export const companyConfig: EntitySheetConfig = {
   entityLabel: "Société",
   schema: companySchema,
   apiEndpoint: "/api/company",
+  theme: ENTITY_THEMES.company,
   features: {
     hasLinkedEntities: true, // Activé pour gérer les employés
     hasSecondaryAddresses: false,
