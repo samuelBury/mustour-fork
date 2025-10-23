@@ -1,357 +1,172 @@
-# Guide du système EntitySheet
+# Guide Complet EntitySheet
 
-## Vue d'ensemble
+> **Documentation complète** pour comprendre et utiliser le système EntitySheet - Un composant polymorphe pour créer des fiches d'entités (Client, Société, Fournisseur, etc.) sans duplication de code.
 
-Le système EntitySheet est une architecture complète full-stack permettant de gérer différents types d'entités (Client, Société, Fournisseur) de manière générique sans duplication de code. Il combine une interface utilisateur flexible avec une architecture backend robuste basée sur le pattern Factory.
+---
 
-## Architecture globale
+## Table des matières
 
-### Backend
-- **EntityFactory** : Pattern Factory pour gérer les modèles Prisma de manière polymorphe
-- **Services génériques** : `EntityService`, `EntityCreateService`, `EntityUpdateService`
-- **Repository** : Couche d'accès aux données avec `queries.ts` et `mutations.ts`
-- **Utilitaires** : Gestion des fichiers, références, validations
+1. [Introduction](#1-introduction)
+2. [Les 3 Configurations Essentielles](#2-les-3-configurations-essentielles)
+3. [Constants et Contrôle du Layout](#3-constants-et-contrôle-du-layout)
+4. [Tutoriel : Créer une Fiche Supplier](#4-tutoriel-créer-une-fiche-supplier)
+5. [Système de Sections](#5-système-de-sections)
+6. [Gestion des Entités Liées](#6-gestion-des-entités-liées)
+7. [Concepts Avancés](#7-concepts-avancés)
+8. [Référence API](#8-référence-api)
 
-### Frontend
-- **EntitySheet** : Composant React polymorphe configurable
-- **Configurations** : Définition des types d'entités et leurs comportements
-- **Hooks** : Logique métier réutilisable
+---
 
-## Structure complète du système
+## 1. Introduction
 
-### Frontend
-```
-/components/EntitySheet/
-├── index.tsx                    # Composant principal polymorphe
-├── configs/                     # Configurations pour chaque type d'entité
-│   ├── index.ts                # Export central et helper functions
-│   ├── types.ts                # Types TypeScript
-│   ├── clientConfig.ts         # Configuration pour clients
-│   ├── companyConfig.ts        # Configuration pour sociétés
-│   └── supplierConfig.ts       # Configuration pour fournisseurs
-├── sections/                    # Sections réutilisables (à créer)
-└── hooks/
-    └── useEntityForm.ts        # Hook pour la logique de formulaire
-```
+### 1.1 Qu'est-ce que EntitySheet ?
 
-### Backend
-```
-/lib/entity/
-├── entityFactory.ts            # Factory pattern pour les modèles Prisma
-├── reference.ts               # Génération des références uniques
-├── request.ts                 # Fonctions utilitaires (validation, etc.)
-└── utils/
-    └── fileManager.ts         # Gestion des fichiers et documents
+**EntitySheet** est un composant React **polymorphe** (générique) qui permet de créer des fiches d'entités complètes (formulaires complexes) en utilisant uniquement de la **configuration** au lieu de dupliquer du code.
 
-/services/entity/
-├── entity.service.ts          # Service principal (orchestrateur)
-├── entityCreate.service.ts    # Service de création
-└── entityUpdate.service.ts    # Service de mise à jour
-
-/repository/entity/
-├── queries.ts                 # Requêtes de lecture
-└── mutations.ts              # Opérations d'écriture
-
-/types/
-├── entity.ts                  # Types génériques pour les entités
-└── client.ts                  # Types spécifiques client (exemple)
-```
-
-## Architecture Backend
-
-### EntityFactory
-
-L'`EntityFactory` est le cœur du système backend. Il permet de gérer différents types d'entités de manière générique :
-
-```typescript
-// /lib/entity/entityFactory.ts
-
-const entityConfigurations: Record<EntityType, EntityConfig> = {
-  client: {
-    entityType: "client",
-    tableName: "client",
-    referencePrefix: "CLI",
-    features: {
-      hasLinkedEntities: true,
-      hasSecondaryAddresses: true,
-      hasDocuments: true,
-      hasPhoto: true,
-      hasRating: true,
-      hasCommercialTracking: true,
-    },
-    validation: {
-      mainSchema: clientSchema,
-      linkedSchema: linkedClientSchema,
-      secondaryAddressSchema: secondaryAddressSchema,
-    },
-  },
-  // Ajoutez d'autres types d'entités ici
-};
-
-// Utilisation
-const factory = new EntityFactory(prisma);
-const model = factory.getModel("client");
-const config = factory.getConfig("client");
-```
-
-### Services
-
-#### EntityService (Orchestrateur)
-```typescript
-// /services/entity/entity.service.ts
-
-class EntityService {
-  async create(entityType: EntityType, input: EntityFormData, userId: string) {
-    // Délègue à EntityCreateService
-  }
-
-  async update(entityType: EntityType, entityId: string, input: EntityFormDataExtended, userId: string) {
-    // Délègue à EntityUpdateService
-  }
-
-  async getById(entityType: EntityType, entityId: string) {
-    // Récupère une entité par ID
-  }
-
-  async search(entityType: EntityType, params: EntitySearchParams) {
-    // Recherche des entités
-  }
-}
-```
-
-#### EntityCreateService
-Gère la création complète d'une entité avec :
-- Validation des données
-- Génération de référence unique
-- Upload de photo
-- Création des adresses secondaires
-- Création des entités liées
-- Gestion des documents
-
-#### EntityUpdateService
-Gère la mise à jour complète d'une entité avec :
-- Validation des accès
-- Mise à jour des données principales
-- Gestion des fichiers (photo, documents)
-- Mise à jour des relations (adresses, entités liées)
-
-### Repository Pattern
-
-```typescript
-// /repository/entity/queries.ts
-export async function findEntityById(entityType: EntityType, id: string) {
-  const factory = new EntityFactory();
-  const model = factory.getModel(entityType);
-  return model.findUnique({ where: { id } });
-}
-
-// /repository/entity/mutations.ts
-export async function createEntity(entityType: EntityType, data: any) {
-  const factory = new EntityFactory();
-  const model = factory.getModel(entityType);
-  return model.create({ data });
-}
-```
-
-### Types TypeScript
-
-```typescript
-// /types/entity.ts
-
-// Type d'entité (extensible)
-export type EntityType = "client"; // | "company" | "supplier"
-
-// Configuration d'une entité
-export interface EntityConfig {
-  entityType: EntityType;
-  tableName: string;
-  referencePrefix: string;
-  features: {
-    hasLinkedEntities: boolean;
-    hasSecondaryAddresses: boolean;
-    hasDocuments: boolean;
-    hasPhoto: boolean;
-    hasRating?: boolean;
-    hasCommercialTracking?: boolean;
-  };
-  validation: {
-    mainSchema: z.ZodSchema;
-    linkedSchema?: z.ZodSchema;
-    secondaryAddressSchema?: z.ZodSchema;
-  };
-}
-
-// Types pour les opérations
-export interface EntityFormDataExtended extends EntityFormData {
-  photoFile?: File | null;
-  documentFiles?: (File | string)[];
-  documentsToDelete?: string[];
-  secondaryAddressesToDelete?: string[];
-}
-```
-
-## Utilisation Frontend
-
-### 1. Utilisation simple avec le wrapper (compatibilité)
-
-Pour maintenir la compatibilité avec le code existant, utilisez le wrapper :
-
+**Avant EntitySheet** :
 ```tsx
-import ClientSheetWrapper from "@/components/ClientSheet/ClientSheetWrapper";
-
-// Utilisation identique à l'ancien ClientSheet
-<ClientSheetWrapper client={clientData} userRole="USER" />
+// ❌ Code dupliqué pour chaque type d'entité
+<ClientSheet />      // 500 lignes de code
+<CompanySheet />     // 500 lignes similaires
+<SupplierSheet />    // 500 lignes similaires
+// → 1500 lignes au total !
 ```
 
-### 2. Utilisation directe d'EntitySheet
-
-Pour utiliser directement le nouveau système :
-
+**Avec EntitySheet** :
 ```tsx
-import EntitySheet from "@/components/EntitySheet";
-import { clientConfig, companyConfig, supplierConfig } from "@/components/EntitySheet/configs";
-
-// Pour un client
-<EntitySheet config={clientConfig} entityData={data} userRole="USER" />
-
-// Pour une société
-<EntitySheet config={companyConfig} entityData={data} userRole="USER" />
-
-// Pour un fournisseur
-<EntitySheet config={supplierConfig} entityData={data} userRole="USER" />
+// ✅ Un seul composant + configurations
+<EntitySheet config={clientConfig} />
+<EntitySheet config={companyConfig} />
+<EntitySheet config={supplierConfig} />
+// → Composant unique + 3 fichiers de config
 ```
 
-### 3. Chargement dynamique par type
+### 1.2 Architecture Simplifiée
 
-```tsx
-import EntitySheet from "@/components/EntitySheet";
-import { getConfigByType } from "@/components/EntitySheet/configs";
-
-const MyComponent = ({ entityType, data }) => {
-  const [config, setConfig] = useState(null);
-
-  useEffect(() => {
-    getConfigByType(entityType).then(setConfig);
-  }, [entityType]);
-
-  if (!config) return <Loading />;
-
-  return <EntitySheet config={config} entityData={data} />;
-};
+```
+┌──────────────────────────────────────────────────┐
+│          EntitySheet (Composant Unique)          │
+│                                                  │
+│  Reçoit une CONFIG → Rend l'UI correspondante   │
+└──────────────────────────────────────────────────┘
+                      ▲
+                      │
+        ┌─────────────┴─────────────┐
+        │                           │
+┌───────────────┐          ┌────────────────┐
+│ clientConfig  │          │ companyConfig  │
+│               │          │                │
+│ - schema      │          │ - schema       │
+│ - sections    │          │ - sections     │
+│ - features    │          │ - features     │
+└───────────────┘          └────────────────┘
 ```
 
-## Ajouter un nouveau type d'entité
+### 1.3 Quand utiliser EntitySheet ?
 
-### Étape 1 : Configuration Backend
+✅ **Utilisez EntitySheet pour** :
+- Créer une nouvelle fiche d'entité (Client, Société, Fournisseur, Employé, etc.)
+- Formulaires complexes avec sections multiples
+- Gestion de photos, documents, adresses secondaires
+- Entités avec relations (clients adjoints, employés, etc.)
 
-#### 1.1 Ajouter le type dans les types
-```typescript
-// /types/entity.ts
-export type EntityType = "client" | "company"; // Ajouter "company"
+❌ **N'utilisez PAS EntitySheet pour** :
+- Formulaires simples (1-2 champs)
+- Formulaires avec logique métier très spécifique
+- Composants sans structure répétitive
+
+### 1.4 Flux de données
+
+```
+1. User remplit le formulaire
+        ↓
+2. React Hook Form gère l'état
+        ↓
+3. Validation avec Zod schema
+        ↓
+4. Transformation en FormData (avec fichiers)
+        ↓
+5. Envoi à config.apiEndpoint
+        ↓
+6. Backend traite (Entity Service)
+        ↓
+7. Affichage succès/erreur
 ```
 
-#### 1.2 Configurer dans EntityFactory
-```typescript
-// /lib/entity/entityFactory.ts
-const entityConfigurations: Record<EntityType, EntityConfig> = {
-  client: { /* ... */ },
-  company: {
-    entityType: "company",
-    tableName: "company",
-    referencePrefix: "CMP",
-    features: {
-      hasLinkedEntities: false,
-      hasSecondaryAddresses: true,
-      hasDocuments: true,
-      hasPhoto: true,
-    },
-    validation: {
-      mainSchema: companySchema,
-      secondaryAddressSchema: secondaryAddressSchema,
-    },
-  },
-};
+---
 
-// Ajouter le model getter
-const modelGetters: Record<EntityType, (prisma: PrismaClient) => EntityModel> = {
-  client: (prisma) => prisma.client,
-  company: (prisma) => prisma.company, // Nouveau
-};
+## 2. Les 3 Configurations Essentielles
+
+EntitySheet fonctionne avec **3 types de configuration** qui travaillent ensemble :
+
+```
+┌─────────────────────────────────────────────────────┐
+│  1. EntitySheetConfig (Configuration Principale)    │
+│     → Définit la structure globale de la fiche      │
+└─────────────────────────────────────────────────────┘
+                        │
+         ┌──────────────┴──────────────┐
+         │                             │
+┌────────────────────┐      ┌──────────────────────┐
+│ 2. LinkedEntities  │      │ 3. EntityFields      │
+│    Config          │      │    Config            │
+│                    │      │                      │
+│ → Entités liées    │      │ → Affichage champs   │
+│   (employés, etc.) │      │   (par type)         │
+└────────────────────┘      └──────────────────────┘
 ```
 
-#### 1.3 Créer le modèle Prisma
-```prisma
-// /prisma/schema/company.prisma
-model Company {
-  id                String    @id @default(uuid())
-  reference         String    @unique
-  name              String
-  address           String
-  postalCode        String
-  city              String
-  country           String
-  email             String?
-  phone             String?
-  photo             String?
-  organizationId    String
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+### 2.1 EntitySheetConfig (Configuration Principale)
 
-  organization      Organization @relation(fields: [organizationId], references: [id])
-  documents         Document[]
-  secondaryAddresses SecondaryAddress[]
-}
-```
+**Fichier** : `/components/EntitySheet/configs/{entity}Config.ts`
+**Exemples** : `clientConfig.ts`, `companyConfig.ts`
 
-### Étape 2 : Configuration Frontend
-
-Créez un nouveau fichier dans `/components/EntitySheet/configs/` :
+#### Structure complète
 
 ```typescript
-// companyConfig.ts
-import { z } from "zod";
-import { EntitySheetConfig } from "./types";
-
-// Définir le schema de validation
-export const companySchema = z.object({
-  id: z.string().optional(),
-  name: z.string().min(1, "Le nom est requis"),
-  address: z.string().min(1, "L'adresse est requise"),
-  postalCode: z.string().min(1, "Le code postal est requis"),
-  city: z.string().min(1, "La ville est requise"),
-  country: z.string().min(1, "Le pays est requis"),
-  email: z.string().email().optional(),
-  phone: z.string().optional(),
-  // ... autres champs
-});
-
-// Définir la configuration
 export const companyConfig: EntitySheetConfig = {
-  entityType: "company",
-  entityLabel: "Société",
-  schema: companySchema,
-  apiEndpoint: "/api/entity/company",
+  // 1. IDENTITÉ DE L'ENTITÉ
+  entityType: "company",           // Type technique (DB, API)
+  entityLabel: "Société",          // Label affichage UI
+
+  // 2. VALIDATION
+  schema: companySchema,           // Schema Zod pour validation
+
+  // 3. API
+  apiEndpoint: "/api/company",     // Endpoint pour create/update
+
+  // 4. FEATURES (fonctionnalités)
   features: {
-    hasDocuments: true,
-    hasSecondaryAddresses: true,
-    hasPhoto: true,
+    hasLinkedEntities: true,       // Peut avoir des entités liées
+    hasSecondaryAddresses: false,  // Peut avoir adresses secondaires
+    hasCommercial: true,           // Module suivi commercial
+    hasDocuments: true,            // Gestion documents
+    hasRating: true,               // Système de notation (étoiles)
+    hasPhoto: true,                // Upload photo/logo
+    hasButtons: true,              // Boutons action (historique, etc.)
   },
+
+  // 5. SECTIONS (cœur de la config)
   sections: [
     {
-      id: "info",
+      id: "companyInfo",           // ID unique (référence dans constants)
       title: "Informations société",
-      fields: [
+      color: "#ffffff",            // Couleur de la section
+      fields: [                    // Liste des champs
         {
-          name: "name",
+          name: "name",            // Nom du champ (schema Zod)
           label: "Raison sociale",
           type: "text",
           required: true,
+          placeholder: "Nom de la société",
         },
         // ... autres champs
       ],
     },
     // ... autres sections
   ],
+
+  // 6. MESSAGES
   messages: {
     success: "Société enregistrée avec succès",
     error: "Erreur lors de l'enregistrement",
@@ -359,158 +174,1416 @@ export const companyConfig: EntitySheetConfig = {
 };
 ```
 
-### Étape 3 : API Endpoints
+#### Propriétés détaillées
 
-Créer les endpoints API :
+| Propriété | Type | Description |
+|-----------|------|-------------|
+| `entityType` | `"client" \| "company" \| "supplier"` | Type technique de l'entité |
+| `entityLabel` | `string` | Label affiché dans l'UI |
+| `schema` | `ZodSchema` | Schema de validation Zod |
+| `apiEndpoint` | `string` | Endpoint API (POST/PUT) |
+| `features` | `object` | Fonctionnalités activées |
+| `sections` | `SectionConfig[]` | Sections de la fiche |
+| `messages` | `{ success, error }` | Messages personnalisés |
+
+#### Types de champs disponibles
 
 ```typescript
-// /app/api/entity/[type]/route.ts
+type FieldType =
+  | "text"      // Input texte simple
+  | "email"     // Input email avec validation
+  | "phone"     // Input téléphone
+  | "date"      // Date picker
+  | "select"    // Dropdown avec options
+  | "textarea"  // Zone de texte multiligne
+  | "number"    // Input numérique
+  | "file";     // Upload de fichier
+```
 
-export async function POST(
-  request: Request,
-  { params }: { params: { type: string } }
-) {
-  const entityType = params.type as EntityType;
-  const data = await request.json();
+### 2.2 LinkedEntitiesConfig (Entités Liées)
 
-  const result = await entityService.create(entityType, data, userId);
-  return NextResponse.json(result);
+**Fichier** : `/components/EntitySheet/configs/linked{Entity}Config.ts`
+**Exemples** : `linkedClientsConfig.ts`, `linkedEmployeesConfig.ts`
+
+#### Qu'est-ce qu'une entité liée ?
+
+Une **entité liée** est une sous-entité rattachée à l'entité principale :
+- **Clients adjoints** liés à un Client payeur
+- **Employés** liés à une Société
+- **Contacts** liés à un Fournisseur
+
+#### Structure
+
+```typescript
+export const linkedEmployeesConfig: LinkedEntitiesConfig<CompanyFormData> = {
+  // 1. IDENTITÉ
+  entityType: "company",                    // Type de l'entité parente
+  entityLabel: "employé",                   // Label singulier
+  entityLabelPlural: "employés",            // Label pluriel
+  relationshipLabel: "Poste",               // Label de la relation
+
+  // 2. API
+  duplicateCheckEndpoint: null,             // Endpoint vérification doublons
+  relationTypesEndpoint: "/api/employee-departments",
+
+  // 3. AFFICHAGE
+  showPersonalInfo: true,                   // Afficher infos personnelles
+  showContactInfo: true,                    // Afficher coordonnées
+  showRelationship: false,                  // Afficher champ relation
+  showPhoto: true,                          // Afficher gestion photo
+
+  // 4. REACT HOOK FORM
+  fieldArrayName: "employeeCompanies",      // Nom du champ array
+
+  // 5. VALIDATION
+  duplicateCheckFields: ["firstName", "lastName", "email"],
+  validationSchema: linkedEmployeeSchema,   // Schema Zod
+
+  // 6. ADMIN
+  adminSettingsUrl: "/admin/employee-departments",
+  showAdminSettings: false,
+};
+```
+
+#### Utilisation dans EntitySheet
+
+```typescript
+// Dans EntitySheet/index.tsx
+case "linkedEmployees":
+  return (
+    <LinkedEntitiesList
+      control={control}
+      setValue={setValue}
+      config={linkedEmployeesConfig}  // ← Config utilisée ici
+      // ...
+    />
+  );
+```
+
+### 2.3 EntityFieldsConfig (Contrôle d'Affichage)
+
+**Fichier** : `/components/EntitySheet/configs/entityFieldsConfig.ts`
+
+#### Rôle
+
+Cette config contrôle **quels champs afficher** pour chaque type d'entité dans les sections PersonalInformation et ContactInformation.
+
+#### Structure
+
+```typescript
+export const entityFieldsConfigs: Record<EntityType, EntityFieldConfig> = {
+  client: {
+    entityType: "client",
+    personalFields: {
+      showCivility: true,
+      showFirstName: true,
+      showLastName: true,
+      showBirthDate: true,       // ✅ Client a date de naissance
+      showBirthPlace: true,
+      showNationality: true,
+      showProfession: true,
+      showRating: true,
+      showInfo: true,
+      showCompany: true,         // ✅ Client peut être lié à société
+      showPhoto: true,
+      showDocuments: true,
+      showButtons: true,
+    },
+    contactFields: {
+      showHomePhone: true,       // ✅ Téléphone domicile
+      showOfficePhone: true,     // ✅ Téléphone bureau
+      showMobile: false,
+      showFax: false,
+      showWebsite: false,
+      // ...
+    },
+  },
+
+  company: {
+    entityType: "company",
+    personalFields: {
+      showCivility: true,
+      showFirstName: true,
+      showLastName: true,
+      showBirthDate: true,
+      showBirthPlace: true,
+      showNationality: true,
+      showProfession: true,
+      showRating: true,
+      showInfo: true,
+      showCompany: false,        // ❌ Société n'a pas de société parente
+      showPhoto: true,
+      showDocuments: true,
+      showButtons: true,
+      infoLabel: "Description",  // ✅ Label personnalisé
+    },
+    contactFields: {
+      showHomePhone: false,      // ❌ Pas de téléphone domicile
+      showOfficePhone: true,     // ✅ Téléphone bureau
+      showMobile: true,          // ✅ Mobile
+      showFax: true,             // ✅ Fax
+      showEmail: true,
+      showWebsite: false,
+      addressLabel: "Siège social",  // ✅ Label personnalisé
+      phoneLabel: "Téléphone principal",
+    },
+  },
+};
+```
+
+#### Utilisation
+
+```typescript
+// Dans EntityPersonalInformation.tsx
+const config = getEntityFieldConfig(entityType);
+
+{config.personalFields.showBirthDate && (
+  <DatePicker {...register("birthDate")} />
+)}
+
+{config.personalFields.showCompany && (
+  <Select {...register("company")} />
+)}
+```
+
+---
+
+## 3. Constants et Contrôle du Layout
+
+**Fichier** : `/components/EntitySheet/constants.ts`
+
+Les constants définissent **l'ordre d'affichage** des sections et des champs. C'est crucial pour le layout.
+
+### 3.1 SECTION_IDS - Identifiants de Sections
+
+```typescript
+export const SECTION_IDS = {
+  PERSONAL: "personal",
+  COMPANY_INFO: "companyInfo",
+  SUPPLIER_INFO: "supplierInfo",
+  CONTACT: "contact",
+  HEADQUARTERS: "headquarters",
+  SECONDARY_ADDRESSES: "secondaryAddresses",
+  COMMERCIAL: "commercial",
+  LINKED_CLIENTS: "linkedClients",
+  CONTACT_PERSONS: "contactPersons",
+  PAYMENT_TERMS: "paymentTerms",
+  CERTIFICATIONS: "certifications",
+  LINKED_EMPLOYEES: "linkedEmployees",
+} as const;
+```
+
+**Rôle** :
+- Référence centrale pour toutes les sections
+- Utilisé dans les configs (`section.id`)
+- Type-safe avec TypeScript
+- Évite les typos (autocomplete)
+
+**Exemple d'utilisation** :
+```typescript
+// Dans clientConfig.ts
+sections: [
+  {
+    id: SECTION_IDS.PERSONAL,  // ✅ Type-safe
+    title: "Informations personnelles",
+    // ...
+  },
+]
+```
+
+### 3.2 Layouts de Sections (Ordre d'Affichage)
+
+```typescript
+export const PERSONAL_LAYOUT_SECTIONS: SectionId[] = [
+  SECTION_IDS.PERSONAL,
+  SECTION_IDS.COMPANY_INFO,
+  SECTION_IDS.SUPPLIER_INFO,
+];
+
+export const CONTACT_LAYOUT_SECTIONS: SectionId[] = [
+  SECTION_IDS.CONTACT,
+  SECTION_IDS.HEADQUARTERS,
+];
+```
+
+**Rôle** :
+- Définit quel **layout utiliser** pour afficher la section
+- Les sections dans `PERSONAL_LAYOUT_SECTIONS` utilisent le layout à 3 colonnes
+- Les sections dans `CONTACT_LAYOUT_SECTIONS` utilisent le layout coordonnées
+
+**Impact** :
+```typescript
+// Dans DynamicSection.tsx
+if (PERSONAL_LAYOUT_SECTIONS.includes(section.id)) {
+  // → Utilise le layout 3 colonnes avec COL1, COL2, COL3
 }
 
-export async function PUT(
-  request: Request,
-  { params }: { params: { type: string } }
-) {
-  const entityType = params.type as EntityType;
-  const { id, ...data } = await request.json();
-
-  const result = await entityService.update(entityType, id, data, userId);
-  return NextResponse.json(result);
+if (CONTACT_LAYOUT_SECTIONS.includes(section.id)) {
+  // → Utilise le layout coordonnées
 }
 ```
 
-## Features disponibles
-
-Les features contrôlent quelles fonctionnalités sont disponibles pour chaque type d'entité :
+### 3.3 Contrôle UI des Sections
 
 ```typescript
-features: {
-  hasLinkedEntities: true,     // Entités liées (clients adjoints)
-  hasSecondaryAddresses: true,  // Adresses secondaires
-  hasCommercialTracking: true,  // Suivi commercial
-  hasDocuments: true,           // Gestion des documents
-  hasRating: true,              // Système de notation
-  hasPhoto: true,               // Photo/Logo
-}
+export const SECTIONS_WITH_ADD_BUTTON: SectionId[] = [
+  SECTION_IDS.SECONDARY_ADDRESSES,
+  SECTION_IDS.LINKED_CLIENTS,
+  SECTION_IDS.CONTACT_PERSONS,
+  SECTION_IDS.CERTIFICATIONS,
+];
+
+export const SECTIONS_WITHOUT_TITLE: SectionId[] = [
+  SECTION_IDS.PERSONAL,
+  SECTION_IDS.COMPANY_INFO,
+  SECTION_IDS.SUPPLIER_INFO,
+];
 ```
 
-## Gestion des fichiers
+**Rôle** :
+- `SECTIONS_WITH_ADD_BUTTON` : Sections avec bouton "+" pour ajouter
+- `SECTIONS_WITHOUT_TITLE` : Sections rendues sans wrapper `<BlockTitle>`
 
-Le système gère automatiquement :
-- **Photos** : Upload vers Firebase Storage, compression automatique
-- **Documents** : Support multi-fichiers, suivi en base de données
-- **Suppression** : Nettoyage automatique des anciens fichiers
+### 3.4 Ordre des Champs - Colonnes (Layout Vertical)
+
+C'est ici que l'ordre d'affichage est défini !
 
 ```typescript
-// Upload de photo
-await deleteAndUploadPhoto({
-  photoFile: file,
-  entityId: "xxx",
-  entityType: "client",
-  createdBy: userId,
+export const PERSONAL_FIELDS_COL1 = [
+  "civility",      // 1er champ affiché
+  "lastName",      // 2ème champ affiché
+  "birthDate",     // 3ème champ affiché
+  "nationality",   // 4ème champ affiché
+  "legalForm",     // (pour company)
+  "name",          // (pour company)
+  "country",       // (pour company)
+  "capital",       // (pour company)
+] as const;
+```
+
+**Rendu visuel** :
+```
+┌──────────────┐
+│  Civilité    │ ← civility (1er)
+│  Nom         │ ← lastName (2ème)
+│  Né le       │ ← birthDate (3ème)
+│  Nationalité │ ← nationality (4ème)
+└──────────────┘
+```
+
+**Suite des colonnes** :
+```typescript
+export const PERSONAL_FIELDS_COL2_START = [
+  "rating",      // Début colonne 2
+  "firstName",
+  "vatNumber",   // (pour company)
+  "siret",       // (pour company)
+  "apeCode",     // (pour company)
+] as const;
+
+export const PERSONAL_FIELDS_COL2_END = [
+  "profession",  // Fin colonne 2 (après birthPlace)
+] as const;
+
+export const PERSONAL_FIELDS_COL3 = [
+  "info",        // Colonne 3 (champs larges)
+  "company",
+  "description",
+] as const;
+```
+
+**Layout complet à 3 colonnes** :
+```
+┌────────────┬────────────┬──────────────────┐
+│   COL1     │   COL2     │      COL3        │
+├────────────┼────────────┼──────────────────┤
+│ civility   │ rating     │ info (textarea)  │
+│ lastName   │ firstName  │                  │
+│ birthDate  │ birthPlace │                  │
+│ nationality│ profession │ company (select) │
+└────────────┴────────────┴──────────────────┘
+```
+
+**Comment DynamicSection utilise ces constants** :
+```typescript
+// Dans DynamicSection.tsx
+const renderPersonalLayout = () => {
+  return (
+    <div className="flex gap-4">
+      {/* Colonne 1 */}
+      <div>
+        {PERSONAL_FIELDS_COL1.map(fieldName => (
+          <DynamicFieldRenderer field={getField(fieldName)} />
+        ))}
+      </div>
+
+      {/* Colonne 2 */}
+      <div>
+        {PERSONAL_FIELDS_COL2_START.map(fieldName => (
+          <DynamicFieldRenderer field={getField(fieldName)} />
+        ))}
+        {/* Champ spécial birthPlace */}
+        {PERSONAL_FIELDS_COL2_END.map(fieldName => (
+          <DynamicFieldRenderer field={getField(fieldName)} />
+        ))}
+      </div>
+
+      {/* Colonne 3 */}
+      <div>
+        {PERSONAL_FIELDS_COL3.map(fieldName => (
+          <DynamicFieldRenderer field={getField(fieldName)} />
+        ))}
+      </div>
+    </div>
+  );
+};
+```
+
+### 3.5 Ordre des Champs - Lignes (Layout Horizontal)
+
+```typescript
+export const COMPANY_FIELDS_ROW1 = [
+  "address",     // Affichés sur la même ligne
+  "postalCode",
+  "city",
+  "country",
+] as const;
+```
+
+**Rendu visuel** :
+```
+┌─────────┬──────────┬──────┬──────┐
+│ Adresse │ CP       │ Ville│ Pays │  ← Même ligne
+└─────────┴──────────┴──────┴──────┘
+```
+
+### 3.6 Champs Spéciaux
+
+```typescript
+export const SPECIAL_FIELDS = {
+  BIRTH_PLACE: "birthPlace",  // Affiché entre COL2_START et COL2_END
+  BIRTH_DATE: "birthDate",    // Calcul automatique de l'âge
+  AGE: "age",                 // Champ calculé (lecture seule)
+  RATING: "rating",           // Affichage étoiles
+} as const;
+```
+
+**Comportements spéciaux** :
+- `birthPlace` : Positionné manuellement (pas dans COL2_START/END)
+- `birthDate` : Déclenche le calcul de l'âge
+- `age` : Calculé automatiquement, non éditable
+- `rating` : Affichage avec étoiles au lieu de input number
+
+### 3.7 Ajouter un Nouveau Champ
+
+**Exemple** : Vous voulez ajouter un champ `middleName` après `firstName`
+
+**Étape 1** : Trouver la bonne colonne
+```typescript
+// middleName doit être après firstName
+// firstName est dans COL2_START
+```
+
+**Étape 2** : Ajouter dans le constant
+```typescript
+export const PERSONAL_FIELDS_COL2_START = [
+  "rating",
+  "firstName",
+  "middleName",  // ✅ Nouveau champ ajouté ici
+  "vatNumber",
+  "siret",
+  "apeCode",
+] as const;
+```
+
+**Étape 3** : Le champ s'affichera automatiquement à la bonne position !
+
+---
+
+## 4. Tutoriel : Créer une Fiche Supplier Étape par Étape
+
+Créons ensemble une fiche complète pour gérer des **Fournisseurs**.
+
+### 4.1 Prérequis
+
+✅ Avoir le modèle Prisma `Supplier` créé
+✅ Avoir les endpoints API `/api/supplier`
+
+### 4.2 Étape 1 : Créer le Schema Zod
+
+**Fichier** : `/types/supplier.ts`
+
+```typescript
+import { z } from "zod";
+import { documentSchema, fileSchema } from ".";
+
+// Schéma pour la validation
+export const supplierSchema = z.object({
+  id: z.string().optional(),
+
+  // Informations de base
+  name: z.string().min(1, "Le nom est requis"),
+  category: z.string().optional(),
+  rating: z.number().min(0).max(5).default(0),
+
+  // Contact
+  address: z.string().min(1, "L'adresse est requise"),
+  postalCode: z.string().min(1, "Le code postal est requis"),
+  city: z.string().min(1, "La ville est requise"),
+  country: z.string().min(1, "Le pays est requis"),
+  phone: z.string().optional(),
+  email: z.string().email("Email invalide").or(z.literal("")).optional(),
+  website: z.string().url("URL invalide").or(z.literal("")).optional(),
+
+  // Documents
+  documents: z.array(documentSchema).optional().default([]),
+
+  // Photo (logo du fournisseur)
+  photo: z.union([z.string(), fileSchema, z.null()]).optional(),
 });
 
-// Upload de documents
-await deleteAndUploadDocuments({
-  documentFiles: files,
-  documentsToDelete: ["doc-id-1", "doc-id-2"],
-  entityId: "xxx",
-  entityType: "client",
-  createdBy: userId,
-  prisma,
-});
+export type SupplierFormData = z.infer<typeof supplierSchema>;
 ```
 
-## Validation et sécurité
+### 4.3 Étape 2 : Créer supplierConfig.ts
 
-### Validation des données
-- Validation Zod côté frontend et backend
-- Schemas partagés pour la cohérence
-- Messages d'erreur localisés
+**Fichier** : `/components/EntitySheet/configs/supplierConfig.ts`
 
-### Sécurité
-- Vérification des permissions via `validateEntityAccess`
-- Isolation par `organizationId`
-- Transactions Prisma pour l'intégrité des données
-
-## Patterns et bonnes pratiques
-
-### Utilisation du Factory Pattern
 ```typescript
-// Toujours utiliser le factory pour accéder aux modèles
-const factory = new EntityFactory(prisma);
-const model = factory.getModel(entityType);
+import { z } from "zod";
+import { EntitySheetConfig } from "./types";
+import { SECTION_IDS } from "../constants";
+import { supplierSchema } from "@/types/supplier";
 
-// Pour les transactions
-const factory = entityFactory.withTransaction(prisma);
+export const supplierConfig: EntitySheetConfig = {
+  // Identité
+  entityType: "supplier",
+  entityLabel: "Fournisseur",
+  schema: supplierSchema,
+  apiEndpoint: "/api/supplier",
+
+  // Features
+  features: {
+    hasLinkedEntities: false,       // Pas d'entités liées
+    hasSecondaryAddresses: false,   // Pas d'adresses secondaires
+    hasCommercial: false,           // Pas de suivi commercial
+    hasDocuments: true,             // ✅ Documents
+    hasRating: true,                // ✅ Notation
+    hasPhoto: true,                 // ✅ Logo
+    hasButtons: false,
+  },
+
+  // Sections
+  sections: [
+    {
+      id: SECTION_IDS.SUPPLIER_INFO,
+      title: "Informations fournisseur",
+      color: "#ffffff",
+      fields: [
+        {
+          name: "name",
+          label: "Nom du fournisseur",
+          type: "text",
+          required: true,
+          placeholder: "Nom du fournisseur",
+        },
+        {
+          name: "category",
+          label: "Catégorie",
+          type: "select",
+          options: [
+            { label: "Sélectionner", value: "" },
+            { label: "Transport", value: "transport" },
+            { label: "Hébergement", value: "accommodation" },
+            { label: "Restauration", value: "catering" },
+            { label: "Activités", value: "activities" },
+          ],
+        },
+        {
+          name: "rating",
+          label: "Note",
+          type: "number",
+        },
+      ],
+    },
+    {
+      id: SECTION_IDS.CONTACT,
+      title: "Coordonnées",
+      color: "#166678",
+      fields: [
+        {
+          name: "address",
+          label: "Adresse",
+          type: "text",
+          required: true,
+          placeholder: "Adresse",
+        },
+        {
+          name: "postalCode",
+          label: "Code postal",
+          type: "text",
+          required: true,
+          placeholder: "Code postal",
+        },
+        {
+          name: "city",
+          label: "Ville",
+          type: "text",
+          required: true,
+          placeholder: "Ville",
+        },
+        {
+          name: "country",
+          label: "Pays",
+          type: "select",
+          required: true,
+          options: [], // Sera peuplé dynamiquement
+        },
+        {
+          name: "phone",
+          label: "Téléphone",
+          type: "phone",
+          placeholder: "Téléphone",
+        },
+        {
+          name: "email",
+          label: "Email",
+          type: "email",
+          placeholder: "contact@fournisseur.com",
+        },
+        {
+          name: "website",
+          label: "Site web",
+          type: "text",
+          placeholder: "https://www.fournisseur.com",
+        },
+      ],
+    },
+  ],
+
+  // Messages
+  messages: {
+    success: "Fournisseur enregistré avec succès",
+    error: "Erreur lors de l'enregistrement du fournisseur",
+  },
+};
 ```
 
-### Gestion des erreurs
+### 4.4 Étape 3 : Configurer entityFieldsConfig
+
+**Fichier** : `/components/EntitySheet/configs/entityFieldsConfig.ts`
+
 ```typescript
-try {
-  const result = await entityService.create(entityType, data, userId);
+export const entityFieldsConfigs: Record<EntityType, EntityFieldConfig> = {
+  // ... client, company configs existants
+
+  supplier: {
+    entityType: "supplier",
+    personalFields: {
+      showCivility: false,
+      showFirstName: false,
+      showLastName: false,
+      showBirthDate: false,
+      showBirthPlace: false,
+      showNationality: false,
+      showProfession: false,
+      showRating: true,           // ✅ Notation fournisseur
+      showInfo: true,
+      showCompany: false,
+      showPhoto: true,
+      showDocuments: true,
+      showButtons: false,
+      lastNameLabel: "Nom du fournisseur",  // Label personnalisé
+      infoLabel: "Notes",
+    },
+    contactFields: {
+      showHomePhone: false,
+      showOfficePhone: true,
+      showMobile: true,
+      showFax: true,
+      showWebsite: true,          // ✅ Site web pour fournisseur
+      phoneLabel: "Téléphone",
+    },
+  },
+};
+```
+
+### 4.5 Étape 4 : Mettre à jour types/entity.ts
+
+```typescript
+// Ajouter "supplier" au type EntityType
+export type EntityType = "client" | "company" | "supplier";
+```
+
+### 4.6 Étape 5 : Créer le Wrapper Component
+
+**Fichier** : `/components/SupplierSheet/index.tsx`
+
+```typescript
+"use client";
+
+import EntitySheet from "@/components/EntitySheet";
+import { supplierConfig } from "@/components/EntitySheet/configs/supplierConfig";
+import { SupplierFormData } from "@/types/supplier";
+
+interface SupplierSheetProps {
+  supplierData?: SupplierFormData;
+  userRole?: string;
+}
+
+export default function SupplierSheet({
+  supplierData,
+  userRole
+}: SupplierSheetProps) {
+  return (
+    <EntitySheet
+      config={supplierConfig}
+      entityData={supplierData}
+      userRole={userRole}
+    />
+  );
+}
+```
+
+### 4.7 Étape 6 : Utiliser dans une Page
+
+**Fichier** : `/app/[locale]/(protected)/suppliers/[id]/page.tsx`
+
+```typescript
+import SupplierSheet from "@/components/SupplierSheet";
+import { db } from "@/lib/database/db";
+
+export default async function SupplierPage({
+  params
+}: {
+  params: { id: string }
+}) {
+  // Récupérer le fournisseur
+  const supplier = await db.supplier.findUnique({
+    where: { id: params.id },
+    include: {
+      documents: true,
+    },
+  });
+
+  return (
+    <div>
+      <h1>Fiche Fournisseur</h1>
+      <SupplierSheet
+        supplierData={supplier || undefined}
+        userRole="USER"
+      />
+    </div>
+  );
+}
+```
+
+### 4.8 Code Backend (API Routes)
+
+**Fichier** : `/app/api/supplier/route.ts`
+
+```typescript
+import { withHandlers } from "@/lib/handlers";
+import { validateSession } from "@/lib/lucia";
+import { entityService } from "@/services/entity/entity.service";
+import { EntityType } from "@/types/entity";
+import { NextResponse } from "next/server";
+import { parseEntityFormData } from "@/lib/entity/utils/formDataParser";
+
+async function POST(request: Request) {
+  const { user } = await validateSession();
+
+  const entityType: EntityType = "supplier";
+  const input = await parseEntityFormData(request, entityType);
+
+  const result = await entityService.create(
+    entityType,
+    input,
+    user.organizationId,
+    user.id
+  );
+
   if (!result.success) {
-    // Gérer l'erreur
+    return NextResponse.json(
+      { error: result.error },
+      { status: 500 }
+    );
   }
-} catch (error) {
-  // Log et retourner une erreur générique
+
+  return NextResponse.json(result.data, { status: 201 });
+}
+
+const protectedPOST = withHandlers(
+  ["errorHandling", "checkAuth", "checkOrganization"],
+  POST
+);
+
+export { protectedPOST as POST };
+```
+
+### 4.9 Résultat
+
+Vous avez maintenant une fiche Fournisseur complète avec :
+- ✅ Formulaire avec validation Zod
+- ✅ Upload de logo
+- ✅ Gestion de documents
+- ✅ Système de notation
+- ✅ API create/update
+- ✅ 0 duplication de code !
+
+---
+
+## 5. Système de Sections
+
+### 5.1 Types de Sections
+
+Il existe **2 types de sections** dans EntitySheet :
+
+#### Type 1 : Sections avec Champs (Dynamic)
+
+Sections définies avec un tableau de `fields` dans la config.
+
+```typescript
+{
+  id: "supplierInfo",
+  title: "Informations fournisseur",
+  fields: [           // ✅ Array de champs
+    { name: "name", label: "Nom", type: "text" },
+    { name: "category", label: "Catégorie", type: "select" },
+  ],
 }
 ```
 
-### Types stricts
+**Rendu** : Utilise `DynamicSection` → `DynamicFieldRenderer`
+
+#### Type 2 : Sections Spéciales (Custom Component)
+
+Sections sans `fields`, utilisant un composant custom.
+
 ```typescript
-// Utiliser les types Prisma pour les opérations
-const createData: Prisma.ClientCreateInput = { /* ... */ };
-const updateData: Prisma.ClientUpdateInput = { /* ... */ };
+{
+  id: "linkedClients",
+  title: "Clients Adjoints",
+  // ❌ Pas de fields
+  // → EntitySheet utilise un switch/case pour rendre LinkedEntitiesList
+}
 ```
 
-## Migration depuis ClientSheet
+**Rendu** : Composant custom (LinkedEntitiesList, Commercial, etc.)
 
-Le code existant continue de fonctionner. Pour migrer progressivement :
+### 5.2 Anatomie d'une SectionConfig
 
-1. **Phase 1** : Utilisez `ClientSheetWrapper` à la place de `ClientSheet`
-2. **Phase 2** : Testez que tout fonctionne
-3. **Phase 3** : Migrez vers `EntitySheet` avec `clientConfig` quand prêt
-4. **Phase 4** : Supprimez l'ancien code une fois la migration complète
+```typescript
+interface SectionConfig {
+  id: string;                    // ID unique (SECTION_IDS)
+  title: string;                 // Titre affiché
+  color?: string;                // Couleur de fond (#166678)
+  fields?: FieldConfig[];        // Champs (si section dynamique)
+  defaultFolded?: boolean;       // Plié par défaut ?
+  className?: {                  // Classes CSS custom
+    title?: string;
+    container?: string;
+  };
+}
+```
 
-## Prochaines étapes
+### 5.3 Sections Prédéfinies
 
-### ✅ Complété
-1. Structure de base Frontend créée
-2. Configurations pour Client, Société, Fournisseur
-3. Hook useEntityForm pour la logique commune
-4. Wrapper pour compatibilité
-5. Architecture Backend générique (Factory, Services, Repository)
-6. Gestion des fichiers et documents
-7. Système de références uniques
+| Section ID | Type | Description |
+|------------|------|-------------|
+| `personal` | Dynamic | Infos personnelles (nom, prénom, etc.) |
+| `companyInfo` | Dynamic | Infos société (raison sociale, SIRET) |
+| `contact` | Dynamic | Coordonnées (adresse, téléphone) |
+| `secondaryAddresses` | Custom | Adresses secondaires (liste) |
+| `linkedClients` | Custom | Clients adjoints |
+| `linkedEmployees` | Custom | Employés |
+| `commercial` | Custom | Suivi commercial |
 
-### ⏳ En cours
-1. Rendre les sections Frontend génériques
-2. Créer un système de rendu de champs dynamique
-3. Tests unitaires et d'intégration
+### 5.4 Créer une Section Custom
 
-### 📋 À faire
-1. Créer les modèles Prisma pour Société et Fournisseur
-2. Implémenter les sections personnalisées (Certifications, Contacts, etc.)
-3. Ajouter la gestion des permissions par type d'entité
-4. Interface d'administration pour créer des types d'entités dynamiquement
-5. Export/Import de configurations
-6. Templates de configurations réutilisables
+**Exemple** : Section "Certifications" pour les fournisseurs
 
-## Notes importantes
+**Étape 1** : Ajouter l'ID dans constants
+```typescript
+export const SECTION_IDS = {
+  // ... existants
+  CERTIFICATIONS: "certifications",
+};
+```
 
-- Le système est conçu pour être extensible sans casser l'existant
-- Les validations Zod sont centralisées dans les configurations
-- L'architecture suit les principes SOLID et DRY
-- Les transactions Prisma garantissent l'intégrité des données
-- TypeScript strict mode pour éviter les erreurs runtime
+**Étape 2** : Créer le composant
+**Fichier** : `/components/EntitySheet/sections/CertificationsList.tsx`
+
+```typescript
+export function CertificationsList({ control, register }) {
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "certifications",
+  });
+
+  return (
+    <div>
+      {fields.map((field, index) => (
+        <div key={field.id}>
+          <input {...register(`certifications.${index}.name`)} />
+          <input {...register(`certifications.${index}.date`)} />
+          <button onClick={() => remove(index)}>Supprimer</button>
+        </div>
+      ))}
+      <button onClick={() => append({ name: "", date: "" })}>
+        Ajouter
+      </button>
+    </div>
+  );
+}
+```
+
+**Étape 3** : Ajouter dans EntitySheet
+```typescript
+// Dans EntitySheet/index.tsx, dans renderSection()
+case "certifications":
+  return <CertificationsList control={control} register={register} />;
+```
+
+**Étape 4** : Ajouter dans la config
+```typescript
+sections: [
+  // ...
+  {
+    id: SECTION_IDS.CERTIFICATIONS,
+    title: "Certifications",
+    color: "#d8d7c3",
+  },
+]
+```
+
+---
+
+## 6. Gestion des Entités Liées
+
+### 6.1 Qu'est-ce qu'une Entité Liée ?
+
+Une **entité liée** est une sous-entité attachée à l'entité principale via une relation many-to-many.
+
+**Exemples** :
+- Client payeur → Clients adjoints (famille)
+- Société → Employés
+- Fournisseur → Contacts
+
+### 6.2 Composant LinkedEntitiesList
+
+**Fichier** : `/components/EntitySheet/sections/LinkedEntitiesList.tsx`
+
+Composant **générique** qui gère :
+- ✅ Ajout/modification/suppression d'entités liées
+- ✅ Vérification de doublons
+- ✅ Upload de photos et documents
+- ✅ Formulaire modal avec validation
+
+### 6.3 Exemple Complet : Employees d'une Company
+
+#### Étape 1 : Créer linkedEmployeesConfig.ts
+
+```typescript
+import { LinkedEntitiesConfig } from "./commonTypes";
+import { CompanyFormData } from "./companyConfig";
+import { linkedEmployeeSchema } from "@/types/company";
+
+export const linkedEmployeesConfig: LinkedEntitiesConfig<CompanyFormData> = {
+  // Identité
+  entityType: "company",
+  entityLabel: "employé",
+  entityLabelPlural: "employés",
+  relationshipLabel: "Poste",
+
+  // API
+  duplicateCheckEndpoint: null,
+  relationTypesEndpoint: "/api/employee-departments",
+
+  // Visibilité
+  showPersonalInfo: true,
+  showContactInfo: true,
+  showRelationship: false,
+  showPhoto: true,
+
+  // React Hook Form
+  fieldArrayName: "employeeCompanies",  // Important !
+
+  // Validation
+  duplicateCheckFields: ["firstName", "lastName", "email"],
+  validationSchema: linkedEmployeeSchema,
+
+  // Admin
+  adminSettingsUrl: "/admin/employee-departments",
+  showAdminSettings: false,
+};
+```
+
+#### Étape 2 : Utiliser dans EntitySheet
+
+```typescript
+// Dans EntitySheet/index.tsx
+case "linkedEmployees":
+  return (
+    <LinkedEntitiesList
+      control={control}
+      errors={errors}
+      setValue={setValue}
+      config={linkedEmployeesConfig}
+      currentEntityId={entityData?.id}
+      onDeleteDocument={onDeleteDocument}
+      userRole={userRole}
+      isModalOpen={linkedEmployeesModalOpen}
+      setIsModalOpen={setLinkedEmployeesModalOpen}
+      removeEntity={(id: string, index: number) => {
+        const employees = getValues("employeeCompanies");
+        employees[index].isActive = false;
+        setValue("employeeCompanies", employees);
+      }}
+    />
+  );
+```
+
+#### Étape 3 : Ajouter dans companyConfig
+
+```typescript
+sections: [
+  // ...
+  {
+    id: "linkedEmployees",
+    title: "Employés",
+    color: "#d8d7c3",
+    defaultFolded: false,
+  },
+]
+```
+
+### 6.4 Interface LinkedEntity
+
+```typescript
+export interface LinkedEntity {
+  id?: string;
+  dbId?: string;
+  isActive?: boolean;
+  relationship?: string;
+
+  // Informations personnelles
+  civility?: string;
+  firstName?: string;
+  lastName?: string;
+  birthDate?: string | Date;
+  birthPlace?: string;
+  nationality?: string;
+  profession?: string;
+  rating?: number;
+  info?: string;
+
+  // Contact
+  address?: string;
+  postalCode?: string;
+  city?: string;
+  country?: string;
+  phone?: string;
+  homePhone?: string;
+  officePhone?: string;
+  email?: string;
+  fax?: string;
+
+  // Fichiers
+  photo?: File | string | null;
+  documents?: Array<{
+    id?: string;
+    name?: string;
+    url?: string;
+    file?: File;
+  }>;
+
+  // Extensible
+  [key: string]: unknown;
+}
+```
+
+---
+
+## 7. Concepts Avancés
+
+### 7.1 Validation Zod Avancée
+
+#### Validation Conditionnelle
+
+```typescript
+const supplierSchema = z.object({
+  type: z.enum(["individual", "company"]),
+
+  // Champs conditionnels selon le type
+  siret: z.string().optional(),
+  vatNumber: z.string().optional(),
+}).refine(
+  (data) => {
+    // Si c'est une company, SIRET requis
+    if (data.type === "company" && !data.siret) {
+      return false;
+    }
+    return true;
+  },
+  {
+    message: "Le SIRET est requis pour une société",
+    path: ["siret"],
+  }
+);
+```
+
+#### Validation Email Permissive
+
+```typescript
+email: z
+  .string()
+  .refine(
+    (val) => val === "" || z.string().email().safeParse(val).success,
+    { message: "L'adresse email n'est pas valide" }
+  )
+  .optional()
+```
+
+### 7.2 Champs Conditionnels (dependsOn)
+
+```typescript
+{
+  name: "hasVAT",
+  label: "Assujetti à la TVA ?",
+  type: "select",
+  options: [
+    { label: "Oui", value: "yes" },
+    { label: "Non", value: "no" },
+  ],
+},
+{
+  name: "vatNumber",
+  label: "Numéro TVA",
+  type: "text",
+  dependsOn: "hasVAT",           // ✅ Dépend de hasVAT
+  showWhen: (value) => value === "yes",  // ✅ Affiché si hasVAT = "yes"
+}
+```
+
+### 7.3 Transformation de Données
+
+#### Dans le Schema
+
+```typescript
+export const transformStringField = (val: string) => {
+  if (val === "" || val === null || val === undefined) return undefined;
+  return val.toLowerCase().trim();
+};
+
+const schema = z.object({
+  firstName: z.string().transform(transformStringField),
+  lastName: z.string().transform(transformStringField),
+});
+```
+
+#### Avant Soumission
+
+```typescript
+const config: EntitySheetConfig = {
+  // ...
+  transformData: (data) => {
+    return {
+      ...data,
+      // Convertir les dates
+      foundingDate: data.foundingDate ? new Date(data.foundingDate) : null,
+      // Nettoyer les champs
+      phone: data.phone?.replace(/\s/g, ""),
+    };
+  },
+};
+```
+
+### 7.4 Gestion des Fichiers
+
+#### Upload de Photo
+
+```typescript
+// Dans useEntityForm.ts
+const onSubmit = async (data) => {
+  const formData = new FormData();
+
+  // Ajouter la photo
+  if (photo instanceof File) {
+    formData.append("photo", photo);
+  }
+
+  // Envoyer au backend
+  const response = await fetch(config.apiEndpoint, {
+    method: "POST",
+    body: formData,
+  });
+};
+```
+
+#### Upload de Documents
+
+```typescript
+// Documents multiples
+const documents = watch("documents");
+
+documents.forEach((doc) => {
+  if (doc.file instanceof File) {
+    formData.append("documents", doc.file);
+  }
+});
+
+// Liste des documents à supprimer
+formData.append("documentsToDelete", JSON.stringify(documentsToDelete));
+```
+
+### 7.5 Field Arrays Dynamiques
+
+```typescript
+const { fields, append, remove } = useFieldArray({
+  control,
+  name: "certifications",
+});
+
+// Ajouter
+append({ name: "", issueDate: "", expiryDate: "" });
+
+// Supprimer
+remove(index);
+
+// Rendu
+fields.map((field, index) => (
+  <div key={field.id}>
+    <input {...register(`certifications.${index}.name`)} />
+  </div>
+));
+```
+
+---
+
+## 8. Référence API
+
+### 8.1 Types TypeScript
+
+#### EntityType
+
+```typescript
+type EntityType = "client" | "company" | "supplier";
+```
+
+#### EntitySheetConfig
+
+```typescript
+interface EntitySheetConfig {
+  entityType: EntityType;
+  entityLabel: string;
+  schema: z.ZodSchema;
+  sections: SectionConfig[];
+  apiEndpoint: string;
+  apiMethod?: "POST" | "PUT";
+  features?: {
+    hasLinkedEntities?: boolean;
+    hasSecondaryAddresses?: boolean;
+    hasCommercial?: boolean;
+    hasDocuments?: boolean;
+    hasRating?: boolean;
+    hasPhoto?: boolean;
+    hasButtons?: boolean;
+  };
+  transformData?: (data: Record<string, unknown>) => Record<string, unknown>;
+  defaultValues?: Record<string, unknown>;
+  messages?: {
+    success?: string;
+    error?: string;
+  };
+}
+```
+
+#### SectionConfig
+
+```typescript
+interface SectionConfig {
+  id: string;
+  title: string;
+  icon?: ReactNode;
+  color?: string;
+  fields?: FieldConfig[];
+  component?: ComponentType<Record<string, unknown>>;
+  visible?: boolean;
+  defaultFolded?: boolean;
+  actionButton?: ReactNode;
+  className?: {
+    title?: string;
+    container?: string;
+  };
+}
+```
+
+#### FieldConfig
+
+```typescript
+interface FieldConfig {
+  name: string;
+  label: string;
+  type: "text" | "email" | "phone" | "date" | "select" | "textarea" | "number" | "file";
+  required?: boolean;
+  options?: { label: string; value: string }[];
+  placeholder?: string;
+  icon?: ComponentType<{ className?: string }> | ReactElement;
+  className?: {
+    container?: string;
+    label?: string;
+    content?: string;
+    containerOuter?: string;
+    select?: string;
+  };
+  hidden?: boolean;
+  validation?: z.ZodSchema;
+  dependsOn?: string;
+  showWhen?: (value: unknown) => boolean;
+}
+```
+
+#### LinkedEntitiesConfig
+
+```typescript
+interface LinkedEntitiesConfig<TFormData extends Record<string, unknown>> {
+  entityType: string;
+  entityLabel: string;
+  entityLabelPlural: string;
+  relationshipLabel: string;
+  duplicateCheckEndpoint?: string;
+  relationTypesEndpoint?: string;
+  showPersonalInfo: boolean;
+  showContactInfo: boolean;
+  showRelationship: boolean;
+  showPhoto: boolean;
+  fieldArrayName: keyof TFormData;
+  duplicateCheckFields: Array<keyof LinkedEntity>;
+  validationSchema?: ZodSchema<LinkedEntity>;
+  onDuplicateDetected?: (entity: LinkedEntity) => void;
+  renderCustomFields?: (props: CustomFieldsRenderProps<TFormData>) => ReactNode;
+  adminSettingsUrl?: string;
+  showAdminSettings: boolean;
+}
+```
+
+### 8.2 Props des Composants
+
+#### EntitySheet
+
+```typescript
+interface EntitySheetProps {
+  config: EntitySheetConfig;
+  entityData?: Record<string, unknown>;
+  userRole?: string;
+}
+```
+
+#### LinkedEntitiesList
+
+```typescript
+interface LinkedEntitiesListProps<TFormData extends Record<string, unknown>> {
+  control: Control<TFormData>;
+  errors: FieldErrors<TFormData>;
+  setValue: UseFormSetValue<TFormData>;
+  config: LinkedEntitiesConfig<TFormData>;
+  currentEntityId?: string;
+  onDeleteDocument: (id: string) => void;
+  userRole?: string;
+  isModalOpen: boolean;
+  setIsModalOpen: (isOpen: boolean) => void;
+  removeEntity: (id: string, index: number) => void;
+  companies?: Array<{ label: string; value: string }>;
+}
+```
+
+### 8.3 Hooks
+
+#### useEntityForm
+
+```typescript
+const {
+  register,
+  control,
+  handleSubmit,
+  watch,
+  getValues,
+  setValue,
+  errors,
+  isSubmitting,
+  onSubmit,
+  photo,
+  setPhoto,
+  error,
+  success,
+  setError,
+  setSuccess,
+  secondaryAddresses,
+  onDeleteDocument,
+  onDeleteSecondaryAddress,
+} = useEntityForm({ config, entityData });
+```
+
+**Retour** :
+- `register` : Enregistrer un champ
+- `control` : Contrôle pour React Hook Form
+- `handleSubmit` : Handler de soumission
+- `watch` : Observer les valeurs
+- `getValues` : Récupérer les valeurs
+- `setValue` : Définir une valeur
+- `errors` : Erreurs de validation
+- `isSubmitting` : État de soumission
+- `onSubmit` : Fonction de soumission
+- `photo` : État de la photo
+- `setPhoto` : Modifier la photo
+- `error` : Message d'erreur
+- `success` : État de succès
+- `secondaryAddresses` : Field array pour adresses
+
+### 8.4 Utilitaires
+
+#### transformStringField
+
+```typescript
+function transformStringField(val: string): string | undefined
+```
+
+Transforme une chaîne :
+- Trim les espaces
+- Convertit en minuscules
+- Retourne undefined si vide
+
+#### commonFieldSchemas
+
+```typescript
+const commonFieldSchemas = {
+  email: ZodSchema,
+  phone: ZodSchema,
+  required: (message: string) => ZodSchema,
+  text: (minLength: number, message?: string) => ZodSchema,
+};
+```
+
+---
+
+## Conclusion
+
+Vous avez maintenant toutes les connaissances pour :
+- ✅ Comprendre l'architecture EntitySheet
+- ✅ Créer une nouvelle fiche d'entité
+- ✅ Configurer les sections et les champs
+- ✅ Gérer les entités liées
+- ✅ Contrôler l'ordre d'affichage avec les constants
+- ✅ Utiliser les concepts avancés
+
+**Prochaines étapes** :
+1. Créer votre première fiche avec le tutoriel Supplier
+2. Personnaliser l'affichage avec entityFieldsConfig
+3. Ajouter des sections custom si besoin
+4. Explorer les concepts avancés
+
+**Ressources** :
+- Code source : `/components/EntitySheet/`
+- Exemples : `clientConfig.ts`, `companyConfig.ts`
+- Types : `/components/EntitySheet/configs/types.ts`
