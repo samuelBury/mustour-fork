@@ -278,13 +278,6 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
 
       formData.append("entityType", config.entityType);
 
-      // Afficher le contenu de formData
-      console.log("=== FormData Contents ===");
-      for (const [key, value] of formData.entries()) {
-        console.log(`${key}:`, value);
-      }
-      console.log("========================");
-
       // Make API request
       const response = await fetch(
         `${config.apiEndpoint}${entityData ? `/${entityData.id}` : ""}`,

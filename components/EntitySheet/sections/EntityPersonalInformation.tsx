@@ -97,9 +97,8 @@ const EntityPersonalInformation = <
 
   const handleDeletePhoto = () => setPhoto(TO_DELETE);
 
-  const documents = watch("documents" as Path<TFormData>) as
-    | unknown[]
-    | undefined;
+  const documentsField = registerPrefix("documents" as Path<TFormData>);
+  const documents = watch(documentsField) as unknown[] | undefined;
   const fields = config.personalFields;
 
   return (
@@ -388,6 +387,7 @@ const EntityPersonalInformation = <
           setValue={setValue}
           watch={watch}
           onDeleteDocument={onDeleteDocument}
+          fieldName={documentsField}
         />
       )}
     </>

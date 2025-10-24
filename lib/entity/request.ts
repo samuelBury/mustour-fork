@@ -973,7 +973,6 @@ export async function updateEmployees({
           }),
         ]);
 
-        console.log("employee", emp);
         // Handle photo upload/update if provided
         if (photoFile) {
           const photoUrl = await deleteAndUploadPhoto({

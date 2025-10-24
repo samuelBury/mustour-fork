@@ -25,6 +25,7 @@ interface DocumentsModalProps<T extends FieldValues = FieldValues> {
   entityId?: string;
   initialDocuments?: DocumentData[];
   onSaveDocuments?: (documents: DocumentData[]) => Promise<void>;
+  fieldName?: Path<T>;
 }
 
 export function DocumentsModal<T extends FieldValues = FieldValues>({
@@ -40,11 +41,13 @@ export function DocumentsModal<T extends FieldValues = FieldValues>({
   entityId,
   initialDocuments,
   onSaveDocuments,
+  fieldName,
 }: DocumentsModalProps<T>) {
   const [uploading, setUploading] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const documentsFieldName = fieldName || ("documents" as Path<T>);
   const documents =
-    (watch("documents" as Path<T>) as DocumentData[] | undefined) ||
+    (watch(documentsFieldName) as DocumentData[] | undefined) ||
     initialDocuments ||
     [];
 
@@ -61,7 +64,7 @@ export function DocumentsModal<T extends FieldValues = FieldValues>({
       }));
 
       setValue(
-        "documents" as Path<T>,
+        documentsFieldName,
         [...currentDocs, ...newDocs] as PathValue<T, Path<T>>,
         {
           shouldValidate: true,
@@ -95,7 +98,7 @@ export function DocumentsModal<T extends FieldValues = FieldValues>({
     }
     const newDocs = [...documents];
     newDocs.splice(index, 1);
-    setValue("documents" as Path<T>, newDocs as PathValue<T, Path<T>>, {
+    setValue(documentsFieldName, newDocs as PathValue<T, Path<T>>, {
       shouldValidate: true,
     });
   };
