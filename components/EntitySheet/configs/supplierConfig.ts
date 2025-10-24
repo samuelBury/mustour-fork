@@ -1,76 +1,27 @@
+import { EntitySheetConfig } from "./types";
+import { SECTION_IDS } from "../constants";
+// Import des schémas depuis types/supplier.ts
+import {
+  supplierSchema as baseSupplierSchema,
+  responsibleEmployeeSchema
+} from "@/types/supplier";
+import { employeeSchema as baseEmployeeSchema } from "@/types/company";
 import { z } from "zod";
-import {
-  EntitySheetConfig,
-  transformStringField,
-  commonFieldSchemas,
-} from "./types";
-import {
-  baseAddressSchema,
-  baseContactSchema,
-  baseLegalInfoSchema,
-  baseWebInfoSchema,
-  baseRatingInfoSchema,
-  baseLogoPhotoSchema,
-  baseDocumentsSchema,
-} from "./commonSchemas";
 import { ENTITY_THEMES } from "./themes";
 
-const supplierInfoSchema = baseLegalInfoSchema
-  .merge(baseWebInfoSchema)
-  .merge(baseRatingInfoSchema)
-  .extend({
-    supplierName: z
-      .string()
-      .min(2, "Le nom du fournisseur doit contenir au moins 2 caractères")
-      .transform(transformStringField),
-    supplierCode: z.string().optional(),
-    category: z.string().min(1, "La catégorie est requise"),
-    subcategory: z.string().optional(),
-    serviceTypes: z.array(z.string()).optional().default([]),
-    logo: baseLogoPhotoSchema,
-  });
-
-const paymentTermsSchema = z.object({
-  paymentDelay: z.number().optional(),
-  paymentMethod: z.string().optional(),
-  bankAccount: z.string().optional(),
-  iban: z.string().optional(),
-  bic: z.string().optional(),
-  currency: z.string().default("EUR"),
-  creditLimit: z.number().optional(),
-  discountRate: z.number().optional(),
+// Étendre le schéma supplier pour ajouter employeeCompanies (relation many-to-many)
+// Exactement comme dans companyConfig.ts
+export const supplierSchema = baseSupplierSchema.extend({
+  employeeCompanies: z.array(baseEmployeeSchema).optional().default([]),
 });
 
-const certificationSchema = z.object({
-  id: z.string().optional(),
-  name: z.string().min(1, "Le nom de la certification est requis"),
-  issuedBy: z.string().optional(),
-  issueDate: z.string().optional(),
-  expiryDate: z.string().optional(),
-  document: z.string().optional(),
-});
-
-const contactSchema = baseAddressSchema.merge(baseContactSchema).extend({
-  contactPerson: z.string().optional(),
-  contactPosition: z.string().optional(),
-  contactPhone: commonFieldSchemas.phone,
-  contactEmail: commonFieldSchemas.email,
-});
-
-export const supplierSchema = z.object({
-  id: z.string().optional(),
-  ...supplierInfoSchema.shape,
-  ...contactSchema.shape,
-  ...paymentTermsSchema.shape,
-  certifications: z.array(certificationSchema).optional().default([]),
-  ...baseDocumentsSchema.shape,
-  isActive: z.boolean().default(true),
-  contractStartDate: z.string().optional(),
-  contractEndDate: z.string().optional(),
+// Étendre le schéma employee pour ajouter dbId (utilisé dans l'UI)
+export const employeeSchema = baseEmployeeSchema.extend({
+  dbId: z.string().optional(),
 });
 
 export type SupplierFormData = z.infer<typeof supplierSchema>;
-export type CertificationFormData = z.infer<typeof certificationSchema>;
+export type EmployeeFormData = z.infer<typeof employeeSchema>;
 
 export const supplierConfig: EntitySheetConfig = {
   entityType: "supplier",
@@ -79,67 +30,99 @@ export const supplierConfig: EntitySheetConfig = {
   apiEndpoint: "/api/supplier",
   theme: ENTITY_THEMES.supplier,
   features: {
-    hasLinkedEntities: false,
-    hasSecondaryAddresses: false, // Suppliers typically have one address
+    hasLinkedEntities: true, // Activé pour gérer les employés
+    hasSecondaryAddresses: false,
     hasCommercial: true,
     hasDocuments: true,
     hasRating: true,
     hasPhoto: true, // For supplier logo
+    hasButtons: true,
   },
   sections: [
     {
-      id: "supplierInfo",
+      id: SECTION_IDS.SUPPLIER_INFO,
       title: "Informations du fournisseur",
       color: "#ffffff",
       fields: [
         {
-          name: "supplierName",
-          label: "Nom du fournisseur",
+          name: "category",
+          label: "Catégorie",
+          type: "select",
+          options: [
+            { label: "Sélectionner", value: "" },
+            { label: "Compagnie aérienne", value: "compagnie_aerienne" },
+            { label: "Hôtel", value: "hotel" },
+            { label: "Autre", value: "autre" },
+          ],
+        },
+        {
+          name: "legalForm",
+          label: "Type de société",
+          type: "select",
+          options: [
+            { label: "Sélectionner", value: "" },
+            { label: "SARL", value: "SARL" },
+            { label: "SAS", value: "SAS" },
+            { label: "SA", value: "SA" },
+            { label: "SNC", value: "SNC" },
+            { label: "Auto-entrepreneur", value: "AUTO" },
+            { label: "Association", value: "ASSO" },
+            { label: "Autre", value: "AUTRE" },
+          ],
+        },
+        {
+          name: "name",
+          label: "Nom",
           type: "text",
           required: true,
           placeholder: "Nom du fournisseur",
         },
         {
-          name: "supplierCode",
-          label: "Code fournisseur",
-          type: "text",
-          placeholder: "SUPP-001",
-        },
-        {
-          name: "category",
-          label: "Catégorie",
+          name: "country",
+          label: "Nationalité",
           type: "select",
-          required: true,
-          options: [
-            { label: "Sélectionner", value: "" },
-            { label: "Hébergement", value: "ACCOMMODATION" },
-            { label: "Transport", value: "TRANSPORT" },
-            { label: "Activités", value: "ACTIVITIES" },
-            { label: "Restauration", value: "CATERING" },
-            { label: "Services", value: "SERVICES" },
-            { label: "Assurance", value: "INSURANCE" },
-            { label: "Autre", value: "OTHER" },
-          ],
+          options: [], // Will be populated dynamically
         },
         {
-          name: "subcategory",
-          label: "Sous-catégorie",
+          name: "capital",
+          label: "Capital",
+          type: "number",
+          placeholder: "10000",
+        },
+        {
+          name: "vatNumber",
+          label: "TVA",
           type: "text",
-          placeholder: "Ex: Hôtels 4 étoiles",
-          dependsOn: "category",
-          showWhen: (category) => category !== "",
+          placeholder: "FR XX XXXXXXXXX",
         },
         {
           name: "siret",
-          label: "SIRET",
+          label: "Siret",
           type: "text",
           placeholder: "XXX XXX XXX XXXXX",
         },
         {
-          name: "vatNumber",
-          label: "N° TVA",
+          name: "apeCode",
+          label: "APE",
           type: "text",
-          placeholder: "FR XX XXXXXXXXX",
+          placeholder: "Code APE",
+        },
+        {
+          name: "rating",
+          label: "Note",
+          type: "number",
+        },
+        {
+          name: "rcs",
+          label: "RCS",
+          type: "text",
+          placeholder: "RCS Paris XXX XXX XXX",
+        },
+        {
+          name: "sector",
+          label: "Secteur d'activité",
+          type: "text",
+          placeholder: "Tourisme",
         },
         {
           name: "website",
@@ -148,168 +131,51 @@ export const supplierConfig: EntitySheetConfig = {
           placeholder: "https://example.com",
         },
         {
-          name: "rating",
-          label: "Note",
-          type: "number",
-        },
-        {
-          name: "isActive",
-          label: "Fournisseur actif",
-          type: "select",
-          options: [
-            { label: "Actif", value: "true" },
-            { label: "Inactif", value: "false" },
-          ],
-        },
-        {
           name: "description",
           label: "Description",
           type: "textarea",
         },
-      ],
-    },
-    {
-      id: "contact",
-      title: "Coordonnées",
-      color: "#166678",
-      fields: [
         {
           name: "address",
           label: "Adresse",
           type: "text",
-          required: true,
           placeholder: "Adresse",
         },
         {
           name: "postalCode",
           label: "Code postal",
           type: "text",
-          required: true,
           placeholder: "Code postal",
         },
         {
           name: "city",
           label: "Ville",
           type: "text",
-          required: true,
           placeholder: "Ville",
         },
         {
           name: "country",
           label: "Pays",
           type: "select",
-          required: true,
           options: [], // Will be populated dynamically
         },
-        {
-          name: "phone",
-          label: "Téléphone",
-          type: "phone",
-          placeholder: "Téléphone",
-        },
-        {
-          name: "email",
-          label: "Email",
-          type: "email",
-          placeholder: "contact@fournisseur.com",
-        },
-        {
-          name: "contactPerson",
-          label: "Personne de contact",
-          type: "text",
-          placeholder: "Nom du contact",
-        },
-        {
-          name: "contactPosition",
-          label: "Fonction",
-          type: "text",
-          placeholder: "Commercial",
-        },
-        {
-          name: "contactPhone",
-          label: "Tél. contact",
-          type: "phone",
-          placeholder: "Téléphone du contact",
-        },
-        {
-          name: "contactEmail",
-          label: "Email contact",
-          type: "email",
-          placeholder: "email@contact.com",
-        },
       ],
     },
     {
-      id: "paymentTerms",
-      title: "Conditions de paiement",
-      color: "#d8d7c3",
-      fields: [
-        {
-          name: "paymentDelay",
-          label: "Délai de paiement (jours)",
-          type: "number",
-          placeholder: "30",
-        },
-        {
-          name: "paymentMethod",
-          label: "Mode de paiement",
-          type: "select",
-          options: [
-            { label: "Sélectionner", value: "" },
-            { label: "Virement", value: "TRANSFER" },
-            { label: "Chèque", value: "CHECK" },
-            { label: "Carte bancaire", value: "CARD" },
-            { label: "Prélèvement", value: "DEBIT" },
-            { label: "Espèces", value: "CASH" },
-          ],
-        },
-        {
-          name: "iban",
-          label: "IBAN",
-          type: "text",
-          placeholder: "FR76 XXXX XXXX XXXX XXXX XXXX XXX",
-        },
-        {
-          name: "bic",
-          label: "BIC",
-          type: "text",
-          placeholder: "XXXXXXXX",
-        },
-        {
-          name: "currency",
-          label: "Devise",
-          type: "select",
-          options: [
-            { label: "EUR", value: "EUR" },
-            { label: "USD", value: "USD" },
-            { label: "GBP", value: "GBP" },
-            { label: "CHF", value: "CHF" },
-          ],
-        },
-        {
-          name: "creditLimit",
-          label: "Limite de crédit",
-          type: "number",
-          placeholder: "10000",
-        },
-        {
-          name: "discountRate",
-          label: "Taux de remise (%)",
-          type: "number",
-          placeholder: "5",
-        },
-      ],
+      id: SECTION_IDS.RESPONSIBLE,
+      title: "Responsable",
+      color: "#8B5CF6", // Violet theme primary color
     },
     {
-      id: "certifications",
-      title: "Certifications",
-      color: "#d8d7c3",
-      defaultFolded: true,
+      id: SECTION_IDS.COMMERCIAL,
+      title: "Suivi commercial du fournisseur",
+      color: "#8B5CF6", // Violet theme primary color
     },
     {
-      id: "commercial",
-      title: "Suivi commercial",
-      color: "#166678",
+      id: "linkedEmployees",
+      title: "Employés",
+      color: "#ede9fe", // Violet theme secondary color
+      defaultFolded: false,
     },
   ],
   messages: {

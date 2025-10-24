@@ -54,6 +54,59 @@ model Company {
   @@map("companies")
 }
 
+model Supplier {
+  id             String   @id @default(uuid())
+  reference      String   @unique  // Format: SOC-2024-00001
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Informations de base
+  name           String   // Raison sociale (obligatoire)
+  legalForm      String?  // Forme juridique (SAS, SARL, etc.)
+  logo           String?  // URL du logo
+
+  // Informations légales (toutes optionnelles)
+  siret          String?  // Numéro SIRET
+  vatNumber      String?  // Numéro TVA intracommunautaire
+  rcs            String?  // RCS (Registre du Commerce)
+  apeCode        String?  // Code APE/NAF
+  capital        Decimal? // Capital social
+  foundingDate   DateTime? // Date de création
+
+  // Informations de contact principal (siège social)
+  address        String?
+  postalCode     String?
+  city           String?
+  country        String?
+  phone          String?
+  fax            String?
+  email          String?
+  website        String?
+
+  // Informations complémentaires
+  sector         String?  // Secteur d'activité
+  rating         Int      @default(0) // Note de 0 à 5
+  description    String?  // Description/Notes
+  category       String?  // Catégorie de fournisseur (compagnie aérienne, hôtel, autre)
+
+  // Multi-tenant
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  // Relations
+  employeeCompanies   EmployeeCompany[]     // Relation avec les employés
+  documents           Document[]            // Documents attachés
+  secondaryAddresses  SecondaryAddress[]    // Adresses secondaires
+  commercialActions   CommercialAction[]    // Actions commerciales
+  commercialFollowUp  CommercialFollowUp[]  // Suivi commercial
+
+  // Indexes pour la performance
+  @@index([organizationId])
+  @@index([name])
+  @@index([siret])
+  @@map("suppliers")
+}
+
 // ===============================================
 // MODÈLE EMPLOYEE (Collaborateur/Employé)
 // ===============================================
@@ -113,10 +166,13 @@ model EmployeeCompany {
   employeeId      String
   employee        Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
-  companyId       String
-  company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId       String?
+  company         Company?   @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
-  // Informations professionnelles dans cette société
+  supplierId      String?
+  supplier        Supplier?  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  // Informations professionnelles dans cette société/fournisseur
   position        String?   // Poste/Fonction
   department      String?   // Service/Département
   startDate       DateTime? // Date d'entrée dans la société
@@ -130,8 +186,10 @@ model EmployeeCompany {
   // Contrainte d'unicité : un employé peut avoir plusieurs postes dans la même société
   // mais pas à la même période
   @@unique([employeeId, companyId, startDate])
+  @@unique([employeeId, supplierId, startDate])
   @@index([employeeId])
   @@index([companyId])
+  @@index([supplierId])
   @@index([isActive])
   @@map("employee_companies")
 }

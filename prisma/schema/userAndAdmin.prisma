@@ -59,6 +59,7 @@ model Organization {
   users              User[]
   clients            Client[]
   companies          Company[]
+  suppliers          Supplier[]
   employees          Employee[]
   Reservation        Reservation[]
 }

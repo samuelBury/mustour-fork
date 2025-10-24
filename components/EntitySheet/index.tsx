@@ -23,6 +23,7 @@ import Commercial from "../ClientSheet/Commercial";
 // Import configurations
 import { linkedClientsConfig } from "./configs/linkedClientsConfig";
 import { linkedEmployeesConfig } from "./configs/linkedEmployeesConfig";
+import { linkedSupplierEmployeesConfig } from "./configs/linkedSupplierEmployeesConfig";
 
 // Import theme utilities
 import { getEntityTheme, getSectionColor } from "./configs/themes";
@@ -118,12 +119,18 @@ const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
         return null;
 
       case "linkedEmployees":
+        // Utiliser la bonne configuration selon le type d'entité
+        const employeesConfig =
+          config.entityType === "supplier"
+            ? linkedSupplierEmployeesConfig
+            : linkedEmployeesConfig;
+
         return (
           <LinkedEntitiesList
             control={control}
             errors={errors}
             setValue={setValue}
-            config={linkedEmployeesConfig}
+            config={employeesConfig}
             currentEntityId={entityData?.id as string | undefined}
             onDeleteDocument={onDeleteDocument}
             userRole={userRole}
@@ -173,7 +180,7 @@ const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
 
   return (
     <div className="w-full flex-wrap flex gap-4">
-      {entityData && <EntityTop entity={entityData} config={topConfig} />}
+      <EntityTop entity={entityData} config={topConfig} />
       <form
         onSubmit={handleSubmit(onSubmit, (errors) => {
           console.log("Form errors:", errors);

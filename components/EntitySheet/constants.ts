@@ -43,6 +43,7 @@ export const SECTIONS_WITHOUT_TITLE: SectionId[] = [
 ];
 
 export const PERSONAL_FIELDS_COL1 = [
+  "category", // Pour supplier - affiché en premier
   "civility",
   "lastName",
   "birthDate",

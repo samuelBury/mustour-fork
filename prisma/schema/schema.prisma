@@ -68,6 +68,7 @@ model Document {
   tripId           String?
   pricingPeriodId  String?
   companyId        String?
+  supplierId       String?
   employeeId       String?
   Autocar          Autocar?        @relation(fields: [autocarId], references: [id])
   client           Client?         @relation(fields: [clientId], references: [id])
@@ -75,6 +76,7 @@ model Document {
   trip             Trip?           @relation(fields: [tripId], references: [id])
   pricingPeriod    PricingPeriod?  @relation(fields: [pricingPeriodId], references: [id])
   company          Company?        @relation(fields: [companyId], references: [id])
+  supplier         Supplier?       @relation(fields: [supplierId], references: [id])
   employee         Employee?       @relation(fields: [employeeId], references: [id])
 }
 
@@ -123,7 +125,7 @@ model Client {
 }
 
 model SecondaryAddress {
-  id          String  @id @default(uuid())
+  id          String    @id @default(uuid())
   address     String
   postalCode  String
   city        String
@@ -133,25 +135,30 @@ model SecondaryAddress {
   fax         String?
   clientId    String?
   companyId   String?
+  supplierId  String?
   officePhone String?
-  client      Client?  @relation(fields: [clientId], references: [id])
-  company     Company? @relation(fields: [companyId], references: [id])
+  client      Client?   @relation(fields: [clientId], references: [id])
+  company     Company?  @relation(fields: [companyId], references: [id])
+  supplier    Supplier? @relation(fields: [supplierId], references: [id])
 
   @@unique([clientId, address, postalCode, city, country])
   @@unique([companyId, address, postalCode, city, country])
+  @@unique([supplierId, address, postalCode, city, country])
   @@map("secondary_addresses")
 }
 
 model CommercialFollowUp {
-  id       String   @id @default(uuid())
-  date     DateTime @default(now())
-  type     String
-  action   String
-  status   String   @default("pending")
-  clientId String?
-  companyId String?
-  client   Client?   @relation(fields: [clientId], references: [id])
-  company  Company?  @relation(fields: [companyId], references: [id])
+  id         String    @id @default(uuid())
+  date       DateTime  @default(now())
+  type       String
+  action     String
+  status     String    @default("pending")
+  clientId   String?
+  companyId  String?
+  supplierId String?
+  client     Client?   @relation(fields: [clientId], references: [id])
+  company    Company?  @relation(fields: [companyId], references: [id])
+  supplier   Supplier? @relation(fields: [supplierId], references: [id])
 
   @@map("commercial_follow_ups")
 }
@@ -183,12 +190,14 @@ model CommercialAction {
   date        DateTime?
   clientId    String?
   companyId   String?
+  supplierId  String?
   userId      String
   firstName   String?
   lastName    String?
   title       String
   client      Client?   @relation(fields: [clientId], references: [id])
   company     Company?  @relation(fields: [companyId], references: [id])
+  supplier    Supplier? @relation(fields: [supplierId], references: [id])
   user        User      @relation(fields: [userId], references: [id])
 
   @@map("commercial_actions")

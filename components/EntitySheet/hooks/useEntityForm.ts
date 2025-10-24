@@ -66,17 +66,22 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
             dbId: client.id,
           })),
         }),
-      ...(config.entityType === "company" &&
+      ...((config.entityType === "company" ||
+        config.entityType === "supplier") &&
         entityData?.employeeCompanies && {
           employeeCompanies: (
             entityData.employeeCompanies as Array<Record<string, unknown>>
-          ).filter((employee) => !employee.isResponsable).map((employee) => ({
-            ...employee,
-            dbId: employee.id,
-          })),
+          )
+            .filter((employee) => !employee.isResponsable)
+            .map((employee) => ({
+              ...employee,
+              dbId: employee.id,
+            })),
           // Extraire le responsable s'il existe
-          responsible: (entityData.employeeCompanies as Array<Record<string, unknown>>)
-            .find((employee) => employee.isResponsable) || undefined,
+          responsible:
+            (
+              entityData.employeeCompanies as Array<Record<string, unknown>>
+            ).find((employee) => employee.isResponsable) || undefined,
         }),
       ...(entityData?.secondaryAddresses && {
         secondaryAddresses: (
@@ -218,17 +223,25 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
         );
       }
 
-      if (config.entityType === "company") {
+      if (config.entityType === "company" || config.entityType === "supplier") {
         // Préparer le tableau des employés en incluant le responsable
-        let allEmployees = (data.employeeCompanies || []) as Array<Record<string, unknown>>;
+        let allEmployees = (data.employeeCompanies || []) as Array<
+          Record<string, unknown>
+        >;
 
         // Si un responsable est défini, l'ajouter au tableau des employés avec isResponsable: true
-        if (data.responsible && Object.keys(data.responsible).some(key =>
-          key !== 'documents' && data.responsible[key] !== null && data.responsible[key] !== ''
-        )) {
+        if (
+          data.responsible &&
+          Object.keys(data.responsible).some(
+            (key) =>
+              key !== "documents" &&
+              data.responsible[key] !== null &&
+              data.responsible[key] !== ""
+          )
+        ) {
           const responsible = {
             ...(data.responsible as Record<string, unknown>),
-            isResponsable: true
+            isResponsable: true,
           };
           allEmployees = [responsible, ...allEmployees];
         }
@@ -265,27 +278,34 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
 
       formData.append("entityType", config.entityType);
 
-      // Make API request
-      const response = await fetch(
-        `${config.apiEndpoint}${entityData ? `/${entityData.id}` : ""}`,
-        {
-          method: entityData ? "PUT" : "POST",
-          body: formData,
-        }
-      );
-
-      const responseData = await response.json();
-
-      if (response.ok && responseData.id) {
-        setSuccess(true);
-        if (!entityData?.id) {
-          reset();
-        }
-      } else {
-        const errorCode = responseData.code as ErrorCode;
-        setError(clientErrors[errorCode].message);
-        return;
+      // Afficher le contenu de formData
+      console.log("=== FormData Contents ===");
+      for (const [key, value] of formData.entries()) {
+        console.log(`${key}:`, value);
       }
+      console.log("========================");
+
+      // Make API request
+      // const response = await fetch(
+      //   `${config.apiEndpoint}${entityData ? `/${entityData.id}` : ""}`,
+      //   {
+      //     method: entityData ? "PUT" : "POST",
+      //     body: formData,
+      //   }
+      // );
+
+      // const responseData = await response.json();
+
+      // if (response.ok && responseData.id) {
+      //   setSuccess(true);
+      //   if (!entityData?.id) {
+      //     reset();
+      //   }
+      // } else {
+      //   const errorCode = responseData.code as ErrorCode;
+      //   setError(clientErrors[errorCode].message);
+      //   return;
+      // }
     } catch (error) {
       logger({
         message: `Error submitting ${config.entityType} form`,
