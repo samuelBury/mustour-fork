@@ -84,6 +84,10 @@ interface CompanyFormDataTyped extends EntityFormData {
   }[];
 }
 
+interface SupplierFormDataTyped extends CompanyFormDataTyped {
+  category?: string;
+}
+
 /**
  * Service handling entity updates
  */
@@ -267,6 +271,27 @@ class EntityUpdateService {
         }
       }
 
+      // Update employees for suppliers
+      if (entityType === "supplier") {
+        const supplierInput = input as SupplierFormDataTyped;
+        if (supplierInput.employees) {
+          // Get organizationId from the supplier
+          const supplier = await db.supplier.findUnique({
+            where: { id: entityId },
+            select: { organizationId: true },
+          });
+
+          if (supplier) {
+            await updateEmployees({
+              supplierId: entityId,
+              employees: supplierInput.employees,
+              organizationId: supplier.organizationId,
+              prisma: db,
+            });
+          }
+        }
+      }
+
       return {
         success: true,
         data: result as BaseEntity,
@@ -359,6 +384,41 @@ class EntityUpdateService {
         sector: typedInput.sector || null,
         rating: typedInput.rating || 0,
         description: typedInput.description || null,
+      };
+
+      return await model.update({
+        where: { id: entityId },
+        data: updateData,
+      });
+    }
+
+    // For supplier entity
+    if (entityType === "supplier") {
+      const typedInput = input as SupplierFormDataTyped;
+      const updateData = {
+        name: typedInput.name,
+        legalForm: typedInput.legalForm || null,
+        ...(photoUrl && { logo: photoUrl }),
+        siret: typedInput.siret || null,
+        vatNumber: typedInput.vatNumber || null,
+        rcs: typedInput.rcs || null,
+        apeCode: typedInput.apeCode || null,
+        capital: typedInput.capital || null,
+        foundingDate: typedInput.foundingDate
+          ? new Date(typedInput.foundingDate)
+          : null,
+        address: typedInput.address || null,
+        postalCode: typedInput.postalCode || null,
+        city: typedInput.city || null,
+        country: typedInput.country || null,
+        phone: typedInput.phone || null,
+        fax: typedInput.fax || null,
+        email: typedInput.email || null,
+        website: typedInput.website || null,
+        sector: typedInput.sector || null,
+        rating: typedInput.rating || 0,
+        description: typedInput.description || null,
+        category: typedInput.category || null,
       };
 
       return await model.update({

@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
     const query = searchParams.get("query") || "";
 
     if (!query || query.length < 2) {
-      return NextResponse.json({ results: [] });
+      return NextResponse.json([]);
     }
 
     const companies = await db.company.findMany({
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({ results: companies });
+    return NextResponse.json(companies);
   } catch (error) {
     console.error("Error searching companies:", error);
     return NextResponse.json(

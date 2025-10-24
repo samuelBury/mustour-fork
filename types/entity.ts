@@ -11,8 +11,8 @@ import {
   SecondaryAddress as SecondaryAddressTyped,
 } from "./client";
 
-// Entity type - now supports client, company, and employee
-export type EntityType = "client" | "company" | "employee";
+// Entity type - now supports client, company, employee, and supplier
+export type EntityType = "client" | "company" | "employee" | "supplier";
 
 // Base entity interface that all entities must implement
 export interface BaseEntity {
@@ -110,6 +110,7 @@ export type SecondaryAddressCreateData = {
   officePhone?: string;
   clientId?: string;
   companyId?: string;
+  supplierId?: string;
   // Add other possible entity relation fields as we extend to other entities
 };
 

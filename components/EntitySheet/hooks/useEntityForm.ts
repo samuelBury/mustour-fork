@@ -286,26 +286,26 @@ export const useEntityForm = ({ config, entityData }: UseEntityFormProps) => {
       console.log("========================");
 
       // Make API request
-      // const response = await fetch(
-      //   `${config.apiEndpoint}${entityData ? `/${entityData.id}` : ""}`,
-      //   {
-      //     method: entityData ? "PUT" : "POST",
-      //     body: formData,
-      //   }
-      // );
+      const response = await fetch(
+        `${config.apiEndpoint}${entityData ? `/${entityData.id}` : ""}`,
+        {
+          method: entityData ? "PUT" : "POST",
+          body: formData,
+        }
+      );
 
-      // const responseData = await response.json();
+      const responseData = await response.json();
 
-      // if (response.ok && responseData.id) {
-      //   setSuccess(true);
-      //   if (!entityData?.id) {
-      //     reset();
-      //   }
-      // } else {
-      //   const errorCode = responseData.code as ErrorCode;
-      //   setError(clientErrors[errorCode].message);
-      //   return;
-      // }
+      if (response.ok && responseData.id) {
+        setSuccess(true);
+        if (!entityData?.id) {
+          reset();
+        }
+      } else {
+        const errorCode = responseData.code as ErrorCode;
+        setError(clientErrors[errorCode].message);
+        return;
+      }
     } catch (error) {
       logger({
         message: `Error submitting ${config.entityType} form`,

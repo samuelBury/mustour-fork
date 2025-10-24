@@ -1,4 +1,4 @@
-import { PrismaClient, Client, Company, Prisma } from "@prisma/client";
+import { PrismaClient, Client, Company, Supplier, Prisma } from "@prisma/client";
 import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
 import { entityFactory } from "@/lib/entity/entityFactory";
@@ -52,6 +52,10 @@ interface CompanyData extends EntityFormData {
   description?: string;
 }
 
+interface SupplierData extends CompanyData {
+  category?: string;
+}
+
 /**
  * Check if an entity already exists based on unique fields
  */
@@ -84,6 +88,17 @@ export async function checkEntityExists(
       ...(excludeId ? { NOT: { id: excludeId } } : {}),
     };
     const existing = await db.company.findFirst({ where: whereClause });
+    return !!existing;
+  }
+
+  if (entityType === "supplier") {
+    const supplierData = data as SupplierData;
+    const whereClause = {
+      name: supplierData.name,
+      siret: supplierData.siret,
+      ...(excludeId ? { NOT: { id: excludeId } } : {}),
+    };
+    const existing = await db.supplier.findFirst({ where: whereClause });
     return !!existing;
   }
 
@@ -128,7 +143,7 @@ export async function createMainEntity({
   organizationId: string;
   mainEntityReference: EntityReferenceValues;
   prisma: PrismaClient;
-}): Promise<Client | Company> {
+}): Promise<Client | Company | Supplier> {
   if (entityType === "client") {
     const clientData = input as ClientData;
     return await prisma.client.create({
@@ -214,6 +229,63 @@ export async function createMainEntity({
     }
 
     throw new Error(`Failed to create company after ${maxRetries} retries`);
+  }
+
+  if (entityType === "supplier") {
+    const supplierData = input as SupplierData;
+
+    // Create supplier with retry for unique constraint
+    let retryCount = 0;
+    const maxRetries = 5;
+
+    while (retryCount < maxRetries) {
+      try {
+        // Format reference: FRN-YYYY-NNNNN
+        const adjustedNumber = mainEntityReference.startNumber + retryCount;
+        const reference = `${mainEntityReference.prefix}-${
+          mainEntityReference.year
+        }-${adjustedNumber.toString().padStart(5, "0")}`;
+
+        return await prisma.supplier.create({
+          data: {
+            reference,
+            name: supplierData.name,
+            legalForm: supplierData.legalForm || null,
+            // Logo will be handled separately via file upload
+            siret: supplierData.siret || null,
+            vatNumber: supplierData.vatNumber || null,
+            rcs: supplierData.rcs || null,
+            apeCode: supplierData.apeCode || null,
+            capital: supplierData.capital || null,
+            foundingDate: supplierData.foundingDate
+              ? new Date(supplierData.foundingDate)
+              : null,
+            address: supplierData.address || null,
+            postalCode: supplierData.postalCode || null,
+            city: supplierData.city || null,
+            country: supplierData.country || null,
+            phone: supplierData.phone || null,
+            fax: supplierData.fax || null,
+            email: supplierData.email || null,
+            website: supplierData.website || null,
+            sector: supplierData.sector || null,
+            rating: supplierData.rating || 0,
+            description: supplierData.description || null,
+            category: supplierData.category || null,
+            organizationId,
+          },
+        });
+      } catch (error: any) {
+        if (error.code === "P2002" && retryCount < maxRetries - 1) {
+          // Unique constraint violation, retry with next number
+          retryCount++;
+        } else {
+          throw error; // Re-throw if not a unique constraint or max retries reached
+        }
+      }
+    }
+
+    throw new Error(`Failed to create supplier after ${maxRetries} retries`);
   }
 
   throw new Error(`Create main entity not implemented for type: ${entityType}`);
@@ -466,6 +538,7 @@ export async function createSecondaryAddresses({
         fax: addr.fax || undefined,
         clientId: entityType === "client" ? entityId : undefined,
         companyId: entityType === "company" ? entityId : undefined,
+        supplierId: entityType === "supplier" ? entityId : undefined,
       };
 
       return baseData;
@@ -525,6 +598,10 @@ export async function upsertSecondaryAddresses({
             entityType === "client" ? { connect: { id: entityId } } : undefined,
           company:
             entityType === "company"
+              ? { connect: { id: entityId } }
+              : undefined,
+          supplier:
+            entityType === "supplier"
               ? { connect: { id: entityId } }
               : undefined,
         };
@@ -614,15 +691,17 @@ export async function upsertEntityLinks({
 }
 
 /**
- * Create employees for a company
+ * Create employees for a company or supplier
  */
 export async function createEmployees({
   companyId,
+  supplierId,
   employees,
   organizationId,
   prisma,
 }: {
-  companyId: string;
+  companyId?: string;
+  supplierId?: string;
   employees: EmployeeFormData[];
   organizationId: string;
   prisma: PrismaClient;
@@ -711,7 +790,8 @@ export async function createEmployees({
       await prisma.employeeCompany.create({
         data: {
           employeeId: createdEmployee.id,
-          companyId: companyId,
+          companyId: companyId || undefined,
+          supplierId: supplierId || undefined,
           position: employee.position || null,
           department: employee.departement || null,
           startDate: employee.startDate
@@ -757,16 +837,18 @@ export async function createEmployees({
 }
 
 /**
- * Update employees for a company
+ * Update employees for a company or supplier
  * Gère intelligemment les créations, mises à jour et suppressions
  */
 export async function updateEmployees({
   companyId,
+  supplierId,
   employees,
   organizationId,
   prisma,
 }: {
-  companyId: string;
+  companyId?: string;
+  supplierId?: string;
   employees: EmployeeFormData[];
   organizationId: string;
   prisma: PrismaClient;
@@ -774,14 +856,14 @@ export async function updateEmployees({
   if (!employees || employees.length === 0) {
     // Si la liste est vide, supprimer toutes les relations
     await prisma.employeeCompany.deleteMany({
-      where: { companyId },
+      where: companyId ? { companyId } : { supplierId },
     });
     return;
   }
 
   // Récupérer les relations existantes
   const existingRelations = await prisma.employeeCompany.findMany({
-    where: { companyId },
+    where: companyId ? { companyId } : { supplierId },
     select: { employeeId: true },
   });
   const existingEmployeeIds = existingRelations.map((r) => r.employeeId);
@@ -863,10 +945,15 @@ export async function updateEmployees({
 
           // Update EmployeeCompany
           prisma.employeeCompany.updateMany({
-            where: {
-              companyId,
-              employeeId: dbId || id,
-            },
+            where: companyId
+              ? {
+                  companyId,
+                  employeeId: dbId || id,
+                }
+              : {
+                  supplierId,
+                  employeeId: dbId || id,
+                },
             data: {
               position: position || null,
               department: departement || null,
@@ -964,7 +1051,8 @@ export async function updateEmployees({
         await prisma.employeeCompany.create({
           data: {
             employeeId: newEmployee.id,
-            companyId: companyId,
+            companyId: companyId || undefined,
+            supplierId: supplierId || undefined,
             position: position || null,
             department: departement || null,
             startDate: startDate ? new Date(startDate) : new Date(),
@@ -1014,12 +1102,19 @@ export async function updateEmployees({
 
   if (employeeIdsToDeactivate.length > 0) {
     await prisma.employeeCompany.updateMany({
-      where: {
-        companyId,
-        employeeId: {
-          in: employeeIdsToDeactivate,
-        },
-      },
+      where: companyId
+        ? {
+            companyId,
+            employeeId: {
+              in: employeeIdsToDeactivate,
+            },
+          }
+        : {
+            supplierId,
+            employeeId: {
+              in: employeeIdsToDeactivate,
+            },
+          },
       data: {
         isActive: false,
         endDate: new Date(), // Marquer la date de fin

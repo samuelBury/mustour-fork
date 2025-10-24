@@ -189,6 +189,18 @@ class EntityService {
       };
     }
 
+    if (entityType === "supplier") {
+      return {
+        documents: true,
+        secondaryAddresses: true,
+        employeeCompanies: {
+          include: {
+            employee: true
+          }
+        },
+      };
+    }
+
     // Default include for future entity types
     return {
       documents: true,

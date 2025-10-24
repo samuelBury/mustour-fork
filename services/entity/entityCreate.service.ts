@@ -43,6 +43,10 @@ interface CompanyEntityFormData extends EntityFormDataExtended {
   }[];
 }
 
+interface SupplierEntityFormData extends CompanyEntityFormData {
+  category?: string;
+}
+
 /**
  * Service handling entity creation
  */
@@ -159,8 +163,8 @@ class EntityCreateService {
         const photoUrl = await photoUploadPromise;
         if (photoUrl) {
           const model = this.factory.getModel(entityType);
-          // Use correct field name based on entity type (logo for company, photo for others)
-          const photoFieldName = entityType === "company" ? "logo" : "photo";
+          // Use correct field name based on entity type (logo for company/supplier, photo for others)
+          const photoFieldName = entityType === "company" || entityType === "supplier" ? "logo" : "photo";
           finalEntity = (await model.update({
             where: { id: createdEntity.id },
             data: { [photoFieldName]: photoUrl },
@@ -186,6 +190,19 @@ class EntityCreateService {
           await createEmployees({
             companyId: createdEntity.id,
             employees: companyInput.employees,
+            organizationId,
+            prisma: db,
+          });
+        }
+      }
+
+      // Create employees for suppliers (AFTER transaction)
+      if (entityType === "supplier") {
+        const supplierInput = input as SupplierEntityFormData;
+        if (supplierInput.employees && supplierInput.employees.length > 0) {
+          await createEmployees({
+            supplierId: createdEntity.id,
+            employees: supplierInput.employees,
             organizationId,
             prisma: db,
           });

@@ -40,6 +40,12 @@ export async function generateEntityReference({
     });
   }
 
+  if (entityType === "supplier") {
+    return generateSupplierReference({
+      organizationId,
+    });
+  }
+
   throw new Error(`Reference generation not implemented for entity type: ${entityType}`);
 }
 
@@ -164,6 +170,52 @@ export async function generateCompanyReference({
 }
 
 /**
+ * Generate reference for supplier entity
+ * Format: FRN-YYYY-NNNNN (e.g., FRN-2024-00001)
+ */
+export async function generateSupplierReference({
+  organizationId,
+}: {
+  organizationId: string;
+}): Promise<EntityReferenceValues> {
+  const currentYear = new Date().getFullYear();
+
+  // Get the last supplier for this organization and year
+  const lastSupplier = await db.supplier.findFirst({
+    where: {
+      organizationId,
+      reference: {
+        startsWith: `FRN-${currentYear}-`,
+      },
+    },
+    orderBy: {
+      reference: "desc",
+    },
+  });
+
+  let nextNumber = 1;
+
+  if (lastSupplier) {
+    // Extract the number from the reference (FRN-2024-00001 -> 1)
+    const parts = lastSupplier.reference.split("-");
+    if (parts.length === 3) {
+      const lastNumber = parseInt(parts[2], 10);
+      if (!isNaN(lastNumber)) {
+        nextNumber = lastNumber + 1;
+      }
+    }
+  }
+
+  return {
+    prefix: "FRN",
+    startNumber: nextNumber,
+    year: currentYear,
+    fetishNumber: 1, // Not used for suppliers but required by the type
+    familyNumber: 1, // Not used for suppliers but required by the type
+  };
+}
+
+/**
  * Format entity reference for display
  */
 export function formatEntityReference(
@@ -172,8 +224,8 @@ export function formatEntityReference(
 ): string {
   const { prefix, year, startNumber, fetishNumber } = referenceValues;
 
-  // Company format: SOC-YYYY-NNNNN (e.g., SOC-2024-00001)
-  if (entityType === "company") {
+  // Company and Supplier format: PREFIX-YYYY-NNNNN (e.g., SOC-2024-00001, FRN-2024-00001)
+  if (entityType === "company" || entityType === "supplier") {
     return `${prefix}-${year}-${startNumber.toString().padStart(5, "0")}`;
   }
 

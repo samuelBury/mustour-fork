@@ -46,7 +46,7 @@ export async function parseEntityFormData(
 
   // Get photo/logo file based on entity type
   const photoFile =
-    entityType === "company"
+    entityType === "company" || entityType === "supplier"
       ? (input.get("logo") as File | null)
       : (input.get("photo") as File | null);
 
@@ -142,6 +142,10 @@ function parseEntitySpecificFields(
     return parseCompanyFields(input);
   }
 
+  if (entityType === "supplier") {
+    return parseSupplierFields(input);
+  }
+
   // Future entity types will be handled here
   throw new Error(
     `Form data parsing not implemented for entity type: ${entityType}`
@@ -229,6 +233,20 @@ function parseCompanyFields(input: FormData): Record<string, unknown> {
 
     // Employees (linked entities for company)
     employees: employeeCompanies,
+  };
+}
+
+/**
+ * Parse supplier-specific fields
+ */
+function parseSupplierFields(input: FormData): Record<string, unknown> {
+  // Get all company fields
+  const companyFields = parseCompanyFields(input);
+
+  // Add supplier-specific field (category)
+  return {
+    ...companyFields,
+    category: input.get("category")?.toString() || "",
   };
 }
 

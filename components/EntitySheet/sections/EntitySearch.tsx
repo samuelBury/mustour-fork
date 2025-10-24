@@ -6,6 +6,7 @@ import { debounce } from "@/utils/debounce";
 import { toast } from "@/components/ui/use-toast";
 import Link from "next/link";
 import { EntityTopConfig } from "../configs/entityTopConfig";
+import { logger } from "@/utils/logger";
 
 interface EntitySearchProps {
   config: EntityTopConfig;
@@ -30,7 +31,11 @@ const EntitySearch = ({ config }: EntitySearchProps) => {
             );
             setSuggestions(formattedSuggestions);
           })
-          .catch(() => {
+          .catch((error: Error) => {
+            logger({
+              message: "Erreur lors de la recherche",
+              context: error,
+            }).error();
             toast({
               title: "Erreur lors de la recherche",
               variant: "destructive",

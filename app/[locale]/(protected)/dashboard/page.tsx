@@ -18,6 +18,7 @@ export default async function Dashboard() {
   const [
     clientsCount,
     companiesCount,
+    suppliersCount,
     hostingsCount,
     flightsCount,
     autocarsCount,
@@ -28,6 +29,9 @@ export default async function Dashboard() {
       where: { organizationId: user.organizationId },
     }),
     db.company.count({
+      where: { organizationId: user.organizationId },
+    }),
+    db.supplier.count({
       where: { organizationId: user.organizationId },
     }),
     db.hosting.count({
@@ -50,6 +54,7 @@ export default async function Dashboard() {
   // Récupération des données pour les features spécifiques
   const hasCreateClientFeature = features.includes(FEATURES.CREATE_CLIENT);
   const hasCreateCompanyFeature = features.includes(FEATURES.CREATE_COMPANY);
+  const hasCreateSupplierFeature = features.includes(FEATURES.CREATE_SUPPLIER);
   const hasCreateHostingFeature = features.includes(FEATURES.CREATE_HOSTING);
   const hasCreateFlightFeature = features.includes(FEATURES.CREATE_FLIGHT);
   const hasAgencyFlightAccess = features.includes(
@@ -80,6 +85,17 @@ export default async function Dashboard() {
         : null,
       createText: "Nouvelle société",
       color: "bg-indigo-100 dark:bg-indigo-900",
+    },
+    {
+      title: "Fournisseurs",
+      count: suppliersCount,
+      icon: "🚚",
+      link: "/dashboard/suppliers",
+      createLink: hasCreateSupplierFeature
+        ? "/dashboard/suppliers/new"
+        : null,
+      createText: "Nouveau fournisseur",
+      color: "bg-cyan-100 dark:bg-cyan-900",
     },
     {
       title: "Hébergements",

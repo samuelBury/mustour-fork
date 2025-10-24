@@ -85,7 +85,7 @@ async function deleteEntityPhoto({
   const model = factory.getModel(entityType);
 
   // Determine the correct field name based on entity type
-  const photoFieldName = entityType === "company" ? "logo" : "photo";
+  const photoFieldName = entityType === "company" || entityType === "supplier" ? "logo" : "photo";
 
   const entity = (await model.findUnique({
     where: { id: entityId },
@@ -93,7 +93,7 @@ async function deleteEntityPhoto({
 
   if (entity) {
     // Get the photo/logo URL based on entity type
-    const photoUrl = entityType === "company" ? entity.logo : entity.photo;
+    const photoUrl = entityType === "company" || entityType === "supplier" ? entity.logo : entity.photo;
 
     // Delete file from storage if it exists
     if (photoUrl) {

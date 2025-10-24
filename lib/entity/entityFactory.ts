@@ -3,6 +3,7 @@ import { db } from "@/lib/database/db";
 import { EntityType, EntityModel, EntityConfig } from "@/types/entity";
 import { clientSchema, linkedClientSchema, secondaryAddressSchema } from "@/types/client";
 import { companySchema, employeeSchema } from "@/types/company";
+import { supplierSchema } from "@/types/supplier";
 
 /**
  * Entity configurations - defines how each entity type behaves
@@ -61,6 +62,24 @@ const entityConfigurations: Record<EntityType, EntityConfig> = {
       mainSchema: employeeSchema,
     },
   },
+  supplier: {
+    entityType: "supplier",
+    tableName: "suppliers",
+    referencePrefix: "FRN",
+    features: {
+      hasLinkedEntities: true, // Pour les employés
+      hasSecondaryAddresses: true,
+      hasDocuments: true,
+      hasPhoto: true, // Pour le logo
+      hasRating: true,
+      hasCommercialTracking: true,
+    },
+    validation: {
+      mainSchema: supplierSchema,
+      linkedSchema: employeeSchema, // Réutilise le même que company
+      secondaryAddressSchema: secondaryAddressSchema,
+    },
+  },
 };
 
 /**
@@ -70,6 +89,7 @@ const modelGetters: Record<EntityType, (prisma: PrismaClient) => EntityModel> = 
   client: (prisma) => prisma.client as unknown as EntityModel,
   company: (prisma) => prisma.company as unknown as EntityModel,
   employee: (prisma) => prisma.employee as unknown as EntityModel,
+  supplier: (prisma) => prisma.supplier as unknown as EntityModel,
 };
 
 /**
@@ -78,6 +98,7 @@ const modelGetters: Record<EntityType, (prisma: PrismaClient) => EntityModel> = 
 const linkedEntityModelGetters: Partial<Record<EntityType, (prisma: PrismaClient) => unknown>> = {
   client: (prisma) => prisma.payerLink,
   company: (prisma) => prisma.employeeCompany,
+  supplier: (prisma) => prisma.employeeCompany, // Réutilise la même table que company
   // employee doesn't have linked entities
 };
 
@@ -88,6 +109,7 @@ const documentRelationFields: Record<EntityType, string> = {
   client: "clientId",
   company: "companyId",
   employee: "employeeId",
+  supplier: "supplierId",
 };
 
 /**
@@ -96,6 +118,7 @@ const documentRelationFields: Record<EntityType, string> = {
 const secondaryAddressRelationFields: Partial<Record<EntityType, string>> = {
   client: "clientId",
   company: "companyId",
+  supplier: "supplierId",
   // employee doesn't have secondary addresses
 };
 
