@@ -155,6 +155,7 @@ const EntitySheet = ({ config, entityData, userRole }: EntitySheetProps) => {
             setValue={setValue}
             onDeleteDocument={onDeleteDocument}
             entityType={config.entityType}
+            theme={theme}
           />
         );
 

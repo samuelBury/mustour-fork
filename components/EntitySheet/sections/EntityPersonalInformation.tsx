@@ -33,7 +33,8 @@ import { useState } from "react";
 import { DocumentsModal } from "@/components/Form/DocumentsModal";
 import { nationalities } from "@/app/constants/country";
 import { EntityFieldConfig } from "../configs/entityFieldsConfig";
-import { getEntityTheme, getLabelClasses } from "../configs/themes";
+import { getEntityTheme, getSectionLabelClasses } from "../configs/themes";
+import { EntityTheme } from "../configs/themes";
 
 interface EntityPersonalInformationProps<
   TFormData extends FieldValues = FieldValues
@@ -52,6 +53,8 @@ interface EntityPersonalInformationProps<
   onDeleteDocument: (id: string) => void;
   control: Control<TFormData>;
   config: EntityFieldConfig;
+  theme?: EntityTheme;
+  sectionId?: string;
 }
 
 const EntityPersonalInformation = <
@@ -71,12 +74,16 @@ const EntityPersonalInformation = <
   onDeleteDocument,
   control,
   config,
+  theme: themeProp,
+  sectionId,
 }: EntityPersonalInformationProps<TFormData>) => {
   const [isDocumentsModalOpen, setIsDocumentsModalOpen] = useState(false);
 
-  // Récupérer le thème et les classes pour LabelBlock basés sur l'entityType
-  const theme = getEntityTheme(config.entityType);
-  const labelClasses = getLabelClasses(theme);
+  // Récupérer le thème et les classes pour LabelBlock basés sur l'entityType et la section
+  const theme = themeProp || getEntityTheme(config.entityType);
+  const labelClasses = sectionId
+    ? getSectionLabelClasses(theme, sectionId)
+    : getSectionLabelClasses(theme, "personal");
 
   const registerPrefix = <K extends Path<TFormData>>(name: K): K => {
     if (prefix) {

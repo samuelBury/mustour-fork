@@ -15,6 +15,8 @@ import EntityContactInformation from "./EntityContactInformation";
 import { getEntityFieldConfig } from "../configs/entityFieldsConfig";
 import { TO_DELETE } from "@/app/constants/client";
 import { ResponsibleEmployeeFormData } from "@/types/company";
+import { EntityTheme, getEntityTheme } from "../configs/themes";
+import { EntityType } from "../configs/types";
 
 interface ResponsibleBlockProps<
   TFormData extends Record<string, unknown> & {
@@ -28,6 +30,7 @@ interface ResponsibleBlockProps<
   setValue: UseFormSetValue<TFormData>;
   onDeleteDocument: (id: string) => void;
   entityType?: string;
+  theme?: EntityTheme;
 }
 
 /**
@@ -48,6 +51,7 @@ export function ResponsibleBlock<
   setValue,
   onDeleteDocument,
   entityType = "company",
+  theme: themeProp,
 }: ResponsibleBlockProps<TFormData>) {
   // Récupérer les valeurs du responsable avec le bon typage
   const responsiblePath = "responsible" as Path<TFormData>;
@@ -64,6 +68,9 @@ export function ResponsibleBlock<
 
   // Configuration des champs selon le type d'entité
   const fieldConfig = getEntityFieldConfig("company");
+
+  // Récupérer le thème
+  const theme = themeProp || getEntityTheme(entityType as EntityType);
 
   // Fonction pour gérer le changement de photo
   const handlePhotoChange = (
@@ -100,6 +107,8 @@ export function ResponsibleBlock<
           onDeleteDocument={handleDeleteResponsibleDocument}
           control={control}
           config={fieldConfig}
+          theme={theme}
+          sectionId="responsible"
         />
         <EntityContactInformation<TFormData>
           errors={errors}

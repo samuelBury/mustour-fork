@@ -36,7 +36,7 @@ import {
   SPECIAL_FIELDS,
   COMPANY_FIELDS_ROW1,
 } from "../constants";
-import { EntityTheme, getLabelClasses } from "../configs/themes";
+import { EntityTheme, getSectionLabelClasses } from "../configs/themes";
 
 /**
  * Merge className avec max-w-none pour containerOuter
@@ -95,8 +95,8 @@ const DynamicSection = <TFormData extends FieldValues = FieldValues>({
     | Array<unknown>
     | undefined;
 
-  // Calculer les classes LabelBlock basées sur le thème
-  const labelClasses = getLabelClasses(theme);
+  // Calculer les classes LabelBlock basées sur le thème et la section
+  const labelClasses = getSectionLabelClasses(theme, section.id);
 
   // Si la section a un composant personnalisé, l'utiliser
   if (section.component) {

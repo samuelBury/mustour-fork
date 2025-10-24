@@ -12,8 +12,9 @@
 4. [Tutoriel : Créer une Fiche Supplier](#4-tutoriel-créer-une-fiche-supplier)
 5. [Système de Sections](#5-système-de-sections)
 6. [Gestion des Entités Liées](#6-gestion-des-entités-liées)
-7. [Concepts Avancés](#7-concepts-avancés)
-8. [Référence API](#8-référence-api)
+7. [Système de Thèmes et Couleurs](#7-système-de-thèmes-et-couleurs)
+8. [Concepts Avancés](#8-concepts-avancés)
+9. [Référence API](#9-référence-api)
 
 ---
 
@@ -1343,9 +1344,374 @@ model EmployeeCompany {
 
 ---
 
-## 7. Concepts Avancés
+## 7. Système de Thèmes et Couleurs
 
-### 7.1 Validation Zod Avancée
+EntitySheet dispose d'un système de thème sophistiqué qui permet de personnaliser les couleurs des labels (`LabelBlock`) par section, offrant ainsi une grande flexibilité visuelle pour différencier les parties d'un formulaire.
+
+### 7.1 Architecture du Système de Thème
+
+**Fichier** : `/components/EntitySheet/configs/themes.ts`
+
+#### Interface EntityTheme
+
+```typescript
+export interface EntityTheme {
+  // Couleurs des sections (anciennes, pour compatibilité)
+  primary: string;
+  secondary: string;
+  neutral: string;
+
+  // Couleurs des actions
+  submit: string;
+  submitHover: string;
+
+  // Classes Tailwind pour LabelBlock (par défaut)
+  label: string;        // Classe principale
+  labelAlt: string;     // Classe alternative
+
+  // 🎨 NOUVEAU : Couleurs par section (optionnel)
+  sectionLabels?: {
+    [sectionId: string]: string;  // Classe Tailwind pour chaque section
+  };
+}
+```
+
+### 7.2 Couleurs par Section
+
+Le système permet de définir une couleur spécifique pour chaque section d'une entité. Cela permet de créer une hiérarchie visuelle claire dans vos formulaires.
+
+#### Exemple : Thème Company
+
+```typescript
+export const ENTITY_THEMES: Record<EntityType, EntityTheme> = {
+  company: {
+    primary: "#059669",
+    secondary: "#D8D7C2",
+    neutral: "#ffffff",
+    submit: "#047857",
+    submitHover: "#065f46",
+    label: "bg-emerald-600",      // Couleur par défaut
+    labelAlt: "bg-emerald-100",
+
+    // 🎨 Couleurs spécifiques par section
+    sectionLabels: {
+      companyInfo: "bg-[#0F2E3B]",     // Bleu foncé pour infos société
+      linkedClients: "bg-[#d8d7c3]",   // Beige pour clients liés
+      linkedEmployees: "bg-[#d8d7c3]", // Beige pour employés liés
+      responsible: "bg-[#d8d7c3]",     // Beige pour le responsable
+      contact: "bg-emerald-600",       // Vert émeraude pour coordonnées
+      commercial: "bg-emerald-600",    // Vert émeraude pour suivi commercial
+    },
+  },
+
+  supplier: {
+    primary: "#8B5CF6",
+    secondary: "#ede9fe",
+    neutral: "#ffffff",
+    submit: "#7C3AED",
+    submitHover: "#6D28D9",
+    label: "bg-[#d8d7c3]",
+    labelAlt: "bg-[#d8d7c3]",
+
+    // 🎨 Couleurs spécifiques par section
+    sectionLabels: {
+      supplierInfo: "bg-[#0F2E3B]",    // Bleu foncé pour infos fournisseur
+      linkedEmployees: "bg-[#d8d7c3]", // Beige pour employés liés
+      responsible: "bg-[#d8d7c3]",     // Beige pour le responsable
+      contact: "bg-violet-600",        // Violet pour coordonnées
+      commercial: "bg-violet-600",     // Violet pour suivi commercial
+    },
+  },
+};
+```
+
+### 7.3 Rendu Visuel
+
+Voici comment les couleurs sont appliquées dans un formulaire Company :
+
+```
+┌─────────────────────────────────────────────┐
+│  INFORMATIONS SOCIÉTÉ (Bleu foncé #0F2E3B) │
+│  ┌──────────────┐  ┌──────────────┐        │
+│  │ Raison soc.: │  │ SIRET:       │        │
+│  └──────────────┘  └──────────────┘        │
+└─────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────┐
+│  RESPONSABLE (Beige #d8d7c3)               │
+│  ┌──────────────┐  ┌──────────────┐        │
+│  │ Nom:         │  │ Prénom:      │        │
+│  └──────────────┘  └──────────────┘        │
+└─────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────┐
+│  EMPLOYÉS LIÉS (Beige #d8d7c3)             │
+│  ┌──────────────┐  ┌──────────────┐        │
+│  │ Nom:         │  │ Prénom:      │        │
+│  └──────────────┘  └──────────────┘        │
+└─────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────┐
+│  COORDONNÉES (Vert émeraude)               │
+│  ┌──────────────┐  ┌──────────────┐        │
+│  │ Adresse:     │  │ Ville:       │        │
+│  └──────────────┘  └──────────────┘        │
+└─────────────────────────────────────────────┘
+```
+
+### 7.4 Fonction getSectionLabelClasses
+
+Cette fonction est le cœur du système de couleurs par section.
+
+```typescript
+/**
+ * Génère les classes de label pour une section spécifique
+ * Utilise la couleur définie pour la section si elle existe,
+ * sinon utilise la couleur par défaut du thème
+ */
+export const getSectionLabelClasses = (
+  theme: EntityTheme,
+  sectionId: string,
+  alt = false
+): { label: string } => {
+  // Priorité : couleur spécifique de la section > couleur par défaut
+  const colorKey =
+    theme.sectionLabels?.[sectionId] ||
+    (alt ? theme.labelAlt : theme.label);
+
+  return {
+    label: generateLabelClasses(colorKey),
+  };
+};
+```
+
+**Logique de priorité** :
+1. Si `sectionLabels[sectionId]` existe → utilise cette couleur
+2. Sinon, si `alt = true` → utilise `labelAlt`
+3. Sinon → utilise `label` (couleur par défaut)
+
+### 7.5 Gestion de la Forme Diagonale
+
+Les `LabelBlock` ont une forme diagonale caractéristique créée avec un pseudo-élément `::after`. Pour que cette forme ait la même couleur que le fond, le système génère automatiquement les classes appropriées.
+
+#### Fonction generateLabelClasses (interne)
+
+```typescript
+const generateLabelClasses = (colorKey: string): string => {
+  // Mapping statique pour Tailwind purge
+  const classMap: Record<string, string> = {
+    "bg-teal-700": "bg-teal-700 after:bg-teal-700",
+    "bg-emerald-600": "bg-emerald-600 after:bg-emerald-600",
+    "bg-violet-600": "bg-violet-600 after:bg-violet-600",
+    "bg-[#d8d7c3]": "bg-[#d8d7c3] after:bg-[#d8d7c3]",
+    "bg-[#0F2E3B]": "bg-[#0F2E3B] after:bg-[#0F2E3B]",
+    "bg-emerald-100": "bg-emerald-100 after:bg-emerald-100",
+    "bg-violet-100": "bg-violet-100 after:bg-violet-100",
+    "bg-slate-600": "bg-slate-600 after:bg-slate-600",
+    "bg-red-500": "bg-red-500 after:bg-red-500",
+    "bg-blue-500": "bg-blue-500 after:bg-blue-500",
+    "bg-gray-500": "bg-gray-500 after:bg-gray-500",
+  };
+
+  return classMap[colorKey] || `${colorKey} after:${colorKey}`;
+};
+```
+
+**Important** : Toutes les classes doivent être écrites en dur dans le mapping pour que le système de purge de Tailwind les détecte correctement.
+
+### 7.6 Utilisation dans les Composants
+
+#### Dans DynamicSection
+
+```typescript
+const DynamicSection = ({ section, theme, ... }) => {
+  // ✅ Récupère les classes basées sur le sectionId
+  const labelClasses = getSectionLabelClasses(theme, section.id);
+
+  return (
+    <div>
+      <LabelBlock className={labelClasses} label="Raison sociale">
+        <Input {...register("name")} />
+      </LabelBlock>
+    </div>
+  );
+};
+```
+
+#### Dans LinkedEntitiesList
+
+```typescript
+const LinkedEntitiesList = ({ config, ... }) => {
+  const theme = getEntityTheme(config.entityType as EntityType);
+
+  // Déterminer le sectionId approprié
+  const fieldArrayNameStr = String(config.fieldArrayName);
+  const sectionId = fieldArrayNameStr.includes("linkedClients")
+    ? "linkedClients"
+    : fieldArrayNameStr.includes("employeeCompanies")
+    ? "linkedEmployees"
+    : fieldArrayNameStr;
+
+  // ✅ Classes spécifiques à cette section
+  const labelClasses = getSectionLabelClasses(theme, sectionId);
+
+  return (
+    <LabelBlock className={labelClasses} label="Nom">
+      <Input {...register("lastName")} />
+    </LabelBlock>
+  );
+};
+```
+
+#### Dans ResponsibleBlock
+
+```typescript
+const ResponsibleBlock = ({ entityType, theme: themeProp, ... }) => {
+  // Récupérer le thème
+  const theme = themeProp || getEntityTheme(entityType as EntityType);
+
+  return (
+    <EntityPersonalInformation
+      theme={theme}
+      sectionId="responsible"  // ✅ Section spécifique
+      // ... autres props
+    />
+  );
+};
+```
+
+### 7.7 Ajouter une Nouvelle Couleur
+
+**Exemple** : Vous voulez utiliser la couleur `#FF5733` (orange) pour une nouvelle section.
+
+#### Étape 1 : Ajouter au mapping
+
+```typescript
+const classMap: Record<string, string> = {
+  // ... couleurs existantes
+  "bg-[#FF5733]": "bg-[#FF5733] after:bg-[#FF5733]",  // ✅ Nouvelle couleur
+};
+```
+
+#### Étape 2 : Utiliser dans sectionLabels
+
+```typescript
+company: {
+  // ...
+  sectionLabels: {
+    companyInfo: "bg-[#0F2E3B]",
+    newSection: "bg-[#FF5733]",  // ✅ Nouvelle section avec orange
+    // ...
+  },
+},
+```
+
+### 7.8 Personnalisation Avancée
+
+#### Couleurs Différentes par Type d'Entité
+
+Vous pouvez avoir des couleurs complètement différentes pour chaque type d'entité :
+
+```typescript
+const ENTITY_THEMES: Record<EntityType, EntityTheme> = {
+  company: {
+    sectionLabels: {
+      contact: "bg-emerald-600",  // Vert pour company
+    },
+  },
+  supplier: {
+    sectionLabels: {
+      contact: "bg-violet-600",   // Violet pour supplier
+    },
+  },
+  client: {
+    sectionLabels: {
+      contact: "bg-teal-700",     // Bleu-vert pour client
+    },
+  },
+};
+```
+
+#### Fallback Intelligent
+
+Si aucune couleur n'est définie pour une section, le système utilise automatiquement la couleur par défaut (`label`) :
+
+```typescript
+// Section sans couleur spécifique
+getSectionLabelClasses(theme, "unknownSection")
+// → Retourne theme.label (couleur par défaut)
+
+// Section avec couleur spécifique
+getSectionLabelClasses(theme, "companyInfo")
+// → Retourne theme.sectionLabels.companyInfo
+```
+
+### 7.9 Bonnes Pratiques
+
+#### ✅ À FAIRE
+
+```typescript
+// Utiliser des couleurs cohérentes avec la charte graphique
+sectionLabels: {
+  companyInfo: "bg-[#0F2E3B]",     // Bleu principal
+  linkedEmployees: "bg-[#d8d7c3]", // Beige secondaire
+}
+
+// Ajouter toutes les nouvelles couleurs au mapping
+const classMap = {
+  "bg-[#0F2E3B]": "bg-[#0F2E3B] after:bg-[#0F2E3B]",
+};
+
+// Passer le theme via props pour flexibilité
+<ResponsibleBlock theme={theme} />
+```
+
+#### ❌ À ÉVITER
+
+```typescript
+// ❌ Ne PAS utiliser de couleurs non mappées
+sectionLabels: {
+  section: "bg-[#RANDOM]",  // Pas dans le classMap !
+}
+
+// ❌ Ne PAS oublier le pseudo-élément after
+"bg-red-500": "bg-red-500",  // Manque after:bg-red-500
+
+// ❌ Ne PAS utiliser de concaténation dynamique
+const color = `bg-${dynamic}-500`;  // Tailwind purge ne détectera pas
+```
+
+### 7.10 Hiérarchie Visuelle Recommandée
+
+Pour une UX optimale, utilisez des couleurs qui créent une hiérarchie claire :
+
+```typescript
+company: {
+  sectionLabels: {
+    // Niveau 1 : Informations principales (couleur forte)
+    companyInfo: "bg-[#0F2E3B]",        // Bleu foncé
+
+    // Niveau 2 : Informations secondaires (couleur neutre)
+    responsible: "bg-[#d8d7c3]",        // Beige
+    linkedEmployees: "bg-[#d8d7c3]",    // Beige
+
+    // Niveau 3 : Coordonnées et actions (couleur accent)
+    contact: "bg-emerald-600",          // Vert accent
+    commercial: "bg-emerald-600",       // Vert accent
+  },
+},
+```
+
+**Résultat visuel** :
+- **Bleu foncé** attire l'œil sur les infos principales
+- **Beige** crée une zone secondaire calme
+- **Vert accent** met en avant les actions et coordonnées
+
+---
+
+## 8. Concepts Avancés
+
+### 8.1 Validation Zod Avancée
 
 #### Validation Conditionnelle
 
@@ -1383,7 +1749,7 @@ email: z
   .optional()
 ```
 
-### 7.2 Champs Conditionnels (dependsOn)
+### 8.2 Champs Conditionnels (dependsOn)
 
 ```typescript
 {
@@ -1404,7 +1770,7 @@ email: z
 }
 ```
 
-### 7.3 Transformation de Données
+### 8.3 Transformation de Données
 
 #### Dans le Schema
 
@@ -1437,7 +1803,7 @@ const config: EntitySheetConfig = {
 };
 ```
 
-### 7.4 Gestion des Fichiers
+### 8.4 Gestion des Fichiers
 
 #### Upload de Photo
 
@@ -1475,7 +1841,7 @@ documents.forEach((doc) => {
 formData.append("documentsToDelete", JSON.stringify(documentsToDelete));
 ```
 
-### 7.5 Field Arrays Dynamiques
+### 8.5 Field Arrays Dynamiques
 
 ```typescript
 const { fields, append, remove } = useFieldArray({
@@ -1499,9 +1865,9 @@ fields.map((field, index) => (
 
 ---
 
-## 8. Référence API
+## 9. Référence API
 
-### 8.1 Types TypeScript
+### 9.1 Types TypeScript
 
 #### EntityType
 
@@ -1606,7 +1972,7 @@ interface LinkedEntitiesConfig<TFormData extends Record<string, unknown>> {
 }
 ```
 
-### 8.2 Props des Composants
+### 9.2 Props des Composants
 
 #### EntitySheet
 
@@ -1636,7 +2002,7 @@ interface LinkedEntitiesListProps<TFormData extends Record<string, unknown>> {
 }
 ```
 
-### 8.3 Hooks
+### 9.3 Hooks
 
 #### useEntityForm
 
@@ -1679,7 +2045,7 @@ const {
 - `success` : État de succès
 - `secondaryAddresses` : Field array pour adresses
 
-### 8.4 Utilitaires
+### 9.4 Utilitaires
 
 #### transformStringField
 

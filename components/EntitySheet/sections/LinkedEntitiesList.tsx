@@ -28,7 +28,7 @@ import { LinkedEntity, LinkedEntitiesListProps } from "../configs/commonTypes";
 import { useClientRelationTypes } from "@/hooks/clients/useClientRelationTypes";
 import { getEntityFieldConfig } from "../configs/entityFieldsConfig";
 import { EntityType } from "@/components/EntitySheet/configs/types";
-import { getEntityTheme, getLabelClasses } from "../configs/themes";
+import { getEntityTheme, getSectionLabelClasses } from "../configs/themes";
 
 /**
  * Composant générique pour gérer une liste d'entités liées (clients adjoints, contacts, etc.)
@@ -92,9 +92,16 @@ export function LinkedEntitiesList<TFormData extends Record<string, unknown>>({
     config.entityType as EntityType
   );
 
-  // Récupérer le thème et les classes pour LabelBlock basés sur l'entityType
+  // Récupérer le thème et les classes pour LabelBlock basés sur l'entityType et la section
   const theme = getEntityTheme(config.entityType as EntityType);
-  const labelClasses = getLabelClasses(theme);
+  // Déterminer le sectionId basé sur le type d'entité liée
+  const fieldArrayNameStr = String(config.fieldArrayName);
+  const sectionId = fieldArrayNameStr.includes("linkedClients")
+    ? "linkedClients"
+    : fieldArrayNameStr.includes("employeeCompanies")
+    ? "linkedEmployees"
+    : fieldArrayNameStr;
+  const labelClasses = getSectionLabelClasses(theme, sectionId);
   /**
    * Vérifie les doublons dans la liste locale
    * Utilise les champs configurés dans duplicateCheckFields
@@ -464,6 +471,8 @@ export function LinkedEntitiesList<TFormData extends Record<string, unknown>>({
             values={values}
             nationality={values.nationality as string | undefined}
             config={entityFieldConfig}
+            theme={theme}
+            sectionId={sectionId}
           />
         )}
 

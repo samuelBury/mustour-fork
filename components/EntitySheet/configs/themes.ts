@@ -17,6 +17,11 @@ export interface EntityTheme {
   // Classes Tailwind pour LabelBlock
   label: string; // Classe principale pour les labels
   labelAlt: string; // Classe alternative (labels neutres)
+
+  // Couleurs par section (optionnel)
+  sectionLabels?: {
+    [sectionId: string]: string; // Classe Tailwind pour les labels de cette section
+  };
 }
 
 /**
@@ -44,6 +49,15 @@ export const ENTITY_THEMES: Record<EntityType, EntityTheme> = {
     submitHover: "#065f46", // Vert très foncé au survol
     label: "bg-emerald-600", // Tailwind emerald pour labels
     labelAlt: "bg-emerald-100", // Vert très clair pour labels alternatifs
+    // Couleurs spécifiques par section
+    sectionLabels: {
+      companyInfo: "bg-[#0F2E3B]", // Bleu foncé pour infos société
+      linkedClients: "bg-[#d8d7c3]", // Beige pour clients liés
+      linkedEmployees: "bg-[#d8d7c3]", // Beige pour employés liés
+      responsible: "bg-[#d8d7c3]", // Beige pour le responsable
+      contact: "bg-emerald-600", // Vert émeraude pour coordonnées
+      commercial: "bg-emerald-600", // Vert émeraude pour suivi commercial
+    },
   },
 
   supplier: {
@@ -53,8 +67,15 @@ export const ENTITY_THEMES: Record<EntityType, EntityTheme> = {
     neutral: "#ffffff", // Blanc pour sections neutres
     submit: "#7C3AED", // Violet foncé pour bouton submit
     submitHover: "#6D28D9", // Violet très foncé au survol
-    label: "bg-violet-600", // Tailwind violet pour labels
-    labelAlt: "bg-violet-100", // Violet très clair pour labels alternatifs
+    label: "bg-[#d8d7c3]", // Tailwind violet pour labels
+    labelAlt: "bg-[#d8d7c3]", // Violet très clair pour labels alternatifs
+    sectionLabels: {
+      supplierInfo: "bg-[#0F2E3B]", // Bleu foncé pour infos fournisseur
+      linkedEmployees: "bg-[#d8d7c3]", // Beige pour employés liés
+      responsible: "bg-[#d8d7c3]", // Beige pour le responsable
+      contact: "bg-violet-600", // Violet pour coordonnées
+      commercial: "bg-violet-600", // Violet pour suivi commercial
+    },
   },
 };
 
@@ -91,6 +112,45 @@ export const getLabelClasses = (
 ): { label: string } => {
   const colorKey = alt ? theme.labelAlt : theme.label;
 
+  return {
+    label: generateLabelClasses(colorKey),
+  };
+};
+
+/**
+ * Génère les classes de label pour une section spécifique
+ * Utilise la couleur définie pour la section si elle existe,
+ * sinon utilise la couleur par défaut du thème
+ *
+ * @param theme Thème de l'entité
+ * @param sectionId ID de la section
+ * @param alt Utiliser la couleur alternative
+ * @returns Objet avec les classes complètes pour className.label
+ *
+ * @example
+ * const theme = getEntityTheme("company");
+ * <LabelBlock className={getSectionLabelClasses(theme, "linkedClients")} />
+ * // → className.label = "bg-[#d8d7c3] after:bg-[#d8d7c3]"
+ */
+export const getSectionLabelClasses = (
+  theme: EntityTheme,
+  sectionId: string,
+  alt = false
+): { label: string } => {
+  // Priorité : couleur spécifique de la section > couleur par défaut du thème
+  const colorKey =
+    theme.sectionLabels?.[sectionId] || (alt ? theme.labelAlt : theme.label);
+
+  return {
+    label: generateLabelClasses(colorKey),
+  };
+};
+
+/**
+ * Fonction interne pour générer les classes avec la forme diagonale
+ * Centralise la logique de mapping pour éviter la duplication
+ */
+const generateLabelClasses = (colorKey: string): string => {
   // Mapping statique des couleurs vers leurs classes complètes
   // IMPORTANT: Toutes les classes doivent être écrites en dur pour que
   // le système de purge de Tailwind les détecte correctement
@@ -99,13 +159,16 @@ export const getLabelClasses = (
     "bg-emerald-600": "bg-emerald-600 after:bg-emerald-600",
     "bg-violet-600": "bg-violet-600 after:bg-violet-600",
     "bg-[#d8d7c3]": "bg-[#d8d7c3] after:bg-[#d8d7c3]",
+    "bg-[#0F2E3B]": "bg-[#0F2E3B] after:bg-[#0F2E3B]",
     "bg-emerald-100": "bg-emerald-100 after:bg-emerald-100",
     "bg-violet-100": "bg-violet-100 after:bg-violet-100",
+    "bg-slate-600": "bg-slate-600 after:bg-slate-600",
+    "bg-red-500": "bg-red-500 after:bg-red-500",
+    "bg-blue-500": "bg-blue-500 after:bg-blue-500",
+    "bg-gray-500": "bg-gray-500 after:bg-gray-500",
   };
 
-  return {
-    label: classMap[colorKey] || `${colorKey} after:${colorKey}`,
-  };
+  return classMap[colorKey] || `${colorKey} after:${colorKey}`;
 };
 
 /**
