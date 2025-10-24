@@ -29,10 +29,11 @@ export async function parseEntityFormData(
   const linkedEntitiesFiles = input.getAll("linkedClientsFiles");
 
   // Process linked entities with their files
-  const linkedEntities = processLinkedEntitiesData(
+  const linkedEntities = processLinkedEntitiesWithFiles(
     linkedEntitiesData,
     linkedEntitiesFiles,
-    input
+    input,
+    `${entityType}Photo`
   );
 
   // Parse secondary addresses
@@ -82,27 +83,30 @@ function processLinkedEntitiesWithFiles(
     const entityPhoto = input.get(`${photoPrefix}_${entity.id}`);
 
     // Process documents for this entity
-    const entityDocs = (entity.documents as DocumentData[])?.map((doc) => {
-      if (doc.url?.startsWith("blob:")) {
-        const file = entitiesFiles.find(
-          (f): f is File =>
-            f instanceof File && f.name === doc.name && f.size === doc.size
-        );
-        if (file) {
-          return {
-            ...doc,
-            file,
-          };
+    const entityDocs =
+      (entity.documents as DocumentData[])?.map((doc) => {
+        if (doc.url?.startsWith("blob:")) {
+          const file = entitiesFiles.find(
+            (f): f is File =>
+              f instanceof File && f.name === doc.name && f.size === doc.size
+          );
+          if (file) {
+            return {
+              ...doc,
+              file,
+            };
+          }
         }
-      }
-      return doc;
-    }) || [];
+        return doc;
+      }) || [];
 
     // Return entity with processed files
     return {
       ...entity,
       photoFile: entityPhoto instanceof File ? entityPhoto : undefined,
-      documentFiles: entityDocs.filter((doc: any) => doc.file).map((doc: any) => doc.file),
+      documentFiles: entityDocs
+        .filter((doc: any) => doc.file)
+        .map((doc: any) => doc.file),
       documents: entityDocs,
       photo: entityPhoto instanceof File ? entityPhoto : entity.photo,
     };
@@ -215,6 +219,7 @@ function parseCompanyFields(input: FormData): Record<string, unknown> {
       ? Number(input.get("capital")?.toString())
       : undefined,
     foundingDate: input.get("foundingDate")?.toString() || undefined,
+    nationality: input.get("nationality")?.toString() || "",
 
     // Additional information
     sector: input.get("sector")?.toString() || "",

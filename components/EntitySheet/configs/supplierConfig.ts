@@ -78,7 +78,7 @@ export const supplierConfig: EntitySheetConfig = {
           placeholder: "Nom du fournisseur",
         },
         {
-          name: "country",
+          name: "nationality",
           label: "Nationalité",
           type: "select",
           options: [], // Will be populated dynamically

@@ -1,4 +1,10 @@
-import { PrismaClient, Client, Company, Supplier, Prisma } from "@prisma/client";
+import {
+  PrismaClient,
+  Client,
+  Company,
+  Supplier,
+  Prisma,
+} from "@prisma/client";
 import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
 import { entityFactory } from "@/lib/entity/entityFactory";
@@ -194,6 +200,7 @@ export async function createMainEntity({
           data: {
             reference,
             name: companyData.name,
+            nationality: companyData.nationality || null,
             legalForm: companyData.legalForm || null,
             // Logo will be handled separately via file upload
             siret: companyData.siret || null,
@@ -250,6 +257,7 @@ export async function createMainEntity({
           data: {
             reference,
             name: supplierData.name,
+            nationality: supplierData.nationality || null,
             legalForm: supplierData.legalForm || null,
             // Logo will be handled separately via file upload
             siret: supplierData.siret || null,

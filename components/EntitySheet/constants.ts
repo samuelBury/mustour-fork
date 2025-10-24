@@ -47,10 +47,9 @@ export const PERSONAL_FIELDS_COL1 = [
   "civility",
   "lastName",
   "birthDate",
-  "nationality",
   "legalForm",
   "name",
-  "country",
+  "nationality",
   "capital",
 ] as const;
 

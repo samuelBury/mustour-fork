@@ -67,13 +67,14 @@ const EntityContactInformation = <TFormData extends FieldValues = FieldValues>({
   return (
     <div className="grid grid-cols-12 gap-4">
       {fields.showAddress && (
-        <div className="col-span-4">
+        <div className="col-span-5">
           <LabelBlock
             icon={House}
             error={errors.address?.message as string}
             label={fields.addressLabel || "Adresse"}
             className={classNames}
           >
+            ouech
             <Input
               type="text"
               placeholder={fields.addressLabel || "Adresse"}

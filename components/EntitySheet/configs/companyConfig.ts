@@ -69,7 +69,7 @@ export const companyConfig: EntitySheetConfig = {
           placeholder: "Nom de la société",
         },
         {
-          name: " ",
+          name: "nationality",
           label: "Nationalité",
           type: "select",
           options: [], // Will be populated dynamically

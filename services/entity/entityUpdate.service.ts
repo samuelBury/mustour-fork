@@ -50,6 +50,7 @@ interface ClientFormDataTyped extends EntityFormData {
 interface CompanyFormDataTyped extends EntityFormData {
   secondaryAddressesToDelete?: string[];
   name: string;
+  nationality?: string;
   legalForm?: string;
   logo?: string;
   siret?: string;
@@ -363,6 +364,7 @@ class EntityUpdateService {
       const typedInput = input as CompanyFormDataTyped;
       const updateData = {
         name: typedInput.name,
+        nationality: typedInput.nationality || null,
         legalForm: typedInput.legalForm || null,
         ...(photoUrl && { logo: photoUrl }),
         siret: typedInput.siret || null,
@@ -397,6 +399,7 @@ class EntityUpdateService {
       const typedInput = input as SupplierFormDataTyped;
       const updateData = {
         name: typedInput.name,
+        nationality: typedInput.nationality || null,
         legalForm: typedInput.legalForm || null,
         ...(photoUrl && { logo: photoUrl }),
         siret: typedInput.siret || null,

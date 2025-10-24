@@ -9,6 +9,7 @@ model Company {
 
   // Informations de base
   name           String   // Raison sociale (obligatoire)
+  nationality    String?  // Nationalité de la société
   legalForm      String?  // Forme juridique (SAS, SARL, etc.)
   logo           String?  // URL du logo
 
@@ -62,6 +63,7 @@ model Supplier {
 
   // Informations de base
   name           String   // Raison sociale (obligatoire)
+  nationality    String?  // Nationalité de la société
   legalForm      String?  // Forme juridique (SAS, SARL, etc.)
   logo           String?  // URL du logo
 
@@ -205,7 +207,7 @@ model CompanyClient {
   // Relations
   companyId       String
   company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
-
+ 
   clientId        String
   client          Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
 

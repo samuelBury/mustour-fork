@@ -296,6 +296,11 @@ export const companySchema = z.object({
     })
     .min(1, "La raison sociale est requise")
     .transform(transform),
+  nationality: z
+    .string({
+      invalid_type_error: "La nationalité doit être une chaîne de caractères",
+    })
+    .nullish(),
   photo: z
     .union([
       z.string({
