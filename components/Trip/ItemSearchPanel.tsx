@@ -336,7 +336,7 @@ export default function ItemSearchPanel({
     }
   );
 
-  const { direction } = useOrganigramme();
+  const { direction, mutate } = useOrganigramme();
 
   // Choisir la configuration à utiliser en fonction du type et du transport sélectionné
   const getConfig = () => {
@@ -509,6 +509,11 @@ export default function ItemSearchPanel({
           description:
             "Cliquez sur l'icône pour finaliser la création du produit.",
         });
+
+        // Rafraîchir les données SWR pour afficher le nouveau produit temporaire
+        if (mutate) {
+          mutate(undefined, { revalidate: true });
+        }
 
         // Réinitialiser les champs de recherche
         setSearchParams({});
