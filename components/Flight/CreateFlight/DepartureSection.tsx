@@ -5,7 +5,6 @@ import InfoBlock from "@/components/Form/InfoBlock";
 import Button from "@/components/Button";
 import { SectionProps } from "../types";
 import {
-  departureFields,
   colorBlockTitle,
   colorLabelBlock,
 } from "@/components/Flight/utils";
@@ -13,10 +12,12 @@ import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { Controller } from "react-hook-form";
 import BlockSelect from "@/components/BlockSelect";
+import { TransportType, getDepartureFields, getTransportLabels } from "@/types/transportConfig";
 
 interface DepartureSectionProps extends SectionProps {
   documentsCount: number;
   onOpenDocumentsModal: () => void;
+  transportType?: TransportType;
 }
 
 const onSelectChange = (value: string) => {
@@ -31,10 +32,14 @@ const DepartureSection: React.FC<DepartureSectionProps> = ({
   errors,
   documentsCount,
   onOpenDocumentsModal,
+  transportType = 'flight',
 }) => {
+  const labels = getTransportLabels(transportType);
+  const fields = getDepartureFields(transportType);
+
   return (
     <BlockSelect
-      title="DÉPART DU VOL"
+      title={labels.departureTitle}
       icon={<PlaneTakeoff className="w-5 h-5" />}
       color={colorBlockTitle}
       selectOptions={[
@@ -70,7 +75,7 @@ const DepartureSection: React.FC<DepartureSectionProps> = ({
       }}
     >
       {/* Rendu des champs de départ */}
-      {departureFields.map((field) => (
+      {fields.map((field) => (
         <LabelBlock
           key={field.name}
           className={{

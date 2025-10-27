@@ -5,22 +5,30 @@ import { PlaneLanding } from "lucide-react";
 import InfoBlock from "@/components/Form/InfoBlock";
 import { SectionProps } from "../types";
 import {
-  arrivalFields,
   colorBlockTitle,
   colorLabelBlock,
 } from "@/components/Flight/utils";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { Controller } from "react-hook-form";
+import { TransportType, getArrivalFields, getTransportLabels } from "@/types/transportConfig";
 
-const ArrivalSection: React.FC<SectionProps> = ({
+interface ArrivalSectionProps extends SectionProps {
+  transportType?: TransportType;
+}
+
+const ArrivalSection: React.FC<ArrivalSectionProps> = ({
   register,
   control,
   errors,
+  transportType = 'flight',
 }) => {
+  const labels = getTransportLabels(transportType);
+  const fields = getArrivalFields(transportType);
+
   return (
     <BlockTitle
-      title="ARRIVÉE DU VOL"
+      title={labels.arrivalTitle}
       icon={<PlaneLanding className="w-5 h-5" />}
       color={colorBlockTitle}
       classNames={{
@@ -30,7 +38,7 @@ const ArrivalSection: React.FC<SectionProps> = ({
       }}
     >
       {/* Rendu des champs d'arrivée */}
-      {arrivalFields.map((field) => (
+      {fields.map((field) => (
         <LabelBlock
           key={field.name}
           className={{

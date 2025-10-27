@@ -23,13 +23,20 @@ import { luggageCount } from "@/lib/flight/helpers";
 import Button from "@/components/Button";
 import TripSelector from "@/components/Trip/TripSelector";
 import ConnectedTrips from "@/components/Flight/ConnectedTrips";
+import { TransportType } from "@/types/transportConfig";
+import { convertToBackendFormat } from "@/lib/transport/converter";
+
+interface FlightFormPropsExtended extends FlightFormProps {
+  transportType?: TransportType;
+}
 
 const FlightForm = ({
   initialData,
   prefilledData,
   onSubmit,
   isEdit = false,
-}: FlightFormProps) => {
+  transportType = 'flight',
+}: FlightFormPropsExtended) => {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -157,15 +164,19 @@ const FlightForm = ({
     setFormError(null);
 
     try {
-      // Pass tripId and direction along with the form data
-      const result = await onSubmit(
+      // Convertir les données du formulaire vers le format backend
+      // Pour flight: pass-through (aucun changement)
+      // Pour autocar: conversion des champs autocar -> flight
+      const convertedData = convertToBackendFormat(
         {
           ...data,
           tripId: data.tripId,
           direction: data.direction,
-        },
-        documentsToDelete
-      );
+        } as Record<string, unknown>,
+        transportType
+      ) as FlightFormData;
+
+      const result = await onSubmit(convertedData, documentsToDelete);
 
       if (!result.success) {
         setFormError(result.error || "Une erreur est survenue");
@@ -327,9 +338,15 @@ const FlightForm = ({
           errors={errors}
           documentsCount={documents?.length || 0}
           onOpenDocumentsModal={() => setIsDocumentsModalOpen(true)}
+          transportType={transportType}
         />
 
-        <ArrivalSection register={register} control={control} errors={errors} />
+        <ArrivalSection
+          register={register}
+          control={control}
+          errors={errors}
+          transportType={transportType}
+        />
 
         <StopoverSection
           register={register}
@@ -356,6 +373,7 @@ const FlightForm = ({
           register={register}
           control={control}
           errors={errors}
+          transportType={transportType}
         />
 
         <OptionsSection

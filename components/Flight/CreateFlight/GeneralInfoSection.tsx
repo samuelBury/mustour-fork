@@ -4,22 +4,30 @@ import LabelBlock from "@/components/Form/LabelBlock";
 import { PlaneTakeoff } from "lucide-react";
 import { SectionProps } from "@/components/Flight/types";
 import {
-  generalFields,
   colorBlockTitle,
   colorLabelBlock,
 } from "@/components/Flight/utils";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import { Controller } from "react-hook-form";
+import { TransportType, getGeneralFields, getTransportLabels } from "@/types/transportConfig";
 
-const GeneralInfoSection: React.FC<SectionProps> = ({
+interface GeneralInfoSectionProps extends SectionProps {
+  transportType?: TransportType;
+}
+
+const GeneralInfoSection: React.FC<GeneralInfoSectionProps> = ({
   register,
   control,
   errors,
+  transportType = 'flight',
 }) => {
+  const labels = getTransportLabels(transportType);
+  const fields = getGeneralFields(transportType);
+
   return (
     <BlockTitle
-      title="INFORMATIONS GÉNÉRALES"
+      title={labels.generalTitle}
       icon={<PlaneTakeoff className="w-5 h-5" />}
       color={colorBlockTitle}
       classNames={{
@@ -29,7 +37,7 @@ const GeneralInfoSection: React.FC<SectionProps> = ({
       }}
     >
       {/* Rendu des champs généraux */}
-      {generalFields.map((field) => (
+      {fields.map((field) => (
         <LabelBlock
           key={field.name}
           className={{
