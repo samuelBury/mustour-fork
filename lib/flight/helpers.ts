@@ -62,7 +62,7 @@ export const formatFlightData = (
     arrivalLandingTime: flightData.arrivalLandingTime || "",
     arrivalInformation: flightData.arrivalInformation || "",
     arrivalLocationIATA: flightData.arrivalLocationIATA || "",
-    flightNumber: flightData.flightNumber,
+    transportNumber: flightData.transportNumber,
     airline: flightData.airline,
     aircraftType: flightData.aircraftType || "",
     totalSeats: flightData.totalSeats,

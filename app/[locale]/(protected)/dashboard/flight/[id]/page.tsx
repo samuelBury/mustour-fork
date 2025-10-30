@@ -75,7 +75,7 @@ const EditFlightPage = async ({ params }: EditFlightPageProps) => {
     >
       <div className="">
         <h1 className="text-2xl font-bold mb-6">
-          Gestion du vol {flight.flightNumber}
+          Gestion du vol {flight.transportNumber}
         </h1>
 
         <div className="bg-white/90 backdrop-blur-sm p-2 rounded-lg">

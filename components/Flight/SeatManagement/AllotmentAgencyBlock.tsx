@@ -42,7 +42,7 @@ interface AllotmentAgencyBlockProps {
   errors: FieldErrors<FlightFormData>;
   onRemoveAgency: (index: number) => void;
   flightInfo?: {
-    flightNumber: string;
+    transportNumber: string;
     airline: string;
     departureDate: string;
   };

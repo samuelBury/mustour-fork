@@ -124,7 +124,7 @@ export const autocarRaw = z.object({
       required_error: "L'endroit de départ est requis",
     })
     .min(1, "L'endroit de départ est requis"),
-  flightNumber: z.string().optional(),
+  transportNumber: z.string().optional(),
   departureTerminal: z.string().optional(),
   departureDate: z
     .string({

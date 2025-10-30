@@ -14,7 +14,7 @@ interface Flight {
   departureCity: string;
   arrivalCity: string;
   airline: string;
-  flightNumber: string;
+  transportNumber: string;
   departureLocation: string;
   arrivalLocation: string;
   departureDate: Date;
@@ -42,7 +42,7 @@ export default function Flights({
         <SearchBar<Flight>
           searchEndpoint="/api/flight/search"
           formatLabel={(flight) =>
-            `${flight.departureCity} ${flight.arrivalCity} ${flight.departureLocation} ${flight.arrivalLocation} ${flight.airline} ${flight.flightNumber}`
+            `${flight.departureCity} ${flight.arrivalCity} ${flight.departureLocation} ${flight.arrivalLocation} ${flight.airline} ${flight.transportNumber}`
           }
           formatLink={(flight) => `/dashboard/flight/${flight.id}`}
         />
@@ -142,7 +142,7 @@ export default function Flights({
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       <div>{flight.airline}</div>
                       <div className="text-xs text-gray-400">
-                        {flight.flightNumber}
+                        {flight.transportNumber}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">

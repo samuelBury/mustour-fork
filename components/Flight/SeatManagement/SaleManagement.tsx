@@ -39,7 +39,7 @@ interface SaleManagementProps {
   getValues: UseFormGetValues<FlightFormData>;
   errors: FieldErrors<FlightFormData>;
   flightInfo?: {
-    flightNumber: string;
+    transportNumber: string;
     airline: string;
     departureDate: string;
   };

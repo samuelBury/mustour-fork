@@ -28,7 +28,7 @@ export const searchFlight = async (
       { departureCity: { contains: query, mode: "insensitive" } },
       { arrivalCity: { contains: query, mode: "insensitive" } },
       { airline: { contains: query, mode: "insensitive" } },
-      { flightNumber: { contains: query, mode: "insensitive" } },
+      { transportNumber: { contains: query, mode: "insensitive" } },
       { departureLocation: { contains: query, mode: "insensitive" } },
       { arrivalLocation: { contains: query, mode: "insensitive" } },
     ];
@@ -87,7 +87,7 @@ export const searchFlight = async (
       departureCity: true,
       arrivalCity: true,
       airline: true,
-      flightNumber: true,
+      transportNumber: true,
       departureLocation: true,
       arrivalLocation: true,
       departureDate: true,

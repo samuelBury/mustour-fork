@@ -189,7 +189,7 @@ export const arrivalFields: FieldConfig[] = [
 
 export const generalFields: FieldConfig[] = [
   {
-    name: "flightNumber",
+    name: "transportNumber",
     label: "Numéro du vol",
     placeholder: "AF1234",
     type: "text",

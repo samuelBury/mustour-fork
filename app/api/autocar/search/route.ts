@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     const company = searchParams.get("company");
     const autocarNumber = searchParams.get("autocarNumber");
     const departureCountry = searchParams.get("departureCountry");
-    const flightNumber = searchParams.get("flightNumber");
+    const transportNumber = searchParams.get("transportNumber");
     const departureTerminal = searchParams.get("departureTerminal");
     const departureGateTime = searchParams.get("departureGateTime");
     const excludeIds = searchParams.get("excludeIds");
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
       company,
       autocarNumber,
       departureCountry,
-      flightNumber,
+      transportNumber,
       departureTerminal,
       departureGateTime,
     });
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
       company,
       autocarNumber,
       departureCountry,
-      flightNumber,
+      transportNumber,
       departureTerminal,
       departureGateTime,
       excludeIds: excludeIds ? excludeIds.split(",") : undefined,

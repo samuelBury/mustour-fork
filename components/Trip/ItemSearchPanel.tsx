@@ -40,7 +40,7 @@ interface FlightTransferData {
   arrivalTime?: string;
   departureDate?: Date;
   arrivalDate?: Date;
-  flightNumber?: string;
+  transportNumber?: string;
   airline?: string;
   departureTerminal?: string;
   departureCountry?: string;
@@ -76,7 +76,7 @@ const typeConfig = {
           {item.arrivalCity as string} ({item.arrivalLocation as string})
         </p>
         <p className="text-sm text-gray-600">
-          {item.airline as string} {item.flightNumber as string} |{" "}
+          {item.airline as string} {item.transportNumber as string} |{" "}
           {format(new Date(item.departureDate as Date), "dd MMM yyyy", {
             locale: fr,
           })}{" "}
@@ -144,7 +144,7 @@ const typeConfig = {
       <>
         <p className="font-medium">
           {item.departureCity as string}
-          {item.flightNumber && ` - Vol ${item.flightNumber}`}
+          {item.transportNumber && ` - Vol ${item.transportNumber}`}
           {item.departureTerminal && ` - ${item.departureTerminal}`}
           {" → "}
           {item.arrivalCity as string} ({item.arrivalCountry as string})
@@ -171,7 +171,7 @@ const typeConfig = {
         placeholder: "Ville de départ",
       },
       {
-        id: "flightNumber",
+        id: "transportNumber",
         label: "Numéro de vol",
         type: "text",
         placeholder: "Ex: AF1234",

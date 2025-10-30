@@ -209,7 +209,7 @@ export const flightRaw = z.object({
   arrivalInformation: z.string().optional(),
 
   // Informations générales
-  flightNumber: z.string().optional(),
+  transportNumber: z.string().optional(),
   airline: z.string().optional(),
   aircraftType: z.string().optional(),
   totalSeats: z.coerce

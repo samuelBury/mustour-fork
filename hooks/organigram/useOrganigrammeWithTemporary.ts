@@ -56,8 +56,8 @@ function convertTemporaryToOrganigrammeItem(
     item.arrivalDate = temp.searchData.arrivalDate as any;
     item.departureTime = temp.searchData.departureTime as string;
     item.airline = (temp.searchData.airline as string) || "Compagnie à définir";
-    item.flightNumber =
-      (temp.searchData.flightNumber as string) || "Vol à définir";
+    item.transportNumber =
+      (temp.searchData.transportNumber as string) || "Vol à définir";
     item.departureTerminal = temp.searchData.departureTerminal as string;
   } else if (temp.productType === "autocar") {
     // Map autocar/transfer fields for display
@@ -68,7 +68,7 @@ function convertTemporaryToOrganigrammeItem(
     item.departureDate = temp.searchData.departureDate as string;
     item.arrivalDate = temp.searchData.arrivalDate as string;
     item.departureGateTime = temp.searchData.departureGateTime as string;
-    item.flightNumber = temp.searchData.flightNumber as string;
+    item.transportNumber = temp.searchData.transportNumber as string;
     item.departureTerminal = temp.searchData.departureTerminal as string;
   } else if (temp.productType === "hosting") {
     // Map hosting fields for display

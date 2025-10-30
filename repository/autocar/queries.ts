@@ -10,7 +10,7 @@ interface SearchParams {
   company?: string | null;
   autocarNumber?: string | null;
   departureCountry?: string | null;
-  flightNumber?: string | null;
+  transportNumber?: string | null;
   departureTerminal?: string | null;
   departureGateTime?: string | null;
   excludeIds?: string[] | undefined;
@@ -27,7 +27,7 @@ export default {
     company,
     autocarNumber,
     departureCountry,
-    flightNumber,
+    transportNumber,
     departureTerminal,
     departureGateTime,
     excludeIds,
@@ -49,7 +49,7 @@ export default {
         { company: { contains: query, mode: "insensitive" } },
         { autocarNumber: { contains: query, mode: "insensitive" } },
         { departureCountry: { contains: query, mode: "insensitive" } },
-        { flightNumber: { contains: query, mode: "insensitive" } },
+        { transportNumber: { contains: query, mode: "insensitive" } },
         { departureTerminal: { contains: query, mode: "insensitive" } },
       ];
     }
@@ -96,9 +96,9 @@ export default {
       };
     }
 
-    if (flightNumber) {
-      whereConditions.flightNumber = {
-        contains: flightNumber,
+    if (transportNumber) {
+      whereConditions.transportNumber = {
+        contains: transportNumber,
         mode: "insensitive",
       };
     }

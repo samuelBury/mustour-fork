@@ -58,7 +58,7 @@ export const formatAutocarData = (
     autocarNumber: autocarData.autocarNumber,
     company: autocarData.company,
     autocarType: autocarData.autocarType || "",
-    flightNumber: autocarData.flightNumber,
+    transportNumber: autocarData.transportNumber,
     driverName: autocarData.driverName,
     driverPhone: autocarData.driverPhone,
     prestationType: autocarData.prestationType,

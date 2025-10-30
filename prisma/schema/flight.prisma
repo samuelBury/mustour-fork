@@ -23,7 +23,7 @@ model Flight {
   arrivalLandingTime   String?
   arrivalInformation   String?
   arrivalLocationIATA   String?
-  flightNumber         String?
+  transportNumber         String?
   airline              String?
   aircraftType         String?
   totalSeats           Int?

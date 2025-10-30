@@ -23,7 +23,7 @@ model Autocar {
   autocarNumber        String?
   company              String?
   autocarType          String?
-  flightNumber         String?
+  transportNumber         String?
   driverName           String?
   driverPhone          String?
   prestationType       String?

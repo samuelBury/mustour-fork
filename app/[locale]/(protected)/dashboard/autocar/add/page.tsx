@@ -21,7 +21,7 @@ interface AddAutocarPageProps {
     departureDate?: string;
     arrivalDate?: string;
     departureGateTime?: string;
-    flightNumber?: string;
+    transportNumber?: string;
     departureTerminal?: string;
     tripId?: string;
     direction?: string;
@@ -47,7 +47,7 @@ const AddAutocarPage = async ({
     departureDate: searchParams?.departureDate || "",
     arrivalDate: searchParams?.arrivalDate || "",
     departureGateTime: searchParams?.departureGateTime || "",
-    flightNumber: searchParams?.flightNumber || "",
+    transportNumber: searchParams?.transportNumber || "",
     departureTerminal: searchParams?.departureTerminal || "",
   };
 
@@ -58,7 +58,11 @@ const AddAutocarPage = async ({
     "use server";
 
     try {
-      const result = await createAutocar(data, searchParams?.tripId, searchParams?.direction);
+      const result = await createAutocar(
+        data,
+        searchParams?.tripId,
+        searchParams?.direction
+      );
 
       if (result.success) {
         // If this was a temporary product, finalize it
@@ -100,12 +104,15 @@ const AddAutocarPage = async ({
       }}
     >
       <h1 className="text-2xl font-bold mb-6">
-        {isTemporary ? "Finaliser l'autocar temporaire" : "Ajouter un nouvel autocar"}
+        {isTemporary
+          ? "Finaliser l'autocar temporaire"
+          : "Ajouter un nouvel autocar"}
       </h1>
       {isTemporary && (
         <div className="bg-orange-100 border-l-4 border-orange-500 p-4 mb-6">
           <p className="text-orange-700">
-            Vous finalisez un produit temporaire. Les champs sont pré-remplis avec les données saisies.
+            Vous finalisez un produit temporaire. Les champs sont pré-remplis
+            avec les données saisies.
           </p>
         </div>
       )}

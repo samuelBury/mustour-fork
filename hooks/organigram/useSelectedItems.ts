@@ -14,7 +14,7 @@ export interface FlightTransferData {
   arrivalTime?: string;
   departureDate?: Date;
   arrivalDate?: Date;
-  flightNumber?: string;
+  transportNumber?: string;
   airline?: string;
 }
 
@@ -69,7 +69,7 @@ export function useSelectedItems(
           departureGateTime: item.arrivalLandingTime as string | undefined,
           departureDate: item.arrivalDate as Date | undefined,
           departureTerminal: item.arrivalTerminal as string | undefined,
-          flightNumber: item.flightNumber as string | undefined,
+          transportNumber: item.transportNumber as string | undefined,
           airline: item.airline as string | undefined,
         };
       } else {
@@ -80,7 +80,7 @@ export function useSelectedItems(
           departureGateTime: item.departureGateTime as string | undefined,
           departureTerminal: item.departureTerminal as string | undefined,
           departureDate: item.departureDate as Date | undefined,
-          flightNumber: item.flightNumber as string | undefined,
+          transportNumber: item.transportNumber as string | undefined,
           airline: item.airline as string | undefined,
         };
       }

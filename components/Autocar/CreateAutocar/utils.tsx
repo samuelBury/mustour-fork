@@ -63,7 +63,7 @@ export const departureFields: FieldConfig[] = [
     type: "text",
   },
   {
-    name: "flightNumber",
+    name: "transportNumber",
     label: "Numéro du vol",
     placeholder: "V00000",
     type: "text",

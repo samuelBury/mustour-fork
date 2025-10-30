@@ -10,7 +10,7 @@ interface SearchParams {
   company?: string | null;
   autocarNumber?: string | null;
   departureCountry?: string | null;
-  flightNumber?: string | null;
+  transportNumber?: string | null;
   departureTerminal?: string | null;
   departureGateTime?: string | null;
   excludeIds?: string[] | undefined;
@@ -27,7 +27,7 @@ export default {
     company,
     autocarNumber,
     departureCountry,
-    flightNumber,
+    transportNumber,
     departureTerminal,
     departureGateTime,
     excludeIds,
@@ -43,7 +43,7 @@ export default {
       autocarNumber,
       departureCountry,
       departureTerminal,
-      flightNumber,
+      transportNumber,
       departureGateTime,
       excludeIds,
     });
