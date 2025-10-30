@@ -87,7 +87,7 @@ export const AllotmentAgencyBlock = ({
     seatClass: "economy",
     category: "standard",
     basePrice: 0,
-    airportTax: 0,
+    tax: 0,
     quantityBase: 1,
     quantityMax: 0,
     baggages: [],

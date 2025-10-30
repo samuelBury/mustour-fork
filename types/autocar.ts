@@ -63,7 +63,7 @@ export const autocarAgencySeatSchema = z.object({
       invalid_type_error: "Le prix de base doit être un nombre",
     })
     .min(0, "Le prix ne peut pas être négatif"),
-  airportTax: z.coerce
+  tax: z.coerce
     .number({
       invalid_type_error: "La taxe d'aéroport doit être un nombre",
     })

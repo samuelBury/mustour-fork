@@ -77,7 +77,7 @@ export const flightAgencySeatSchema = z.object({
     })
     .min(0, "Le prix ne peut pas être négatif"),
   totalPrice: z.coerce.number().optional().nullable(),
-  airportTax: z.coerce
+  tax: z.coerce
     .number({
       invalid_type_error: "La taxe d'aéroport doit être un nombre",
     })
@@ -493,7 +493,7 @@ export interface FlightAgencySeat {
   seatClass: string;
   category: string;
   basePrice: number;
-  airportTax: number;
+  tax: number;
   sellingPrice: number;
   quantityBase: number;
   quantityMax: number;

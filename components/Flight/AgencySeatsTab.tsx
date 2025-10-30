@@ -333,7 +333,7 @@ const AgencySeatsTab: React.FC<AgencySeatsTabProps> = ({
                               {seat.basePrice?.toLocaleString("fr-FR")} €
                             </td>
                             <td className="py-2 px-3 text-center">
-                              {seat.airportTax?.toLocaleString("fr-FR")} €
+                              {seat.tax?.toLocaleString("fr-FR")} €
                             </td>
                             <td className="py-2 px-3 text-center font-medium">
                               {seat.sellingPrice?.toLocaleString("fr-FR")} €

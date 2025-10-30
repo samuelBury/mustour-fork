@@ -9,7 +9,7 @@ import { FlightFormData, FlightAgencySeatFormData } from "@/types/flight";
 import { SeatPurchaseData } from "@/types/seatPurchase";
 import Input from "@/components/Form/Input";
 
-interface AirportTaxCellProps {
+interface TaxCellProps {
   item: FlightAgencySeatFormData;
   index: number;
   control: Control<FlightFormData>;
@@ -20,7 +20,7 @@ interface AirportTaxCellProps {
   getValues?: UseFormGetValues<FlightFormData>;
 }
 
-export const AirportTaxCell = ({
+export const TaxCell = ({
   item,
   index,
   control,
@@ -29,7 +29,7 @@ export const AirportTaxCell = ({
   disabled,
   setValue,
   getValues,
-}: AirportTaxCellProps) => {
+}: TaxCellProps) => {
   // Récupérer la taxe d'aéroport depuis les achats si pas encore définie
   const purchaseTax = purchaseData?.getPurchaseCost
     ? purchaseData.getPurchaseCost(
@@ -37,12 +37,12 @@ export const AirportTaxCell = ({
         item.category,
         item.ageTypeId,
         item.isAllAges
-      ).airportTax
+      ).tax
     : 0;
 
   return (
     <Controller
-      name={`${fieldPrefix}.${index}.airportTax` as Path<FlightFormData>}
+      name={`${fieldPrefix}.${index}.tax` as Path<FlightFormData>}
       control={control}
       render={({ field }) => (
         <Input

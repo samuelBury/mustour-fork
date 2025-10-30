@@ -32,7 +32,7 @@ export default function AgenciesListItem({
     agency.autocarAgencySeats?.reduce(
       (sum: number, seat: AutocarAgencySeatFormData) => {
         // Calcul du "prix d'achat" par siège = prix de base + taxe d'aéroport
-        const pricePerSeat = Number(seat.basePrice) + Number(seat.airportTax);
+        const pricePerSeat = Number(seat.basePrice) + Number(seat.tax);
         return sum + pricePerSeat * Number(seat.quantity);
       },
       0
@@ -146,9 +146,8 @@ export default function AgenciesListItem({
           </thead>
           <tbody>
             {agency.autocarAgencySeats?.map((seat: any, index: number) => {
-              // Prix d'achat par siège = basePrice + airportTax
-              const pricePerSeat =
-                Number(seat.basePrice) + Number(seat.airportTax);
+              // Prix d'achat par siège = basePrice + tax
+              const pricePerSeat = Number(seat.basePrice) + Number(seat.tax);
               return (
                 <tr key={seat.id} className="bg-white">
                   <td className="p-2 border text-center font-medium">
@@ -177,7 +176,7 @@ export default function AgenciesListItem({
                     {Number(seat.basePrice).toFixed(2)} €
                   </td>
                   <td className="p-2 border text-center">
-                    {Number(seat.airportTax).toFixed(2)} €
+                    {Number(seat.tax).toFixed(2)} €
                   </td>
                   <td className="p-2 border text-center">
                     {pricePerSeat.toFixed(2)} €

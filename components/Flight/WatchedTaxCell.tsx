@@ -1,10 +1,10 @@
 import { Control, UseFormSetValue, UseFormGetValues } from "react-hook-form";
 import { FlightFormData, FlightAgencySeatFormData } from "@/types/flight";
 import { SeatPurchaseData } from "@/types/seatPurchase";
-import { AirportTaxCell } from "./AirportTaxCell";
+import { TaxCell } from "./TaxCell";
 import { useWatchedItem } from "@/hooks/flight/useWatchedItem";
 
-interface WatchedAirportTaxCellProps {
+interface WatchedTaxCellProps {
   item: FlightAgencySeatFormData;
   index: number;
   control: Control<FlightFormData>;
@@ -15,7 +15,7 @@ interface WatchedAirportTaxCellProps {
   getValues?: UseFormGetValues<FlightFormData>;
 }
 
-export const WatchedAirportTaxCell = ({
+export const WatchedTaxCell = ({
   item,
   index,
   control,
@@ -24,7 +24,7 @@ export const WatchedAirportTaxCell = ({
   disabled,
   setValue,
   getValues,
-}: WatchedAirportTaxCellProps) => {
+}: WatchedTaxCellProps) => {
   // Utiliser le hook pour obtenir les valeurs en temps réel
   const watchedItem = useWatchedItem({
     control,
@@ -34,7 +34,7 @@ export const WatchedAirportTaxCell = ({
   });
 
   return (
-    <AirportTaxCell
+    <TaxCell
       item={watchedItem}
       index={index}
       control={control}

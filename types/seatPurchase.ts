@@ -54,7 +54,7 @@ export const seatPurchaseItemSchema = z.object({
     })
     .min(0, "Le prix ne peut pas être négatif"),
   totalPrice: z.coerce.number().optional().nullable(),
-  airportTax: z.coerce
+  tax: z.coerce
     .number({
       invalid_type_error: "La taxe doit être un nombre",
     })
@@ -169,7 +169,7 @@ export const baggageTypeOptions = [
 
 export interface PurchaseCost {
   basePrice: number;
-  airportTax: number;
+  tax: number;
   totalCost: number;
   matchType:
     | "exact"

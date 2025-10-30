@@ -34,8 +34,8 @@ export const PriceByPaxCell = ({
     getValues(`${fieldPrefix}.${index}.basePrice` as Path<FlightFormData>) || 0
   );
 
-  const airportTax = Number(
-    getValues(`${fieldPrefix}.${index}.airportTax` as Path<FlightFormData>) || 0
+  const tax = Number(
+    getValues(`${fieldPrefix}.${index}.tax` as Path<FlightFormData>) || 0
   );
 
   return (
@@ -50,7 +50,7 @@ export const PriceByPaxCell = ({
             field.value !== null &&
             field.value !== ""
               ? (field.value as string | number)
-              : basePrice + airportTax
+              : basePrice + tax
           }
           type="number"
           step="0.01"
@@ -63,14 +63,14 @@ export const PriceByPaxCell = ({
 
             // Mise à jour du prix de base si setValue et getValues sont disponibles
             if (setValue && getValues && typeof newPrice === "number") {
-              const airportTax = Number(
+              const tax = Number(
                 getValues(
-                  `${fieldPrefix}.${index}.airportTax` as Path<FlightFormData>
+                  `${fieldPrefix}.${index}.tax` as Path<FlightFormData>
                 ) || 0
               );
               setValue(
                 `${fieldPrefix}.${index}.basePrice` as Path<FlightFormData>,
-                parseFloat((newPrice - airportTax).toFixed(2))
+                parseFloat((newPrice - tax).toFixed(2))
               );
             }
           }}

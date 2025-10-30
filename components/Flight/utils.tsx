@@ -13,17 +13,13 @@ import type { FlightAgencySeatFormData, FlightFormData } from "@/types/flight";
 import type { Path } from "react-hook-form";
 import { formatDate } from "@/utils/date";
 import { Column } from "@/types";
-import {
-  seatCategoryOptions,
-  seatClassOptions,
-  SeatPurchaseItem,
-} from "@/types/seatPurchase";
+import { seatCategoryOptions, SeatPurchaseItem } from "@/types/seatPurchase";
 import Button from "@/components/Button";
 import { BaggageSection } from "@/components/Flight/BaggageSection";
 import type { AgeType, FlightAgeType } from "@/types";
 import Image from "../Image/Image";
 import { WatchedPurchaseCostCell } from "./WatchedPurchaseCostCell";
-import { WatchedAirportTaxCell } from "./WatchedAirportTaxCell";
+import { WatchedTaxCell } from "./WatchedTaxCell";
 import { SeatPurchaseData } from "@/types/seatPurchase";
 import { ParamSettingLink } from "@/components/Links";
 import { WatchedPriceByPaxCell } from "./WatchedPriceByPaxCell";
@@ -248,14 +244,14 @@ const TotalPriceCell = ({
           ) || 1
         );
   const totalPrice = basePrice * quantity;
-  const airportTax = Number(getValues(`${prefix}.${index}.airportTax`) || 0);
+  const tax = Number(getValues(`${prefix}.${index}.tax`) || 0);
 
   const onTotalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newTotal = parseFloat(e.target.value);
     const newBase = quantity > 0 ? newTotal / quantity : 0;
     setValue(`${prefix}.${index}.basePrice`, parseFloat(newBase.toFixed(2)));
     setValue(`${prefix}.${index}.totalPrice`, newTotal);
-    setValue(`${prefix}.${index}.pricePerPax`, newBase + airportTax);
+    setValue(`${prefix}.${index}.pricePerPax`, newBase + tax);
   };
 
   return (
@@ -326,12 +322,10 @@ const BasePriceCell = ({
                 parseFloat((bp * quantity).toFixed(2))
               );
               // Mise à jour du prix par PAX
-              const airportTax = Number(
-                getValues(`${fieldPrefix}.${index}.airportTax`) || 0
-              );
+              const tax = Number(getValues(`${fieldPrefix}.${index}.tax`) || 0);
               setValue(
                 `${fieldPrefix}.${index}.pricePerPax`,
-                parseFloat((bp + airportTax).toFixed(2))
+                parseFloat((bp + tax).toFixed(2))
               );
             }}
             disabled={disabled}
@@ -714,10 +708,10 @@ export const allotmentColumns = ({
     ),
   },
   {
-    key: "airportTax",
+    key: "tax",
     header: "Taxe Aéroport",
     cell: (item, index) => (
-      <WatchedAirportTaxCell
+      <WatchedTaxCell
         item={item}
         index={index}
         control={control}
@@ -1036,12 +1030,12 @@ export const seatColumns = ({
       ),
   },
   {
-    key: "airportTax",
+    key: "tax",
     header: "Taxe Aéroport",
     cell: (_, index) =>
       editModes[seatPurchasesFields[index].id] ? (
         <Controller
-          name={`seatPurchases.${index}.airportTax`}
+          name={`seatPurchases.${index}.tax`}
           control={control}
           render={({ field }) => (
             <Input
@@ -1070,8 +1064,8 @@ export const seatColumns = ({
         />
       ) : (
         <span>
-          {seatPurchasesFields[index].airportTax != null
-            ? `${seatPurchasesFields[index].airportTax} €`
+          {seatPurchasesFields[index].tax != null
+            ? `${seatPurchasesFields[index].tax} €`
             : "-"}
         </span>
       ),
@@ -1331,10 +1325,10 @@ export const saleColumns = ({
     ),
   },
   {
-    key: "airportTax",
+    key: "tax",
     header: "Taxe Aéroport",
     cell: (item, index) => (
-      <WatchedAirportTaxCell
+      <WatchedTaxCell
         item={item}
         index={index}
         control={control}

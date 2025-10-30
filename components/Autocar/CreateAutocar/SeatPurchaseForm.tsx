@@ -47,7 +47,7 @@ const SeatPurchaseForm: React.FC<AgnosticSeatPurchaseFormProps> = ({
       seatClass: "economy",
       category: "standard",
       basePrice: 0,
-      airportTax: 0,
+      tax: 0,
       quantity: 1,
       baggage: [],
       seatBaggages: [],

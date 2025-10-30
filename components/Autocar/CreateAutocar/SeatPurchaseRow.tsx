@@ -53,10 +53,10 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
     defaultValue: item.basePrice || 0,
   });
 
-  const airportTax = useWatch({
+  const tax = useWatch({
     control,
-    name: `seatPurchases.${index}.airportTax`,
-    defaultValue: item.airportTax || 0,
+    name: `seatPurchases.${index}.tax`,
+    defaultValue: item.tax || 0,
   });
 
   const quantity = useWatch({
@@ -73,12 +73,12 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
 
   // Calculer les prix automatiquement
   useEffect(() => {
-    const calculatedPricePerPax = Number(basePrice) + Number(airportTax);
+    const calculatedPricePerPax = Number(basePrice) + Number(tax);
     setPricePerPax(calculatedPricePerPax);
 
     const calculatedTotalPrice = calculatedPricePerPax * Number(quantity);
     setTotalPrice(calculatedTotalPrice);
-  }, [basePrice, airportTax, quantity]);
+  }, [basePrice, tax, quantity]);
 
   // Formater la date
   const formattedDate = item.date
@@ -154,15 +154,15 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
           <Input
             type="number"
             step={0.01}
-            {...register(`seatPurchases.${index}.airportTax`)}
+            {...register(`seatPurchases.${index}.tax`)}
             className={`w-full p-2 border rounded text-center ${getFieldClass(
-              "airportTax"
+              "tax"
             )} `}
             disabled={!editMode}
           />
-          {errors.seatPurchases?.[index]?.airportTax && (
+          {errors.seatPurchases?.[index]?.tax && (
             <p className="text-red-500 text-sm">
-              {errors.seatPurchases?.[index]?.airportTax?.message}
+              {errors.seatPurchases?.[index]?.tax?.message}
             </p>
           )}
         </td>
@@ -250,7 +250,7 @@ const SeatPurchaseRow: React.FC<SeatPurchaseRowProps> = ({
                     seatClass: "economy",
                     category: "standard",
                     basePrice: 0,
-                    airportTax: 0,
+                    tax: 0,
                     quantity: 1,
                     baggage: [],
                     seatBaggages: [],

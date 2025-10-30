@@ -257,7 +257,7 @@ export default function AgencyForm({
                           {seat.basePrice} €
                         </div>
                         <div className="text-center border-r border-gray-300 rounded-md p-2">
-                          {seat.airportTax} €
+                          {seat.tax} €
                         </div>
                         <div className="text-center border-r border-gray-300 rounded-md p-2"></div>
                         <div className="text-center border-r border-gray-300 rounded-md p-2">
@@ -271,11 +271,10 @@ export default function AgencyForm({
                                   seatClass: seat.seatClass,
                                   category: seat.category,
                                   basePrice: seat.basePrice,
-                                  airportTax: seat.airportTax,
+                                  tax: seat.tax,
                                   quantityBase: 0,
                                   seatPurchaseId: seat.id,
-                                  sellingPrice:
-                                    seat.basePrice + seat.airportTax,
+                                  sellingPrice: seat.basePrice + seat.tax,
                                   id: seat.id,
                                 })
                               }
@@ -410,7 +409,7 @@ export default function AgencyForm({
                                   type="number"
                                   step="0.01"
                                   {...register(
-                                    `flightAgencySeats.${fieldIndex}.airportTax`,
+                                    `flightAgencySeats.${fieldIndex}.tax`,
                                     {
                                       valueAsNumber: true,
                                     }
@@ -420,11 +419,11 @@ export default function AgencyForm({
                                   min={0}
                                 />
                                 {errors.flightAgencySeats?.[fieldIndex]
-                                  ?.airportTax && (
+                                  ?.tax && (
                                   <span className="text-red-500 text-xs">
                                     {
-                                      errors.flightAgencySeats[fieldIndex]
-                                        .airportTax.message
+                                      errors.flightAgencySeats[fieldIndex].tax
+                                        .message
                                     }
                                   </span>
                                 )}

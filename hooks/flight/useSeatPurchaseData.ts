@@ -55,7 +55,7 @@ const createPurchaseCostResult = (
   if (!purchase) {
     return {
       basePrice: 0,
-      airportTax: 0,
+      tax: 0,
       totalCost: 0,
       matchType: "none",
     };
@@ -63,8 +63,8 @@ const createPurchaseCostResult = (
 
   return {
     basePrice: purchase.basePrice || 0,
-    airportTax: purchase.airportTax || 0,
-    totalCost: (purchase.basePrice || 0) + (purchase.airportTax || 0),
+    tax: purchase.tax || 0,
+    totalCost: (purchase.basePrice || 0) + (purchase.tax || 0),
     matchType,
     sourcePurchaseId: purchase.id,
   };

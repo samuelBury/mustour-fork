@@ -88,7 +88,7 @@ model FlightAgencySeat {
   seatClass      String?
   category       String?
   basePrice      Float?
-  airportTax     Float?
+  tax     Float?
   sellingPrice   Float?
   clientType     String?
   quantityBase   Int?
@@ -164,7 +164,7 @@ model SeatPurchase {
   seatClass          String
   category           String
   basePrice          Float
-  airportTax         Float
+  tax         Float
   quantity           Int
   date               DateTime?
   currency           String              @default("EUR")
