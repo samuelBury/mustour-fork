@@ -7,6 +7,7 @@ import BlockTitle from "@/components/BlockTitle";
 import Button from "@/components/Button";
 import ClientForm from "@/components/Reservation/ClientForm";
 import { TripSelector } from "@/components/Reservation/TripSelector";
+import FlightSearchBlock from "@/components/Reservation/FlightSearchBlock";
 import { Save, ArrowLeft, MapPin, Calendar } from "lucide-react";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
 import { format } from "date-fns";
@@ -80,6 +81,8 @@ export default function ReservationForm({
       </div>
 
       <form onSubmit={handleSubmit}>
+        <FlightSearchBlock />
+
         <BlockTitle
           title={selectedTrip ? selectedTrip.name : "Nouvelle Réservation"}
           icon={<MapPin className="w-5 h-5" />}

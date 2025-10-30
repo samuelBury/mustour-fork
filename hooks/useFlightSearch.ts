@@ -1,0 +1,91 @@
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  flightSearchSchema,
+  FlightSearchFormData,
+  TripType,
+} from "@/types/reservation/flightSearch";
+
+export const useFlightSearch = () => {
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<FlightSearchFormData>({
+    resolver: zodResolver(flightSearchSchema),
+    defaultValues: {
+      departure: "",
+      arrival: "",
+      tripType: "ALLER_RETOUR",
+      adults: 1,
+      childrens: 0,
+      childrenAges: [],
+      departureDate: "",
+      returnDate: "",
+    },
+  });
+
+  const tripType = watch("tripType");
+  const adults = watch("adults");
+  const childrens = watch("childrens");
+  const childrenAges = watch("childrenAges");
+
+  const handleAdultsChange = (value: number) => {
+    setValue("adults", value, { shouldValidate: true });
+  };
+
+  const handleChildrenChange = (value: number) => {
+    setValue("childrens", value, { shouldValidate: true });
+
+    // Adjust childrenAges array based on new children count
+    const currentAges = childrenAges || [];
+    if (value > currentAges.length) {
+      // Add new age slots (default to 0)
+      const newAges = [
+        ...currentAges,
+        ...Array(value - currentAges.length).fill(0),
+      ];
+      setValue("childrenAges", newAges, { shouldValidate: true });
+    } else if (value < currentAges.length) {
+      // Remove excess age slots
+      setValue("childrenAges", currentAges.slice(0, value), {
+        shouldValidate: true,
+      });
+    }
+  };
+
+  const handleChildAgeChange = (index: number, age: number) => {
+    const newAges = [...(childrenAges || [])];
+    newAges[index] = age;
+    setValue("childrenAges", newAges, { shouldValidate: true });
+  };
+
+  const handleTripTypeChange = (type: TripType) => {
+    setValue("tripType", type, { shouldValidate: true });
+    if (type === "ALLER_SIMPLE") {
+      setValue("returnDate", "", { shouldValidate: true });
+    }
+  };
+
+  const onSubmit = (data: FlightSearchFormData) => {
+    // This will be used later when implementing the search functionality
+    console.log("Flight search data:", data);
+  };
+
+  return {
+    register,
+    handleSubmit: handleSubmit(onSubmit),
+    errors,
+    tripType,
+    adults,
+    childrens,
+    childrenAges,
+    handleAdultsChange,
+    handleChildrenChange,
+    handleChildAgeChange,
+    handleTripTypeChange,
+    setValue,
+  };
+};
