@@ -80,8 +80,8 @@ const formatTripData = (data: {
           departureGateTime: flight.flight.departureGateTime,
           arrivalGateTime: flight.flight.arrivalLandingTime,
           direction: formatDirection(flight.direction),
-          departureAirport: flight.flight.departureAirport,
-          arrivalAirport: flight.flight.arrivalAirport,
+          departureLocation: flight.flight.departureLocation,
+          arrivalLocation: flight.flight.arrivalLocation,
           pax: flight.flight.totalSeats,
           // Ajouter les transferts liés
           linkedTransfers: flight.linkedTransfers

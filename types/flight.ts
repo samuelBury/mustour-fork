@@ -46,16 +46,16 @@ export const flightStopoverSchema = z.object({
   dbId: z.string().optional(),
   departureCountry: z.string().min(1, "Le pays de départ est requis"),
   departureCity: z.string().min(1, "La ville de départ est requise"),
-  departureAirport: z.string().min(1, "L'aéroport de départ est requis"),
-  departureAirportIATA: z.string().optional(),
+  departureLocation: z.string().min(1, "L'aéroport de départ est requis"),
+  departureLocationIATA: z.string().optional(),
   departureTerminal: z.string().optional(),
   departureDate: z.string().min(1, "La date de départ est requise"),
   departureTime: z.string().min(1, "L'heure de départ est requise"),
   departureInformation: z.string().optional(),
   arrivalCountry: z.string().min(1, "Le pays d'arrivée est requis"),
   arrivalCity: z.string().min(1, "La ville d'arrivée est requise"),
-  arrivalAirport: z.string().min(1, "L'aéroport d'arrivée est requis"),
-  arrivalAirportIATA: z.string().optional(),
+  arrivalLocation: z.string().min(1, "L'aéroport d'arrivée est requis"),
+  arrivalLocationIATA: z.string().optional(),
   arrivalTerminal: z.string().optional(),
   arrivalDate: z.string().min(1, "La date d'arrivée est requise"),
   arrivalTime: z.string().min(1, "L'heure d'arrivée est requise"),
@@ -155,12 +155,12 @@ export const flightRaw = z.object({
       required_error: "La ville de départ est requise",
     })
     .min(1, "La ville de départ est requise"),
-  departureAirport: z
+  departureLocation: z
     .string({
       required_error: "L'aéroport de départ est requis",
     })
     .min(1, "L'aéroport de départ est requis"),
-  departureAirportIATA: z.string().optional(),
+  departureLocationIATA: z.string().optional(),
   departureTerminal: z.string().optional(),
   departureDate: z
     .string({
@@ -187,12 +187,12 @@ export const flightRaw = z.object({
       required_error: "La ville d'arrivée est requise",
     })
     .min(1, "La ville d'arrivée est requise"),
-  arrivalAirport: z
+  arrivalLocation: z
     .string({
       required_error: "L'aéroport d'arrivée est requis",
     })
     .min(1, "L'aéroport d'arrivée est requis"),
-  arrivalAirportIATA: z.string().optional(),
+  arrivalLocationIATA: z.string().optional(),
   arrivalTerminal: z.string().optional(),
   arrivalDate: z
     .string({

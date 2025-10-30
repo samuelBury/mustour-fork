@@ -234,13 +234,13 @@ const FlightForm = ({
           flightInfo={{
             departureCountry: watch("departureCountry"),
             departureCity: watch("departureCity"),
-            departureAirport: watch("departureAirport"),
+            departureLocation: watch("departureLocation"),
             departureTerminal: watch("departureTerminal"),
             departureDate: watch("departureDate"),
             departureTime: watch("departureTime"),
             arrivalCountry: watch("arrivalCountry"),
             arrivalCity: watch("arrivalCity"),
-            arrivalAirport: watch("arrivalAirport"),
+            arrivalLocation: watch("arrivalLocation"),
             arrivalTerminal: watch("arrivalTerminal"),
             arrivalDate: watch("arrivalDate"),
             arrivalTime: watch("arrivalTime"),
@@ -267,13 +267,13 @@ const FlightForm = ({
       <FlightInfo
         departureCountry={watch("departureCountry")}
         departureCity={watch("departureCity")}
-        departureAirport={watch("departureAirport")}
+        departureLocation={watch("departureLocation")}
         departureTerminal={watch("departureTerminal")}
         departureDate={watch("departureDate")}
         departureTime={watch("departureTime")}
         arrivalCountry={watch("arrivalCountry")}
         arrivalCity={watch("arrivalCity")}
-        arrivalAirport={watch("arrivalAirport")}
+        arrivalLocation={watch("arrivalLocation")}
         arrivalTerminal={watch("arrivalTerminal")}
         arrivalDate={watch("arrivalDate")}
         arrivalTime={watch("arrivalTime")}

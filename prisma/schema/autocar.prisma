@@ -12,7 +12,7 @@ model Autocar {
   departureGateTime    String?
   departureGatePlace   String?
   departureInformation String?
-  departureAirportIATA String?
+  departureLocationIATA String?
   arrivalCountry       String?
   arrivalCity          String?
   arrivalStation       String?
@@ -120,16 +120,16 @@ model AutocarStopover {
   autocarId            String
   departureCountry     String
   departureCity        String
-  departureAirport     String
-  departureAirportIATA String?
+  departureLocation     String
+  departureLocationIATA String?
   departureTerminal    String?
   departureDate        DateTime
   departureTime        String
   departureInformation String?
   arrivalCountry       String
   arrivalCity          String
-  arrivalAirport       String
-  arrivalAirportIATA   String?
+  arrivalLocation       String
+  arrivalLocationIATA   String?
   arrivalTerminal      String?
   arrivalDate          DateTime
   arrivalTime          String

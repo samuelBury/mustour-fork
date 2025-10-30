@@ -16,8 +16,8 @@ interface TripSubmitResult {
 }
 
 interface FlightTransferData {
-  departureAirport?: string;
-  arrivalAirport?: string;
+  departureLocation?: string;
+  arrivalLocation?: string;
   departureCity?: string;
   arrivalCity?: string;
   departureGateTime?: string;
@@ -184,8 +184,8 @@ export default function OrganigrammeModal({
       {temporaryItem && (
         <div className="mb-4 p-4 bg-orange-100 border-l-4 border-orange-500 rounded">
           <p className="text-orange-700">
-            <strong>Produit temporaire</strong> : Les champs sont pré-remplis avec vos données.
-            Cliquez sur "Créer" pour finaliser ce produit.
+            <strong>Produit temporaire</strong> : Les champs sont pré-remplis
+            avec vos données. Cliquez sur "Créer" pour finaliser ce produit.
           </p>
         </div>
       )}
@@ -262,7 +262,7 @@ export default function OrganigrammeModal({
           onSubmitTrip={onSubmitTrip}
           defaultValues={
             temporaryItem?.temporaryData
-              ? temporaryItem.temporaryData as FlightTransferData
+              ? (temporaryItem.temporaryData as FlightTransferData)
               : linkedFlightData
           } // Passer les données temporaires ou du vol
           temporaryProductId={temporaryItem?.id}

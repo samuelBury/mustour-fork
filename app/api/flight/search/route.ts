@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     const query = searchParams.get("q");
     const departureCountry = searchParams.get("departureCountry");
     const departureCity = searchParams.get("departureCity");
-    const departureAirport = searchParams.get("departureAirport");
+    const departureLocation = searchParams.get("departureLocation");
     const arrivalCity = searchParams.get("arrivalCity");
     const departureDate = searchParams.get("departureDate");
     const arrivalDate = searchParams.get("arrivalDate");
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
       query,
       departureCountry,
       departureCity,
-      departureAirport,
+      departureLocation,
       arrivalCity,
       departureDate,
       arrivalDate,
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
       query,
       organizationId: user.organizationId,
       departureCity,
-      departureAirport,
+      departureLocation,
       arrivalCity,
       departureDate,
       arrivalDate,

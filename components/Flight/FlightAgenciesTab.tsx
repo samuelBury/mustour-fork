@@ -358,13 +358,13 @@ export default function FlightAgenciesTab({
       <FlightInfo
         departureCountry={flight.departureCountry}
         departureCity={flight.departureCity}
-        departureAirport={flight.departureAirport}
+        departureLocation={flight.departureLocation}
         departureTerminal={flight.departureTerminal}
         departureDate={flight.departureDate}
         departureTime={flight.departureTime}
         arrivalCountry={flight.arrivalCountry}
         arrivalCity={flight.arrivalCity}
-        arrivalAirport={flight.arrivalAirport}
+        arrivalLocation={flight.arrivalLocation}
         arrivalTerminal={flight.arrivalTerminal}
         arrivalDate={flight.arrivalDate}
         arrivalTime={flight.arrivalTime}

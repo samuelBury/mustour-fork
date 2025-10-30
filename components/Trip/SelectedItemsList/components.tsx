@@ -141,10 +141,10 @@ export const TableRow = ({
         <CategoryImage section={item.section} item={item} />
       </td>
       <td className="p-2 border">{getCityDisplay(item, "departure")}</td>
-      <td className="p-2 border">{(item.departureAirport as string) || ""}</td>
+      <td className="p-2 border">{(item.departureLocation as string) || ""}</td>
       <td className="p-2 border text-center">➡️</td>
       <td className="p-2 border">{getCityDisplay(item, "arrival")}</td>
-      <td className="p-2 border">{(item.arrivalAirport as string) || ""}</td>
+      <td className="p-2 border">{(item.arrivalLocation as string) || ""}</td>
       <td className="p-2 border">
         {item.section === "transport" ? (
           <div className="flex justify-center">

@@ -101,7 +101,7 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
           </LabelBlock>
           <LabelBlock label="Aéroport">
             <div className="p-2 bg-gray-50 rounded">
-              {getStringValue(item.departureAirport)}
+              {getStringValue(item.departureLocation)}
             </div>
           </LabelBlock>
           <LabelBlock label="Date et heure">
@@ -131,7 +131,7 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
           </LabelBlock>
           <LabelBlock label="Aéroport">
             <div className="p-2 bg-gray-50 rounded">
-              {getStringValue(item.arrivalAirport)}
+              {getStringValue(item.arrivalLocation)}
             </div>
           </LabelBlock>
           <LabelBlock label="Date et heure">

@@ -5,24 +5,24 @@ model Flight {
   updatedAt            DateTime           @updatedAt
   departureCountry     String?
   departureCity        String?
-  departureAirport     String?
+  departureLocation     String?
   departureTerminal    String?
   departureDate        DateTime?
   departureTime        String?
   departureGateTime    String?
   departureGatePlace   String?
   departureInformation String?
-  departureAirportIATA String?
+  departureLocationIATA String?
   arrivalCountry       String?
   arrivalCity          String?
-  arrivalAirport       String?
+  arrivalLocation       String?
   arrivalTerminal      String?
   arrivalDate          DateTime?
   arrivalTime          String?
   arrivalGMT           String?
   arrivalLandingTime   String?
   arrivalInformation   String?
-  arrivalAirportIATA   String?
+  arrivalLocationIATA   String?
   flightNumber         String?
   airline              String?
   aircraftType         String?
@@ -134,16 +134,16 @@ model FlightStopover {
   flightId             String
   departureCountry     String
   departureCity        String
-  departureAirport     String
-  departureAirportIATA String?
+  departureLocation     String
+  departureLocationIATA String?
   departureTerminal    String?
   departureDate        DateTime
   departureTime        String
   departureInformation String?
   arrivalCountry       String
   arrivalCity          String
-  arrivalAirport       String
-  arrivalAirportIATA   String?
+  arrivalLocation       String
+  arrivalLocationIATA   String?
   arrivalTerminal      String?
   arrivalDate          DateTime
   arrivalTime          String

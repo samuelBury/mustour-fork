@@ -48,10 +48,10 @@ function convertTemporaryToOrganigrammeItem(
     // Map flight fields for display
     item.departureCountry = temp.searchData.departureCountry as string;
     item.departureCity = temp.searchData.departureCity as string;
-    item.departureAirport = temp.searchData.departureAirport as string;
+    item.departureLocation = temp.searchData.departureLocation as string;
     item.arrivalCountry = temp.searchData.arrivalCountry as string;
     item.arrivalCity = temp.searchData.arrivalCity as string;
-    item.arrivalAirport = temp.searchData.arrivalAirport as string;
+    item.arrivalLocation = temp.searchData.arrivalLocation as string;
     item.departureDate = temp.searchData.departureDate as any;
     item.arrivalDate = temp.searchData.arrivalDate as any;
     item.departureTime = temp.searchData.departureTime as string;

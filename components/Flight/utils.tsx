@@ -80,13 +80,13 @@ export const departureFields: FieldConfig[] = [
     type: "text",
   },
   {
-    name: "departureAirport",
+    name: "departureLocation",
     label: "Aéroport de Départ",
     placeholder: "Charles de Gaulle",
     type: "text",
   },
   {
-    name: "departureAirportIATA",
+    name: "departureLocationIATA",
     label: "Code IATA de Départ",
     placeholder: "CDG",
     type: "text",
@@ -142,14 +142,14 @@ export const arrivalFields: FieldConfig[] = [
     required: true,
   },
   {
-    name: "arrivalAirport",
+    name: "arrivalLocation",
     label: "Aéroport d'Arrivée",
     placeholder: "Fiumicino",
     type: "text",
     required: true,
   },
   {
-    name: "arrivalAirportIATA",
+    name: "arrivalLocationIATA",
     label: "Code IATA d'Arrivée",
     placeholder: "FCO",
     type: "text",

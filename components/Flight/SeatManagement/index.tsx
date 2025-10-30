@@ -50,13 +50,13 @@ interface SeatManagementProps {
   flightInfo?: {
     departureCountry: string;
     departureCity: string;
-    departureAirport: string;
+    departureLocation: string;
     departureTerminal: string;
     departureDate: string;
     departureTime: string;
     arrivalCountry: string;
     arrivalCity: string;
-    arrivalAirport: string;
+    arrivalLocation: string;
     arrivalTerminal: string;
     arrivalDate: string;
     arrivalTime: string;
@@ -345,13 +345,13 @@ const SeatManagement = ({
         <FlightInfo
           departureCountry={flightInfo.departureCountry}
           departureCity={flightInfo.departureCity}
-          departureAirport={flightInfo.departureAirport}
+          departureLocation={flightInfo.departureLocation}
           departureTerminal={flightInfo.departureTerminal}
           departureDate={flightInfo.departureDate}
           departureTime={flightInfo.departureTime}
           arrivalCountry={flightInfo.arrivalCountry}
           arrivalCity={flightInfo.arrivalCity}
-          arrivalAirport={flightInfo.arrivalAirport}
+          arrivalLocation={flightInfo.arrivalLocation}
           arrivalTerminal={flightInfo.arrivalTerminal}
           arrivalDate={flightInfo.arrivalDate}
           arrivalTime={flightInfo.arrivalTime}

@@ -32,8 +32,8 @@ interface TripSubmitResult {
 }
 
 interface FlightTransferData {
-  departureAirport?: string;
-  arrivalAirport?: string;
+  departureLocation?: string;
+  arrivalLocation?: string;
   departureCity?: string;
   arrivalCity?: string;
   departureGateTime?: string;
@@ -72,8 +72,8 @@ const typeConfig = {
     itemRenderer: (item: OrganigrammeItem) => (
       <>
         <p className="font-medium">
-          {item.departureCity as string} ({item.departureAirport as string}) →{" "}
-          {item.arrivalCity as string} ({item.arrivalAirport as string})
+          {item.departureCity as string} ({item.departureLocation as string}) →{" "}
+          {item.arrivalCity as string} ({item.arrivalLocation as string})
         </p>
         <p className="text-sm text-gray-600">
           {item.airline as string} {item.flightNumber as string} |{" "}
@@ -99,7 +99,7 @@ const typeConfig = {
         placeholder: "Ville de départ",
       },
       {
-        id: "departureAirport",
+        id: "departureLocation",
         label: "Aéroport de départ",
         type: "text",
         placeholder: "Aéroport de départ",

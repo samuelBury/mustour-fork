@@ -71,9 +71,9 @@ export const autocarService = {
                     data: stopovers.map((stopover) => ({
                       departureCountry: stopover.departureCountry,
                       departureCity: stopover.departureCity,
-                      departureAirport: stopover.departureAirport,
-                      departureAirportIATA:
-                        stopover.departureAirportIATA || null,
+                      departureLocation: stopover.departureLocation,
+                      departureLocationIATA:
+                        stopover.departureLocationIATA || null,
                       departureTerminal: stopover.departureTerminal || null,
                       departureDate: new Date(
                         `${stopover.departureDate}T${stopover.departureTime}`
@@ -83,8 +83,8 @@ export const autocarService = {
                         stopover.departureInformation || null,
                       arrivalCountry: stopover.arrivalCountry,
                       arrivalCity: stopover.arrivalCity,
-                      arrivalAirport: stopover.arrivalAirport,
-                      arrivalAirportIATA: stopover.arrivalAirportIATA || null,
+                      arrivalLocation: stopover.arrivalLocation,
+                      arrivalLocationIATA: stopover.arrivalLocationIATA || null,
                       arrivalTerminal: stopover.arrivalTerminal || null,
                       arrivalDate: new Date(
                         `${stopover.arrivalDate}T${stopover.arrivalTime}`
@@ -611,16 +611,16 @@ export const autocarService = {
           data: {
             departureCountry: s.departureCountry,
             departureCity: s.departureCity,
-            departureAirport: s.departureAirport,
-            departureAirportIATA: s.departureAirportIATA || null,
+            departureLocation: s.departureLocation,
+            departureLocationIATA: s.departureLocationIATA || null,
             departureTerminal: s.departureTerminal || null,
             departureDate: depDate,
             departureTime: s.departureTime,
             departureInformation: s.departureInformation || null,
             arrivalCountry: s.arrivalCountry,
             arrivalCity: s.arrivalCity,
-            arrivalAirport: s.arrivalAirport,
-            arrivalAirportIATA: s.arrivalAirportIATA || null,
+            arrivalLocation: s.arrivalLocation,
+            arrivalLocationIATA: s.arrivalLocationIATA || null,
             arrivalTerminal: s.arrivalTerminal || null,
             arrivalDate: arrDate,
             arrivalTime: s.arrivalTime,
@@ -634,16 +634,16 @@ export const autocarService = {
           data: stopoversToCreate.map((s) => ({
             departureCountry: s.departureCountry,
             departureCity: s.departureCity,
-            departureAirport: s.departureAirport,
-            departureAirportIATA: s.departureAirportIATA || null,
+            departureLocation: s.departureLocation,
+            departureLocationIATA: s.departureLocationIATA || null,
             departureTerminal: s.departureTerminal || null,
             departureDate: new Date(`${s.departureDate}T${s.departureTime}`),
             departureTime: s.departureTime,
             departureInformation: s.departureInformation || null,
             arrivalCountry: s.arrivalCountry,
             arrivalCity: s.arrivalCity,
-            arrivalAirport: s.arrivalAirport,
-            arrivalAirportIATA: s.arrivalAirportIATA || null,
+            arrivalLocation: s.arrivalLocation,
+            arrivalLocationIATA: s.arrivalLocationIATA || null,
             arrivalTerminal: s.arrivalTerminal || null,
             arrivalDate: new Date(`${s.arrivalDate}T${s.arrivalTime}`),
             arrivalTime: s.arrivalTime,

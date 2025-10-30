@@ -16,10 +16,10 @@ interface AddFlightPageProps {
   searchParams: Promise<{
     departureCountry?: string;
     departureCity?: string;
-    departureAirport?: string;
+    departureLocation?: string;
     arrivalCountry?: string;
     arrivalCity?: string;
-    arrivalAirport?: string;
+    arrivalLocation?: string;
     departureDate?: string;
     arrivalDate?: string;
     departureTime?: string;
@@ -47,10 +47,10 @@ const AddFlightPage = async ({
   const initialData: Partial<FlightFormData> = {
     departureCountry: searchParams?.departureCountry || "",
     departureCity: searchParams?.departureCity || "",
-    departureAirport: searchParams?.departureAirport || "",
+    departureLocation: searchParams?.departureLocation || "",
     arrivalCountry: searchParams?.arrivalCountry || "",
     arrivalCity: searchParams?.arrivalCity || "",
-    arrivalAirport: searchParams?.arrivalAirport || "",
+    arrivalLocation: searchParams?.arrivalLocation || "",
     departureDate: searchParams?.departureDate || "",
     arrivalDate: searchParams?.arrivalDate || "",
     departureTime: searchParams?.departureTime || "",
@@ -68,7 +68,11 @@ const AddFlightPage = async ({
     "use server";
 
     try {
-      const result = await createFlight(data, data.tripId || searchParams?.tripId, data.direction || searchParams?.direction);
+      const result = await createFlight(
+        data,
+        data.tripId || searchParams?.tripId,
+        data.direction || searchParams?.direction
+      );
 
       if (result.success) {
         // If this was a temporary product, finalize it
@@ -115,7 +119,8 @@ const AddFlightPage = async ({
       {isTemporary && (
         <div className="bg-orange-100 border-l-4 border-orange-500 p-4 mb-6">
           <p className="text-orange-700">
-            Vous finalisez un produit temporaire. Les champs sont pré-remplis avec les données saisies.
+            Vous finalisez un produit temporaire. Les champs sont pré-remplis
+            avec les données saisies.
           </p>
         </div>
       )}

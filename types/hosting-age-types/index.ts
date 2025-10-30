@@ -17,10 +17,10 @@ export type Flight = {
   id: string;
   departureCity: string | null;
   departureCountry: string | null;
-  departureAirport: string | null;
+  departureLocation: string | null;
   arrivalCity: string | null;
   arrivalCountry: string | null;
-  arrivalAirport: string | null;
+  arrivalLocation: string | null;
   departureDate: Date | null;
   arrivalDate: Date | null;
   airline: string | null;

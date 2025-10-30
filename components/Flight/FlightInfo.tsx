@@ -56,7 +56,7 @@ const FlightItinerary = ({
   // Informations de départ
   departureCountry,
   departureCity,
-  departureAirport,
+  departureLocation,
   departureTerminal,
   departureDate,
   departureTime,
@@ -64,7 +64,7 @@ const FlightItinerary = ({
   // Informations d'arrivée
   arrivalCountry,
   arrivalCity,
-  arrivalAirport,
+  arrivalLocation,
   arrivalTerminal,
   arrivalDate,
   arrivalTime,
@@ -78,13 +78,13 @@ const FlightItinerary = ({
 }: {
   departureCountry: string;
   departureCity: string;
-  departureAirport: string;
+  departureLocation: string;
   departureTerminal: string;
   departureDate: string;
   departureTime: string;
   arrivalCountry: string;
   arrivalCity: string;
-  arrivalAirport: string;
+  arrivalLocation: string;
   arrivalTerminal: string;
   arrivalDate: string;
   arrivalTime: string;
@@ -100,7 +100,7 @@ const FlightItinerary = ({
         date={departureDate}
         country={departureCountry}
         city={departureCity}
-        airport={departureAirport}
+        airport={departureLocation}
         terminal={departureTerminal}
         align="center"
       />
@@ -115,7 +115,7 @@ const FlightItinerary = ({
         date={arrivalDate}
         country={arrivalCountry}
         city={arrivalCity}
-        airport={arrivalAirport}
+        airport={arrivalLocation}
         terminal={arrivalTerminal}
         align="center"
       />

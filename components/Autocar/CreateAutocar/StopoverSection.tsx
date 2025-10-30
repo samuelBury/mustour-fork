@@ -98,11 +98,11 @@ const StopoverSection: React.FC<StopoverSectionProps> = ({
                 <LabelBlock
                   className={{ label: colorLabelBlock }}
                   label="Aéroport Arrivée"
-                  error={errors?.stopovers?.[index]?.arrivalAirport?.message}
+                  error={errors?.stopovers?.[index]?.arrivalLocation?.message}
                 >
                   <Input
                     type="text"
-                    {...register(`stopovers.${index}.arrivalAirport` as const)}
+                    {...register(`stopovers.${index}.arrivalLocation` as const)}
                     placeholder="Charles de Gaulle"
                     className="w-full"
                   />
@@ -112,13 +112,13 @@ const StopoverSection: React.FC<StopoverSectionProps> = ({
                   className={{ label: colorLabelBlock }}
                   label="Code IATA Arrivée"
                   error={
-                    errors?.stopovers?.[index]?.arrivalAirportIATA?.message
+                    errors?.stopovers?.[index]?.arrivalLocationIATA?.message
                   }
                 >
                   <Input
                     type="text"
                     {...register(
-                      `stopovers.${index}.arrivalAirportIATA` as const
+                      `stopovers.${index}.arrivalLocationIATA` as const
                     )}
                     placeholder="CDG"
                     className="w-full"
@@ -217,12 +217,12 @@ const StopoverSection: React.FC<StopoverSectionProps> = ({
                 <LabelBlock
                   className={{ label: colorLabelBlock }}
                   label="Aéroport Départ"
-                  error={errors?.stopovers?.[index]?.departureAirport?.message}
+                  error={errors?.stopovers?.[index]?.departureLocation?.message}
                 >
                   <Input
                     type="text"
                     {...register(
-                      `stopovers.${index}.departureAirport` as const
+                      `stopovers.${index}.departureLocation` as const
                     )}
                     placeholder="Fiumicino"
                     className="w-full"
@@ -233,13 +233,13 @@ const StopoverSection: React.FC<StopoverSectionProps> = ({
                   className={{ label: colorLabelBlock }}
                   label="Code IATA Départ"
                   error={
-                    errors?.stopovers?.[index]?.departureAirportIATA?.message
+                    errors?.stopovers?.[index]?.departureLocationIATA?.message
                   }
                 >
                   <Input
                     type="text"
                     {...register(
-                      `stopovers.${index}.departureAirportIATA` as const
+                      `stopovers.${index}.departureLocationIATA` as const
                     )}
                     placeholder="FCO"
                     className="w-full"
@@ -336,12 +336,12 @@ const StopoverSection: React.FC<StopoverSectionProps> = ({
             append({
               departureCountry: "",
               departureCity: "",
-              departureAirport: "",
+              departureLocation: "",
               departureDate: "",
               departureTime: "",
               arrivalCountry: "",
               arrivalCity: "",
-              arrivalAirport: "",
+              arrivalLocation: "",
               arrivalDate: "",
               arrivalTime: "",
               hasBaggageTransfer: true,

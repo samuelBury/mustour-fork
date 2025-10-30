@@ -3,8 +3,8 @@ import { OrganigrammeItem } from "@/types/trip";
 import { useOrganigramme } from "@/contexts/OrganigrammeContext";
 
 export interface FlightTransferData {
-  departureAirport?: string;
-  arrivalAirport?: string;
+  departureLocation?: string;
+  arrivalLocation?: string;
   departureCity?: string;
   arrivalCity?: string;
   departureGateTime?: string;
@@ -64,7 +64,7 @@ export function useSelectedItems(
       if (isOutbound) {
         // Vol ALLER -> Transfert à l'arrivée
         flightData = {
-          departureAirport: item.arrivalAirport as string | undefined,
+          departureLocation: item.arrivalLocation as string | undefined,
           departureCity: item.arrivalCity as string | undefined,
           departureGateTime: item.arrivalLandingTime as string | undefined,
           departureDate: item.arrivalDate as Date | undefined,
@@ -75,7 +75,7 @@ export function useSelectedItems(
       } else {
         // Vol RETOUR -> Transfert au départ
         flightData = {
-          departureAirport: item.departureAirport as string | undefined,
+          departureLocation: item.departureLocation as string | undefined,
           departureCity: item.departureCity as string | undefined,
           departureGateTime: item.departureGateTime as string | undefined,
           departureTerminal: item.departureTerminal as string | undefined,

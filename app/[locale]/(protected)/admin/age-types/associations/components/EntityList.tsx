@@ -24,8 +24,8 @@ const ENTITY_CONFIGS = {
     noItemsMessage: "Aucun vol trouvé",
     getTitle: (entity: Flight) => {
       const departure =
-        entity.departureCity || entity.departureAirport || "Départ";
-      const arrival = entity.arrivalCity || entity.arrivalAirport || "Arrivée";
+        entity.departureCity || entity.departureLocation || "Départ";
+      const arrival = entity.arrivalCity || entity.arrivalLocation || "Arrivée";
       return `${departure} → ${arrival}`;
     },
     getLocation: (entity: Flight) => {

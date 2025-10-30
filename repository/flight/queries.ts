@@ -11,7 +11,7 @@ export const searchFlight = async (
   departureCountry: string | null,
   organizationId: string,
   excludeIds?: string[],
-  departureAirport?: string | null
+  departureLocation?: string | null
 ) => {
   const whereConditions: Prisma.FlightWhereInput = {
     organizationId,
@@ -29,8 +29,8 @@ export const searchFlight = async (
       { arrivalCity: { contains: query, mode: "insensitive" } },
       { airline: { contains: query, mode: "insensitive" } },
       { flightNumber: { contains: query, mode: "insensitive" } },
-      { departureAirport: { contains: query, mode: "insensitive" } },
-      { arrivalAirport: { contains: query, mode: "insensitive" } },
+      { departureLocation: { contains: query, mode: "insensitive" } },
+      { arrivalLocation: { contains: query, mode: "insensitive" } },
     ];
   }
 
@@ -73,9 +73,9 @@ export const searchFlight = async (
     };
   }
 
-  if (departureAirport) {
-    whereConditions.departureAirport = {
-      contains: departureAirport,
+  if (departureLocation) {
+    whereConditions.departureLocation = {
+      contains: departureLocation,
       mode: "insensitive",
     };
   }
@@ -88,8 +88,8 @@ export const searchFlight = async (
       arrivalCity: true,
       airline: true,
       flightNumber: true,
-      departureAirport: true,
-      arrivalAirport: true,
+      departureLocation: true,
+      arrivalLocation: true,
       departureDate: true,
       arrivalDate: true,
       reference: true,
