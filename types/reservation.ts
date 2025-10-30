@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { flightSearchSchema } from "./reservation/flightSearch";
 
 export const ExtendedTemporaryClientSchema = z.object({
   civility: z.string().optional(),
@@ -30,6 +31,7 @@ export const ReservationFormSchema = z.object({
       phone: z.string().optional(),
     })
     .default({ firstName: "", lastName: "", email: "", phone: "" }),
+  flightSearchData: flightSearchSchema.optional(),
 });
 
 export type ReservationFormData = z.infer<typeof ReservationFormSchema>;

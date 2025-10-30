@@ -13,6 +13,7 @@ model Reservation {
   bookingDate       DateTime          @default(now())
   currency          String            @default("EUR")
   totalPrice        Float?
+  flightSearchData  Json? // Critères de recherche de vol
   organizationId    String
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt

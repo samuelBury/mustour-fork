@@ -7,6 +7,7 @@ import {
 } from "@/repository/trip/queries";
 import { Prisma, ReservationStatus } from "@prisma/client";
 import { ReservationFormData } from "@/types/reservation";
+import { FlightSearchFormData } from "@/types/reservation/flightSearch";
 
 export const reservationService = {
   async createReservation(data: {
@@ -18,6 +19,7 @@ export const reservationService = {
       email?: string;
       phone?: string;
     };
+    flightSearchData?: Partial<FlightSearchFormData>;
     organizationId: string;
   }) {
     // Verify that the trip exists and is active
@@ -53,6 +55,7 @@ export const reservationService = {
       organization: { connect: { id: data.organizationId } },
       currency: trip.currency || "EUR",
       status: ReservationStatus.REQUEST,
+      flightSearchData: data.flightSearchData ? (data.flightSearchData as unknown as Prisma.InputJsonValue) : undefined,
     };
 
     if (data.clientId) {
@@ -170,6 +173,7 @@ export const reservationService = {
     const updateData: Prisma.ReservationUpdateInput = {
       trip: { connect: { id: data.tripId } },
       currency: trip.currency || "EUR",
+      flightSearchData: data.flightSearchData ? (data.flightSearchData as unknown as Prisma.InputJsonValue) : undefined,
     };
 
     if (data.clientId) {

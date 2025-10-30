@@ -7,10 +7,15 @@ import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import PassengerSelector from "@/components/Form/PassengerSelector";
 import { useFlightSearch } from "@/hooks/useFlightSearch";
-import { TripType } from "@/types/reservation/flightSearch";
+import { TripType, FlightSearchFormData } from "@/types/reservation/flightSearch";
 import Button from "@/components/Button";
 
-const FlightSearchBlock = () => {
+interface FlightSearchBlockProps {
+  initialData?: FlightSearchFormData;
+  onSearchDataChange?: (data: FlightSearchFormData) => void;
+}
+
+const FlightSearchBlock = ({ initialData, onSearchDataChange }: FlightSearchBlockProps) => {
   const {
     register,
     errors,
@@ -23,7 +28,8 @@ const FlightSearchBlock = () => {
     handleChildAgeChange,
     handleTripTypeChange,
     handleSubmit,
-  } = useFlightSearch();
+    notifyChange,
+  } = useFlightSearch({ initialData, onSearchDataChange });
 
   const tripTypeOptions = [
     { value: "ALLER_SIMPLE", label: "Aller simple" },
@@ -45,7 +51,9 @@ const FlightSearchBlock = () => {
             error={errors.departure?.message}
           >
             <Input
-              {...register("departure")}
+              {...register("departure", {
+                onChange: notifyChange,
+              })}
               placeholder="Ville de départ"
               className="w-full"
             />
@@ -57,7 +65,9 @@ const FlightSearchBlock = () => {
             error={errors.arrival?.message}
           >
             <Input
-              {...register("arrival")}
+              {...register("arrival", {
+                onChange: notifyChange,
+              })}
               placeholder="Ville d'arrivée"
               className="w-full"
             />
@@ -79,7 +89,9 @@ const FlightSearchBlock = () => {
             error={errors.departureDate?.message}
           >
             <Input
-              {...register("departureDate")}
+              {...register("departureDate", {
+                onChange: notifyChange,
+              })}
               type="date"
               className="w-full"
             />
@@ -92,7 +104,9 @@ const FlightSearchBlock = () => {
               error={errors.returnDate?.message}
             >
               <Input
-                {...register("returnDate")}
+                {...register("returnDate", {
+                  onChange: notifyChange,
+                })}
                 type="date"
                 className="w-full"
               />

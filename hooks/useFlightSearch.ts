@@ -6,16 +6,22 @@ import {
   TripType,
 } from "@/types/reservation/flightSearch";
 
-export const useFlightSearch = () => {
+interface UseFlightSearchProps {
+  initialData?: FlightSearchFormData;
+  onSearchDataChange?: (data: FlightSearchFormData) => void;
+}
+
+export const useFlightSearch = ({ initialData, onSearchDataChange }: UseFlightSearchProps = {}) => {
   const {
     register,
     handleSubmit,
     watch,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm<FlightSearchFormData>({
     resolver: zodResolver(flightSearchSchema),
-    defaultValues: {
+    defaultValues: initialData || {
       departure: "",
       arrival: "",
       tripType: "ALLER_RETOUR",
@@ -32,8 +38,16 @@ export const useFlightSearch = () => {
   const childrens = watch("childrens");
   const childrenAges = watch("childrenAges");
 
+  const notifyChange = () => {
+    if (onSearchDataChange) {
+      const currentData = getValues();
+      onSearchDataChange(currentData);
+    }
+  };
+
   const handleAdultsChange = (value: number) => {
     setValue("adults", value, { shouldValidate: true });
+    notifyChange();
   };
 
   const handleChildrenChange = (value: number) => {
@@ -54,12 +68,14 @@ export const useFlightSearch = () => {
         shouldValidate: true,
       });
     }
+    notifyChange();
   };
 
   const handleChildAgeChange = (index: number, age: number) => {
     const newAges = [...(childrenAges || [])];
     newAges[index] = age;
     setValue("childrenAges", newAges, { shouldValidate: true });
+    notifyChange();
   };
 
   const handleTripTypeChange = (type: TripType) => {
@@ -67,11 +83,16 @@ export const useFlightSearch = () => {
     if (type === "ALLER_SIMPLE") {
       setValue("returnDate", "", { shouldValidate: true });
     }
+    notifyChange();
   };
 
   const onSubmit = (data: FlightSearchFormData) => {
     // This will be used later when implementing the search functionality
     console.log("Flight search data:", data);
+  };
+
+  const getFormData = (): FlightSearchFormData => {
+    return getValues();
   };
 
   return {
@@ -87,5 +108,7 @@ export const useFlightSearch = () => {
     handleChildAgeChange,
     handleTripTypeChange,
     setValue,
+    getFormData,
+    notifyChange,
   };
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,12 +11,14 @@ import {
   ExtendedTemporaryClientSchema,
   ExtendedTemporaryClientData,
 } from "@/types/reservation";
+import { FlightSearchFormData } from "@/types/reservation/flightSearch";
 import { Trip, Reservation, Client, TemporaryClient } from "@prisma/client";
 
 type ReservationWithRelations = Reservation & {
   trip: Trip;
   client: Client | null;
   temporaryClient: TemporaryClient | null;
+  flightSearchData: FlightSearchFormData | null;
 };
 
 interface UseReservationProps {
@@ -29,6 +32,15 @@ export const useReservation = ({
 }: UseReservationProps) => {
   const router = useRouter();
   const isNewReservation = !initialData?.id;
+
+  const [flightSearchData, setFlightSearchData] =
+    useState<FlightSearchFormData | null>(() => {
+      if (initialData?.flightSearchData) {
+        return initialData.flightSearchData as unknown as FlightSearchFormData;
+      }
+      return null;
+    });
+
   const {
     control,
     register,
@@ -63,6 +75,10 @@ export const useReservation = ({
     })(),
   });
 
+  const handleFlightSearchDataChange = (data: FlightSearchFormData) => {
+    setFlightSearchData(data);
+  };
+
   const submitReservation = async (tripId: string) => {
     const clientData = await handleSubmit(async (data) => {
       if (!tripId) {
@@ -83,6 +99,7 @@ export const useReservation = ({
             email: data.email,
             phone: data.phone,
           },
+          flightSearchData: flightSearchData || undefined,
         };
 
         const result = isNewReservation
@@ -128,5 +145,7 @@ export const useReservation = ({
     isNewReservation,
     selectedTrip: initialData?.trip || initialTrip,
     reset,
+    flightSearchData,
+    handleFlightSearchDataChange,
   };
 };

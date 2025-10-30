@@ -10,6 +10,7 @@ import { TripSelector } from "@/components/Reservation/TripSelector";
 import FlightSearchBlock from "@/components/Reservation/FlightSearchBlock";
 import { Save, ArrowLeft, MapPin, Calendar } from "lucide-react";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
+import { FlightSearchFormData } from "@/types/reservation/flightSearch";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 
@@ -17,6 +18,7 @@ type ReservationWithRelations = Reservation & {
   trip: Trip;
   client: Client | null;
   temporaryClient: TemporaryClient | null;
+  flightSearchData: FlightSearchFormData | null;
 };
 
 interface ReservationFormProps {
@@ -43,6 +45,8 @@ export default function ReservationForm({
     isSubmitting,
     isNewReservation,
     selectedTrip,
+    flightSearchData,
+    handleFlightSearchDataChange,
   } = useReservation({
     initialData,
     initialTrip,
@@ -81,7 +85,10 @@ export default function ReservationForm({
       </div>
 
       <form onSubmit={handleSubmit}>
-        <FlightSearchBlock />
+        <FlightSearchBlock
+          initialData={flightSearchData || undefined}
+          onSearchDataChange={handleFlightSearchDataChange}
+        />
 
         <BlockTitle
           title={selectedTrip ? selectedTrip.name : "Nouvelle Réservation"}

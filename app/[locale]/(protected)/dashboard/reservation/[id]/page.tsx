@@ -3,6 +3,15 @@ import { validateSession } from "@/lib/lucia";
 import { getReservationById } from "@/repository/reservation/queries";
 import ReservationForm from "@/components/Reservation/ReservationForm";
 import ReservationActions from "@/components/Reservation/ReservationActions";
+import { FlightSearchFormData } from "@/types/reservation/flightSearch";
+import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
+
+type ReservationWithRelations = Reservation & {
+  trip: Trip;
+  client: Client | null;
+  temporaryClient: TemporaryClient | null;
+  flightSearchData: FlightSearchFormData | null;
+};
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -11,23 +20,28 @@ interface PageProps {
 export default async function ReservationDetailPage({ params }: PageProps) {
   const { id } = await params;
   const { user } = await validateSession();
-  
+
   if (!user?.organizationId) {
     notFound();
   }
 
   const reservation = await getReservationById(id, user.organizationId);
-  
+
   if (!reservation) {
     notFound();
   }
 
+  const typedReservation = {
+    ...reservation,
+    flightSearchData: reservation.flightSearchData
+      ? (reservation.flightSearchData as unknown as FlightSearchFormData)
+      : null,
+  } as unknown as ReservationWithRelations;
+
   return (
     <div>
       <ReservationActions reservationId={reservation.id} />
-      <ReservationForm 
-        initialData={reservation}
-      />
+      <ReservationForm initialData={typedReservation} />
     </div>
   );
 }

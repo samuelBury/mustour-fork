@@ -38,6 +38,7 @@ export async function createReservation(formData: ReservationFormData) {
             phone: validatedData.temporaryClient.phone,
           }
         : undefined,
+      flightSearchData: validatedData.flightSearchData,
       organizationId,
     });
 
