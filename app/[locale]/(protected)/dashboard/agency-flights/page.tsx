@@ -27,7 +27,7 @@ export default async function AgencyFlightsPage() {
     include: {
       flight: {
         include: {
-          flightClasses: true,
+          transportClasses: true,
         },
       },
     },
@@ -114,7 +114,7 @@ export default async function AgencyFlightsPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm">
-                        {agency.flight.flightClasses
+                        {agency.flight.transportClasses
                           .map((fc) => fc.name)
                           .filter(Boolean)
                           .join(", ") || "N/A"}

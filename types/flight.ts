@@ -224,7 +224,7 @@ export const flightRaw = z.object({
   documents: z.array(documentSchema).optional().default([]),
 
   // Classes de vol et options
-  flightClasses: z.array(flightClassSchema).optional(),
+  transportClasses: z.array(flightClassSchema).optional(),
   flightOptions: z.array(flightOptionSchema).optional(),
 
   // Achats de sièges

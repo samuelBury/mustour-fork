@@ -110,7 +110,7 @@ export async function saveFlightAgency(
         organizationId: user.organizationId,
       },
       include: {
-        flightClasses: true,
+        transportClasses: true,
       },
     });
 

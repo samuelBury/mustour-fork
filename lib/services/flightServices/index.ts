@@ -22,7 +22,7 @@ import { afterFlightCreated } from "@/services/age-types/afterHooks";
 
 type FlightWithIncludes = Prisma.FlightGetPayload<{
   include: {
-    flightClasses: true;
+    transportClasses: true;
     flightOptions: true;
     documents: true;
     stopovers: true;
@@ -54,7 +54,7 @@ export const flightService = {
     }
 
     const {
-      flightClasses,
+      transportClasses,
       flightOptions,
       departureDate,
       arrivalDate,
@@ -91,9 +91,9 @@ export const flightService = {
         },
       });
 
-      if (flightClasses?.length) {
+      if (transportClasses?.length) {
         await prisma.flightClass.createMany({
-          data: flightClasses.map((fc) => ({
+          data: transportClasses.map((fc) => ({
             name: fc.name,
             availableSeats: fc.availableSeats,
             price: fc.price,
@@ -180,7 +180,7 @@ export const flightService = {
 
     const flights = await db.flight.findMany({
       where: { organizationId: user.organizationId },
-      include: { flightClasses: true, flightOptions: true },
+      include: { transportClasses: true, flightOptions: true },
       orderBy: { departureDate: "asc" },
       skip,
       take,
@@ -188,7 +188,7 @@ export const flightService = {
 
     return flights.map((flight) => ({
       ...flight,
-      flightClasses: flight.flightClasses.map((fc) => ({
+      transportClasses: flight.transportClasses.map((fc) => ({
         ...fc,
         dbId: fc.id,
       })),
@@ -203,7 +203,7 @@ export const flightService = {
     const flight = await db.flight.findUnique({
       where: { id },
       include: {
-        flightClasses: true,
+        transportClasses: true,
         flightOptions: true,
         documents: true,
         stopovers: true,
@@ -445,11 +445,11 @@ export const flightService = {
     return await db.$transaction(async (prisma) => {
       await this.updateFlightCore(prisma, id, flightData);
       await this.updateSeatPurchases(prisma, id, data.seatPurchases || []);
-      await this.updateFlightClasses(
+      await this.updatetransportClasses(
         prisma,
         id,
         existingFlight,
-        data.flightClasses
+        data.transportClasses
       );
       await this.updateFlightOptions(
         prisma,
@@ -482,7 +482,7 @@ export const flightService = {
     const existingFlight = await db.flight.findUnique({
       where: { id, organizationId },
       include: {
-        flightClasses: true,
+        transportClasses: true,
         flightOptions: true,
         documents: true,
         stopovers: true,
@@ -516,7 +516,7 @@ export const flightService = {
 
   prepareFlightData(data: FlightFormData) {
     const {
-      flightClasses,
+      transportClasses,
       flightOptions,
       departureDate,
       arrivalDate,
@@ -789,15 +789,15 @@ export const flightService = {
     }
   },
 
-  async updateFlightClasses(
+  async updatetransportClasses(
     prisma: typeof db,
     flightId: string,
     existingFlight: FlightWithIncludes,
-    flightClasses: FlightFormData["flightClasses"]
+    transportClasses: FlightFormData["transportClasses"]
   ) {
     const classOps = computeCrudOperations({
-      existingItems: existingFlight.flightClasses,
-      newItems: flightClasses,
+      existingItems: existingFlight.transportClasses,
+      newItems: transportClasses,
       getNewId: (item) => item.dbId,
     });
 

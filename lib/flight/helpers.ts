@@ -14,18 +14,13 @@ import {
   FlightWithMaxBaggageWeight,
   FlightRawData,
 } from "@/types/flight";
-import {
-  ClientType,
-  SeatClass,
-  SeatCategory,
-  SeatBaggage,
-} from "@/types/seatPurchase";
+import { SeatClass, SeatCategory, SeatBaggage } from "@/types/seatPurchase";
 import { formatDateToISO } from "@/utils/date";
 
 export const formatFlightData = (
   flightData: Flight & {
     documents: Document[];
-    flightClasses?: FlightClass[];
+    transportClasses?: FlightClass[];
     flightOptions?: FlightOption[];
     flightAgencies?: (FlightAgency & {
       flightAgencySeats?: FlightAgencySeat[];
@@ -74,8 +69,8 @@ export const formatFlightData = (
         type: doc.mimeType,
         size: doc.fileSize,
       })) || [],
-    flightClasses:
-      flightData.flightClasses?.map((fc: FlightClass) => ({
+    transportClasses:
+      flightData.transportClasses?.map((fc: FlightClass) => ({
         id: fc.id,
         dbId: fc.id,
         name: fc.name,

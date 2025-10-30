@@ -39,7 +39,7 @@ export const mealTypes = [
   { value: "other", label: "Autre" },
 ];
 
-export const flightClasses = [
+export const transportClasses = [
   { value: "economy", label: "Economy" },
   { value: "business", label: "Business" },
   { value: "first", label: "First Class" },
