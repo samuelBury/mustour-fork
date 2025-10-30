@@ -24,8 +24,8 @@ model Flight {
   arrivalInformation   String?
   arrivalLocationIATA   String?
   transportNumber         String?
-  airline              String?
-  aircraftType         String?
+  transportCompany              String?
+  transportType         String?
   totalSeats           Int?
   organizationId       String
   documents            Document[]

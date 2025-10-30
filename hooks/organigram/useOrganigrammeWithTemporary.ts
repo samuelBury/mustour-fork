@@ -55,7 +55,8 @@ function convertTemporaryToOrganigrammeItem(
     item.departureDate = temp.searchData.departureDate as any;
     item.arrivalDate = temp.searchData.arrivalDate as any;
     item.departureTime = temp.searchData.departureTime as string;
-    item.airline = (temp.searchData.airline as string) || "Compagnie à définir";
+    item.transportCompany =
+      (temp.searchData.transportCompany as string) || "Compagnie à définir";
     item.transportNumber =
       (temp.searchData.transportNumber as string) || "Vol à définir";
     item.departureTerminal = temp.searchData.departureTerminal as string;

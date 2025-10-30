@@ -61,7 +61,7 @@ interface SeatManagementProps {
     arrivalDate: string;
     arrivalTime: string;
     transportNumber: string;
-    airline: string;
+    transportCompany: string;
     handLuggageCount: number;
     holdLuggageCount: number;
   };
@@ -356,7 +356,7 @@ const SeatManagement = ({
           arrivalDate={flightInfo.arrivalDate}
           arrivalTime={flightInfo.arrivalTime}
           transportNumber={flightInfo.transportNumber}
-          airline={flightInfo.airline}
+          transportCompany={flightInfo.transportCompany}
           handLuggageCount={flightInfo.handLuggageCount}
           holdLuggageCount={flightInfo.holdLuggageCount}
         />

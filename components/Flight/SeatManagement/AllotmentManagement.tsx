@@ -25,7 +25,7 @@ interface AllotmentManagementProps {
   errors: FieldErrors<FlightFormData>;
   flightInfo?: {
     transportNumber: string;
-    airline: string;
+    transportCompany: string;
     departureDate: string;
   };
   flightId?: string;

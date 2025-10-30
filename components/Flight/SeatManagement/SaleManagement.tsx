@@ -40,7 +40,7 @@ interface SaleManagementProps {
   errors: FieldErrors<FlightFormData>;
   flightInfo?: {
     transportNumber: string;
-    airline: string;
+    transportCompany: string;
     departureDate: string;
   };
   flightId?: string;
@@ -162,7 +162,7 @@ export const SaleManagement = ({
                   options={[
                     { value: "travel_agent", label: "Agent de voyage" },
                     { value: "tour_operator", label: "Tour opérateur" },
-                    { value: "airline", label: "Compagnie aérienne" },
+                    { value: "transportCompany", label: "Compagnie aérienne" },
                     { value: "broker", label: "Courtier" },
                     { value: "corporate", label: "Entreprise" },
                   ]}

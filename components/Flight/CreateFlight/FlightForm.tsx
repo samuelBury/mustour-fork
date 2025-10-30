@@ -245,7 +245,7 @@ const FlightForm = ({
             arrivalDate: watch("arrivalDate"),
             arrivalTime: watch("arrivalTime"),
             transportNumber: watch("transportNumber"),
-            airline: watch("airline"),
+            transportCompany: watch("transportCompany"),
             handLuggageCount,
             holdLuggageCount,
           }}
@@ -278,7 +278,7 @@ const FlightForm = ({
         arrivalDate={watch("arrivalDate")}
         arrivalTime={watch("arrivalTime")}
         transportNumber={watch("transportNumber")}
-        airline={watch("airline")}
+        transportCompany={watch("transportCompany")}
         handLuggageCount={handLuggageCount}
         holdLuggageCount={holdLuggageCount}
       />

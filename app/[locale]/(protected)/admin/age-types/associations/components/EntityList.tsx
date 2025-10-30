@@ -38,7 +38,7 @@ const ENTITY_CONFIGS = {
       return depDate && arrDate ? `${depDate} - ${arrDate}` : entity.reference;
     },
     getCategory: (entity: Flight) =>
-      entity.airline || entity.transportNumber || "Vol",
+      entity.transportCompany || entity.transportNumber || "Vol",
     getStars: () => 0, // Flights don't have stars
   },
 } as const;

@@ -23,7 +23,7 @@ export type Flight = {
   arrivalLocation: string | null;
   departureDate: Date | null;
   arrivalDate: Date | null;
-  airline: string | null;
+  transportCompany: string | null;
   transportNumber: string | null;
   reference: string;
 };

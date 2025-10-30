@@ -368,7 +368,7 @@ export default function FlightAgenciesTab({
         arrivalTerminal={flight.arrivalTerminal}
         arrivalDate={flight.arrivalDate}
         arrivalTime={flight.arrivalTime}
-        airline={flight.airline}
+        transportCompany={flight.transportCompany}
         transportNumber={flight.transportNumber}
         handLuggageCount={flight.maxHandLuggageWeight}
         holdLuggageCount={flight.maxHoldLuggageWeight}

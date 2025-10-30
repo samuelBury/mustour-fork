@@ -27,7 +27,7 @@ export const searchFlight = async (
     whereConditions.OR = [
       { departureCity: { contains: query, mode: "insensitive" } },
       { arrivalCity: { contains: query, mode: "insensitive" } },
-      { airline: { contains: query, mode: "insensitive" } },
+      { transportCompany: { contains: query, mode: "insensitive" } },
       { transportNumber: { contains: query, mode: "insensitive" } },
       { departureLocation: { contains: query, mode: "insensitive" } },
       { arrivalLocation: { contains: query, mode: "insensitive" } },
@@ -86,7 +86,7 @@ export const searchFlight = async (
       id: true,
       departureCity: true,
       arrivalCity: true,
-      airline: true,
+      transportCompany: true,
       transportNumber: true,
       departureLocation: true,
       arrivalLocation: true,

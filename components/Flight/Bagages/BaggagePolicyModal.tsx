@@ -20,7 +20,7 @@ interface BaggagePolicyModalV2Props<T extends Record<string, unknown>> {
   };
   flightInfo?: {
     transportNumber: string;
-    airline: string;
+    transportCompany: string;
     departureDate: string;
   };
 }

@@ -82,10 +82,10 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
               {getStringValue(item.code)}
             </div>
           </LabelBlock>
-          {item.airline && (
+          {item.transportCompany && (
             <LabelBlock label="Compagnie">
               <div className="p-2 bg-gray-50 rounded">
-                {getStringValue(item.airline)}
+                {getStringValue(item.transportCompany)}
               </div>
             </LabelBlock>
           )}

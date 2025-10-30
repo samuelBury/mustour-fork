@@ -195,13 +195,13 @@ export const generalFields: FieldConfig[] = [
     type: "text",
   },
   {
-    name: "airline",
+    name: "transportCompany",
     label: "Compagnie aérienne",
     placeholder: "Air France",
     type: "text",
   },
   {
-    name: "aircraftType",
+    name: "transportType",
     label: "Type d'avion",
     placeholder: "Airbus A320",
     type: "text",

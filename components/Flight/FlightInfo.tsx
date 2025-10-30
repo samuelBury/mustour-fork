@@ -20,7 +20,7 @@ const DateSection = ({ date, country, city, airport, terminal, align }) => (
 
 // Sous-composant pour les détails du vol
 const FlightDetails = ({
-  airline,
+  transportCompany,
   transportNumber,
   time,
   terminal,
@@ -31,7 +31,7 @@ const FlightDetails = ({
     {/* Bloc COMPAGNIE */}
     <div className="text-white text-base text-center">
       <p className="font-bold">COMPAGNIE</p>
-      <p>{airline}</p>
+      <p>{transportCompany}</p>
     </div>
     {/* Bloc FLIGHT */}
     <div className="text-white text-base text-center">
@@ -74,7 +74,7 @@ const FlightItinerary = ({
 
   // Informations générales
   transportNumber,
-  airline,
+  transportCompany,
 }: {
   departureCountry: string;
   departureCity: string;
@@ -89,7 +89,7 @@ const FlightItinerary = ({
   arrivalDate: string;
   arrivalTime: string;
   transportNumber: string;
-  airline: string;
+  transportCompany: string;
   handLuggageCount: number;
   holdLuggageCount: number;
 }) => (
@@ -126,7 +126,7 @@ const FlightItinerary = ({
     {/* Section inférieure : Détails du vol et bagages */}
     <div className="flex items-center justify-between mt-4">
       <FlightDetails
-        airline={airline}
+        transportCompany={transportCompany}
         transportNumber={transportNumber}
         time={departureTime}
         terminal={departureTerminal}
@@ -143,7 +143,7 @@ const FlightItinerary = ({
         }}
       />
       <FlightDetails
-        airline={airline}
+        transportCompany={transportCompany}
         transportNumber={transportNumber}
         time={arrivalTime}
         terminal={arrivalTerminal}

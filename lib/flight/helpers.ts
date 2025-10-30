@@ -63,8 +63,8 @@ export const formatFlightData = (
     arrivalInformation: flightData.arrivalInformation || "",
     arrivalLocationIATA: flightData.arrivalLocationIATA || "",
     transportNumber: flightData.transportNumber,
-    airline: flightData.airline,
-    aircraftType: flightData.aircraftType || "",
+    transportCompany: flightData.transportCompany,
+    transportType: flightData.transportType || "",
     totalSeats: flightData.totalSeats,
     documents:
       flightData.documents?.map((doc: Document) => ({

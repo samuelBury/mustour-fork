@@ -24,7 +24,7 @@ interface AddFlightPageProps {
     arrivalDate?: string;
     departureTime?: string;
     departureTerminal?: string;
-    airline?: string;
+    transportCompany?: string;
     transportNumber?: string;
     tripId?: string;
     direction?: string;
@@ -55,7 +55,7 @@ const AddFlightPage = async ({
     arrivalDate: searchParams?.arrivalDate || "",
     departureTime: searchParams?.departureTime || "",
     departureTerminal: searchParams?.departureTerminal || "",
-    airline: searchParams?.airline || "",
+    transportCompany: searchParams?.transportCompany || "",
     transportNumber: searchParams?.transportNumber || "",
     tripId: searchParams?.tripId || undefined,
     direction: searchParams?.direction as "aller" | "retour" | undefined,

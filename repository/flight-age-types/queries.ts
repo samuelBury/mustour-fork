@@ -29,7 +29,12 @@ export const getFlights = async (
             mode: "insensitive" as const,
           },
         },
-        { airline: { contains: searchQuery, mode: "insensitive" as const } },
+        {
+          transportCompany: {
+            contains: searchQuery,
+            mode: "insensitive" as const,
+          },
+        },
         {
           transportNumber: {
             contains: searchQuery,
@@ -52,7 +57,7 @@ export const getFlights = async (
       arrivalLocation: true,
       departureDate: true,
       arrivalDate: true,
-      airline: true,
+      transportCompany: true,
       transportNumber: true,
       reference: true,
     },

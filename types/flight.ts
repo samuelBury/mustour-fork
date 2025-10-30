@@ -210,8 +210,8 @@ export const flightRaw = z.object({
 
   // Informations générales
   transportNumber: z.string().optional(),
-  airline: z.string().optional(),
-  aircraftType: z.string().optional(),
+  transportCompany: z.string().optional(),
+  transportType: z.string().optional(),
   totalSeats: z.coerce
     .number()
     .min(1, "Le nombre total de sièges doit être au moins 1"),

@@ -15,7 +15,7 @@ export interface FlightTransferData {
   departureDate?: Date;
   arrivalDate?: Date;
   transportNumber?: string;
-  airline?: string;
+  transportCompany?: string;
 }
 
 export interface LinkedItem {
@@ -70,7 +70,7 @@ export function useSelectedItems(
           departureDate: item.arrivalDate as Date | undefined,
           departureTerminal: item.arrivalTerminal as string | undefined,
           transportNumber: item.transportNumber as string | undefined,
-          airline: item.airline as string | undefined,
+          transportCompany: item.transportCompany as string | undefined,
         };
       } else {
         // Vol RETOUR -> Transfert au départ
@@ -81,7 +81,7 @@ export function useSelectedItems(
           departureTerminal: item.departureTerminal as string | undefined,
           departureDate: item.departureDate as Date | undefined,
           transportNumber: item.transportNumber as string | undefined,
-          airline: item.airline as string | undefined,
+          transportCompany: item.transportCompany as string | undefined,
         };
       }
     }

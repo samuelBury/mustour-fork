@@ -25,7 +25,7 @@ interface FlightTransferData {
   departureDate?: Date;
   arrivalDate?: Date;
   transportNumber?: string;
-  airline?: string;
+  transportCompany?: string;
   departureTerminal?: string;
   departureCountry?: string;
   arrivalCountry?: string;

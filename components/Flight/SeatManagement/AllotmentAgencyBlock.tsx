@@ -43,7 +43,7 @@ interface AllotmentAgencyBlockProps {
   onRemoveAgency: (index: number) => void;
   flightInfo?: {
     transportNumber: string;
-    airline: string;
+    transportCompany: string;
     departureDate: string;
   };
   ageTypes?: FlightAgeType[];
