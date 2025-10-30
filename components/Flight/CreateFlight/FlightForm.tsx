@@ -75,11 +75,11 @@ const FlightForm = ({
     resolver: zodResolver(flightSchema),
     defaultValues: initialData || {
       ...prefilledData,
-      flightOptions: [{ type: "regular" }],
+      transportOptions: [{ type: "regular" }],
       stopovers: [],
       documents: initialData?.documents || [],
       seatPurchases: initialData?.seatPurchases || [],
-      flightAgencySeats: initialData?.flightAgencySeats || [],
+      transportAgencySeats: initialData?.transportAgencySeats || [],
     },
   });
 
@@ -89,7 +89,7 @@ const FlightForm = ({
     remove: removeOption,
   } = useFieldArray({
     control,
-    name: "flightOptions",
+    name: "transportOptions",
   });
 
   const {

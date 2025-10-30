@@ -32,9 +32,9 @@ model Flight {
   organization         Organization       @relation(fields: [organizationId], references: [id])
   ageTypes             FlightAgeType[]
   flightAgencies       FlightAgency[]
-  flightAgencySeats    FlightAgencySeat[]
+  transportAgencySeats    FlightAgencySeat[]
   transportClasses        FlightClass[]
-  flightOptions        FlightOption[]
+  transportOptions        FlightOption[]
   stopovers            FlightStopover[]
   seatPurchases        SeatPurchase[]
   TripFlight           TripFlight[]
@@ -77,7 +77,7 @@ model FlightAgency {
   flight            Flight             @relation(fields: [flightId], references: [id], onDelete: Cascade)
   organization      Organization?      @relation(fields: [organizationId], references: [id])
   user              User?              @relation(fields: [userId], references: [id])
-  flightAgencySeats FlightAgencySeat[]
+  transportAgencySeats FlightAgencySeat[]
   flightClients     FlightClient[]
 
   @@unique([flightId, agencyName])
@@ -176,7 +176,7 @@ model SeatPurchase {
   ageTypeId          String?
   isAllAges          Boolean             @default(false)
   autocarAgencySeats AutocarAgencySeat[]
-  flightAgencySeats  FlightAgencySeat[]
+  transportAgencySeats  FlightAgencySeat[]
   seatBaggages       SeatBaggage[]
   Autocar            Autocar?            @relation(fields: [autocarId], references: [id])
   flight             Flight?             @relation(fields: [flightId], references: [id], onDelete: Cascade)

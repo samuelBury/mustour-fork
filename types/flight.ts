@@ -11,7 +11,7 @@ export enum FlightAgencySeatAllocationType {
   SALE = "sale",
 }
 
-export const flightClassSchema = z.object({
+export const transportClassSchema = z.object({
   id: z.string().optional(),
   dbId: z.string().optional(),
   name: z.string().min(1, "Le nom de la classe est requis"),
@@ -33,7 +33,7 @@ export const flightClassSchema = z.object({
     .nullable(),
 });
 
-export const flightOptionSchema = z.object({
+export const transportOptionSchema = z.object({
   id: z.string().optional(),
   dbId: z.string().optional(),
   type: z.string().min(1, "Le type d'option est requis"),
@@ -64,7 +64,7 @@ export const flightStopoverSchema = z.object({
 });
 
 // Schéma pour les sièges attribués à une agence
-export const flightAgencySeatSchema = z.object({
+export const transportAgencySeatSchema = z.object({
   id: z.string().optional(),
   order: z.number().optional(),
   ageTypeId: z.string().optional().nullable().default(null),
@@ -133,7 +133,7 @@ export const flightAgencySchema = z.object({
     })
     .min(1, "Au moins un siège doit être attribué"),
   hasAccess: z.boolean().default(false),
-  flightAgencySeats: z.array(flightAgencySeatSchema).optional(),
+  transportAgencySeats: z.array(transportAgencySeatSchema).optional(),
   flightClients: z.array(flightClientSchema).optional().default([]),
 });
 
@@ -224,17 +224,20 @@ export const flightRaw = z.object({
   documents: z.array(documentSchema).optional().default([]),
 
   // Classes de vol et options
-  transportClasses: z.array(flightClassSchema).optional(),
-  flightOptions: z.array(flightOptionSchema).optional(),
+  transportClasses: z.array(transportClassSchema).optional(),
+  transportOptions: z.array(transportOptionSchema).optional(),
 
   // Achats de sièges
   seatPurchases: z.array(seatPurchaseItemSchema).optional(),
 
   // Escales
   stopovers: z.array(flightStopoverSchema).optional().default([]),
-  flightAgencySeats: z.array(flightAgencySeatSchema).optional().default([]),
-  flightAgencySeatsAllotment: z
-    .array(flightAgencySeatSchema)
+  transportAgencySeats: z
+    .array(transportAgencySeatSchema)
+    .optional()
+    .default([]),
+  transportAgencySeatsAllotment: z
+    .array(transportAgencySeatSchema)
     .optional()
     .default([]),
   responsibleAndNames: z.array(keyValueSchema).optional().default([]),
@@ -244,7 +247,7 @@ export const flightRaw = z.object({
         id: z.string().optional(),
         agencyType: z.string().optional(),
         agencyName: z.string().optional(),
-        seats: z.array(flightAgencySeatSchema).default([]),
+        seats: z.array(transportAgencySeatSchema).default([]),
       })
     )
     .optional()
@@ -258,7 +261,7 @@ export const flightRaw = z.object({
         responsibleRole: z.string().optional(),
         totalSeats: z.coerce.number().min(0),
         hasAccess: z.boolean().default(false),
-        flightAgencySeats: z.array(flightAgencySeatSchema).default([]),
+        transportAgencySeats: z.array(transportAgencySeatSchema).default([]),
       })
     )
     .optional()
@@ -340,13 +343,13 @@ export const flightSchema = flightRaw
 
     // Calculer les sièges de vente
     const saleBaseSeats =
-      data.flightAgencySeats?.reduce(
+      data.transportAgencySeats?.reduce(
         (sum, seat) => sum + Number(seat.quantityBase || 0),
         0
       ) || 0;
 
     const saleMaxSeats =
-      data.flightAgencySeats?.reduce(
+      data.transportAgencySeats?.reduce(
         (sum, seat) => sum + Number(seat.quantityMax || 0),
         0
       ) || 0;
@@ -356,7 +359,7 @@ export const flightSchema = flightRaw
       data.allotmentAgencies?.reduce(
         (sum, agency) =>
           sum +
-          (agency.flightAgencySeats?.reduce(
+          (agency.transportAgencySeats?.reduce(
             (agencySum, seat) => agencySum + Number(seat.quantityBase || 0),
             0
           ) || 0),
@@ -367,7 +370,7 @@ export const flightSchema = flightRaw
       data.allotmentAgencies?.reduce(
         (sum, agency) =>
           sum +
-          (agency.flightAgencySeats?.reduce(
+          (agency.transportAgencySeats?.reduce(
             (agencySum, seat) => agencySum + Number(seat.quantityMax || 0),
             0
           ) || 0),
@@ -384,7 +387,7 @@ export const flightSchema = flightRaw
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: `Le nombre de sièges alloués et en vente (${totalBaseSeats}) dépasse le nombre de sièges achetés (${totalPurchasedSeats}). Détail: vente ${saleBaseSeats}, allotement ${allotmentAgenciesBaseSeats}`,
-        path: ["flightAgencySeats"],
+        path: ["transportAgencySeats"],
       });
     }
 
@@ -398,14 +401,14 @@ export const flightSchema = flightRaw
     }
 
     // Vérifier individuellement chaque seat de vente pour les erreurs de quantité
-    if (data.flightAgencySeats && data.flightAgencySeats.length > 0) {
-      data.flightAgencySeats.forEach((seat, index) => {
+    if (data.transportAgencySeats && data.transportAgencySeats.length > 0) {
+      data.transportAgencySeats.forEach((seat, index) => {
         const quantityBase = Number(seat.quantityBase);
         if (isNaN(quantityBase) || quantityBase < 0) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: "Le nombre de sièges de base doit être un nombre positif",
-            path: ["flightAgencySeats", index, "quantityBase"],
+            path: ["transportAgencySeats", index, "quantityBase"],
           });
         }
       });
@@ -413,16 +416,16 @@ export const flightSchema = flightRaw
 
     // Vérifier individuellement chaque seat d'allotement pour les erreurs de quantité
     if (
-      data.flightAgencySeatsAllotment &&
-      data.flightAgencySeatsAllotment.length > 0
+      data.transportAgencySeatsAllotment &&
+      data.transportAgencySeatsAllotment.length > 0
     ) {
-      data.flightAgencySeatsAllotment.forEach((seat, index) => {
+      data.transportAgencySeatsAllotment.forEach((seat, index) => {
         const quantityBase = Number(seat.quantityBase);
         if (isNaN(quantityBase) || quantityBase < 0) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: "Le nombre de sièges de base doit être un nombre positif",
-            path: ["flightAgencySeatsAllotment", index, "quantityBase"],
+            path: ["transportAgencySeatsAllotment", index, "quantityBase"],
           });
         }
       });
@@ -449,12 +452,12 @@ export const flightFormExtendedSchema = flightRaw.extend({
 
 export type FlightRawData = z.infer<typeof flightFormExtendedSchema>;
 export type FlightFormData = z.infer<typeof flightSchema>;
-export type FlightClassFormData = z.infer<typeof flightClassSchema>;
-export type FlightOptionFormData = z.infer<typeof flightOptionSchema>;
+export type TransportClassFormData = z.infer<typeof transportClassSchema>;
+export type TransportOptionFormData = z.infer<typeof transportOptionSchema>;
 export type FlightStopoverFormData = z.infer<typeof flightStopoverSchema>;
 export type FlightAgencyFormData = z.infer<typeof flightAgencySchema>;
 export type FlightAgencySeatFormData = z.infer<
-  typeof flightAgencySeatSchema
+  typeof transportAgencySeatSchema
 > & { ageType?: AgeType };
 export type FlightClientFormData = z.infer<typeof flightClientSchema>;
 
@@ -472,14 +475,14 @@ export type AllotmentAgency = {
   responsibleRole?: string;
   totalSeats: number;
   hasAccess: boolean;
-  flightAgencySeats: FlightAgencySeatFormData[];
+  transportAgencySeats: FlightAgencySeatFormData[];
 };
 
 export type FlightWithMaxBaggageWeight = FlightRawData & {
   flightAgencies: FlightAgencyFormData[];
   maxHandLuggageWeight?: number;
   maxHoldLuggageWeight?: number;
-  flightAgencySeats: FlightAgencySeat[];
+  transportAgencySeats: FlightAgencySeat[];
   allotmentAgencies?: AllotmentAgency[];
   tripId?: string | null;
   direction?: "aller" | "retour" | null;

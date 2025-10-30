@@ -68,7 +68,7 @@ export const SaleManagement = ({
     remove: removeSale,
   } = useFieldArray({
     control,
-    name: "flightAgencySeats",
+    name: "transportAgencySeats",
     keyName: "fieldId",
   });
 
@@ -105,7 +105,7 @@ export const SaleManagement = ({
     () =>
       saleColumns({
         control,
-        flightAgencySeatsFields: saleFields,
+        transportAgencySeatsFields: saleFields,
         editModes,
         setBaggageRow,
         setValue,
@@ -203,7 +203,7 @@ export const SaleManagement = ({
             "mt-4 px-4 py-2 bg-primary-700 text-white rounded",
         }}
         errors={errors}
-        arrayFieldName="flightAgencySeats"
+        arrayFieldName="transportAgencySeats"
         actions={(item, i) => (
           <div className="flex gap-2">
             <Button
@@ -240,7 +240,7 @@ export const SaleManagement = ({
         isOpen={baggageRow !== null}
         setValue={setValue}
         getValues={getValues}
-        baggageFieldPath={`flightAgencySeats.${baggageRow}.baggages`}
+        baggageFieldPath={`transportAgencySeats.${baggageRow}.baggages`}
         onClose={() => setBaggageRow(null)}
         passengerInfo={
           baggageRow !== null && saleFields[baggageRow]

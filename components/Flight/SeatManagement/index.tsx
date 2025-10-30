@@ -231,8 +231,8 @@ const SeatManagement = ({
         .filter(
           (issue) =>
             issue.path.includes("seatPurchases") ||
-            issue.path.includes("flightAgencySeats") ||
-            issue.path.includes("flightAgencySeatsAllotment")
+            issue.path.includes("transportAgencySeats") ||
+            issue.path.includes("transportAgencySeatsAllotment")
         )
         .map((issue) => {
           let translatedPath = issue.path.join(".");
@@ -240,8 +240,8 @@ const SeatManagement = ({
           // Traduire les chemins en français
           translatedPath = translatedPath
             .replace(/seatPurchases/g, "Achats de sièges")
-            .replace(/flightAgencySeats(?!Allotment)/g, "Sièges en vente")
-            .replace(/flightAgencySeatsAllotment/g, "Sièges d'allotement");
+            .replace(/transportAgencySeats(?!Allotment)/g, "Sièges en vente")
+            .replace(/transportAgencySeatsAllotment/g, "Sièges d'allotement");
 
           return `${translatedPath}: ${issue.message}`;
         });
@@ -263,8 +263,8 @@ const SeatManagement = ({
 
     // Combiner toutes les lignes pour la validation
     const allSeats = [
-      ...(formData.flightAgencySeats || []),
-      ...(formData.flightAgencySeatsAllotment || []),
+      ...(formData.transportAgencySeats || []),
+      ...(formData.transportAgencySeatsAllotment || []),
     ];
 
     // Vérifier chaque ligne avec quantityMax > 0
@@ -277,7 +277,7 @@ const SeatManagement = ({
           .reduce((sum, s) => sum + Number(s.quantityBase || 0), 0);
 
         if (sumOtherBase < quantityMax) {
-          const seatType = formData.flightAgencySeats?.includes(seat)
+          const seatType = formData.transportAgencySeats?.includes(seat)
             ? "Vente"
             : "Allotement";
           maxValidationErrors.push(
@@ -304,8 +304,9 @@ const SeatManagement = ({
     try {
       const result = await updateFlightSeats(flightId, {
         seatPurchases: formData.seatPurchases || [],
-        flightAgencySeats: formData.flightAgencySeats || [],
-        flightAgencySeatsAllotment: formData.flightAgencySeatsAllotment || [],
+        transportAgencySeats: formData.transportAgencySeats || [],
+        transportAgencySeatsAllotment:
+          formData.transportAgencySeatsAllotment || [],
         allotmentAgencies: formData.allotmentAgencies || [],
       });
 

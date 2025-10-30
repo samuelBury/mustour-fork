@@ -70,9 +70,10 @@ export default function FlightAgenciesTab({
                 (a) => a.id === editingAgencyId
               );
               if (editingAgency) {
-                const agencyClassSeat = editingAgency?.flightAgencySeats?.find(
-                  (s: any) => s.seatPurchaseId === seatPurchase.id
-                );
+                const agencyClassSeat =
+                  editingAgency?.transportAgencySeats?.find(
+                    (s: any) => s.seatPurchaseId === seatPurchase.id
+                  );
                 if (agencyClassSeat) {
                   availableSeatsMap[seatPurchase.id] +=
                     agencyClassSeat.quantityBase || 0;
@@ -155,7 +156,7 @@ export default function FlightAgenciesTab({
 
       // Additionner toutes les allocations pour ce type de siège
       const agencyAllocated =
-        agency.flightAgencySeats?.reduce((sum, seatAllocation) => {
+        agency.transportAgencySeats?.reduce((sum, seatAllocation) => {
           if (seatAllocation.seatPurchaseId === seatPurchaseId) {
             return sum + (seatAllocation.quantityBase || 0);
           }
@@ -177,7 +178,7 @@ export default function FlightAgenciesTab({
 
     agencies.forEach((agency) => {
       if (editingAgencyId && agency.id === editingAgencyId) return;
-      agency.flightAgencySeats?.forEach((seatAllocation) => {
+      agency.transportAgencySeats?.forEach((seatAllocation) => {
         const currentSeatId = seatAllocation.seatPurchaseId;
         if (currentSeatId === seatId) {
           available -= seatAllocation.quantityBase || 0;
@@ -234,7 +235,7 @@ export default function FlightAgenciesTab({
       // Normalisation des données avant envoi
       const normalizedData = {
         ...data,
-        flightAgencySeats: data.flightAgencySeats?.map((seat) => ({
+        transportAgencySeats: data.transportAgencySeats?.map((seat) => ({
           ...seat,
           seatPurchaseId: seat.seatPurchaseId || seat.id,
           seatClass: seat.seatClass as
@@ -267,7 +268,7 @@ export default function FlightAgenciesTab({
               ? {
                   ...agency,
                   ...updatedAgency,
-                  flightAgencySeats: updatedAgency.flightAgencySeats?.map(
+                  transportAgencySeats: updatedAgency.transportAgencySeats?.map(
                     (seat) => ({
                       ...seat,
                       id: seat.id,
@@ -296,18 +297,20 @@ export default function FlightAgenciesTab({
           ...agencies,
           {
             ...updatedAgency,
-            flightAgencySeats: updatedAgency.flightAgencySeats?.map((seat) => ({
-              ...seat,
-              id: seat.id,
-              seatPurchaseId: seat.seatPurchaseId || seat.id,
-              clientType: seat.clientType as "adult" | "child" | "infant",
-              seatClass: seat.seatClass as
-                | "economy"
-                | "business"
-                | "firstClass"
-                | "premium",
-              category: seat.category as "premium" | "standard" | "flexible",
-            })),
+            transportAgencySeats: updatedAgency.transportAgencySeats?.map(
+              (seat) => ({
+                ...seat,
+                id: seat.id,
+                seatPurchaseId: seat.seatPurchaseId || seat.id,
+                clientType: seat.clientType as "adult" | "child" | "infant",
+                seatClass: seat.seatClass as
+                  | "economy"
+                  | "business"
+                  | "firstClass"
+                  | "premium",
+                category: seat.category as "premium" | "standard" | "flexible",
+              })
+            ),
           },
         ]);
       }
@@ -325,16 +328,18 @@ export default function FlightAgenciesTab({
 
       return {
         ...updatedAgency,
-        flightAgencySeats: updatedAgency.flightAgencySeats?.map((seat) => ({
-          ...seat,
-          clientType: seat.clientType as "adult" | "child" | "infant",
-          seatClass: seat.seatClass as
-            | "economy"
-            | "business"
-            | "firstClass"
-            | "premium",
-          category: seat.category as "premium" | "standard" | "flexible",
-        })),
+        transportAgencySeats: updatedAgency.transportAgencySeats?.map(
+          (seat) => ({
+            ...seat,
+            clientType: seat.clientType as "adult" | "child" | "infant",
+            seatClass: seat.seatClass as
+              | "economy"
+              | "business"
+              | "firstClass"
+              | "premium",
+            category: seat.category as "premium" | "standard" | "flexible",
+          })
+        ),
       };
     } catch (error) {
       console.error("Erreur lors de la soumission du formulaire", error);

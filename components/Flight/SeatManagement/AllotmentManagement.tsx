@@ -63,7 +63,7 @@ export const AllotmentManagement = ({
     responsibleRole: "",
     totalSeats: 0,
     hasAccess: false,
-    flightAgencySeats: [],
+    transportAgencySeats: [],
   });
 
   const handleAddAgency = () => {

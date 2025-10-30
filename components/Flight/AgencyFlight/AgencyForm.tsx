@@ -57,7 +57,7 @@ export default function AgencyForm({
     defaultValues: initialData || {
       agencyName: "",
       totalSeats: 0,
-      flightAgencySeats: [],
+      transportAgencySeats: [],
     },
   });
 
@@ -68,11 +68,11 @@ export default function AgencyForm({
     replace: replaceSeatFields,
   } = useFieldArray({
     control,
-    name: "flightAgencySeats",
+    name: "transportAgencySeats",
   });
 
   // Observer les assignations en temps réel
-  const watchedSeatFields = watch("flightAgencySeats") || [];
+  const watchedSeatFields = watch("transportAgencySeats") || [];
 
   // Regrouper les assignations par seatPurchaseId
   const assignmentsBySeat = useMemo(() => {
@@ -88,8 +88,8 @@ export default function AgencyForm({
 
   // Initialiser les assignations en mode édition
   useEffect(() => {
-    if (isEditing && initialData?.flightAgencySeats?.length) {
-      const formattedSeats = initialData.flightAgencySeats.map((seat) => {
+    if (isEditing && initialData?.transportAgencySeats?.length) {
+      const formattedSeats = initialData.transportAgencySeats.map((seat) => {
         const matchingSeatPurchase = seatPurchases.find(
           (sp) =>
             sp.seatClass === seat.seatClass && sp.category === seat.category
@@ -125,7 +125,7 @@ export default function AgencyForm({
     }
     const normalizedData = {
       ...data,
-      flightAgencySeats: data.flightAgencySeats?.map((seat) => ({
+      transportAgencySeats: data.transportAgencySeats?.map((seat) => ({
         ...seat,
         seatPurchaseId: seat.seatPurchaseId,
       })),
@@ -327,15 +327,15 @@ export default function AgencyForm({
                                 <Select
                                   className="w-full"
                                   {...register(
-                                    `flightAgencySeats.${fieldIndex}.isAllAges`
+                                    `transportAgencySeats.${fieldIndex}.isAllAges`
                                   )}
                                   options={clientTypeOptions}
                                 />
-                                {errors.flightAgencySeats?.[fieldIndex]
+                                {errors.transportAgencySeats?.[fieldIndex]
                                   ?.isAllAges && (
                                   <span className="text-red-500 text-xs">
                                     {
-                                      errors.flightAgencySeats[fieldIndex]
+                                      errors.transportAgencySeats[fieldIndex]
                                         .isAllAges.message
                                     }
                                   </span>
@@ -345,15 +345,15 @@ export default function AgencyForm({
                                 <Select
                                   className="w-full"
                                   {...register(
-                                    `flightAgencySeats.${fieldIndex}.seatClass`
+                                    `transportAgencySeats.${fieldIndex}.seatClass`
                                   )}
                                   options={seatClassOptions}
                                 />
-                                {errors.flightAgencySeats?.[fieldIndex]
+                                {errors.transportAgencySeats?.[fieldIndex]
                                   ?.seatClass && (
                                   <span className="text-red-500 text-xs">
                                     {
-                                      errors.flightAgencySeats[fieldIndex]
+                                      errors.transportAgencySeats[fieldIndex]
                                         .seatClass.message
                                     }
                                   </span>
@@ -363,15 +363,15 @@ export default function AgencyForm({
                                 <Select
                                   className="w-full"
                                   {...register(
-                                    `flightAgencySeats.${fieldIndex}.category`
+                                    `transportAgencySeats.${fieldIndex}.category`
                                   )}
                                   options={seatCategoryOptions}
                                 />
-                                {errors.flightAgencySeats?.[fieldIndex]
+                                {errors.transportAgencySeats?.[fieldIndex]
                                   ?.category && (
                                   <span className="text-red-500 text-xs">
                                     {
-                                      errors.flightAgencySeats[fieldIndex]
+                                      errors.transportAgencySeats[fieldIndex]
                                         .category.message
                                     }
                                   </span>
@@ -381,7 +381,7 @@ export default function AgencyForm({
                                 <Input
                                   type="number"
                                   {...register(
-                                    `flightAgencySeats.${fieldIndex}.quantityBase`,
+                                    `transportAgencySeats.${fieldIndex}.quantityBase`,
                                     {
                                       valueAsNumber: true,
                                     }
@@ -391,11 +391,11 @@ export default function AgencyForm({
                                   min={1}
                                   max={getAvailableSeatsForSeat(seat.id)}
                                 />
-                                {errors.flightAgencySeats?.[fieldIndex]
+                                {errors.transportAgencySeats?.[fieldIndex]
                                   ?.quantityBase && (
                                   <span className="text-red-500 text-xs">
                                     {
-                                      errors.flightAgencySeats[fieldIndex]
+                                      errors.transportAgencySeats[fieldIndex]
                                         .quantityBase.message
                                     }
                                   </span>
@@ -409,7 +409,7 @@ export default function AgencyForm({
                                   type="number"
                                   step="0.01"
                                   {...register(
-                                    `flightAgencySeats.${fieldIndex}.tax`,
+                                    `transportAgencySeats.${fieldIndex}.tax`,
                                     {
                                       valueAsNumber: true,
                                     }
@@ -418,12 +418,12 @@ export default function AgencyForm({
                                   className="w-full border text-center"
                                   min={0}
                                 />
-                                {errors.flightAgencySeats?.[fieldIndex]
+                                {errors.transportAgencySeats?.[fieldIndex]
                                   ?.tax && (
                                   <span className="text-red-500 text-xs">
                                     {
-                                      errors.flightAgencySeats[fieldIndex].tax
-                                        .message
+                                      errors.transportAgencySeats[fieldIndex]
+                                        .tax.message
                                     }
                                   </span>
                                 )}
@@ -433,7 +433,7 @@ export default function AgencyForm({
                                   type="number"
                                   step="0.01"
                                   {...register(
-                                    `flightAgencySeats.${fieldIndex}.sellingPrice`,
+                                    `transportAgencySeats.${fieldIndex}.sellingPrice`,
                                     {
                                       valueAsNumber: true,
                                     }
@@ -442,11 +442,11 @@ export default function AgencyForm({
                                   className="w-full border text-center"
                                   min={0}
                                 />
-                                {errors.flightAgencySeats?.[fieldIndex]
+                                {errors.transportAgencySeats?.[fieldIndex]
                                   ?.sellingPrice && (
                                   <span className="text-red-500 text-xs">
                                     {
-                                      errors.flightAgencySeats[fieldIndex]
+                                      errors.transportAgencySeats[fieldIndex]
                                         .sellingPrice.message
                                     }
                                   </span>

@@ -41,11 +41,11 @@ const OptionsSection: React.FC<OptionSectionProps> = ({
               className={{
                 label: `${colorLabelBlock}`,
               }}
-              error={errors?.flightOptions?.[index]?.type?.toString()}
+              error={errors?.transportOptions?.[index]?.type?.toString()}
               label="Type de restauration"
             >
               <Controller
-                name={`flightOptions.${index}.type`}
+                name={`transportOptions.${index}.type`}
                 control={control}
                 render={({ field }) => (
                   <Select
@@ -62,12 +62,12 @@ const OptionsSection: React.FC<OptionSectionProps> = ({
               className={{
                 label: `${colorLabelBlock}`,
               }}
-              error={errors?.flightOptions?.[index]?.details?.message}
+              error={errors?.transportOptions?.[index]?.details?.message}
               label="Détails"
             >
               <Input
                 type="text"
-                {...register(`flightOptions.${index}.details` as const)}
+                {...register(`transportOptions.${index}.details` as const)}
                 placeholder="Spécifications particulières"
                 className="w-[15rem] "
               />

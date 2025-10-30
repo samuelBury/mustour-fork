@@ -139,7 +139,7 @@ const AgencySeatsTab: React.FC<AgencySeatsTabProps> = ({
   // Organisez les données par agence
   const agencySeatsData = useMemo(() => {
     return agencies.map((agency) => {
-      const seats = agency.flightAgencySeats || [];
+      const seats = agency.transportAgencySeats || [];
       return {
         agency,
         seats: seats.map((seat) => {

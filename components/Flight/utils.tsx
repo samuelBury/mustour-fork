@@ -226,7 +226,7 @@ const TotalPriceCell = ({
   setValue: UseFormSetValue<FlightFormData>;
   getValues: UseFormGetValues<FlightFormData>;
   index: number;
-  fieldPrefix: AllotmentFieldPrefix | "seatPurchases" | "flightAgencySeats";
+  fieldPrefix: AllotmentFieldPrefix | "seatPurchases" | "transportAgencySeats";
   disabled?: boolean;
 }) => {
   const prefix = fieldPrefix;
@@ -290,7 +290,7 @@ const BasePriceCell = ({
   setValue: UseFormSetValue<FlightFormData>;
   getValues: UseFormGetValues<FlightFormData>;
   index: number;
-  fieldPrefix: AllotmentFieldPrefix | "seatPurchases" | "flightAgencySeats";
+  fieldPrefix: AllotmentFieldPrefix | "seatPurchases" | "transportAgencySeats";
   disabled?: boolean;
 }) => {
   return (
@@ -348,7 +348,7 @@ const QuantityBaseCell = ({
   setValue: UseFormSetValue<FlightFormData>;
   getValues: UseFormGetValues<FlightFormData>;
   index: number;
-  fieldPrefix: AllotmentFieldPrefix | "flightAgencySeats";
+  fieldPrefix: AllotmentFieldPrefix | "transportAgencySeats";
   disabled?: boolean;
 }) => {
   return (
@@ -389,7 +389,7 @@ const QuantityMaxCell = ({
 }: {
   control: Control<FlightFormData>;
   index: number;
-  fieldPrefix: AllotmentFieldPrefix | "flightAgencySeats";
+  fieldPrefix: AllotmentFieldPrefix | "transportAgencySeats";
   disabled?: boolean;
 }) => {
   return (
@@ -492,7 +492,7 @@ const CurrencyCell = ({
 }: {
   control: Control<FlightFormData>;
   index: number;
-  fieldPrefix: AllotmentFieldPrefix | "seatPurchases" | "flightAgencySeats";
+  fieldPrefix: AllotmentFieldPrefix | "seatPurchases" | "transportAgencySeats";
   disabled?: boolean;
 }) => {
   return (
@@ -541,16 +541,16 @@ const CategoryCell = ({
 };
 
 export type AllotmentFieldPrefix =
-  | "flightAgencySeatsAllotment"
-  | "flightAgencySeats"
-  | `allotmentAgencies.${number}.flightAgencySeats`;
+  | "transportAgencySeatsAllotment"
+  | "transportAgencySeats"
+  | `allotmentAgencies.${number}.transportAgencySeats`;
 
 export const allotmentColumns = ({
   control,
-  flightAgencySeatsFields,
+  transportAgencySeatsFields,
   editModes,
   setBaggageRow,
-  fieldPrefix = "flightAgencySeatsAllotment",
+  fieldPrefix = "transportAgencySeatsAllotment",
   setValue,
   getValues,
   ageTypes = [],
@@ -559,7 +559,7 @@ export const allotmentColumns = ({
   reservationClasses,
 }: {
   control: Control<FlightFormData>;
-  flightAgencySeatsFields: FlightAgencySeatFormData[];
+  transportAgencySeatsFields: FlightAgencySeatFormData[];
   editModes: Record<string, boolean>;
   setBaggageRow: (idx: number) => void;
   fieldPrefix?: AllotmentFieldPrefix;
@@ -574,7 +574,7 @@ export const allotmentColumns = ({
     key: "formatedDate",
     header: "Date",
     cell: (item, index) =>
-      editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`] ? (
+      editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`] ? (
         <Controller
           name={`${fieldPrefix}.${index}.date` as Path<FlightFormData>}
           control={control}
@@ -589,7 +589,7 @@ export const allotmentColumns = ({
               className="w-32 p-1 border rounded"
               disabled={
                 !editModes[
-                  flightAgencySeatsFields[index]?.id || `temp_${index}`
+                  transportAgencySeatsFields[index]?.id || `temp_${index}`
                 ]
               }
             />
@@ -619,7 +619,7 @@ export const allotmentColumns = ({
           getValues={getValues}
           ageTypes={ageTypes}
           disabled={
-            !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            !editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`]
           }
           formatAgeTypeDisplay={formatAgeTypeDisplay}
         />
@@ -635,7 +635,7 @@ export const allotmentColumns = ({
         index={index}
         fieldPrefix={fieldPrefix}
         disabled={
-          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+          !editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`]
         }
       />
     ),
@@ -649,7 +649,7 @@ export const allotmentColumns = ({
         index={index}
         fieldPrefix={fieldPrefix}
         disabled={
-          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+          !editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`]
         }
       />
     ),
@@ -667,7 +667,9 @@ export const allotmentColumns = ({
             onChange={field.onChange}
             options={reservationClasses || []}
             disabled={
-              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+              !editModes[
+                transportAgencySeatsFields[index]?.id || `temp_${index}`
+              ]
             }
             className="w-fit p-2 border rounded"
           />
@@ -686,7 +688,7 @@ export const allotmentColumns = ({
         getValues={getValues}
         fieldPrefix={fieldPrefix}
         disabled={
-          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+          !editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`]
         }
       />
     ),
@@ -702,7 +704,7 @@ export const allotmentColumns = ({
         index={index}
         fieldPrefix={fieldPrefix}
         disabled={
-          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+          !editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`]
         }
       />
     ),
@@ -720,7 +722,7 @@ export const allotmentColumns = ({
         setValue={setValue}
         getValues={getValues}
         disabled={
-          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+          !editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`]
         }
       />
     ),
@@ -737,7 +739,7 @@ export const allotmentColumns = ({
         setValue={setValue}
         getValues={getValues}
         disabled={
-          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+          !editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`]
         }
       />
     ),
@@ -769,7 +771,9 @@ export const allotmentColumns = ({
             type="number"
             step="0.01"
             disabled={
-              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+              !editModes[
+                transportAgencySeatsFields[index]?.id || `temp_${index}`
+              ]
             }
             className="w-20 p-1 border rounded"
             onChange={(e) =>
@@ -796,7 +800,9 @@ export const allotmentColumns = ({
             index={index}
             fieldPrefix={fieldPrefix}
             disabled={
-              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+              !editModes[
+                transportAgencySeatsFields[index]?.id || `temp_${index}`
+              ]
             }
           />
         </div>
@@ -807,7 +813,9 @@ export const allotmentColumns = ({
             index={index}
             fieldPrefix={fieldPrefix}
             disabled={
-              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+              !editModes[
+                transportAgencySeatsFields[index]?.id || `temp_${index}`
+              ]
             }
           />
         </div>
@@ -1165,7 +1173,7 @@ export const seatColumns = ({
 
 export const saleColumns = ({
   control,
-  flightAgencySeatsFields,
+  transportAgencySeatsFields,
   editModes,
   setBaggageRow,
   setValue,
@@ -1176,7 +1184,7 @@ export const saleColumns = ({
   reservationClasses,
 }: {
   control: Control<FlightFormData>;
-  flightAgencySeatsFields: FlightAgencySeatFormData[];
+  transportAgencySeatsFields: FlightAgencySeatFormData[];
   editModes: Record<string, boolean>;
   setBaggageRow: (idx: number) => void;
   setValue: UseFormSetValue<FlightFormData>;
@@ -1190,9 +1198,9 @@ export const saleColumns = ({
     key: "date",
     header: "Date",
     cell: (item, index) =>
-      editModes[flightAgencySeatsFields[index].id] ? (
+      editModes[transportAgencySeatsFields[index].id] ? (
         <Controller
-          name={`flightAgencySeats.${index}.date`}
+          name={`transportAgencySeats.${index}.date`}
           control={control}
           render={({ field }) => (
             <Input
@@ -1205,7 +1213,7 @@ export const saleColumns = ({
               className="w-32 p-1 border rounded"
               disabled={
                 !editModes[
-                  flightAgencySeatsFields[index]?.id || `temp_${index}`
+                  transportAgencySeatsFields[index]?.id || `temp_${index}`
                 ]
               }
             />
@@ -1231,12 +1239,12 @@ export const saleColumns = ({
         <ClientTypeCell
           control={control}
           index={index}
-          fieldPrefix={"flightAgencySeats"}
+          fieldPrefix={"transportAgencySeats"}
           setValue={setValue}
           getValues={getValues}
           ageTypes={ageTypes}
           disabled={
-            !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+            !editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`]
           }
           formatAgeTypeDisplay={formatAgeTypeDisplay}
         />
@@ -1250,9 +1258,9 @@ export const saleColumns = ({
       <CategoryCell
         control={control}
         index={index}
-        fieldPrefix={"flightAgencySeats"}
+        fieldPrefix={"transportAgencySeats"}
         disabled={
-          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+          !editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`]
         }
       />
     ),
@@ -1264,9 +1272,9 @@ export const saleColumns = ({
       <CurrencyCell
         control={control}
         index={index}
-        fieldPrefix={"flightAgencySeats"}
+        fieldPrefix={"transportAgencySeats"}
         disabled={
-          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+          !editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`]
         }
       />
     ),
@@ -1276,7 +1284,7 @@ export const saleColumns = ({
     header: "Classe",
     cell: (_, index) => (
       <Controller
-        name={`flightAgencySeats.${index}.seatClass`}
+        name={`transportAgencySeats.${index}.seatClass`}
         control={control}
         render={({ field }) => (
           <Select
@@ -1284,7 +1292,9 @@ export const saleColumns = ({
             value={field.value as string | number}
             options={reservationClasses || []}
             disabled={
-              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+              !editModes[
+                transportAgencySeatsFields[index]?.id || `temp_${index}`
+              ]
             }
             className="w-fit p-2 border rounded"
           />
@@ -1301,9 +1311,9 @@ export const saleColumns = ({
         index={index}
         setValue={setValue}
         getValues={getValues}
-        fieldPrefix={"flightAgencySeats"}
+        fieldPrefix={"transportAgencySeats"}
         disabled={
-          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+          !editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`]
         }
       />
     ),
@@ -1317,9 +1327,9 @@ export const saleColumns = ({
         setValue={setValue}
         getValues={getValues}
         index={index}
-        fieldPrefix={"flightAgencySeats"}
+        fieldPrefix={"transportAgencySeats"}
         disabled={
-          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+          !editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`]
         }
       />
     ),
@@ -1332,12 +1342,12 @@ export const saleColumns = ({
         item={item}
         index={index}
         control={control}
-        fieldPrefix="flightAgencySeats"
+        fieldPrefix="transportAgencySeats"
         purchaseData={purchaseData}
         setValue={setValue}
         getValues={getValues}
         disabled={
-          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+          !editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`]
         }
       />
     ),
@@ -1350,11 +1360,11 @@ export const saleColumns = ({
         item={item}
         index={index}
         control={control}
-        fieldPrefix={"flightAgencySeats"}
+        fieldPrefix={"transportAgencySeats"}
         getValues={getValues}
         setValue={setValue}
         disabled={
-          !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+          !editModes[transportAgencySeatsFields[index]?.id || `temp_${index}`]
         }
       />
     ),
@@ -1368,7 +1378,7 @@ export const saleColumns = ({
         item={item}
         index={index}
         control={control}
-        fieldPrefix="flightAgencySeats"
+        fieldPrefix="transportAgencySeats"
         purchaseData={purchaseData}
       />
     ),
@@ -1385,9 +1395,11 @@ export const saleColumns = ({
             setValue={setValue}
             getValues={getValues}
             index={index}
-            fieldPrefix="flightAgencySeats"
+            fieldPrefix="transportAgencySeats"
             disabled={
-              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+              !editModes[
+                transportAgencySeatsFields[index]?.id || `temp_${index}`
+              ]
             }
           />
         </div>
@@ -1396,9 +1408,11 @@ export const saleColumns = ({
           <QuantityMaxCell
             control={control}
             index={index}
-            fieldPrefix="flightAgencySeats"
+            fieldPrefix="transportAgencySeats"
             disabled={
-              !editModes[flightAgencySeatsFields[index]?.id || `temp_${index}`]
+              !editModes[
+                transportAgencySeatsFields[index]?.id || `temp_${index}`
+              ]
             }
           />
         </div>

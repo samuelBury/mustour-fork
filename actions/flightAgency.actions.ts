@@ -11,7 +11,7 @@ interface FlightAgencyResponse {
   success: boolean;
   error?: string;
   agency?: FlightAgency & {
-    flightAgencySeats: FlightAgencySeat[];
+    transportAgencySeats: FlightAgencySeat[];
     flightClients: FlightClient[];
   };
 }
@@ -35,7 +35,7 @@ export async function getFlightAgencies(flightId: string) {
         },
       },
       include: {
-        flightAgencySeats: {
+        transportAgencySeats: {
           include: {
             ageType: true,
           },
@@ -165,12 +165,12 @@ export async function saveFlightAgency(
 
     // Détermine si l'agence utilise le mode avec types de sièges ou le mode global
     const usesSeatTypesMode =
-      data.flightAgencySeats && data.flightAgencySeats.length > 0;
+      data.transportAgencySeats && data.transportAgencySeats.length > 0;
 
     // Si nous avons des sièges et que l'agence utilise le mode avec types
     if (usesSeatTypesMode) {
       // Vérification que le total des sièges par type correspond au total global
-      const totalSeatsInTypes = data.flightAgencySeats.reduce(
+      const totalSeatsInTypes = data.transportAgencySeats.reduce(
         (total, seat) => total + (seat.quantityBase || 0),
         0
       );
@@ -187,7 +187,7 @@ export async function saveFlightAgency(
         // Récupérer l'agence existante pour connaître ses allocations actuelles
         const existingAgency = await db.flightAgency.findUnique({
           where: { id: data.id },
-          include: { flightAgencySeats: true },
+          include: { transportAgencySeats: true },
         });
 
         if (!existingAgency) {
@@ -198,9 +198,9 @@ export async function saveFlightAgency(
         }
 
         // Pour chaque type de siège, vérifier en tenant compte des allocations actuelles
-        for (const seat of data.flightAgencySeats) {
+        for (const seat of data.transportAgencySeats) {
           // Trouver le siège correspondant dans l'agence existante
-          const existingSeat = existingAgency.flightAgencySeats.find(
+          const existingSeat = existingAgency.transportAgencySeats.find(
             (s) => s.seatPurchaseId === seat.seatPurchaseId
           );
 
@@ -294,9 +294,9 @@ export async function saveFlightAgency(
       }
 
       // Créer les sièges par type seulement s'il y en a
-      if (data.flightAgencySeats && data.flightAgencySeats.length > 0) {
+      if (data.transportAgencySeats && data.transportAgencySeats.length > 0) {
         // Identifier les IDs de sièges qui viennent du frontend
-        const frontendSeatIds = data.flightAgencySeats
+        const frontendSeatIds = data.transportAgencySeats
           .filter((seat) => seat.id)
           .map((seat) => seat.id as string);
 
@@ -318,7 +318,7 @@ export async function saveFlightAgency(
         }
 
         // Traiter chaque siège individuellement pour créer ou mettre à jour
-        for (const seat of data.flightAgencySeats) {
+        for (const seat of data.transportAgencySeats) {
           if (seat.id && existingSeats.some((es) => es.id === seat.id)) {
             // Mise à jour d'un siège existant
             await prisma.flightAgencySeat.update({
@@ -368,7 +368,7 @@ export async function saveFlightAgency(
     const completeAgency = await db.flightAgency.findUnique({
       where: { id: agency.id },
       include: {
-        flightAgencySeats: {
+        transportAgencySeats: {
           include: {
             ageType: true,
           },

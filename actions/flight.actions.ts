@@ -210,8 +210,8 @@ export async function updateFlightSeats(
   flightId: string,
   data: {
     seatPurchases: FlightFormData["seatPurchases"];
-    flightAgencySeats: FlightFormData["flightAgencySeats"];
-    flightAgencySeatsAllotment?: FlightFormData["flightAgencySeatsAllotment"];
+    transportAgencySeats: FlightFormData["transportAgencySeats"];
+    transportAgencySeatsAllotment?: FlightFormData["transportAgencySeatsAllotment"];
     allotmentAgencies?: FlightFormData["allotmentAgencies"];
   }
 ): Promise<FlightResponse> {

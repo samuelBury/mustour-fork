@@ -10,7 +10,7 @@ import {
   FlightClient,
 } from "@prisma/client";
 import {
-  FlightOptionFormData,
+  TransportOptionFormData,
   FlightWithMaxBaggageWeight,
   FlightRawData,
 } from "@/types/flight";
@@ -21,12 +21,12 @@ export const formatFlightData = (
   flightData: Flight & {
     documents: Document[];
     transportClasses?: FlightClass[];
-    flightOptions?: FlightOption[];
+    transportOptions?: FlightOption[];
     flightAgencies?: (FlightAgency & {
-      flightAgencySeats?: FlightAgencySeat[];
+      transportAgencySeats?: FlightAgencySeat[];
       flightClients?: FlightClient[];
     })[];
-    flightAgencySeats?: (FlightAgencySeat & {
+    transportAgencySeats?: (FlightAgencySeat & {
       seatBaggages?: SeatBaggage[];
     })[];
     stopovers?: FlightStopover[];
@@ -78,8 +78,8 @@ export const formatFlightData = (
         price: fc.price,
         baggageWeight: fc.baggageWeight,
       })) || [],
-    flightOptions:
-      flightData.flightOptions?.map((fo: FlightOptionFormData) => ({
+    transportOptions:
+      flightData.transportOptions?.map((fo: TransportOptionFormData) => ({
         id: fo.id,
         dbId: fo.id,
         type: fo.type,
@@ -88,11 +88,11 @@ export const formatFlightData = (
 
     flightAgencies:
       flightData.flightAgencies?.map(
-        (fa: FlightAgency & { flightAgencySeats?: FlightAgencySeat[] }) => ({
+        (fa: FlightAgency & { transportAgencySeats?: FlightAgencySeat[] }) => ({
           id: fa.id,
           dbId: fa.id,
           ...fa,
-          flightAgencySeats: fa.flightAgencySeats?.map(
+          transportAgencySeats: fa.transportAgencySeats?.map(
             (fs: FlightAgencySeat) => ({
               id: fs.id,
               dbId: fs.id,
@@ -133,8 +133,8 @@ export const formatFlightData = (
         departureInformation: stopover.departureInformation || "",
         departureLocationIATA: stopover.departureLocationIATA || "",
       })) || [],
-    flightAgencySeats:
-      flightData.flightAgencySeats
+    transportAgencySeats:
+      flightData.transportAgencySeats
         ?.filter((fs) => fs.allocationType === "SALE")
         .map((fs) => ({
           id: fs.id,
@@ -153,8 +153,8 @@ export const formatFlightData = (
           date: fs.date ? formatDateToISO(fs.date) : undefined,
           baggages: fs.seatBaggages,
         })) || [],
-    flightAgencySeatsAllotment:
-      flightData.flightAgencySeats
+    transportAgencySeatsAllotment:
+      flightData.transportAgencySeats
         ?.filter((fs) => fs.allocationType === "ALLOTMENT")
         .map((fs) => ({
           id: fs.id,

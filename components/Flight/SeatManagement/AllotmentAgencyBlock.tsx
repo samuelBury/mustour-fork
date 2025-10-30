@@ -76,7 +76,7 @@ export const AllotmentAgencyBlock = ({
     remove: removeSeat,
   } = useFieldArray({
     control,
-    name: `allotmentAgencies.${agencyIndex}.flightAgencySeats` as any,
+    name: `allotmentAgencies.${agencyIndex}.transportAgencySeats` as any,
     keyName: "fieldId",
   });
 
@@ -109,7 +109,7 @@ export const AllotmentAgencyBlock = ({
     removeSeat(seatIndex);
     // Update total seats
     const seats = getValues(
-      `allotmentAgencies.${agencyIndex}.flightAgencySeats`
+      `allotmentAgencies.${agencyIndex}.transportAgencySeats`
     );
     const newTotal =
       seats.reduce((sum, seat) => sum + (seat.quantityBase || 0), 0) -
@@ -119,12 +119,12 @@ export const AllotmentAgencyBlock = ({
 
   const columns = allotmentColumns({
     control,
-    flightAgencySeatsFields:
+    transportAgencySeatsFields:
       seatsFields as unknown as FlightAgencySeatFormData[],
     editModes,
     setBaggageRow,
     fieldPrefix:
-      `allotmentAgencies.${agencyIndex}.flightAgencySeats` as `allotmentAgencies.${number}.flightAgencySeats`,
+      `allotmentAgencies.${agencyIndex}.transportAgencySeats` as `allotmentAgencies.${number}.transportAgencySeats`,
     setValue,
     getValues,
     ageTypes,
@@ -251,7 +251,7 @@ export const AllotmentAgencyBlock = ({
               addButtonClassName: "mt-4 ",
             }}
             errors={errors}
-            arrayFieldName={`allotmentAgencies.${agencyIndex}.flightAgencySeats`}
+            arrayFieldName={`allotmentAgencies.${agencyIndex}.transportAgencySeats`}
             actions={(_, i) => (
               <div className="flex gap-2">
                 <Button
@@ -296,7 +296,7 @@ export const AllotmentAgencyBlock = ({
         isOpen={baggageRow !== null}
         setValue={setValue}
         getValues={getValues}
-        baggageFieldPath={`allotmentAgencies.${agencyIndex}.flightAgencySeats.${baggageRow}.baggages`}
+        baggageFieldPath={`allotmentAgencies.${agencyIndex}.transportAgencySeats.${baggageRow}.baggages`}
         onClose={() => setBaggageRow(null)}
         passengerInfo={(() => {
           if (baggageRow !== null && seatsFields[baggageRow]) {
