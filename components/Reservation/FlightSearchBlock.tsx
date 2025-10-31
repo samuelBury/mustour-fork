@@ -5,7 +5,7 @@ import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
-import PassengerSelector from "@/components/Form/PassengerSelector";
+import PassengerPopover from "@/components/Form/PassengerPopover";
 import { useFlightSearch } from "@/hooks/useFlightSearch";
 import {
   TripType,
@@ -178,8 +178,7 @@ const FlightSearchBlock = ({
             </>
           )}
         </div>
-        {/* TODO mettre ça dans un bloc overlay */}
-        <PassengerSelector
+        <PassengerPopover
           adults={adults}
           childrens={childrens}
           childrenAges={childrenAges}
