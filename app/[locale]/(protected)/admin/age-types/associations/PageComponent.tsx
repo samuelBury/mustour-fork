@@ -113,6 +113,7 @@ const PageComponent = ({ params }: { params: { type: string } }) => {
                 entityAgeTypeHook.handleRemoveAgeType(association.ageTypeId)
               }
               onSubmit={entityAgeTypeHook.handleSubmit}
+              onUpdateMaxAgeDelta={entityAgeTypeHook.handleUpdateMaxAgeDelta}
             />
           ) : (
             <div className="bg-white rounded-lg shadow p-8 text-center">

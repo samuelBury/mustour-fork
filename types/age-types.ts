@@ -14,6 +14,7 @@ export interface AgeTypeData {
   iconPath?: string; // Changé de iconClass à iconPath
   outsideParentRoom?: boolean;
   isSingleRoom?: boolean;
+  maxAgeDeltaInMonths?: number;
 }
 
 // Types de client prédéfinis
@@ -69,6 +70,12 @@ export const ageTypeSchema = z
         return val;
       })
       .optional(),
+    maxAgeDeltaInMonths: z.coerce
+      .number()
+      .int()
+      .min(0, "Le delta doit être positif ou nul")
+      .optional()
+      .nullable(),
   })
   .refine((data) => data.minAge <= data.maxAge, {
     message: "L'âge minimum doit être inférieur ou égal à l'âge maximum",

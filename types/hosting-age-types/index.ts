@@ -42,6 +42,7 @@ export type HostingAgeTypeWithAgeType = {
   hostingId: string;
   order: number;
   isActive: boolean;
+  maxAgeDeltaInMonths?: number | null;
   createdAt: Date;
   updatedAt: Date;
   ageType: {
@@ -53,6 +54,7 @@ export type HostingAgeTypeWithAgeType = {
     iconPath?: string;
     outsideParentRoom?: boolean;
     ageUnit?: "YEARS" | "MONTHS";
+    maxAgeDeltaInMonths?: number | null;
   };
 };
 
@@ -65,6 +67,7 @@ export type AgeTypeBasic = {
   iconPath?: string;
   outsideParentRoom?: boolean;
   ageUnit?: "YEARS" | "MONTHS";
+  maxAgeDeltaInMonths?: number | null;
 };
 
 export type EntityType = "hosting" | "flight";
@@ -75,6 +78,7 @@ export interface EntityAgeTypeWithAgeType {
   entityId: string;
   order: number;
   isActive: boolean;
+  maxAgeDeltaInMonths?: number | null;
   createdAt: Date;
   updatedAt: Date;
   ageType: AgeTypeBasic;
@@ -93,6 +97,7 @@ export type FlightAgeTypeWithAgeType = {
   flightId: string;
   order: number;
   isActive: boolean;
+  maxAgeDeltaInMonths?: number | null;
   createdAt: Date;
   updatedAt: Date;
   ageType: AgeTypeBasic;
@@ -102,6 +107,12 @@ export const hostingAgeTypeSchema = z.object({
   ageTypeId: z.string().min(1, "L'identifiant du type d'âge est requis"),
   order: z.number().int().min(0, "L'ordre doit être un nombre positif"),
   isActive: z.boolean().default(true),
+  maxAgeDeltaInMonths: z
+    .number()
+    .int()
+    .min(0, "Le delta doit être positif ou nul")
+    .optional()
+    .nullable(),
 });
 
 export type HostingAgeTypeFormData = z.infer<typeof hostingAgeTypeSchema>;

@@ -170,6 +170,7 @@ model AgeType {
   isActive                  Boolean                     @default(true)
   isGlobalForHostings       Boolean                     @default(false)
   isGlobalForFlights        Boolean                     @default(false)
+  maxAgeDeltaInMonths       Int?
   createdAt                 DateTime                    @default(now())
   updatedAt                 DateTime                    @updatedAt
   organizationId            String
@@ -189,15 +190,16 @@ model AgeType {
 }
 
 model HostingAgeType {
-  id        String   @id @default(uuid())
-  hostingId String
-  ageTypeId String
-  order     Int
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  ageType   AgeType  @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
-  hosting   Hosting  @relation(fields: [hostingId], references: [id], onDelete: Cascade)
+  id                  String   @id @default(uuid())
+  hostingId           String
+  ageTypeId           String
+  order               Int
+  isActive            Boolean  @default(true)
+  maxAgeDeltaInMonths Int?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  ageType             AgeType  @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
+  hosting             Hosting  @relation(fields: [hostingId], references: [id], onDelete: Cascade)
 
   @@unique([hostingId, ageTypeId])
   @@index([hostingId])
@@ -205,15 +207,16 @@ model HostingAgeType {
 }
 
 model FlightAgeType {
-  id        String   @id @default(uuid())
-  flightId  String
-  ageTypeId String
-  order     Int
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  ageType   AgeType  @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
-  flight    Flight   @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  id                  String   @id @default(uuid())
+  flightId            String
+  ageTypeId           String
+  order               Int
+  isActive            Boolean  @default(true)
+  maxAgeDeltaInMonths Int?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  ageType             AgeType  @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
+  flight              Flight   @relation(fields: [flightId], references: [id], onDelete: Cascade)
 
   @@unique([flightId, ageTypeId])
   @@index([flightId])

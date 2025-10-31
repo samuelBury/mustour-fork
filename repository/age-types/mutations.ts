@@ -14,6 +14,7 @@ export const createAgeType = async (data: {
   iconPath?: string;
   outsideParentRoom?: boolean;
   isSingleRoom?: boolean;
+  maxAgeDeltaInMonths?: number | null;
 }) => {
   const user = await getCurrentUser();
   const { organizationId } = user;
@@ -44,6 +45,7 @@ export const updateAgeType = async (
     iconPath?: string;
     outsideParentRoom?: boolean;
     isSingleRoom?: boolean;
+    maxAgeDeltaInMonths?: number | null;
   }
 ) => {
   const user = await getCurrentUser();

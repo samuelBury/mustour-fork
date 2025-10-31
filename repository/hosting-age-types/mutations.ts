@@ -4,6 +4,7 @@ export interface HostingAgeTypeInput {
   ageTypeId: string;
   order: number;
   isActive?: boolean;
+  maxAgeDeltaInMonths?: number | null;
 }
 
 export const createHostingAgeType = async (
@@ -16,6 +17,7 @@ export const createHostingAgeType = async (
       ageTypeId: data.ageTypeId,
       order: data.order,
       isActive: data.isActive ?? true,
+      maxAgeDeltaInMonths: data.maxAgeDeltaInMonths,
     },
   });
 };
@@ -61,6 +63,7 @@ export const updateHostingAgeTypes = async (
           ageTypeId: ageType.ageTypeId,
           order: ageType.order !== undefined ? ageType.order : index,
           isActive: ageType.isActive ?? true,
+          maxAgeDeltaInMonths: ageType.maxAgeDeltaInMonths,
         },
       })
     );

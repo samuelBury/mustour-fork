@@ -4,6 +4,7 @@ export interface FlightAgeTypeInput {
   ageTypeId: string;
   order: number;
   isActive?: boolean;
+  maxAgeDeltaInMonths?: number | null;
 }
 
 export async function updateFlightAgeTypes(
@@ -24,6 +25,7 @@ export async function updateFlightAgeTypes(
           ageTypeId: assoc.ageTypeId,
           order: assoc.order,
           isActive: assoc.isActive ?? true,
+          maxAgeDeltaInMonths: assoc.maxAgeDeltaInMonths,
         })),
       });
     }
@@ -46,6 +48,7 @@ export async function createFlightAgeType(data: {
   ageTypeId: string;
   order: number;
   isActive?: boolean;
+  maxAgeDeltaInMonths?: number | null;
 }) {
   return db.flightAgeType.create({
     data: {
@@ -53,6 +56,7 @@ export async function createFlightAgeType(data: {
       ageTypeId: data.ageTypeId,
       order: data.order,
       isActive: data.isActive ?? true,
+      maxAgeDeltaInMonths: data.maxAgeDeltaInMonths,
     },
     include: {
       ageType: true,
@@ -66,6 +70,7 @@ export async function updateFlightAgeType(
   data: Partial<{
     order: number;
     isActive: boolean;
+    maxAgeDeltaInMonths: number | null;
   }>
 ) {
   return db.flightAgeType.update({

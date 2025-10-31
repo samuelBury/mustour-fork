@@ -54,6 +54,7 @@ export default function AgeTypeForm({
       iconPath: "/svgs/icons/child.svg",
       outsideParentRoom: false,
       isSingleRoom: false,
+      maxAgeDeltaInMonths: undefined,
     },
   });
 
@@ -254,6 +255,26 @@ export default function AgeTypeForm({
               </select>
             </LabelBlock>
           </div>
+        </div>
+
+        <div>
+          <LabelBlock
+            label="Tolérance d'âge (en mois)"
+            error={errors.maxAgeDeltaInMonths?.message}
+          >
+            <Input
+              type="number"
+              min="0"
+              className="w-full p-2 outline-none"
+              placeholder="Ex: 12 pour accepter 1 an de plus"
+              {...register("maxAgeDeltaInMonths")}
+            />
+          </LabelBlock>
+          <p className="text-xs text-gray-500 mt-1">
+            Nombre de mois supplémentaires au-delà de l'âge maximum pour
+            accepter une personne dans cette catégorie. Ex: si l'age type est
+            3-12 ans et le delta est 12, on acceptera jusqu'à 13 ans.
+          </p>
         </div>
 
         <div className="flex items-center gap-2 mb-2">

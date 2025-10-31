@@ -16,6 +16,10 @@ interface EntityAgeTypeManagerProps {
   onAddAgeType: (ageType: AgeTypeBasic) => void;
   onRemoveAgeType: (ageType: EntityAgeTypeWithAgeType) => void;
   onSubmit: () => void;
+  onUpdateMaxAgeDelta?: (
+    ageTypeId: string,
+    value: number | null | undefined
+  ) => void;
 }
 
 const ENTITY_LABELS = {
@@ -39,6 +43,7 @@ export default function EntityAgeTypeManager({
   onAddAgeType,
   onRemoveAgeType,
   onSubmit,
+  onUpdateMaxAgeDelta,
 }: EntityAgeTypeManagerProps) {
   const labels = ENTITY_LABELS[entityType];
 
@@ -123,41 +128,84 @@ export default function EntityAgeTypeManager({
             {selectedAgeTypes.map((association, index) => (
               <div
                 key={association.id}
-                className="flex items-center justify-between p-3 border border-teal-200 bg-teal-50 rounded-lg"
+                className="flex flex-col p-3 border border-teal-200 bg-teal-50 rounded-lg"
               >
-                <div className="flex items-center space-x-3">
-                  <span className="text-sm text-gray-500">#{index + 1}</span>
-                  {association.ageType.iconPath && (
-                    <div className="relative w-8 h-8">
-                      <Image
-                        src={association.ageType.iconPath}
-                        alt={association.ageType.label}
-                        fill
-                        className="object-contain"
-                      />
-                    </div>
-                  )}
-                  <div>
-                    <span className="font-medium">
-                      {association.ageType.label}
-                    </span>
-                    <span className="text-gray-500 text-sm ml-2">
-                      ({association.ageType.minAge} -{" "}
-                      {association.ageType.maxAge} ans)
-                    </span>
-                    {association.ageType.outsideParentRoom && (
-                      <span className="ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                        Hors chambre parent
-                      </span>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-3 flex-1">
+                    <span className="text-sm text-gray-500">#{index + 1}</span>
+                    {association.ageType.iconPath && (
+                      <div className="relative w-8 h-8">
+                        <Image
+                          src={association.ageType.iconPath}
+                          alt={association.ageType.label}
+                          fill
+                          className="object-contain"
+                        />
+                      </div>
                     )}
+                    <div>
+                      <span className="font-medium">
+                        {association.ageType.label}
+                      </span>
+                      <span className="text-gray-500 text-sm ml-2">
+                        ({association.ageType.minAge} -{" "}
+                        {association.ageType.maxAge} ans)
+                      </span>
+                      {association.ageType.outsideParentRoom && (
+                        <span className="ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                          Hors chambre parent
+                        </span>
+                      )}
+                    </div>
                   </div>
+                  <button
+                    onClick={() => onRemoveAgeType(association)}
+                    className="p-1 text-red-600 hover:text-red-800"
+                  >
+                    <XIcon className="w-5 h-5" />
+                  </button>
                 </div>
-                <button
-                  onClick={() => onRemoveAgeType(association)}
-                  className="p-1 text-red-600 hover:text-red-800"
-                >
-                  <XIcon className="w-5 h-5" />
-                </button>
+                {onUpdateMaxAgeDelta && (
+                  <div className="mt-2 ml-11 flex items-center gap-2">
+                    <label
+                      htmlFor={`delta-${association.id}`}
+                      className="text-xs text-gray-600 whitespace-nowrap"
+                    >
+                      Tolérance (mois):
+                    </label>
+                    <input
+                      id={`delta-${association.id}`}
+                      type="number"
+                      min="0"
+                      className="w-20 px-2 py-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      placeholder={
+                        association.ageType.maxAgeDeltaInMonths?.toString() ||
+                        "0"
+                      }
+                      value={
+                        association.maxAgeDeltaInMonths !== undefined &&
+                        association.maxAgeDeltaInMonths !== null
+                          ? association.maxAgeDeltaInMonths
+                          : ""
+                      }
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        onUpdateMaxAgeDelta(
+                          association.ageTypeId,
+                          value === "" ? undefined : Number(value)
+                        );
+                      }}
+                    />
+                    <span className="text-xs text-gray-500">
+                      {association.maxAgeDeltaInMonths === undefined ||
+                      association.maxAgeDeltaInMonths === null
+                        ? `(Défaut: ${
+                            association.ageType.maxAgeDeltaInMonths ?? 0
+                          } mois)`
+                        : ""}
+                    </span>
+                  </div>
+                )}
               </div>
             ))}
           </div>

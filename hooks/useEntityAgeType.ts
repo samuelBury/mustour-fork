@@ -19,7 +19,10 @@ import {
 } from "@/types/hosting-age-types";
 import { logger } from "@/utils/logger";
 import { toast } from "@/components/ui/use-toast";
-import { checkOverlapWithExisting, AgeTypeForOverlap } from "@/utils/age-overlap";
+import {
+  checkOverlapWithExisting,
+  AgeTypeForOverlap,
+} from "@/utils/age-overlap";
 
 // Types génériques
 
@@ -28,7 +31,6 @@ interface UseEntityAgeTypesParams {
   entityId: string;
   onSuccess: () => void;
 }
-
 
 export function useEntityAgeTypes({
   entityType,
@@ -39,6 +41,9 @@ export function useEntityAgeTypes({
   const [overlapError, setOverlapError] = useState<string | null>(null);
   const [localSelectedIds, setLocalSelectedIds] = useState<string[]>([]);
   const [localRemovedIds, setLocalRemovedIds] = useState<string[]>([]);
+  const [localMaxAgeDeltaOverrides, setLocalMaxAgeDeltaOverrides] = useState<
+    Record<string, number | null | undefined>
+  >({});
 
   const { data: entityData, error: entityError } = useSWR(
     [`${entityType}-details`, entityId],
@@ -73,6 +78,10 @@ export function useEntityAgeTypes({
             : (item as FlightAgeTypeWithAgeType).flightId,
         order: item.order,
         isActive: item.isActive,
+        maxAgeDeltaInMonths:
+          localMaxAgeDeltaOverrides[item.ageTypeId] !== undefined
+            ? localMaxAgeDeltaOverrides[item.ageTypeId]
+            : item.maxAgeDeltaInMonths,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
         ageType: item.ageType,
@@ -91,6 +100,10 @@ export function useEntityAgeTypes({
           order:
             dbSelectedAgeTypes.length + localSelectedIds.indexOf(ageTypeId),
           isActive: true,
+          maxAgeDeltaInMonths:
+            localMaxAgeDeltaOverrides[ageTypeId] !== undefined
+              ? localMaxAgeDeltaOverrides[ageTypeId]
+              : undefined,
           createdAt: new Date(),
           updatedAt: new Date(),
           ageType,
@@ -112,7 +125,14 @@ export function useEntityAgeTypes({
       availableAgeTypes,
       selectedAgeTypes: allSelectedAgeTypes,
     };
-  }, [ageTypesData, entityType, entityId, localSelectedIds, localRemovedIds]);
+  }, [
+    ageTypesData,
+    entityType,
+    entityId,
+    localSelectedIds,
+    localRemovedIds,
+    localMaxAgeDeltaOverrides,
+  ]);
 
   // Vérifier le chevauchement entre un type d'âge et la liste des types sélectionnés
   const checkOverlap = useCallback(
@@ -126,18 +146,20 @@ export function useEntityAgeTypes({
         minAge: newAgeType.minAge,
         maxAge: newAgeType.maxAge,
         ageUnit: newAgeType.ageUnit,
-        outsideParentRoom: newAgeType.outsideParentRoom
+        outsideParentRoom: newAgeType.outsideParentRoom,
       };
 
       // Convertir les types d'âge sélectionnés au format AgeTypeForOverlap
-      const existingAgeTypes: AgeTypeForOverlap[] = selectedAgeTypes.map(selected => ({
-        id: selected.ageType.id,
-        label: selected.ageType.label,
-        minAge: selected.ageType.minAge,
-        maxAge: selected.ageType.maxAge,
-        ageUnit: selected.ageType.ageUnit,
-        outsideParentRoom: selected.ageType.outsideParentRoom
-      }));
+      const existingAgeTypes: AgeTypeForOverlap[] = selectedAgeTypes.map(
+        (selected) => ({
+          id: selected.ageType.id,
+          label: selected.ageType.label,
+          minAge: selected.ageType.minAge,
+          maxAge: selected.ageType.maxAge,
+          ageUnit: selected.ageType.ageUnit,
+          outsideParentRoom: selected.ageType.outsideParentRoom,
+        })
+      );
 
       // Utiliser la fonction utilitaire pour vérifier le chevauchement
       return checkOverlapWithExisting(newAgeTypeForOverlap, existingAgeTypes);
@@ -187,6 +209,7 @@ export function useEntityAgeTypes({
         ageTypeId: sat.ageTypeId,
         order: idx,
         isActive: sat.isActive,
+        maxAgeDeltaInMonths: sat.maxAgeDeltaInMonths,
       }));
 
       const result = await updateEntityAgeTypes(entityType, entityId, inputs);
@@ -195,6 +218,7 @@ export function useEntityAgeTypes({
         // Reset local state
         setLocalSelectedIds([]);
         setLocalRemovedIds([]);
+        setLocalMaxAgeDeltaOverrides({});
         await refreshAgeTypes();
         onSuccess();
       } else {
@@ -202,11 +226,12 @@ export function useEntityAgeTypes({
           message: `Failed to update ${entityType} age types`,
           context: result.error,
         }).error();
-        
+
         // Afficher l'erreur dans un toast
         toast({
           title: "Erreur",
-          description: result.error || `Erreur lors de la mise à jour des types d'âge`,
+          description:
+            result.error || `Erreur lors de la mise à jour des types d'âge`,
           variant: "destructive",
         });
       }
@@ -215,17 +240,30 @@ export function useEntityAgeTypes({
         message: `Failed to update ${entityType} age types`,
         context: error,
       }).error();
-      
+
       // Afficher l'erreur dans un toast
       toast({
         title: "Erreur",
-        description: error instanceof Error ? error.message : `Erreur lors de la mise à jour des types d'âge`,
+        description:
+          error instanceof Error
+            ? error.message
+            : `Erreur lors de la mise à jour des types d'âge`,
         variant: "destructive",
       });
     } finally {
       setIsSubmitting(false);
     }
   }, [entityType, entityId, onSuccess, refreshAgeTypes, selectedAgeTypes]);
+
+  const handleUpdateMaxAgeDelta = useCallback(
+    (ageTypeId: string, value: number | null | undefined) => {
+      setLocalMaxAgeDeltaOverrides((prev) => ({
+        ...prev,
+        [ageTypeId]: value,
+      }));
+    },
+    []
+  );
 
   return {
     entityData,
@@ -237,6 +275,7 @@ export function useEntityAgeTypes({
     handleAddAgeType,
     handleRemoveAgeType,
     handleSubmit,
+    handleUpdateMaxAgeDelta,
   };
 }
 

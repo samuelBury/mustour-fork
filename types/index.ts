@@ -125,7 +125,12 @@ export interface DocumentUploadData extends DocumentData {
   url: string;
 }
 
-export type EntityType = "flight" | "trip" | "autocar" | "client" | "pricingPeriod";
+export type EntityType =
+  | "flight"
+  | "trip"
+  | "autocar"
+  | "client"
+  | "pricingPeriod";
 
 export interface FormWithDocuments {
   documents?: DocumentData[];
@@ -183,6 +188,7 @@ export type AgeType = {
   ageUnit?: "YEARS" | "MONTHS";
   includeAgeRange?: boolean;
   isSingleRoom?: boolean;
+  maxAgeDeltaInMonths?: number | null;
 };
 
 export interface FlightAgeType {

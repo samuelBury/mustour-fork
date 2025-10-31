@@ -42,7 +42,6 @@ export const createAgeTypeService = async (data: AgeTypeFormData) => {
   // Valider la plage d'âge
   validateAgeTypeRange(data.minAge, data.maxAge);
 
-
   const ageType = await createAgeType({
     baseType: data.baseType,
     label: data.label,
@@ -56,8 +55,8 @@ export const createAgeTypeService = async (data: AgeTypeFormData) => {
     iconPath: data.iconPath,
     outsideParentRoom: data.outsideParentRoom,
     isSingleRoom: data.isSingleRoom,
+    maxAgeDeltaInMonths: data.maxAgeDeltaInMonths,
   });
-
 
   // Si des associations globales sont activées, créer les associations
   if (data.isGlobalForHostings || data.isGlobalForFlights) {
