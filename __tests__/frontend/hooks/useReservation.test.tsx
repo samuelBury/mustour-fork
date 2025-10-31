@@ -115,6 +115,8 @@ describe("useReservation Hook", () => {
           email: "john@example.com",
           phone: "+33612345678",
         },
+        flightSearchData: undefined,
+        status: "REQUEST",
       });
 
       expect(toast).toHaveBeenCalledWith({

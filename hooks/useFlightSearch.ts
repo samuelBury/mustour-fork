@@ -11,7 +11,10 @@ interface UseFlightSearchProps {
   onSearchDataChange?: (data: FlightSearchFormData) => void;
 }
 
-export const useFlightSearch = ({ initialData, onSearchDataChange }: UseFlightSearchProps = {}) => {
+export const useFlightSearch = ({
+  initialData,
+  onSearchDataChange,
+}: UseFlightSearchProps = {}) => {
   const {
     register,
     handleSubmit,
@@ -24,10 +27,14 @@ export const useFlightSearch = ({ initialData, onSearchDataChange }: UseFlightSe
     defaultValues: initialData || {
       departure: "",
       arrival: "",
+      return: "",
+      returnArrival: "",
       tripType: "ALLER_RETOUR",
       adults: 1,
       childrens: 0,
       childrenAges: [],
+      babies: 0,
+      babiesAges: [],
       departureDate: "",
       returnDate: "",
     },
@@ -37,6 +44,8 @@ export const useFlightSearch = ({ initialData, onSearchDataChange }: UseFlightSe
   const adults = watch("adults");
   const childrens = watch("childrens");
   const childrenAges = watch("childrenAges");
+  const babies = watch("babies");
+  const babiesAges = watch("babiesAges");
 
   const notifyChange = () => {
     if (onSearchDataChange) {
@@ -68,6 +77,34 @@ export const useFlightSearch = ({ initialData, onSearchDataChange }: UseFlightSe
         shouldValidate: true,
       });
     }
+    notifyChange();
+  };
+
+  const handleBabiesChange = (value: number) => {
+    setValue("babies", value, { shouldValidate: true });
+
+    // Adjust childrenAges array based on new children count
+    const currentAges = babiesAges || [];
+    if (value > currentAges.length) {
+      // Add new age slots (default to 0)
+      const newAges = [
+        ...currentAges,
+        ...Array(value - currentAges.length).fill(0),
+      ];
+      setValue("babiesAges", newAges, { shouldValidate: true });
+    } else if (value < currentAges.length) {
+      // Remove excess age slots
+      setValue("babiesAges", currentAges.slice(0, value), {
+        shouldValidate: true,
+      });
+    }
+    notifyChange();
+  };
+
+  const handleBabyAgeChange = (index: number, age: number) => {
+    const newAges = [...(babiesAges || [])];
+    newAges[index] = age;
+    setValue("babiesAges", newAges, { shouldValidate: true });
     notifyChange();
   };
 
@@ -103,7 +140,11 @@ export const useFlightSearch = ({ initialData, onSearchDataChange }: UseFlightSe
     adults,
     childrens,
     childrenAges,
+    babies,
+    babiesAges,
     handleAdultsChange,
+    handleBabiesChange,
+    handleBabyAgeChange,
     handleChildrenChange,
     handleChildAgeChange,
     handleTripTypeChange,

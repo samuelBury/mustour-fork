@@ -32,6 +32,7 @@ export const ReservationFormSchema = z.object({
     })
     .default({ firstName: "", lastName: "", email: "", phone: "" }),
   flightSearchData: flightSearchSchema.optional(),
+  status: z.enum(["REQUEST", "QUOTE"]).default("REQUEST"),
 });
 
 export type ReservationFormData = z.infer<typeof ReservationFormSchema>;
@@ -47,14 +48,14 @@ export type TemporaryClientData = z.infer<typeof TemporaryClientSchema>;
 
 export const ReservationStatus = {
   REQUEST: {
-    label: "Demande",
+    label: "Devis",
     color: "#3B82F6",
     bgColor: "bg-blue-500",
     textColor: "text-blue-500",
     bgLight: "bg-blue-50",
   },
   QUOTE: {
-    label: "Devis",
+    label: "Réservation",
     color: "#F59E0B",
     bgColor: "bg-amber-500",
     textColor: "text-amber-500",

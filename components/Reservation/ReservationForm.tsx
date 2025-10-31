@@ -8,6 +8,7 @@ import Button from "@/components/Button";
 import ClientForm from "@/components/Reservation/ClientForm";
 import { TripSelector } from "@/components/Reservation/TripSelector";
 import FlightSearchBlock from "@/components/Reservation/FlightSearchBlock";
+import ReservationStatusSelector from "@/components/Reservation/ReservationStatusSelector";
 import { Save, ArrowLeft, MapPin, Calendar } from "lucide-react";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
@@ -47,6 +48,8 @@ export default function ReservationForm({
     selectedTrip,
     flightSearchData,
     handleFlightSearchDataChange,
+    status,
+    handleStatusChange,
   } = useReservation({
     initialData,
     initialTrip,
@@ -85,6 +88,12 @@ export default function ReservationForm({
       </div>
 
       <form onSubmit={handleSubmit}>
+        <ReservationStatusSelector
+          selectedStatus={status}
+          onStatusChange={handleStatusChange}
+          tripName={selectedTrip?.name}
+        />
+
         <FlightSearchBlock
           initialData={flightSearchData || undefined}
           onSearchDataChange={handleFlightSearchDataChange}

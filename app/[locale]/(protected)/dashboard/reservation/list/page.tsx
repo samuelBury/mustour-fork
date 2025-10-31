@@ -1,19 +1,19 @@
-"use client";
-
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import useSWR from "swr";
-import { Search, Filter } from "lucide-react";
+import { Filter } from "lucide-react";
 import BlockTitle from "@/components/BlockTitle";
-import Button from "@/components/Button";
 import { NewFolderIcon } from "@/components/icons";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { getReservations } from "@/actions/reservationActions";
-import { ReservationStatus } from "@/types/reservation";
-import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
-import Input from "@/components/Form/Input";
-import Select from "@/components/Form/Select";
+import { ReservationStatus as ReservationStatusConfig } from "@/types/reservation";
+import {
+  Reservation,
+  Trip,
+  Client,
+  TemporaryClient,
+  ReservationStatus,
+} from "@prisma/client";
 import { formatDate } from "@/utils/date";
+import Link from "next/link";
+import ReservationSearchInput from "@/components/Reservation/ReservationSearchInput";
 
 type ReservationWithRelations = Reservation & {
   trip: Trip;
@@ -21,30 +21,49 @@ type ReservationWithRelations = Reservation & {
   temporaryClient: TemporaryClient | null;
 };
 
-const fetcher = async (url: string) => {
-  const [_, statusFilter] = url.split("?status=");
-  const filters: any = {};
-  if (statusFilter && statusFilter !== "all") {
-    filters.status = statusFilter;
+interface PageProps {
+  searchParams: Promise<{
+    status?: string;
+    search?: string;
+  }>;
+}
+
+const getStatusInfo = (status: ReservationStatus) => {
+  return ReservationStatusConfig[status];
+};
+
+const getClientName = (reservation: ReservationWithRelations) => {
+  if (reservation.client) {
+    return `${reservation.client.civility} ${reservation.client.firstName} ${reservation.client.lastName}`;
+  }
+  if (reservation.temporaryClient) {
+    return `${reservation.temporaryClient.firstName} ${reservation.temporaryClient.lastName} (Temporaire)`;
+  }
+  return "Non défini";
+};
+
+export default async function ReservationsListPage({
+  searchParams,
+}: PageProps) {
+  const params = await searchParams;
+  const statusFilter = params.status || "all";
+  const searchTerm = params.search || "";
+
+  // Fetch reservations server-side
+  const filters: {
+    status?: ReservationStatus;
+  } = {};
+  if (statusFilter !== "all") {
+    filters.status = statusFilter as ReservationStatus;
   }
 
   const result = await getReservations(filters);
-  if (result.success && result.data) {
-    return result.data;
-  }
-  return [];
-};
+  const reservations = result.success && result.data ? result.data : [];
 
-export default function ReservationsListPage() {
-  const router = useRouter();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-
-  const { data: reservations = [], isLoading } = useSWR<
-    ReservationWithRelations[]
-  >(`/api/reservations?status=${statusFilter}`, fetcher);
-
+  // Filter by search term server-side
   const filteredReservations = reservations.filter((reservation) => {
+    if (!searchTerm) return true;
+
     const searchLower = searchTerm.toLowerCase();
     const clientName = reservation.client
       ? `${reservation.client.firstName} ${reservation.client.lastName}`.toLowerCase()
@@ -57,20 +76,6 @@ export default function ReservationsListPage() {
     return clientName.includes(searchLower) || tripName.includes(searchLower);
   });
 
-  const getStatusInfo = (status: keyof typeof ReservationStatus) => {
-    return ReservationStatus[status];
-  };
-
-  const getClientName = (reservation: ReservationWithRelations) => {
-    if (reservation.client) {
-      return `${reservation.client.civility} ${reservation.client.firstName} ${reservation.client.lastName}`;
-    }
-    if (reservation.temporaryClient) {
-      return `${reservation.temporaryClient.firstName} ${reservation.temporaryClient.lastName} (Temporaire)`;
-    }
-    return "Non défini";
-  };
-
   return (
     <div className="container mx-auto p-6">
       <BlockTitle
@@ -79,63 +84,68 @@ export default function ReservationsListPage() {
         color="#1B4965"
         defaultFolded={false}
         rightElementOutside={
-          <Button
-            variant="transparent"
-            onClick={() => router.push("/dashboard/reservation/add")}
-          >
+          <Link href="/dashboard/reservation/add">
             <NewFolderIcon size="lg" />
-          </Button>
+          </Link>
         }
       >
         <div className="space-y-4">
           {/* Filters */}
           <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1">
-              <LabelBlock
-                label="Recherche"
-                icon={<Search />}
-                className={{ container: "w-full" }}
-              >
-                <Input
-                  placeholder="Rechercher par client ou voyage..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full px-3 py-2 outline-none"
-                />
-              </LabelBlock>
-            </div>
+            <ReservationSearchInput initialValue={searchTerm} />
             <LabelBlock label="Statut" icon={<Filter />}>
-              <Select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="bg-transparent"
-                options={[
-                  { value: "all", label: "Tous les statuts" },
-                  { value: "REQUEST", label: "Demande" },
-                  { value: "QUOTE", label: "Devis" },
-                  { value: "BILLING", label: "Facturation" },
-                ]}
-              />
+              <div className="flex gap-2">
+                <Link
+                  href="/dashboard/reservation/list"
+                  className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                    statusFilter === "all"
+                      ? "bg-blue-600 text-white"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  }`}
+                >
+                  Tous
+                </Link>
+                <Link
+                  href="?status=REQUEST"
+                  className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                    statusFilter === "REQUEST"
+                      ? "bg-blue-600 text-white"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  }`}
+                >
+                  Devis
+                </Link>
+                <Link
+                  href="?status=QUOTE"
+                  className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                    statusFilter === "QUOTE"
+                      ? "bg-blue-600 text-white"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  }`}
+                >
+                  Réservation
+                </Link>
+                <Link
+                  href="?status=BILLING"
+                  className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                    statusFilter === "BILLING"
+                      ? "bg-blue-600 text-white"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  }`}
+                >
+                  Facturation
+                </Link>
+              </div>
             </LabelBlock>
           </div>
 
           {/* Reservations table */}
-          {isLoading ? (
-            <div className="text-center py-8">
-              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-              <p className="mt-2 text-gray-600">
-                Chargement des réservations...
-              </p>
-            </div>
-          ) : filteredReservations.length === 0 ? (
+          {filteredReservations.length === 0 ? (
             <div className="text-center py-8 bg-gray-50 rounded-lg">
               <p className="text-gray-600">Aucune réservation trouvée</p>
-              <Button
-                variant="transparent"
-                onClick={() => router.push("/dashboard/reservation/add")}
-              >
+              <Link href="/dashboard/reservation/add">
                 <NewFolderIcon size="lg" />
-              </Button>
+              </Link>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -168,18 +178,21 @@ export default function ReservationsListPage() {
                     return (
                       <tr
                         key={reservation.id}
-                        className="hover:bg-gray-50 cursor-pointer transition-colors"
-                        onClick={() =>
-                          router.push(
-                            `/dashboard/reservation/${reservation.id}`
-                          )
-                        }
+                        className="hover:bg-gray-50 transition-colors"
                       >
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {formatDate(reservation.bookingDate)}
+                          <Link
+                            href={`/dashboard/reservation/${reservation.id}`}
+                            className="block"
+                          >
+                            {formatDate(reservation.bookingDate)}
+                          </Link>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div>
+                          <Link
+                            href={`/dashboard/reservation/${reservation.id}`}
+                            className="block"
+                          >
                             <div className="text-sm font-medium text-gray-900">
                               {reservation.trip.code} - {reservation.trip.name}
                             </div>
@@ -187,38 +200,47 @@ export default function ReservationsListPage() {
                               {formatDate(reservation.trip.startDate)} -{" "}
                               {formatDate(reservation.trip.endDate)}
                             </div>
-                          </div>
+                          </Link>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {getClientName(reservation)}
+                          <Link
+                            href={`/dashboard/reservation/${reservation.id}`}
+                            className="block"
+                          >
+                            {getClientName(reservation)}
+                          </Link>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusInfo.bgLight} ${statusInfo.textColor}`}
+                          <Link
+                            href={`/dashboard/reservation/${reservation.id}`}
+                            className="block"
                           >
-                            {statusInfo.label}
-                          </span>
+                            <span
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusInfo.bgLight} ${statusInfo.textColor}`}
+                            >
+                              {statusInfo.label}
+                            </span>
+                          </Link>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {reservation.totalPrice
-                            ? `${reservation.totalPrice.toFixed(2)} ${
-                                reservation.currency
-                              }`
-                            : "-"}
+                          <Link
+                            href={`/dashboard/reservation/${reservation.id}`}
+                            className="block"
+                          >
+                            {reservation.totalPrice
+                              ? `${reservation.totalPrice.toFixed(2)} ${
+                                  reservation.currency
+                                }`
+                              : "-"}
+                          </Link>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              router.push(
-                                `/dashboard/reservation/${reservation.id}`
-                              );
-                            }}
+                          <Link
+                            href={`/dashboard/reservation/${reservation.id}`}
+                            className="inline-flex items-center px-3 py-1.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors"
                           >
                             Voir
-                          </Button>
+                          </Link>
                         </td>
                       </tr>
                     );

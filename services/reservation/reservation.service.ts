@@ -20,6 +20,7 @@ export const reservationService = {
       phone?: string;
     };
     flightSearchData?: Partial<FlightSearchFormData>;
+    status?: "REQUEST" | "QUOTE";
     organizationId: string;
   }) {
     // Verify that the trip exists and is active
@@ -54,7 +55,7 @@ export const reservationService = {
       trip: { connect: { id: data.tripId } },
       organization: { connect: { id: data.organizationId } },
       currency: trip.currency || "EUR",
-      status: ReservationStatus.REQUEST,
+      status: data.status === "QUOTE" ? ReservationStatus.QUOTE : ReservationStatus.REQUEST,
       flightSearchData: data.flightSearchData ? (data.flightSearchData as unknown as Prisma.InputJsonValue) : undefined,
     };
 
@@ -174,6 +175,7 @@ export const reservationService = {
       trip: { connect: { id: data.tripId } },
       currency: trip.currency || "EUR",
       flightSearchData: data.flightSearchData ? (data.flightSearchData as unknown as Prisma.InputJsonValue) : undefined,
+      status: data.status === "QUOTE" ? ReservationStatus.QUOTE : ReservationStatus.REQUEST,
     };
 
     if (data.clientId) {

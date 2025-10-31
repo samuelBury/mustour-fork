@@ -41,6 +41,10 @@ export const useReservation = ({
       return null;
     });
 
+  const [status, setStatus] = useState<"REQUEST" | "QUOTE">(
+    initialData?.status === "QUOTE" ? "QUOTE" : "REQUEST"
+  );
+
   const {
     control,
     register,
@@ -79,6 +83,10 @@ export const useReservation = ({
     setFlightSearchData(data);
   };
 
+  const handleStatusChange = (newStatus: "REQUEST" | "QUOTE") => {
+    setStatus(newStatus);
+  };
+
   const submitReservation = async (tripId: string) => {
     const clientData = await handleSubmit(async (data) => {
       if (!tripId) {
@@ -100,6 +108,7 @@ export const useReservation = ({
             phone: data.phone,
           },
           flightSearchData: flightSearchData || undefined,
+          status,
         };
 
         const result = isNewReservation
@@ -147,5 +156,7 @@ export const useReservation = ({
     reset,
     flightSearchData,
     handleFlightSearchDataChange,
+    status,
+    handleStatusChange,
   };
 };
