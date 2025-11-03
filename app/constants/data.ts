@@ -168,6 +168,12 @@ export const menuItems = [
         role: ["ADMIN"],
       },
       {
+        childtitle: "Configuration réservations",
+        // icon: "heroicons-outline:cog",
+        childlink: "reservation-config",
+        role: ["ADMIN"],
+      },
+      {
         childtitle: "Paramètrage des types d'âge",
         // icon: "heroicons-outline:map",
         childlink: "age-types",

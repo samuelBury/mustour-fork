@@ -65,16 +65,18 @@ model Organization {
 }
 
 model Settings {
-  id                  String                             @id @default(uuid())
-  organizationId      String
-  key                 String
-  reference           SettingValue_Reference?
-  personnelJobTypes   SettingValue_personnelJobTypes[]
-  roomType            SettingValue_roomType[]
-  variousInfosHosting SettingValue_variousInfosHosting[]
-  reservationClasses  SettingValue_reservationClass[]
-  organization        Organization                       @relation(fields: [organizationId], references: [id])
-  clientRelationTypes ClientRelationType[]
+  id                          String                                  @id @default(uuid())
+  organizationId              String
+  key                         String
+  reference                   SettingValue_Reference?
+  personnelJobTypes           SettingValue_personnelJobTypes[]
+  roomType                    SettingValue_roomType[]
+  variousInfosHosting         SettingValue_variousInfosHosting[]
+  reservationClasses          SettingValue_reservationClass[]
+  reservationRoomCapacities   SettingValue_reservationRoomCapacity[]
+  reservationSuiteCategories  SettingValue_reservationSuiteCategory[]
+  organization                Organization                            @relation(fields: [organizationId], references: [id])
+  clientRelationTypes         ClientRelationType[]
 
   @@unique([organizationId, key])
 }
@@ -124,6 +126,26 @@ model SettingValue_Reference {
   currentYear  Boolean  @default(true)
   settingsId   String   @unique
   settings     Settings @relation(fields: [settingsId], references: [id])
+}
+
+model SettingValue_reservationRoomCapacity {
+  id         String   @id @default(uuid())
+  capacity   Int      // 1, 2, 3, 4, etc. (nombre de personnes)
+  enabled    Boolean  @default(true)
+  settingsId String
+  settings   Settings @relation(fields: [settingsId], references: [id])
+
+  @@unique([settingsId, capacity])
+}
+
+model SettingValue_reservationSuiteCategory {
+  id         String   @id @default(uuid())
+  label      String   // Ex: "Suite", "Suite Royale", "Suite Présidentielle"
+  enabled    Boolean  @default(true)
+  settingsId String
+  settings   Settings @relation(fields: [settingsId], references: [id])
+
+  @@unique([settingsId, label])
 }
 
 model OauthAccount {
