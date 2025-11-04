@@ -1,6 +1,7 @@
 "use client";
 
 import { Plane, MapPinned, Calendar } from "lucide-react";
+import Image from "next/image";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import Input from "@/components/Form/Input";
@@ -67,7 +68,20 @@ const FlightSearchBlock = ({
       }
     >
       <div className="space-y-4">
-        <div className="grid grid-cols-3 gap-1">
+        {/* Section Aller */}
+
+        <div className="grid grid-cols-[auto_1fr_1fr_1fr] gap-1">
+          <div className="flex items-center gap-2 bg-white p-3 rounded-lg shadow-md ">
+            <span className="text-sm font-semibold mr-3 text-gray-700">
+              Aller
+            </span>
+            <Image
+              src="/svgs/plane.svg"
+              alt="Avion aller"
+              width={80}
+              height={80}
+            />
+          </div>
           <LabelBlock
             label="Ville de départ"
             icon={MapPinned}
@@ -120,9 +134,22 @@ const FlightSearchBlock = ({
           </LabelBlock>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
-          {tripType === "ALLER_RETOUR" && (
-            <>
+        {tripType === "ALLER_RETOUR" && (
+          <>
+            {/* Section Retour */}
+            <div className="grid grid-cols-[auto_1fr_1fr_1fr] gap-2">
+              <div className="flex items-center gap-2 mb-3 bg-white p-3 rounded-lg shadow-md w-fit">
+                <span className="text-sm font-semibold text-gray-700">
+                  Retour
+                </span>
+                <Image
+                  src="/svgs/plane.svg"
+                  alt="Avion retour"
+                  width={80}
+                  height={80}
+                  className="transform scale-x-[-1]"
+                />
+              </div>
               <LabelBlock
                 label="Ville de retour"
                 icon={MapPinned}
@@ -175,9 +202,9 @@ const FlightSearchBlock = ({
                   className="w-full"
                 />
               </LabelBlock>
-            </>
-          )}
-        </div>
+            </div>
+          </>
+        )}
         <PassengerPopover
           adults={adults}
           childrens={childrens}
