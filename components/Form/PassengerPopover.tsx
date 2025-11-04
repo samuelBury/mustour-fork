@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Users, ChevronDown, Baby } from "lucide-react";
 import Input from "@/components/Form/Input";
 import LabelBlock from "@/components/Form/LabelBlock";
+import { useClickOutside } from "@/hooks/useClickOutside";
 
 interface PassengerPopoverProps {
   adults: number;
@@ -42,24 +43,8 @@ const PassengerPopover = ({
   const [isOpen, setIsOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        popoverRef.current &&
-        !popoverRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isOpen]);
+  // Use the custom hook for click outside detection
+  useClickOutside(popoverRef, () => setIsOpen(false), isOpen);
 
   const handleAdultsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = parseInt(e.target.value) || 0;
@@ -97,8 +82,6 @@ const PassengerPopover = ({
     return parts.length > 0 ? parts.join(", ") : "Sélectionner passagers";
   };
 
-  const maxAgeFields = Math.max(childrens, babies);
-
   return (
     <div className="relative max-w-[70%]" ref={popoverRef}>
       <button
@@ -122,126 +105,137 @@ const PassengerPopover = ({
       {isOpen && (
         <div className="absolute left-0 w-full mt-2 border border-slate-200 rounded-lg bg-white shadow-lg z-[9999] p-6">
           <div className="space-y-4">
-            {/* Adults */}
-            <div>
-              <LabelBlock
-                label="Adultes"
-                icon={Users}
-                error={errors?.adults}
-                className={{
-                  containerOuter: "max-w-none",
-                }}
-              >
-                <Input
-                  type="number"
-                  min={1}
-                  value={adults}
-                  onChange={handleAdultsChange}
-                  className="w-full [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
-                />
-              </LabelBlock>
-            </div>
-
-            {/* Children and Babies count on same row */}
-            <div className="grid grid-cols-2 gap-4">
-              {/* Children */}
-              <div className="bg-blue-50 p-3 rounded-md border border-blue-100">
-                <LabelBlock
-                  label="Enfants"
-                  icon={Baby}
-                  error={errors?.childrens}
-                  className={{
-                    containerOuter: "max-w-none",
-                  }}
-                >
-                  <Input
-                    type="number"
-                    min={0}
-                    value={childrens}
-                    onChange={handleChildrenChange}
-                    className="w-full [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
-                  />
-                </LabelBlock>
+            {/* All passenger types on same row */}
+            <div className="grid grid-cols-3 gap-4">
+              {/* Adults */}
+              <div>
+                <div className="bg-slate-50 p-3 rounded-md border border-slate-200">
+                  <LabelBlock
+                    label="Adultes"
+                    icon={Users}
+                    error={errors?.adults}
+                    className={{
+                      containerOuter: "max-w-none",
+                    }}
+                  >
+                    <Input
+                      type="number"
+                      min={1}
+                      value={adults}
+                      onChange={handleAdultsChange}
+                      className="w-full [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
+                    />
+                  </LabelBlock>
+                </div>
               </div>
 
-              {/* Babies */}
-              <div className="bg-purple-50 p-3 rounded-md border border-purple-100">
-                <LabelBlock
-                  label="Bébés (mois)"
-                  icon={Baby}
-                  error={errors?.babies}
-                  className={{
-                    containerOuter: "max-w-none",
-                  }}
-                >
-                  <Input
-                    type="number"
-                    min={0}
-                    value={babies}
-                    onChange={handleBabiesChange}
-                    className="w-full [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
-                  />
-                </LabelBlock>
-              </div>
-            </div>
+              {/* Children with ages below */}
+              <div>
+                <div className="bg-blue-50 p-3 rounded-md border border-blue-200">
+                  <LabelBlock
+                    label="Enfants"
+                    icon={Baby}
+                    error={errors?.childrens}
+                    className={{
+                      containerOuter: "max-w-none",
+                      label: "bg-blue-500 after:bg-blue-500",
+                    }}
+                  >
+                    <Input
+                      type="number"
+                      min={0}
+                      value={childrens}
+                      onChange={handleChildrenChange}
+                      className="w-full [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
+                    />
+                  </LabelBlock>
+                </div>
 
-            {/* Children and Babies ages on same rows */}
-            {maxAgeFields > 0 && (
-              <div className="space-y-2">
-                {Array.from({ length: maxAgeFields }).map((_, index) => (
-                  <div key={index} className="grid grid-cols-2 gap-4">
-                    {/* Child age */}
-                    {index < childrens ? (
-                      <div className="bg-blue-50 p-3 rounded-md border border-blue-100">
+                {/* Children ages directly below */}
+                {childrens > 0 && (
+                  <div className="mt-2 space-y-2">
+                    {Array.from({ length: childrens }).map((_, childIndex) => (
+                      <div
+                        key={childIndex}
+                        className="bg-blue-50 p-2 rounded-md border border-blue-200"
+                      >
                         <LabelBlock
-                          label={`Âge enfant ${index + 1} (ans)`}
-                          error={errors?.childrenAges?.[index]}
+                          label={`Âge enfant ${childIndex + 1}`}
+                          error={errors?.childrenAges?.[childIndex]}
                           className={{
                             containerOuter: "max-w-none",
+                            label: "text-xs bg-blue-500 after:bg-blue-500",
                           }}
                         >
                           <Input
                             type="number"
                             min={0}
                             max={maxChildAge}
-                            value={childrenAges[index] ?? 0}
-                            onChange={handleChildAgeChange(index)}
-                            className="w-full [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
-                            placeholder="Âge"
+                            value={childrenAges[childIndex] ?? 0}
+                            onChange={handleChildAgeChange(childIndex)}
+                            className="w-full text-sm [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
+                            placeholder="ans"
                           />
                         </LabelBlock>
                       </div>
-                    ) : (
-                      <div />
-                    )}
+                    ))}
+                  </div>
+                )}
+              </div>
 
-                    {/* Baby age */}
-                    {index < babies ? (
-                      <div className="bg-purple-50 p-3 rounded-md border border-purple-100">
+              {/* Babies with ages below */}
+              <div>
+                <div className="bg-purple-50 p-3 rounded-md border border-purple-200">
+                  <LabelBlock
+                    label="Bébés"
+                    icon={Baby}
+                    error={errors?.babies}
+                    className={{
+                      containerOuter: "max-w-none",
+                      label: "bg-purple-500 after:bg-purple-500",
+                    }}
+                  >
+                    <Input
+                      type="number"
+                      min={0}
+                      value={babies}
+                      onChange={handleBabiesChange}
+                      className="w-full [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
+                    />
+                  </LabelBlock>
+                </div>
+
+                {/* Babies ages directly below */}
+                {babies > 0 && (
+                  <div className="mt-2 space-y-2">
+                    {Array.from({ length: babies }).map((_, babyIndex) => (
+                      <div
+                        key={babyIndex}
+                        className="bg-purple-50 p-2 rounded-md border border-purple-200"
+                      >
                         <LabelBlock
-                          label={`Âge bébé ${index + 1} (mois)`}
+                          label={`Âge bébé ${babyIndex + 1}`}
                           className={{
                             containerOuter: "max-w-none",
+                            label: "text-xs bg-purple-500 after:bg-purple-500",
                           }}
                         >
                           <Input
                             type="number"
                             min={0}
                             max={24}
-                            value={babiesAges[index] ?? 0}
-                            onChange={handleBabyAgeChange(index)}
-                            className="w-full [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
-                            placeholder="Mois"
+                            value={babiesAges[babyIndex] ?? 0}
+                            onChange={handleBabyAgeChange(babyIndex)}
+                            className="w-full text-sm [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
+                            placeholder="mois"
                           />
                         </LabelBlock>
                       </div>
-                    ) : (
-                      <div />
-                    )}
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
-            )}
+            </div>
           </div>
         </div>
       )}

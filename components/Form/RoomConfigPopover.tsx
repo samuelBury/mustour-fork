@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Bed, ChevronDown, Users, Baby, Plus, Minus } from "lucide-react";
 import Input from "@/components/Form/Input";
 import LabelBlock from "@/components/Form/LabelBlock";
@@ -9,6 +9,7 @@ import {
   RoomTypeOption,
 } from "@/types/reservation/hotelSearch";
 import useSWR from "swr";
+import { useClickOutside } from "@/hooks/useClickOutside";
 
 // SWR fetcher function
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
@@ -56,24 +57,8 @@ const RoomConfigPopover = ({
     });
   }
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        popoverRef.current &&
-        !popoverRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isOpen]);
+  // Use the custom hook for click outside detection
+  useClickOutside(popoverRef, () => setIsOpen(false), isOpen);
 
   const handleAddRoom = () => {
     const newRoom: HotelRoomConfig = {
@@ -240,142 +225,169 @@ const RoomConfigPopover = ({
                   </select>
                 </LabelBlock>
 
-                {/* Adults */}
-                <LabelBlock
-                  label="Adultes"
-                  icon={Users}
-                  className={{ containerOuter: "max-w-none" }}
-                >
-                  <Input
-                    type="number"
-                    min={1}
-                    value={room.adults}
-                    onChange={(e) =>
-                      handleRoomChange(
-                        roomIndex,
-                        "adults",
-                        parseInt(e.target.value) || 1
-                      )
-                    }
-                    className="w-full [&::-webkit-inner-spin-button]:opacity-100"
-                  />
-                </LabelBlock>
-
-                {/* Children and Babies count */}
-                <div className="grid grid-cols-2 gap-4">
-                  {/* Children */}
-                  <div className="bg-blue-50 p-3 rounded-md border border-blue-100">
-                    <LabelBlock
-                      label="Enfants"
-                      icon={Baby}
-                      className={{ containerOuter: "max-w-none" }}
-                    >
-                      <Input
-                        type="number"
-                        min={0}
-                        value={room.childrens}
-                        onChange={(e) =>
-                          handleRoomChange(
-                            roomIndex,
-                            "childrens",
-                            parseInt(e.target.value) || 0
-                          )
-                        }
-                        className="w-full [&::-webkit-inner-spin-button]:opacity-100"
-                      />
-                    </LabelBlock>
+                {/* All passenger types on same row */}
+                <div className="grid grid-cols-3 gap-4">
+                  {/* Adults */}
+                  <div>
+                    <div className="bg-slate-50 p-3 rounded-md border border-slate-200">
+                      <LabelBlock
+                        label="Adultes"
+                        icon={Users}
+                        className={{
+                          containerOuter: "max-w-none",
+                        }}
+                      >
+                        <Input
+                          type="number"
+                          min={1}
+                          value={room.adults}
+                          onChange={(e) =>
+                            handleRoomChange(
+                              roomIndex,
+                              "adults",
+                              parseInt(e.target.value) || 1
+                            )
+                          }
+                          className="w-full [&::-webkit-inner-spin-button]:opacity-100"
+                        />
+                      </LabelBlock>
+                    </div>
                   </div>
 
-                  {/* Babies */}
-                  <div className="bg-purple-50 p-3 rounded-md border border-purple-100">
-                    <LabelBlock
-                      label="Bébés"
-                      icon={Baby}
-                      className={{ containerOuter: "max-w-none" }}
-                    >
-                      <Input
-                        type="number"
-                        min={0}
-                        value={room.babies}
-                        onChange={(e) =>
-                          handleRoomChange(
-                            roomIndex,
-                            "babies",
-                            parseInt(e.target.value) || 0
+                  {/* Children with ages below */}
+                  <div>
+                    <div className="bg-blue-50 p-3 rounded-md border border-blue-200">
+                      <LabelBlock
+                        label="Enfants"
+                        icon={Baby}
+                        className={{
+                          containerOuter: "max-w-none",
+                          label: "bg-blue-500 after:bg-blue-500",
+                        }}
+                      >
+                        <Input
+                          type="number"
+                          min={0}
+                          value={room.childrens}
+                          onChange={(e) =>
+                            handleRoomChange(
+                              roomIndex,
+                              "childrens",
+                              parseInt(e.target.value) || 0
+                            )
+                          }
+                          className="w-full [&::-webkit-inner-spin-button]:opacity-100"
+                        />
+                      </LabelBlock>
+                    </div>
+
+                    {/* Children ages directly below */}
+                    {room.childrens > 0 && (
+                      <div className="mt-2 space-y-2">
+                        {Array.from({ length: room.childrens }).map(
+                          (_, childIndex) => (
+                            <div
+                              key={childIndex}
+                              className="bg-blue-50 p-2 rounded-md border border-blue-200"
+                            >
+                              <LabelBlock
+                                label={`Âge enfant ${childIndex + 1}`}
+                                className={{
+                                  containerOuter: "max-w-none",
+                                  label:
+                                    "text-xs bg-blue-500 after:bg-blue-500",
+                                }}
+                              >
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  max={maxChildAge}
+                                  value={room.childrenAges[childIndex] || 0}
+                                  onChange={(e) =>
+                                    handleChildAgeChange(
+                                      roomIndex,
+                                      childIndex,
+                                      parseInt(e.target.value) || 0
+                                    )
+                                  }
+                                  className="w-full text-sm [&::-webkit-inner-spin-button]:opacity-100"
+                                  placeholder="ans"
+                                />
+                              </LabelBlock>
+                            </div>
                           )
-                        }
-                        className="w-full [&::-webkit-inner-spin-button]:opacity-100"
-                      />
-                    </LabelBlock>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Babies with ages below */}
+                  <div>
+                    <div className="bg-purple-50 p-3 rounded-md border border-purple-200">
+                      <LabelBlock
+                        label="Bébés"
+                        icon={Baby}
+                        className={{
+                          containerOuter: "max-w-none",
+                          label: "bg-purple-500 after:bg-purple-500",
+                        }}
+                      >
+                        <Input
+                          type="number"
+                          min={0}
+                          value={room.babies}
+                          onChange={(e) =>
+                            handleRoomChange(
+                              roomIndex,
+                              "babies",
+                              parseInt(e.target.value) || 0
+                            )
+                          }
+                          className="w-full [&::-webkit-inner-spin-button]:opacity-100"
+                        />
+                      </LabelBlock>
+                    </div>
+
+                    {/* Babies ages directly below */}
+                    {room.babies > 0 && (
+                      <div className="mt-2 space-y-2">
+                        {Array.from({ length: room.babies }).map(
+                          (_, babyIndex) => (
+                            <div
+                              key={babyIndex}
+                              className="bg-purple-50 p-2 rounded-md border border-purple-200"
+                            >
+                              <LabelBlock
+                                label={`Âge bébé ${babyIndex + 1}`}
+                                className={{
+                                  containerOuter: "max-w-none",
+                                  label:
+                                    "text-xs bg-purple-500 after:bg-purple-500",
+                                }}
+                              >
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  max={24}
+                                  value={room.babiesAges[babyIndex] || 0}
+                                  onChange={(e) =>
+                                    handleBabyAgeChange(
+                                      roomIndex,
+                                      babyIndex,
+                                      parseInt(e.target.value) || 0
+                                    )
+                                  }
+                                  className="w-full text-sm [&::-webkit-inner-spin-button]:opacity-100"
+                                  placeholder="mois"
+                                />
+                              </LabelBlock>
+                            </div>
+                          )
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
-
-                {/* Ages for children and babies */}
-                {(room.childrens > 0 || room.babies > 0) && (
-                  <div className="space-y-2">
-                    {/* Children ages */}
-                    {room.childrens > 0 && (
-                      <div className="bg-blue-50 p-3 rounded-md border border-blue-100">
-                        <div className="text-xs font-medium text-blue-700 mb-2">
-                          Âges des enfants (ans)
-                        </div>
-                        <div className="grid grid-cols-3 gap-2">
-                          {Array.from({ length: room.childrens }).map(
-                            (_, childIndex) => (
-                              <Input
-                                key={childIndex}
-                                type="number"
-                                min={0}
-                                max={maxChildAge}
-                                value={room.childrenAges[childIndex] || 0}
-                                onChange={(e) =>
-                                  handleChildAgeChange(
-                                    roomIndex,
-                                    childIndex,
-                                    parseInt(e.target.value) || 0
-                                  )
-                                }
-                                className="w-full text-sm [&::-webkit-inner-spin-button]:opacity-100"
-                                placeholder={`Enfant ${childIndex + 1}`}
-                              />
-                            )
-                          )}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Babies ages */}
-                    {room.babies > 0 && (
-                      <div className="bg-purple-50 p-3 rounded-md border border-purple-100">
-                        <div className="text-xs font-medium text-purple-700 mb-2">
-                          Âges des bébés (mois)
-                        </div>
-                        <div className="grid grid-cols-3 gap-2">
-                          {Array.from({ length: room.babies }).map(
-                            (_, babyIndex) => (
-                              <Input
-                                key={babyIndex}
-                                type="number"
-                                min={0}
-                                max={24}
-                                value={room.babiesAges[babyIndex] || 0}
-                                onChange={(e) =>
-                                  handleBabyAgeChange(
-                                    roomIndex,
-                                    babyIndex,
-                                    parseInt(e.target.value) || 0
-                                  )
-                                }
-                                className="w-full text-sm [&::-webkit-inner-spin-button]:opacity-100"
-                                placeholder={`Bébé ${babyIndex + 1}`}
-                              />
-                            )
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
             ))}
 
