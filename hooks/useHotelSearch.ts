@@ -38,6 +38,8 @@ export const useHotelSearch = ({
       // Ensure at least one room exists
       rooms: initialData.rooms.length > 0 ? initialData.rooms : [defaultRoom],
     } : {
+      hotelName: "",
+      rating: 0,
       country: "",
       city: "",
       checkInDate: "",
@@ -46,6 +48,8 @@ export const useHotelSearch = ({
     },
   });
 
+  const hotelName = watch("hotelName");
+  const rating = watch("rating");
   const country = watch("country");
   const city = watch("city");
   const checkInDate = watch("checkInDate");
@@ -59,10 +63,18 @@ export const useHotelSearch = ({
     }
   };
 
+  const handleHotelNameChange = (value: string) => {
+    setValue("hotelName", value, { shouldValidate: true });
+    notifyChange();
+  };
+
+  const handleRatingChange = (value: number) => {
+    setValue("rating", value, { shouldValidate: true });
+    notifyChange();
+  };
+
   const handleCountryChange = (value: string) => {
     setValue("country", value, { shouldValidate: true });
-    // Reset city when country changes
-    setValue("city", "", { shouldValidate: false });
     notifyChange();
   };
 
@@ -112,11 +124,15 @@ export const useHotelSearch = ({
     register,
     handleSubmit: handleSubmit(onSubmit),
     errors,
+    hotelName,
+    rating,
     country,
     city,
     checkInDate,
     checkOutDate,
     rooms,
+    handleHotelNameChange,
+    handleRatingChange,
     handleCountryChange,
     handleCityChange,
     handleCheckInDateChange,

@@ -11,8 +11,10 @@ export const hotelRoomConfigSchema = z.object({
 });
 
 export const hotelSearchSchema = z.object({
-  country: z.string().min(1, "Le pays est requis"),
-  city: z.string().min(1, "La ville est requise"),
+  hotelName: z.string().optional(),
+  rating: z.number().min(0).max(5).optional(),
+  city: z.string().optional(),
+  country: z.string().optional(),
   checkInDate: z.string().min(1, "Date d'arrivée requise"),
   checkOutDate: z.string().min(1, "Date de départ requise"),
   rooms: z.array(hotelRoomConfigSchema).min(1, "Au moins une chambre requise"),
@@ -40,8 +42,10 @@ export interface HotelRoomConfig {
 }
 
 export interface HotelSearchFormData {
-  country: string;
-  city: string;
+  hotelName?: string;
+  rating?: number;
+  city?: string;
+  country?: string;
   checkInDate: string;
   checkOutDate: string;
   rooms: HotelRoomConfig[];
