@@ -39,6 +39,7 @@ export async function createReservation(formData: ReservationFormData) {
           }
         : undefined,
       flightSearchData: validatedData.flightSearchData,
+      hotelSearchData: validatedData.hotelSearchData as any,
       organizationId,
     });
 

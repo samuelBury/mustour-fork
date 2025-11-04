@@ -12,6 +12,7 @@ import {
   ExtendedTemporaryClientData,
 } from "@/types/reservation";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
+import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
 import { Trip, Reservation, Client, TemporaryClient } from "@prisma/client";
 
 type ReservationWithRelations = Reservation & {
@@ -19,6 +20,7 @@ type ReservationWithRelations = Reservation & {
   client: Client | null;
   temporaryClient: TemporaryClient | null;
   flightSearchData: FlightSearchFormData | null;
+  hotelSearchData: HotelSearchFormData | null;
 };
 
 interface UseReservationProps {
@@ -37,6 +39,14 @@ export const useReservation = ({
     useState<FlightSearchFormData | null>(() => {
       if (initialData?.flightSearchData) {
         return initialData.flightSearchData as unknown as FlightSearchFormData;
+      }
+      return null;
+    });
+
+  const [hotelSearchData, setHotelSearchData] =
+    useState<HotelSearchFormData | null>(() => {
+      if (initialData?.hotelSearchData) {
+        return initialData.hotelSearchData as unknown as HotelSearchFormData;
       }
       return null;
     });
@@ -83,6 +93,10 @@ export const useReservation = ({
     setFlightSearchData(data);
   };
 
+  const handleHotelSearchDataChange = (data: HotelSearchFormData) => {
+    setHotelSearchData(data);
+  };
+
   const handleStatusChange = (newStatus: "REQUEST" | "QUOTE") => {
     setStatus(newStatus);
   };
@@ -108,6 +122,7 @@ export const useReservation = ({
             phone: data.phone,
           },
           flightSearchData: flightSearchData || undefined,
+          hotelSearchData: hotelSearchData || undefined,
           status,
         };
 
@@ -156,6 +171,8 @@ export const useReservation = ({
     reset,
     flightSearchData,
     handleFlightSearchDataChange,
+    hotelSearchData,
+    handleHotelSearchDataChange,
     status,
     handleStatusChange,
   };

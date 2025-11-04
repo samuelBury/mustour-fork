@@ -8,6 +8,7 @@ import {
 import { Prisma, ReservationStatus } from "@prisma/client";
 import { ReservationFormData } from "@/types/reservation";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
+import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
 
 export const reservationService = {
   async createReservation(data: {
@@ -20,6 +21,7 @@ export const reservationService = {
       phone?: string;
     };
     flightSearchData?: Partial<FlightSearchFormData>;
+    hotelSearchData?: Partial<HotelSearchFormData>;
     status?: "REQUEST" | "QUOTE";
     organizationId: string;
   }) {
@@ -57,6 +59,7 @@ export const reservationService = {
       currency: trip.currency || "EUR",
       status: data.status === "QUOTE" ? ReservationStatus.QUOTE : ReservationStatus.REQUEST,
       flightSearchData: data.flightSearchData ? (data.flightSearchData as unknown as Prisma.InputJsonValue) : undefined,
+      hotelSearchData: data.hotelSearchData ? (data.hotelSearchData as unknown as Prisma.InputJsonValue) : undefined,
     };
 
     if (data.clientId) {
@@ -175,6 +178,7 @@ export const reservationService = {
       trip: { connect: { id: data.tripId } },
       currency: trip.currency || "EUR",
       flightSearchData: data.flightSearchData ? (data.flightSearchData as unknown as Prisma.InputJsonValue) : undefined,
+      hotelSearchData: data.hotelSearchData ? (data.hotelSearchData as unknown as Prisma.InputJsonValue) : undefined,
       status: data.status === "QUOTE" ? ReservationStatus.QUOTE : ReservationStatus.REQUEST,
     };
 

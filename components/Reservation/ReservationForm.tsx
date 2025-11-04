@@ -8,10 +8,12 @@ import Button from "@/components/Button";
 import ClientForm from "@/components/Reservation/ClientForm";
 import { TripSelector } from "@/components/Reservation/TripSelector";
 import FlightSearchBlock from "@/components/Reservation/FlightSearchBlock";
+import HotelSearchBlock from "@/components/Reservation/HotelSearchBlock";
 import ReservationStatusSelector from "@/components/Reservation/ReservationStatusSelector";
 import { Save, ArrowLeft, MapPin, Calendar } from "lucide-react";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
+import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 
@@ -20,6 +22,7 @@ type ReservationWithRelations = Reservation & {
   client: Client | null;
   temporaryClient: TemporaryClient | null;
   flightSearchData: FlightSearchFormData | null;
+  hotelSearchData: HotelSearchFormData | null;
 };
 
 interface ReservationFormProps {
@@ -48,6 +51,8 @@ export default function ReservationForm({
     selectedTrip,
     flightSearchData,
     handleFlightSearchDataChange,
+    hotelSearchData,
+    handleHotelSearchDataChange,
     status,
     handleStatusChange,
   } = useReservation({
@@ -97,6 +102,11 @@ export default function ReservationForm({
         <FlightSearchBlock
           initialData={flightSearchData || undefined}
           onSearchDataChange={handleFlightSearchDataChange}
+        />
+
+        <HotelSearchBlock
+          initialData={hotelSearchData || undefined}
+          onSearchDataChange={handleHotelSearchDataChange}
         />
 
         <BlockTitle

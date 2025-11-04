@@ -4,6 +4,7 @@ import { getReservationById } from "@/repository/reservation/queries";
 import ReservationForm from "@/components/Reservation/ReservationForm";
 import ReservationActions from "@/components/Reservation/ReservationActions";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
+import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
 
 type ReservationWithRelations = Reservation & {
@@ -11,6 +12,7 @@ type ReservationWithRelations = Reservation & {
   client: Client | null;
   temporaryClient: TemporaryClient | null;
   flightSearchData: FlightSearchFormData | null;
+  hotelSearchData: HotelSearchFormData | null;
 };
 
 interface PageProps {
@@ -35,6 +37,9 @@ export default async function ReservationDetailPage({ params }: PageProps) {
     ...reservation,
     flightSearchData: reservation.flightSearchData
       ? (reservation.flightSearchData as unknown as FlightSearchFormData)
+      : null,
+    hotelSearchData: reservation.hotelSearchData
+      ? (reservation.hotelSearchData as unknown as HotelSearchFormData)
       : null,
   } as unknown as ReservationWithRelations;
 

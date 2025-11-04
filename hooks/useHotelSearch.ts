@@ -1,0 +1,129 @@
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  HotelSearchFormData,
+  HotelRoomConfig,
+  hotelSearchSchema,
+} from "@/types/reservation/hotelSearch";
+
+interface UseHotelSearchProps {
+  initialData?: HotelSearchFormData;
+  onSearchDataChange?: (data: HotelSearchFormData) => void;
+}
+
+export const useHotelSearch = ({
+  initialData,
+  onSearchDataChange,
+}: UseHotelSearchProps = {}) => {
+  const defaultRoom: HotelRoomConfig = {
+    roomType: "2-Standard",
+    adults: 1,
+    childrens: 0,
+    childrenAges: [],
+    babies: 0,
+    babiesAges: [],
+  };
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    getValues,
+    formState: { errors },
+  } = useForm<HotelSearchFormData>({
+    resolver: zodResolver(hotelSearchSchema),
+    defaultValues: initialData ? {
+      ...initialData,
+      // Ensure at least one room exists
+      rooms: initialData.rooms.length > 0 ? initialData.rooms : [defaultRoom],
+    } : {
+      country: "",
+      city: "",
+      checkInDate: "",
+      checkOutDate: "",
+      rooms: [defaultRoom],
+    },
+  });
+
+  const country = watch("country");
+  const city = watch("city");
+  const checkInDate = watch("checkInDate");
+  const checkOutDate = watch("checkOutDate");
+  const rooms = watch("rooms");
+
+  const notifyChange = () => {
+    if (onSearchDataChange) {
+      const currentData = getValues();
+      onSearchDataChange(currentData);
+    }
+  };
+
+  const handleCountryChange = (value: string) => {
+    setValue("country", value, { shouldValidate: true });
+    // Reset city when country changes
+    setValue("city", "", { shouldValidate: false });
+    notifyChange();
+  };
+
+  const handleCityChange = (value: string) => {
+    setValue("city", value, { shouldValidate: true });
+    notifyChange();
+  };
+
+  const handleCheckInDateChange = (value: string) => {
+    setValue("checkInDate", value, { shouldValidate: true });
+
+    // If check-out date is before check-in date, clear it
+    const checkOut = getValues("checkOutDate");
+    if (checkOut && new Date(checkOut) <= new Date(value)) {
+      setValue("checkOutDate", "", { shouldValidate: false });
+    }
+    notifyChange();
+  };
+
+  const handleCheckOutDateChange = (value: string) => {
+    setValue("checkOutDate", value, { shouldValidate: true });
+    notifyChange();
+  };
+
+  const handleRoomsChange = (newRooms: HotelRoomConfig[]) => {
+    // Ensure each room has valid age arrays
+    const validatedRooms = newRooms.map(room => ({
+      ...room,
+      childrenAges: room.childrenAges.slice(0, room.childrens),
+      babiesAges: room.babiesAges.slice(0, room.babies),
+    }));
+
+    setValue("rooms", validatedRooms, { shouldValidate: true });
+    notifyChange();
+  };
+
+  const onSubmit = (data: HotelSearchFormData) => {
+    // This will be used later when implementing the search functionality
+    console.log("Hotel search data:", data);
+  };
+
+  const getFormData = (): HotelSearchFormData => {
+    return getValues();
+  };
+
+  return {
+    register,
+    handleSubmit: handleSubmit(onSubmit),
+    errors,
+    country,
+    city,
+    checkInDate,
+    checkOutDate,
+    rooms,
+    handleCountryChange,
+    handleCityChange,
+    handleCheckInDateChange,
+    handleCheckOutDateChange,
+    handleRoomsChange,
+    setValue,
+    getFormData,
+    notifyChange,
+  };
+};

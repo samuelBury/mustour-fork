@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { flightSearchSchema } from "./reservation/flightSearch";
+import { hotelSearchSchema } from "./reservation/hotelSearch";
 
 export const ExtendedTemporaryClientSchema = z.object({
   civility: z.string().optional(),
@@ -32,6 +33,7 @@ export const ReservationFormSchema = z.object({
     })
     .default({ firstName: "", lastName: "", email: "", phone: "" }),
   flightSearchData: flightSearchSchema.optional(),
+  hotelSearchData: hotelSearchSchema.optional(),
   status: z.enum(["REQUEST", "QUOTE"]).default("REQUEST"),
 });
 
