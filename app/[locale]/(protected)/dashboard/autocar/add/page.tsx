@@ -1,9 +1,9 @@
-import { createAutocar } from "@/actions/autocar.actions";
+import { createFlight } from "@/actions/flight.actions";
 import { hasFeature } from "@/actions/user-features";
 import { finalizeTemporaryProduct } from "@/actions/tripActions";
 import { FEATURES } from "@/app/constants/data";
-import AutocarForm from "@/components/Autocar/CreateAutocar";
-import { AutocarFormData } from "@/types/autocar";
+import FlightForm from "@/components/Flight/CreateFlight/FlightForm";
+import { FlightFormData } from "@/types/flight";
 import { logger } from "@/utils/logger";
 import { Metadata } from "next";
 
@@ -39,7 +39,7 @@ const AddAutocarPage = async ({
     return <div>Vous n'avez pas accès à cette fonctionnalité</div>;
   }
 
-  const initialData: Partial<AutocarFormData> = {
+  const initialData: Partial<FlightFormData> = {
     departureCountry: searchParams?.departureCountry || "",
     departureCity: searchParams?.departureCity || "",
     arrivalCountry: searchParams?.arrivalCountry || "",
@@ -49,33 +49,40 @@ const AddAutocarPage = async ({
     departureGateTime: searchParams?.departureGateTime || "",
     transportNumber: searchParams?.transportNumber || "",
     departureTerminal: searchParams?.departureTerminal || "",
+    transportMode: "autocar", // Force le mode autocar
   };
 
   const isTemporary = searchParams?.isTemporary === "true";
   const tempProductId = searchParams?.tempProductId;
 
-  const handleCreateAutocar = async (data: AutocarFormData) => {
+  const handleCreateAutocar = async (data: FlightFormData) => {
     "use server";
 
     try {
-      const result = await createAutocar(
-        data,
+      // Forcer le transportMode à autocar
+      const autocarData = {
+        ...data,
+        transportMode: "autocar" as const,
+      };
+
+      const result = await createFlight(
+        autocarData,
         searchParams?.tripId,
         searchParams?.direction
       );
 
-      if (result.success) {
+      if (result.success && result.flightId) {
         // If this was a temporary product, finalize it
         if (isTemporary && tempProductId && searchParams?.tripId) {
           await finalizeTemporaryProduct({
             tripId: searchParams.tripId,
             tempProductId: tempProductId,
-            realProductId: result.autocarId,
+            realProductId: result.flightId,
             productType: "autocar",
           });
         }
 
-        return { success: true, autocarId: result.autocarId };
+        return { success: true, autocarId: result.flightId };
       } else {
         return {
           success: false,
@@ -116,7 +123,11 @@ const AddAutocarPage = async ({
           </p>
         </div>
       )}
-      <AutocarForm prefilledData={initialData} onSubmit={handleCreateAutocar} />
+      <FlightForm
+        prefilledData={initialData}
+        onSubmit={handleCreateAutocar}
+        transportType="autocar"
+      />
     </div>
   );
 };

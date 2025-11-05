@@ -1,5 +1,5 @@
 import { db } from "@/lib/database/db";
-import { Prisma } from "@prisma/client";
+import { Prisma, TransportMode } from "@prisma/client";
 
 export const searchFlight = async (
   query: string | null,
@@ -11,7 +11,8 @@ export const searchFlight = async (
   departureCountry: string | null,
   organizationId: string,
   excludeIds?: string[],
-  departureLocation?: string | null
+  departureLocation?: string | null,
+  transportMode?: string | null
 ) => {
   const whereConditions: Prisma.FlightWhereInput = {
     organizationId,
@@ -80,6 +81,12 @@ export const searchFlight = async (
     };
   }
 
+  if (transportMode) {
+    // Convertir en majuscules pour correspondre à l'enum Prisma
+    whereConditions.transportMode =
+      transportMode.toUpperCase() as TransportMode;
+  }
+
   const flights = await db.flight.findMany({
     where: whereConditions,
     select: {
@@ -88,11 +95,15 @@ export const searchFlight = async (
       arrivalCity: true,
       transportCompany: true,
       transportNumber: true,
+      transportMode: true,
       departureLocation: true,
       arrivalLocation: true,
       departureDate: true,
       arrivalDate: true,
       reference: true,
+      driverName: true,
+      driverPhone: true,
+      prestationType: true,
       seatPurchases: {
         select: {
           quantity: true,

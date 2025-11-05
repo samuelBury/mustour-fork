@@ -24,7 +24,6 @@ import Button from "@/components/Button";
 import TripSelector from "@/components/Trip/TripSelector";
 import ConnectedTrips from "@/components/Flight/ConnectedTrips";
 import { TransportType } from "@/types/transportConfig";
-import { convertToBackendFormat } from "@/lib/transport/converter";
 
 interface FlightFormPropsExtended extends FlightFormProps {
   transportType?: TransportType;
@@ -75,6 +74,7 @@ const FlightForm = ({
     resolver: zodResolver(flightSchema),
     defaultValues: initialData || {
       ...prefilledData,
+      transportMode: transportType,
       transportOptions: [{ type: "regular" }],
       stopovers: [],
       documents: initialData?.documents || [],
@@ -164,19 +164,15 @@ const FlightForm = ({
     setFormError(null);
 
     try {
-      // Convertir les données du formulaire vers le format backend
-      // Pour flight: pass-through (aucun changement)
-      // Pour autocar: conversion des champs autocar -> flight
-      const convertedData = convertToBackendFormat(
-        {
-          ...data,
-          tripId: data.tripId,
-          direction: data.direction,
-        } as Record<string, unknown>,
-        transportType
-      ) as FlightFormData;
+      // Ajouter transportMode aux données
+      const dataWithMode = {
+        ...data,
+        transportMode: transportType,
+        tripId: data.tripId,
+        direction: data.direction,
+      } as FlightFormData;
 
-      const result = await onSubmit(convertedData, documentsToDelete);
+      const result = await onSubmit(dataWithMode, documentsToDelete);
 
       if (!result.success) {
         setFormError(result.error || "Une erreur est survenue");

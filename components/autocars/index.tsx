@@ -8,10 +8,10 @@ import { PlaneLanding } from "lucide-react";
 import { formatDateIntl } from "@/utils/date";
 import Pagination from "@/components/ui/Pagination";
 import SearchBar from "@/components/SearchBar";
-import { Autocar } from "@prisma/client";
+import { Flight } from "@prisma/client";
 
 interface AutocarsProps {
-  autocars: Autocar[];
+  autocars: Flight[];
   totalAutocars: number;
   currentPage: number;
   pageSize: number;
@@ -27,10 +27,10 @@ export default function Autocars({
     <div className="container mx-auto py-8">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Gestion des Autocars</h1>
-        <SearchBar<Autocar>
+        <SearchBar<Flight>
           searchEndpoint="/api/autocar/search"
           formatLabel={(autocar) =>
-            `${autocar.departureCity} ${autocar.arrivalCity} ${autocar.departureStation} ${autocar.arrivalStation} ${autocar.company} ${autocar.autocarNumber}`
+            `${autocar.departureCity || ''} ${autocar.arrivalCity || ''} ${autocar.departureLocation || ''} ${autocar.arrivalLocation || ''} ${autocar.transportCompany || ''} ${autocar.transportNumber || ''}`
           }
           formatLink={(autocar) => `/dashboard/autocar/${autocar.id}`}
         />
@@ -111,7 +111,7 @@ export default function Autocars({
                         <div>
                           <div>{autocar.departureCity}</div>
                           <div className="text-xs text-gray-400">
-                            {autocar.departureStation}
+                            {autocar.departureLocation}
                           </div>
                         </div>
                       </div>
@@ -122,15 +122,15 @@ export default function Autocars({
                         <div>
                           <div>{autocar.arrivalCity}</div>
                           <div className="text-xs text-gray-400">
-                            {autocar.arrivalStation}
+                            {autocar.arrivalLocation}
                           </div>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      <div>{autocar.company}</div>
+                      <div>{autocar.transportCompany}</div>
                       <div className="text-xs text-gray-400">
-                        {autocar.autocarNumber}
+                        {autocar.transportNumber}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">

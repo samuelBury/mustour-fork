@@ -10,6 +10,7 @@ import {
   Prisma,
   FlightAgencySeatAllocationType,
   SeatBaggage,
+  TransportMode,
 } from "@prisma/client";
 import { computeCrudOperations } from "@/lib/utils/crud-operations";
 import {
@@ -78,6 +79,10 @@ export const flightService = {
       const flight = await prisma.flight.create({
         data: {
           ...flightData,
+          // Convertir transportMode en majuscules pour Prisma si présent
+          ...(flightData.transportMode
+            ? { transportMode: flightData.transportMode.toUpperCase() as any }
+            : {}),
           reference: `${flightData.departureLocationIATA}-${
             flightData.arrivalLocationIATA
           }-${departureDate}-${new Date().getTime()}`,
@@ -608,9 +613,21 @@ export const flightService = {
       ...updateData
     } = flightData;
 
+    // Convertir transportMode en majuscules pour Prisma si présent
+    const dataToUpdate = {
+      ...updateData,
+      ...(updateData.transportMode
+        ? {
+            transportMode: (
+              updateData.transportMode as string
+            )?.toUpperCase() as unknown as TransportMode,
+          }
+        : {}),
+    };
+
     await prisma.flight.update({
       where: { id },
-      data: updateData,
+      data: dataToUpdate,
     });
   },
 

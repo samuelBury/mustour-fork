@@ -26,6 +26,10 @@ model Flight {
   transportNumber         String?
   transportCompany              String?
   transportType         String?
+  transportMode        TransportMode? @default(FLIGHT)            // Type de transport: flight, autocar, train
+  driverName           String?            // Nom du chauffeur (pour autocar)
+  driverPhone          String?            // Téléphone du chauffeur (pour autocar)
+  prestationType       String?            // Type de prestation (pour autocar)
   totalSeats           Int?
   organizationId       String
   documents            Document[]
@@ -38,6 +42,11 @@ model Flight {
   stopovers            FlightStopover[]
   seatPurchases        SeatPurchase[]
   TripFlight           TripFlight[]
+}
+
+enum TransportMode {
+  FLIGHT
+  AUTOCAR
 }
 
 model FlightClass {

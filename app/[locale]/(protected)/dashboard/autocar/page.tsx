@@ -1,5 +1,3 @@
-import { getAutocarsByOrganization } from "@/actions/autocar.actions";
-
 import { hasFeature } from "@/actions/user-features";
 import { FEATURES } from "@/app/constants/data";
 import Autocars from "@/components/autocars";
@@ -26,12 +24,32 @@ const AutocarPage = async ({ searchParams }: PageProps) => {
 
   const skip = (currentPage - 1) * pageSize;
 
-  const autocars = await getAutocarsByOrganization(skip, pageSize);
-  const totalAutocars = await db.autocar.count({
+  // Récupérer les autocars depuis la table Flight avec transportMode = "AUTOCAR"
+  const autocars = await db.flight.findMany({
     where: {
       organizationId: user.organizationId,
+      transportMode: "AUTOCAR",
+    },
+    skip,
+    take: pageSize,
+    orderBy: {
+      createdAt: "desc",
+    },
+    include: {
+      documents: true,
+      transportClasses: true,
+      transportOptions: true,
+      seatPurchases: true,
     },
   });
+
+  const totalAutocars = await db.flight.count({
+    where: {
+      organizationId: user.organizationId,
+      transportMode: "AUTOCAR",
+    },
+  });
+
   return (
     <Autocars
       autocars={autocars}

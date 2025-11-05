@@ -25,26 +25,6 @@ export const TRANSPORT_LABELS = {
     takeoffTime: "Heure de décollage",
     landingLabel: "Heure d'Atterrissage",
   },
-  train: {
-    departureTitle: "DÉPART DU TRAIN",
-    arrivalTitle: "ARRIVÉE DU TRAIN",
-    generalTitle: "INFORMATIONS GÉNÉRALES DU TRAIN",
-
-    location: "Gare",
-    locationCode: "Code Gare",
-    terminal: "Quai",
-    gate: "Voie",
-    gateTime: "Heure Arrivée Gare",
-    gatePlace: "Lieu RDV",
-    provider: "Compagnie ferroviaire",
-    number: "Numéro du train",
-    vehicleType: "Type de train",
-    capacity: "Capacité de sièges total du train",
-    gmt: "Fuseau horaire",
-    landingTime: "Heure d'arrivée locale",
-    takeoffTime: "Heure de départ",
-    landingLabel: "Heure d'Arrivée",
-  },
   autocar: {
     departureTitle: "DÉPART DE L'AUTOCAR",
     arrivalTitle: "ARRIVÉE DE L'AUTOCAR",
@@ -147,9 +127,18 @@ export const getDepartureFields = (
       type: "text",
     },
     {
-      name: transportType === "flight" ? "departureAirport" : "departureStation",
+      name: "departureLocation",
       label: `${labels.location} de Départ`,
-      placeholder: transportType === "flight" ? "Charles de Gaulle" : "Gare Routière",
+      placeholder: (() => {
+        switch (transportType) {
+          case "flight":
+            return "Charles de Gaulle";
+          case "autocar":
+            return "Gare Routière";
+          default:
+            return "";
+        }
+      })(),
       type: "text",
     },
   ];
@@ -158,9 +147,18 @@ export const getDepartureFields = (
     ...(visibility.locationCode
       ? [
           {
-            name: transportType === "flight" ? "departureAirportIATA" : "departureStationCode",
+            name: "departureLocationIATA",
             label: `${labels.locationCode} de Départ`,
-            placeholder: transportType === "flight" ? "CDG" : "GR01",
+            placeholder: (() => {
+              switch (transportType) {
+                case "flight":
+                  return "CDG";
+                case "autocar":
+                  return "GR01";
+                default:
+                  return "";
+              }
+            })(),
             type: "text",
           } as FieldConfig,
         ]
@@ -238,9 +236,18 @@ export const getArrivalFields = (
       required: true,
     },
     {
-      name: transportType === "flight" ? "arrivalAirport" : "arrivalStation",
+      name: "arrivalLocation",
       label: `${labels.location} d'Arrivée`,
-      placeholder: transportType === "flight" ? "Fiumicino" : "Gare Routière",
+      placeholder: (() => {
+        switch (transportType) {
+          case "flight":
+            return "Fiumicino";
+          case "autocar":
+            return "Gare Routière";
+          default:
+            return "";
+        }
+      })(),
       type: "text",
       required: true,
     },
@@ -250,9 +257,18 @@ export const getArrivalFields = (
     ...(visibility.locationCode
       ? [
           {
-            name: transportType === "flight" ? "arrivalAirportIATA" : "arrivalStationCode",
+            name: "arrivalLocationIATA",
             label: `${labels.locationCode} d'Arrivée`,
-            placeholder: transportType === "flight" ? "FCO" : "GR02",
+            placeholder: (() => {
+              switch (transportType) {
+                case "flight":
+                  return "FCO";
+                case "autocar":
+                  return "GR02";
+                default:
+                  return "";
+              }
+            })(),
             type: "text",
           } as FieldConfig,
         ]
@@ -317,21 +333,48 @@ export const getGeneralFields = (
 
   return [
     {
-      name: transportType === "flight" ? "flightNumber" : "autocarNumber",
+      name: "transportNumber",
       label: labels.number,
-      placeholder: transportType === "flight" ? "AF1234" : "BUS123",
+      placeholder: (() => {
+        switch (transportType) {
+          case "flight":
+            return "AF1234";
+          case "autocar":
+            return "BUS123";
+          default:
+            return "";
+        }
+      })(),
       type: "text",
     },
     {
-      name: transportType === "flight" ? "airline" : "company",
+      name: "transportCompany",
       label: labels.provider,
-      placeholder: transportType === "flight" ? "Air France" : "FlixBus",
+      placeholder: (() => {
+        switch (transportType) {
+          case "flight":
+            return "Air France";
+          case "autocar":
+            return "FlixBus";
+          default:
+            return "";
+        }
+      })(),
       type: "text",
     },
     {
-      name: transportType === "flight" ? "aircraftType" : "busType",
+      name: "transportType",
       label: labels.vehicleType,
-      placeholder: transportType === "flight" ? "Airbus A320" : "Mercedes Tourismo",
+      placeholder: (() => {
+        switch (transportType) {
+          case "flight":
+            return "Airbus A320";
+          case "autocar":
+            return "Mercedes Tourismo";
+          default:
+            return "";
+        }
+      })(),
       type: "text",
     },
     {

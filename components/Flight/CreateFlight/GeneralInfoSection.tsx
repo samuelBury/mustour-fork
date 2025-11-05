@@ -2,7 +2,7 @@ import React from "react";
 import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { PlaneTakeoff } from "lucide-react";
-import { SectionProps } from "@/components/Flight/types";
+import { SectionProps, FieldConfig } from "@/components/Flight/types";
 import {
   colorBlockTitle,
   colorLabelBlock,
@@ -25,6 +25,33 @@ const GeneralInfoSection: React.FC<GeneralInfoSectionProps> = ({
   const labels = getTransportLabels(transportType);
   const fields = getGeneralFields(transportType);
 
+  // Champs spécifiques autocar
+  const autocarFields: FieldConfig[] = transportType === 'autocar' ? [
+    {
+      name: 'driverName',
+      label: 'Nom du chauffeur',
+      placeholder: 'Jean Dupont',
+      type: 'text',
+      required: true,
+    },
+    {
+      name: 'driverPhone',
+      label: 'Téléphone du chauffeur',
+      placeholder: '+33 6 12 34 56 78',
+      type: 'text',
+      required: false,
+    },
+    {
+      name: 'prestationType',
+      label: 'Type de prestation',
+      placeholder: 'Transport régulier',
+      type: 'text',
+      required: false,
+    },
+  ] : [];
+
+  const allFields = [...fields, ...autocarFields];
+
   return (
     <BlockTitle
       title={labels.generalTitle}
@@ -37,7 +64,7 @@ const GeneralInfoSection: React.FC<GeneralInfoSectionProps> = ({
       }}
     >
       {/* Rendu des champs généraux */}
-      {fields.map((field) => (
+      {allFields.map((field) => (
         <LabelBlock
           key={field.name}
           className={{

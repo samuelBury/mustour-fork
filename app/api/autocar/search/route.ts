@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateSession } from "@/lib/lucia";
-import autocarService from "@/services/autocar/autocar.service";
+import flightService from "@/services/flight/flight.service";
 import { logger } from "@/utils/logger";
 import { checkFields } from "@/utils/checker";
 
@@ -46,19 +46,17 @@ export async function GET(req: NextRequest) {
       return NextResponse.json([]);
     }
 
-    const autocars = await autocarService.search({
+    // Rechercher dans la table Flight avec transportMode = "AUTOCAR"
+    const autocars = await flightService.search({
       query,
       organizationId: user.organizationId,
       departureCity,
       arrivalCity,
       departureDate,
       arrivalDate,
-      company,
-      autocarNumber,
+      departureTime: departureGateTime, // Utiliser le champ correspondant
       departureCountry,
-      transportNumber,
-      departureTerminal,
-      departureGateTime,
+      transportMode: "AUTOCAR", // Filtrer uniquement les autocars
       excludeIds: excludeIds ? excludeIds.split(",") : undefined,
     });
 

@@ -145,65 +145,25 @@ export const keyValueSchema = z.object({
 export const flightRaw = z.object({
   // Informations de départ
   id: z.string().optional(),
-  departureCountry: z
-    .string({
-      required_error: "Le pays de départ est requis",
-    })
-    .min(1, "Le pays de départ est requis"),
-  departureCity: z
-    .string({
-      required_error: "La ville de départ est requise",
-    })
-    .min(1, "La ville de départ est requise"),
-  departureLocation: z
-    .string({
-      required_error: "L'aéroport de départ est requis",
-    })
-    .min(1, "L'aéroport de départ est requis"),
+  departureCountry: z.string().optional(),
+  departureCity: z.string().optional(),
+  departureLocation: z.string().optional(),
   departureLocationIATA: z.string().optional(),
   departureTerminal: z.string().optional(),
-  departureDate: z
-    .string({
-      required_error: "La date de départ est requise",
-    })
-    .min(1, "La date de départ est requise"),
-  departureTime: z
-    .string({
-      required_error: "L'heure de départ est requise",
-    })
-    .min(1, "L'heure de départ est requise"),
+  departureDate: z.string().optional(),
+  departureTime: z.string().optional(),
   departureGateTime: z.string().optional(),
   departureGatePlace: z.string().optional(),
   departureInformation: z.string().optional(),
 
   // Informations d'arrivée
-  arrivalCountry: z
-    .string({
-      required_error: "Le pays d'arrivée est requis",
-    })
-    .min(1, "Le pays d'arrivée est requis"),
-  arrivalCity: z
-    .string({
-      required_error: "La ville d'arrivée est requise",
-    })
-    .min(1, "La ville d'arrivée est requise"),
-  arrivalLocation: z
-    .string({
-      required_error: "L'aéroport d'arrivée est requis",
-    })
-    .min(1, "L'aéroport d'arrivée est requis"),
+  arrivalCountry: z.string().optional(),
+  arrivalCity: z.string().optional(),
+  arrivalLocation: z.string().optional(),
   arrivalLocationIATA: z.string().optional(),
   arrivalTerminal: z.string().optional(),
-  arrivalDate: z
-    .string({
-      required_error: "La date d'arrivée est requise",
-    })
-    .min(1, "La date d'arrivée est requise"),
-  arrivalTime: z
-    .string({
-      required_error: "L'heure d'arrivée est requise",
-    })
-    .min(1, "L'heure d'arrivée est requise"),
+  arrivalDate: z.string().optional(),
+  arrivalTime: z.string().optional(),
   arrivalGMT: z.string().optional(),
   arrivalLandingTime: z.string().optional(),
   arrivalInformation: z.string().optional(),
@@ -212,9 +172,16 @@ export const flightRaw = z.object({
   transportNumber: z.string().optional(),
   transportCompany: z.string().optional(),
   transportType: z.string().optional(),
-  totalSeats: z.coerce
-    .number()
-    .min(1, "Le nombre total de sièges doit être au moins 1"),
+  transportMode: z
+    .enum(["flight", "autocar", "train", "boat"])
+    .optional()
+    .default("flight"),
+  totalSeats: z.coerce.number().optional(),
+
+  // Champs spécifiques autocar
+  driverName: z.string().optional(),
+  driverPhone: z.string().optional(),
+  prestationType: z.string().optional(),
 
   // Trip association
   tripId: z.string().optional().nullable(),
@@ -442,6 +409,160 @@ export const flightSchema = flightRaw
             path: ["seatPurchases", index, "quantity"],
           });
         }
+      });
+    }
+  })
+  // Validation conditionnelle basée sur transportMode
+  .superRefine((data, ctx) => {
+    const mode = data.transportMode || "flight";
+
+    // Validation pour les vols
+    if (mode === "flight") {
+      if (!data.departureCountry) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Le pays de départ est requis pour un vol",
+          path: ["departureCountry"],
+        });
+      }
+      if (!data.departureCity) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "La ville de départ est requise pour un vol",
+          path: ["departureCity"],
+        });
+      }
+      if (!data.departureLocation) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "L'aéroport de départ est requis pour un vol",
+          path: ["departureLocation"],
+        });
+      }
+      if (!data.arrivalCountry) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Le pays d'arrivée est requis pour un vol",
+          path: ["arrivalCountry"],
+        });
+      }
+      if (!data.arrivalCity) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "La ville d'arrivée est requise pour un vol",
+          path: ["arrivalCity"],
+        });
+      }
+      if (!data.arrivalLocation) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "L'aéroport d'arrivée est requis pour un vol",
+          path: ["arrivalLocation"],
+        });
+      }
+      if (!data.departureDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "La date de départ est requise pour un vol",
+          path: ["departureDate"],
+        });
+      }
+      if (!data.departureTime) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "L'heure de départ est requise pour un vol",
+          path: ["departureTime"],
+        });
+      }
+      if (!data.arrivalDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "La date d'arrivée est requise pour un vol",
+          path: ["arrivalDate"],
+        });
+      }
+      if (!data.arrivalTime) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "L'heure d'arrivée est requise pour un vol",
+          path: ["arrivalTime"],
+        });
+      }
+      if (!data.transportCompany) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "La compagnie aérienne est requise pour un vol",
+          path: ["transportCompany"],
+        });
+      }
+    }
+
+    // Validation pour les autocars
+    if (mode === "autocar") {
+      if (!data.departureCity) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "La ville de départ est requise pour un autocar",
+          path: ["departureCity"],
+        });
+      }
+      if (!data.departureLocation) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "La gare de départ est requise pour un autocar",
+          path: ["departureLocation"],
+        });
+      }
+      if (!data.arrivalCity) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "La ville d'arrivée est requise pour un autocar",
+          path: ["arrivalCity"],
+        });
+      }
+      if (!data.arrivalLocation) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "La gare d'arrivée est requise pour un autocar",
+          path: ["arrivalLocation"],
+        });
+      }
+      if (!data.departureDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "La date de départ est requise pour un autocar",
+          path: ["departureDate"],
+        });
+      }
+      if (!data.departureTime) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "L'heure de départ est requise pour un autocar",
+          path: ["departureTime"],
+        });
+      }
+      if (!data.transportCompany) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "La compagnie de bus est requise pour un autocar",
+          path: ["transportCompany"],
+        });
+      }
+      if (!data.driverName) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Le nom du chauffeur est requis pour un autocar",
+          path: ["driverName"],
+        });
+      }
+    }
+
+    // Validation commune pour tous les types de transport qui ont des sièges
+    if (data.totalSeats && data.totalSeats < 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Le nombre total de sièges doit être au moins 1",
+        path: ["totalSeats"],
       });
     }
   });

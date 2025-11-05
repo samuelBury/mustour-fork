@@ -1,12 +1,11 @@
-import AutocarTabs from "@/components/Autocar/AutocarTabs";
-
-import { AutocarFormData, AutocarWithMaxBaggageWeight } from "@/types/autocar";
+import FlightForm from "@/components/Flight/CreateFlight/FlightForm";
+import { FlightFormData, FlightWithMaxBaggageWeight } from "@/types/flight";
 import { logger } from "@/utils/logger";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasFeature } from "@/actions/user-features";
 import { FEATURES } from "@/app/constants/data";
-import { getAutocarById, updateAutocar } from "@/actions/autocar.actions";
+import { getFlightById, updateFlight } from "@/actions/flight.actions";
 
 export const metadata: Metadata = {
   title: "Modifier un autocar",
@@ -25,25 +24,32 @@ const EditAutocarPage = async ({ params }: EditAutocarPageProps) => {
   }
 
   const { id } = await params;
-  const autocar = await getAutocarById(id);
+  const autocar = await getFlightById(id);
 
-  if (!autocar) {
+  // Vérifier que c'est bien un autocar et non un vol
+  if (!autocar || (autocar.transportMode && autocar.transportMode !== "autocar")) {
     notFound();
   }
 
   const handleUpdateAutocar = async (
-    data: AutocarFormData,
+    data: FlightFormData,
     documentsToDelete: string[]
   ) => {
     "use server";
 
     try {
-      const result = await updateAutocar(id, data, documentsToDelete);
+      // Forcer le transportMode à autocar
+      const autocarData = {
+        ...data,
+        transportMode: "autocar" as const,
+      };
+
+      const result = await updateFlight(id, autocarData, documentsToDelete);
 
       if (result.success) {
         return {
           success: true,
-          autocar: result.autocar,
+          flight: result.flight,
         };
       } else {
         return {
@@ -76,9 +82,10 @@ const EditAutocarPage = async ({ params }: EditAutocarPageProps) => {
         <h1 className="text-2xl font-bold mb-6">Gestion de l'autocar</h1>
 
         <div className="bg-white/90 backdrop-blur-sm p-2 rounded-lg">
-          <AutocarTabs
-            autocar={autocar as AutocarWithMaxBaggageWeight}
+          <FlightForm
+            initialData={autocar as FlightWithMaxBaggageWeight}
             onSubmit={handleUpdateAutocar}
+            transportType="autocar"
             isEdit={true}
           />
         </div>
