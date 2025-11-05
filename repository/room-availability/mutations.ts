@@ -93,15 +93,16 @@ interface BulkUpdateRoomAvailabilitiesInput {
 export const bulkUpdateRoomAvailabilities = async (
   data: BulkUpdateRoomAvailabilitiesInput
 ) => {
-  const { periodId, subPeriodId, pricingType, pricingDate, availabilities } = data;
-  
+  const { periodId, subPeriodId, pricingType, pricingDate, availabilities } =
+    data;
+
   return await db.$transaction(async (tx) => {
     let pricingDateId: string | null = null;
-    
-    // Pour PURCHASE et ALLOTMENT, gérer la PricingDate
-    if (pricingDate && pricingType !== PricingType.SALE) {
+
+    // Gérer la PricingDate pour tous les types (PURCHASE, SALE, ALLOTMENT)
+    if (pricingDate) {
       const date = new Date(pricingDate);
-      
+
       // Chercher ou créer la PricingDate
       const existingPricingDate = await tx.pricingDate.findFirst({
         where: {
@@ -111,7 +112,7 @@ export const bulkUpdateRoomAvailabilities = async (
           subPeriodId: subPeriodId || null,
         },
       });
-      
+
       if (existingPricingDate) {
         pricingDateId = existingPricingDate.id;
       } else {
@@ -126,20 +127,20 @@ export const bulkUpdateRoomAvailabilities = async (
         pricingDateId = newPricingDate.id;
       }
     }
-    
+
     // Récupérer les disponibilités existantes
     const existingAvailabilities = await tx.roomAvailability.findMany({
       where: {
         periodId: periodId || null,
         subPeriodId: subPeriodId || null,
         pricingType,
-        pricingDateId: pricingDateId || null,
+        // pricingDateId: pricingDateId || null,
       },
     });
-    
+
     // Filtrer les chambres sélectionnées
     const selectedAvailabilities = availabilities.filter((a) => a.selected);
-    
+
     // Calculer les opérations CRUD
     const { toCreate, toUpdate, idsToDelete } = computeCrudOperations({
       existingItems: existingAvailabilities,
@@ -147,7 +148,7 @@ export const bulkUpdateRoomAvailabilities = async (
       getExistingId: (item) => item.id,
       getNewId: (item) => item.dbId,
     });
-    
+
     // Supprimer les anciennes entrées
     if (idsToDelete.length > 0) {
       await tx.roomAvailability.deleteMany({
@@ -156,7 +157,7 @@ export const bulkUpdateRoomAvailabilities = async (
         },
       });
     }
-    
+
     // Créer les nouvelles entrées
     if (toCreate.length > 0) {
       await tx.roomAvailability.createMany({
@@ -170,7 +171,7 @@ export const bulkUpdateRoomAvailabilities = async (
         })),
       });
     }
-    
+
     // Mettre à jour les entrées existantes
     for (const availability of toUpdate) {
       if (availability.dbId) {
@@ -182,10 +183,10 @@ export const bulkUpdateRoomAvailabilities = async (
         });
       }
     }
-    
-    return { 
-      success: true, 
-      ...(pricingDateId && { pricingDateId })
+
+    return {
+      success: true,
+      ...(pricingDateId && { pricingDateId }),
     };
   });
 };

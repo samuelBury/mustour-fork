@@ -82,7 +82,7 @@ export function useRoomAvailability({
       return await getRoomAvailabilitiesByType(
         periodId,
         subPeriodId,
-        [pricingType],
+        pricingTypes || [pricingType],
         pricingDate
       );
     },

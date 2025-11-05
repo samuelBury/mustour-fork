@@ -174,6 +174,12 @@ const DateBasedPricingView: React.FC<DateBasedPricingViewProps> = (props) => {
               initialData={{
                 ...availabilityData,
                 pricingType,
+                // Nettoyer les dbIds pour SALE afin de forcer la création de nouvelles entrées
+                // (évite de réutiliser les dbIds PURCHASE pour des entrées SALE)
+                availabilities: availabilityData.availabilities.map((av) => ({
+                  ...av,
+                  dbId: pricingType === "SALE" ? undefined : av.dbId,
+                })),
               }}
               pricingDateId={activePricingDate.dateId}
               pricingDate={activePricingDate.date}
