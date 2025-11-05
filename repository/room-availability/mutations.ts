@@ -134,7 +134,7 @@ export const bulkUpdateRoomAvailabilities = async (
         periodId: periodId || null,
         subPeriodId: subPeriodId || null,
         pricingType,
-        // pricingDateId: pricingDateId || null,
+        pricingDateId: pricingDateId || null,
       },
     });
 
