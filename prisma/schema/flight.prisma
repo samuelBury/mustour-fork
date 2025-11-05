@@ -42,6 +42,8 @@ model Flight {
   stopovers            FlightStopover[]
   seatPurchases        SeatPurchase[]
   TripFlight           TripFlight[]
+
+  @@unique([id, transportMode])
 }
 
 enum TransportMode {

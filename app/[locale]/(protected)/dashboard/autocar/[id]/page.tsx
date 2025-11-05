@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { hasFeature } from "@/actions/user-features";
 import { FEATURES } from "@/app/constants/data";
 import { getFlightById, updateFlight } from "@/actions/flight.actions";
+import { TransportMode } from "@prisma/client";
 
 export const metadata: Metadata = {
   title: "Modifier un autocar",
@@ -24,12 +25,17 @@ const EditAutocarPage = async ({ params }: EditAutocarPageProps) => {
   }
 
   const { id } = await params;
-  const autocar = await getFlightById(id);
+  const autocar = await getFlightById(id, "AUTOCAR" as TransportMode);
+
+  console.log(autocar);
 
   // Vérifier que c'est bien un autocar et non un vol
-  if (!autocar || (autocar.transportMode && autocar.transportMode !== "autocar")) {
-    notFound();
-  }
+  // if (
+  //   !autocar ||
+  //   (autocar.transportMode && autocar.transportMode !== "autocar")
+  // ) {
+  //   notFound();
+  // }
 
   const handleUpdateAutocar = async (
     data: FlightFormData,
@@ -41,7 +47,7 @@ const EditAutocarPage = async ({ params }: EditAutocarPageProps) => {
       // Forcer le transportMode à autocar
       const autocarData = {
         ...data,
-        transportMode: "autocar" as const,
+        transportMode: "AUTOCAR" as TransportMode,
       };
 
       const result = await updateFlight(id, autocarData, documentsToDelete);

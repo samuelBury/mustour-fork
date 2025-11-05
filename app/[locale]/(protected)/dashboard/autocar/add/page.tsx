@@ -49,7 +49,7 @@ const AddAutocarPage = async ({
     departureGateTime: searchParams?.departureGateTime || "",
     transportNumber: searchParams?.transportNumber || "",
     departureTerminal: searchParams?.departureTerminal || "",
-    transportMode: "autocar", // Force le mode autocar
+    transportMode: "AUTOCAR" as const, // Force le mode autocar
   };
 
   const isTemporary = searchParams?.isTemporary === "true";
@@ -62,7 +62,7 @@ const AddAutocarPage = async ({
       // Forcer le transportMode à autocar
       const autocarData = {
         ...data,
-        transportMode: "autocar" as const,
+        transportMode: "AUTOCAR" as const,
       };
 
       const result = await createFlight(

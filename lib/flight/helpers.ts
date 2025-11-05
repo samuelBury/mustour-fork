@@ -60,6 +60,10 @@ export const formatFlightData = (
     transportNumber: flightData.transportNumber,
     transportCompany: flightData.transportCompany,
     transportType: flightData.transportType || "",
+    transportMode: flightData.transportMode || 'FLIGHT',
+    driverName: flightData.driverName || "",
+    driverPhone: flightData.driverPhone || "",
+    prestationType: flightData.prestationType || "",
     totalSeats: flightData.totalSeats,
     documents:
       flightData.documents?.map((doc: Document) => ({

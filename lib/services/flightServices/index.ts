@@ -179,12 +179,19 @@ export const flightService = {
     return createdFlight;
   },
 
-  async getFlightsByOrganization(skip: number, take: number) {
+  async getFlightsByOrganization(
+    skip: number,
+    take: number,
+    transportMode: TransportMode
+  ) {
     const user = await getCurrentUser();
     if (!user || !user.organizationId) return [];
 
     const flights = await db.flight.findMany({
-      where: { organizationId: user.organizationId },
+      where: {
+        organizationId: user.organizationId,
+        transportMode: transportMode as TransportMode,
+      },
       include: { transportClasses: true, transportOptions: true },
       orderBy: { departureDate: "asc" },
       skip,
@@ -204,9 +211,12 @@ export const flightService = {
     }));
   },
 
-  async getFlightById(id: string): Promise<FlightWithMaxBaggageWeight | null> {
+  async getFlightById(
+    id: string,
+    transportMode = "FLIGHT" as TransportMode
+  ): Promise<FlightWithMaxBaggageWeight | null> {
     const flight = await db.flight.findUnique({
-      where: { id },
+      where: { id_transportMode: { id, transportMode } },
       include: {
         transportClasses: true,
         transportOptions: true,
@@ -314,6 +324,7 @@ export const flightService = {
           flightClients: agency.flightClients,
         })
       ),
+      documents: [],
     });
 
     // Get allotment agencies (agencies that have allotment seats)

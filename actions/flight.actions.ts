@@ -6,6 +6,7 @@ import { tripLinkingService } from "@/services/trip/tripLinking.service";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/utils/logger";
 import type { FlightFormData, FlightRawData } from "@/types/flight";
+import { TransportMode } from "@prisma/client";
 
 export interface CreateFlightResponse {
   success: boolean;
@@ -74,9 +75,17 @@ export async function createFlight(
   }
 }
 
-export async function getFlightsByOrganization(skip: number, take: number) {
+export async function getFlightsByOrganization(
+  skip: number,
+  take: number,
+  transportMode: TransportMode
+) {
   try {
-    return await flightService.getFlightsByOrganization(skip, take);
+    return await flightService.getFlightsByOrganization(
+      skip,
+      take,
+      transportMode
+    );
   } catch (error) {
     logger({
       message: "Erreur lors de la récupération des vols",
@@ -86,9 +95,12 @@ export async function getFlightsByOrganization(skip: number, take: number) {
   }
 }
 
-export async function getFlightById(id: string): Promise<FlightRawData | null> {
+export async function getFlightById(
+  id: string,
+  transportMode: TransportMode
+): Promise<FlightRawData | null> {
   try {
-    return await flightService.getFlightById(id);
+    return await flightService.getFlightById(id, transportMode);
   } catch (error) {
     logger({
       message: "Erreur lors de la récupération du vol",
@@ -105,8 +117,8 @@ export async function updateFlight(
 ): Promise<FlightResponse> {
   try {
     // Mise à jour principale via le service métier
-    await flightService.updateFlight(id, data);
-
+    const updatedFlight = await flightService.updateFlight(id, data);
+    const transportMode = (data.transportMode || 'FLIGHT').toUpperCase() as TransportMode;
     // Gestion de l'association avec le trip si fourni
     if (data.tripId && typeof data.tripId === "string") {
       const linkResult = await tripLinkingService.updateOrCreateFlightLink({
@@ -139,7 +151,7 @@ export async function updateFlight(
     revalidatePath("/dashboard/flight");
     revalidatePath(`/dashboard/flight/${id}`);
 
-    const flight = await flightService.getFlightById(id);
+    const flight = await flightService.getFlightById(id, transportMode);
     if (!flight) {
       return {
         success: false,

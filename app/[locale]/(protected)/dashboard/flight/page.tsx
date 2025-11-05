@@ -5,6 +5,7 @@ import { FEATURES } from "@/app/constants/data";
 import Flights from "@/components/flights";
 import { db } from "@/lib/database/db";
 import { validateSession } from "@/lib/lucia";
+import { TransportMode } from "@prisma/client";
 
 interface PageProps {
   searchParams: Promise<{
@@ -26,10 +27,15 @@ const FlightPage = async ({ searchParams }: PageProps) => {
 
   const skip = (currentPage - 1) * pageSize;
 
-  const flights = await getFlightsByOrganization(skip, pageSize);
+  const flights = await getFlightsByOrganization(
+    skip,
+    pageSize,
+    "FLIGHT" as TransportMode
+  );
   const totalFlights = await db.flight.count({
     where: {
       organizationId: user.organizationId,
+      transportMode: "FLIGHT",
     },
   });
   return (

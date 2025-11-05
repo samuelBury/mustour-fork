@@ -172,10 +172,7 @@ export const flightRaw = z.object({
   transportNumber: z.string().optional(),
   transportCompany: z.string().optional(),
   transportType: z.string().optional(),
-  transportMode: z
-    .enum(["flight", "autocar", "train", "boat"])
-    .optional()
-    .default("flight"),
+  transportMode: z.enum(["FLIGHT", "AUTOCAR", "TRAIN", "flight", "autocar", "train"]).optional().default("FLIGHT"),
   totalSeats: z.coerce.number().optional(),
 
   // Champs spécifiques autocar
@@ -414,7 +411,7 @@ export const flightSchema = flightRaw
   })
   // Validation conditionnelle basée sur transportMode
   .superRefine((data, ctx) => {
-    const mode = data.transportMode || "flight";
+    const mode = (data.transportMode || "flight").toLowerCase();
 
     // Validation pour les vols
     if (mode === "flight") {

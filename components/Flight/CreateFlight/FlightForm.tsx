@@ -242,6 +242,7 @@ const FlightForm = ({
             arrivalTime: watch("arrivalTime"),
             transportNumber: watch("transportNumber"),
             transportCompany: watch("transportCompany"),
+            transportMode: watch("transportMode"),
             handLuggageCount,
             holdLuggageCount,
           }}
@@ -261,6 +262,7 @@ const FlightForm = ({
   return (
     <div className="flex flex-col gap-4">
       <FlightInfo
+        transportType={transportType}
         departureCountry={watch("departureCountry")}
         departureCity={watch("departureCity")}
         departureLocation={watch("departureLocation")}

@@ -10,6 +10,7 @@ import {
 } from "react-hook-form";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { FlightFormData, flightSchema } from "@/types/flight";
+import { TransportType } from "@/types/transportConfig";
 import { SeatPurchaseItem } from "@/types/seatPurchase";
 import { TableForm } from "@/components/Form/TableForm";
 import BaggagePolicyModal from "@/components/Flight/Bagages/BaggagePolicyModal";
@@ -62,6 +63,7 @@ interface SeatManagementProps {
     arrivalTime: string;
     transportNumber: string;
     transportCompany: string;
+    transportMode?: string;
     handLuggageCount: number;
     holdLuggageCount: number;
   };
@@ -344,6 +346,7 @@ const SeatManagement = ({
     <div className="space-y-4">
       {flightInfo && (
         <FlightInfo
+          transportType={(flightInfo.transportMode?.toLowerCase() || "flight") as TransportType}
           departureCountry={flightInfo.departureCountry}
           departureCity={flightInfo.departureCity}
           departureLocation={flightInfo.departureLocation}

@@ -19,6 +19,7 @@ import {
   saveFlightAgency,
 } from "@/actions/flightAgency.actions";
 import { SeatPurchaseItem } from "@/types/seatPurchase";
+import { TransportType } from "@/types/transportConfig";
 
 interface FlightAgenciesTabProps {
   flight: FlightWithMaxBaggageWeight;
@@ -361,6 +362,9 @@ export default function FlightAgenciesTab({
   return (
     <div className="space-y-6">
       <FlightInfo
+        transportType={
+          (flight.transportMode?.toLowerCase() || "flight") as TransportType
+        }
         departureCountry={flight.departureCountry}
         departureCity={flight.departureCity}
         departureLocation={flight.departureLocation}

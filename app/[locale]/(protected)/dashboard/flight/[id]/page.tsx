@@ -8,6 +8,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasFeature } from "@/actions/user-features";
 import { FEATURES } from "@/app/constants/data";
+import { TransportMode } from "@prisma/client";
 
 export const metadata: Metadata = {
   title: "Modifier un vol",
@@ -26,8 +27,8 @@ const EditFlightPage = async ({ params }: EditFlightPageProps) => {
   }
 
   const { id } = await params;
-  const flight = await getFlightById(id);
-
+  const flight = await getFlightById(id, "FLIGHT" as TransportMode);
+  console.log("flight", id);
   if (!flight) {
     notFound();
   }
