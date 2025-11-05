@@ -45,7 +45,9 @@ export function useRoomAvailability({
       : null;
 
   const existsKey = swrKey ? [...swrKey, "exists"] : null;
-  const byTypeKey = swrKey ? [...swrKey, "by-type"] : null;
+  const byTypeKey = swrKey
+    ? [...swrKey, "by-type", JSON.stringify(pricingTypes || [])]
+    : null;
 
   // Fetch room availabilities
   const { data, error, isLoading } = useSWR(

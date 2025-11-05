@@ -569,30 +569,43 @@ export const roomAvailabilityFormSchema = z
       data.availabilities.forEach((availability, index) => {
         if (!availability.selected || !availability.totalRooms) return;
 
-        const otherPricingType =
+        // Get all existing availabilities for this room type (excluding current pricingType)
+        const otherTypes: PricingType[] =
           data.pricingType === PricingType.SALE
-            ? PricingType.ALLOTMENT
-            : PricingType.SALE;
-        const existingOtherType = data.existingAvailabilities.find(
+            ? [PricingType.ALLOTMENT, PricingType.PURCHASE]
+            : [PricingType.SALE, PricingType.PURCHASE];
+
+        const existingQuantities = data.existingAvailabilities.filter(
           (existing) =>
             existing.roomTypeId === availability.roomTypeId &&
-            existing.pricingType === otherPricingType
+            otherTypes.includes(existing.pricingType as PricingType)
         );
 
-        if (existingOtherType) {
-          const totalUsed = availability.quantity + existingOtherType.quantity;
-          if (totalUsed > availability.totalRooms) {
-            const available =
-              availability.totalRooms - existingOtherType.quantity;
-            const otherTypeLabel =
-              otherPricingType === PricingType.SALE ? "vente" : "allotement";
+        let purchaseQuantity = 0;
+        let otherQuantity = 0;
 
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              message: `Seulement ${available} chambres disponibles (${existingOtherType.quantity} déjà en ${otherTypeLabel})`,
-              path: ["availabilities", index, "quantity"],
-            });
+        existingQuantities.forEach((existing) => {
+          if (existing.pricingType === PricingType.PURCHASE) {
+            purchaseQuantity = existing.quantity;
+          } else {
+            otherQuantity += existing.quantity;
           }
+        });
+
+        // Use PURCHASE quantity as limit if it exists, otherwise use totalRooms
+        const limit =
+          purchaseQuantity > 0 ? purchaseQuantity : availability.totalRooms;
+        const totalUsed = availability.quantity + otherQuantity;
+
+        if (totalUsed > limit) {
+          const available = Math.max(0, limit - otherQuantity);
+          const limitType = purchaseQuantity > 0 ? "achat" : "total";
+
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Seulement ${available} chambres disponibles (${otherQuantity} déjà utilisées, limite ${limitType}: ${limit})`,
+            path: ["availabilities", index, "quantity"],
+          });
         }
       });
     }

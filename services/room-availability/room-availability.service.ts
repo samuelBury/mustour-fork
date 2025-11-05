@@ -27,7 +27,7 @@ export class RoomAvailabilityService {
           pricingDateId
         );
 
-      // Get existing availabilities for cross-pricing validation (only for SALE and ALLOTMENT)
+      // Get existing availabilities for cross-pricing validation (all pricing types)
       let existingAvailabilities: Array<{
         roomTypeId: string;
         quantity: number;
@@ -36,9 +36,14 @@ export class RoomAvailabilityService {
 
       if (
         pricingType === PricingType.SALE ||
-        pricingType === PricingType.ALLOTMENT
+        pricingType === PricingType.ALLOTMENT ||
+        pricingType === PricingType.PURCHASE
       ) {
-        const crossPricingTypes = [PricingType.SALE, PricingType.ALLOTMENT];
+        const crossPricingTypes = [
+          PricingType.PURCHASE,
+          PricingType.SALE,
+          PricingType.ALLOTMENT,
+        ];
         const crossAvailabilities =
           await roomAvailabilityQueries.getRoomAvailabilitiesByPeriodAndType(
             periodId,
