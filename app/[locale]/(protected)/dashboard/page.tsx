@@ -23,7 +23,7 @@ export default async function Dashboard() {
     flightsCount,
     autocarsCount,
     tripsCount,
-    reservationsCount
+    reservationsCount,
   ] = await Promise.all([
     db.client.count({
       where: { organizationId: user.organizationId },
@@ -38,17 +38,17 @@ export default async function Dashboard() {
       where: { organizationId: user.organizationId },
     }),
     db.flight.count({
-      where: { organizationId: user.organizationId },
+      where: { organizationId: user.organizationId, transportMode: "FLIGHT" },
     }),
-    db.autocar.count({
-      where: { organizationId: user.organizationId },
+    db.flight.count({
+      where: { organizationId: user.organizationId, transportMode: "AUTOCAR" },
     }),
     db.trip.count({
       where: { organizationId: user.organizationId },
     }),
     db.reservation.count({
       where: { organizationId: user.organizationId },
-    })
+    }),
   ]);
 
   // Récupération des données pour les features spécifiques
@@ -80,9 +80,7 @@ export default async function Dashboard() {
       count: companiesCount,
       icon: "🏢",
       link: "/dashboard/companies",
-      createLink: hasCreateCompanyFeature
-        ? "/dashboard/companies/new"
-        : null,
+      createLink: hasCreateCompanyFeature ? "/dashboard/companies/new" : null,
       createText: "Nouvelle société",
       color: "bg-indigo-100 dark:bg-indigo-900",
     },
@@ -91,9 +89,7 @@ export default async function Dashboard() {
       count: suppliersCount,
       icon: "🚚",
       link: "/dashboard/suppliers",
-      createLink: hasCreateSupplierFeature
-        ? "/dashboard/suppliers/new"
-        : null,
+      createLink: hasCreateSupplierFeature ? "/dashboard/suppliers/new" : null,
       createText: "Nouveau fournisseur",
       color: "bg-cyan-100 dark:bg-cyan-900",
     },

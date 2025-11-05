@@ -9,6 +9,7 @@
     "generate": "npx prisma db push --schema=prisma/schema",
     "prisma:generate": "npx prisma generate --schema=prisma/schema",
     "createProduct": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/subscriptions.ts",
+    "seed": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/seed.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "check:unused": "knip"
