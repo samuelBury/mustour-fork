@@ -27,15 +27,9 @@ const EditAutocarPage = async ({ params }: EditAutocarPageProps) => {
   const { id } = await params;
   const autocar = await getFlightById(id, "AUTOCAR" as TransportMode);
 
-  console.log(autocar);
-
-  // Vérifier que c'est bien un autocar et non un vol
-  // if (
-  //   !autocar ||
-  //   (autocar.transportMode && autocar.transportMode !== "autocar")
-  // ) {
-  //   notFound();
-  // }
+  if (!autocar) {
+    notFound();
+  }
 
   const handleUpdateAutocar = async (
     data: FlightFormData,

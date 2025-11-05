@@ -28,7 +28,7 @@ const EditFlightPage = async ({ params }: EditFlightPageProps) => {
 
   const { id } = await params;
   const flight = await getFlightById(id, "FLIGHT" as TransportMode);
-  console.log("flight", id);
+
   if (!flight) {
     notFound();
   }
