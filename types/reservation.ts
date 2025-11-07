@@ -2,6 +2,22 @@ import { z } from "zod";
 import { flightSearchSchema } from "./reservation/flightSearch";
 import { hotelSearchSchema } from "./reservation/hotelSearch";
 
+export interface PassengerData {
+  adults: number;
+  childrens: number;
+  childrenAges: number[];
+  babies: number;
+  babiesAges: number[];
+}
+
+export const passengerDataSchema = z.object({
+  adults: z.number().min(1, "Au moins 1 adulte est requis"),
+  childrens: z.number().min(0, "Le nombre d'enfants ne peut pas être négatif"),
+  childrenAges: z.array(z.number().min(0).max(18, "L'âge maximum est 18 ans")),
+  babies: z.number().min(0, "Le nombre de bébés ne peut pas être négatif"),
+  babiesAges: z.array(z.number().min(0).max(24, "L'âge maximum est 24 mois")),
+});
+
 export const ExtendedTemporaryClientSchema = z.object({
   civility: z.string().optional(),
   firstName: z.string().min(1, "Le prénom est requis"),
@@ -15,6 +31,11 @@ export const ExtendedTemporaryClientSchema = z.object({
   company: z.string().optional(),
   email: z.string().email("Email invalide").optional().or(z.literal("")),
   phone: z.string().optional(),
+  adults: z.number().min(1).optional(),
+  childrens: z.number().min(0).optional(),
+  childrenAges: z.array(z.number()).optional(),
+  babies: z.number().min(0).optional(),
+  babiesAges: z.array(z.number()).optional(),
 });
 
 export type ExtendedTemporaryClientData = z.infer<
@@ -34,6 +55,7 @@ export const ReservationFormSchema = z.object({
     .default({ firstName: "", lastName: "", email: "", phone: "" }),
   flightSearchData: flightSearchSchema.optional(),
   hotelSearchData: hotelSearchSchema.optional(),
+  passengerData: passengerDataSchema.optional(),
   status: z.enum(["REQUEST", "QUOTE"]).default("REQUEST"),
 });
 

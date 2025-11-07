@@ -51,7 +51,7 @@ describe("useReservation Hook", () => {
       );
 
       expect(result.current.isNewReservation).toBe(false);
-      
+
       // Vérifier que les données du client sont chargées
       const formValues = result.current.watch();
       expect(formValues.firstName).toBe(mockClient.firstName);
@@ -69,9 +69,15 @@ describe("useReservation Hook", () => {
       );
 
       const formValues = result.current.watch();
-      expect(formValues.firstName).toBe(mockExtendedReservationWithTempClient.temporaryClient.firstName);
-      expect(formValues.lastName).toBe(mockExtendedReservationWithTempClient.temporaryClient.lastName);
-      expect(formValues.email).toBe(mockExtendedReservationWithTempClient.temporaryClient.email);
+      expect(formValues.firstName).toBe(
+        mockExtendedReservationWithTempClient.temporaryClient.firstName
+      );
+      expect(formValues.lastName).toBe(
+        mockExtendedReservationWithTempClient.temporaryClient.lastName
+      );
+      expect(formValues.email).toBe(
+        mockExtendedReservationWithTempClient.temporaryClient.email
+      );
     });
 
     it("should initialize with trip data", () => {
@@ -116,6 +122,14 @@ describe("useReservation Hook", () => {
           phone: "+33612345678",
         },
         flightSearchData: undefined,
+        hotelSearchData: undefined,
+        passengerData: {
+          adults: 1,
+          childrens: 0,
+          childrenAges: [],
+          babies: 0,
+          babiesAges: [],
+        },
         status: "REQUEST",
       });
 
@@ -124,7 +138,9 @@ describe("useReservation Hook", () => {
         description: "La réservation a été créée avec succès",
       });
 
-      expect(mockPush).toHaveBeenCalledWith("/dashboard/reservation/new-reservation-id");
+      expect(mockPush).toHaveBeenCalledWith(
+        "/dashboard/reservation/new-reservation-id"
+      );
     });
 
     it("should update existing reservation successfully", async () => {

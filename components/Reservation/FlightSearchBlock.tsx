@@ -12,16 +12,19 @@ import {
   TripType,
   FlightSearchFormData,
 } from "@/types/reservation/flightSearch";
+import { PassengerData } from "@/types/reservation";
 import Button from "@/components/Button";
 
 interface FlightSearchBlockProps {
   initialData?: FlightSearchFormData;
   onSearchDataChange?: (data: FlightSearchFormData) => void;
+  passengerData?: PassengerData;
 }
 
 const FlightSearchBlock = ({
   initialData,
   onSearchDataChange,
+  passengerData,
 }: FlightSearchBlockProps) => {
   const {
     register,
@@ -40,7 +43,7 @@ const FlightSearchBlock = ({
     handleTripTypeChange,
     handleSubmit,
     notifyChange,
-  } = useFlightSearch({ initialData, onSearchDataChange });
+  } = useFlightSearch({ initialData, onSearchDataChange, passengerData });
 
   const tripTypeOptions = [
     { value: "ALLER_SIMPLE", label: "Aller simple" },

@@ -6,7 +6,7 @@ import {
   getTripByIdWithDetails,
 } from "@/repository/trip/queries";
 import { Prisma, ReservationStatus } from "@prisma/client";
-import { ReservationFormData } from "@/types/reservation";
+import { ReservationFormData, PassengerData } from "@/types/reservation";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
 import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
 
@@ -22,6 +22,7 @@ export const reservationService = {
     };
     flightSearchData?: Partial<FlightSearchFormData>;
     hotelSearchData?: Partial<HotelSearchFormData>;
+    passengerData?: PassengerData;
     status?: "REQUEST" | "QUOTE";
     organizationId: string;
   }) {
@@ -63,6 +64,9 @@ export const reservationService = {
         : undefined,
       hotelSearchData: data.hotelSearchData
         ? (data.hotelSearchData as unknown as Prisma.InputJsonValue)
+        : undefined,
+      passengerData: data.passengerData
+        ? (data.passengerData as unknown as Prisma.InputJsonValue)
         : undefined,
     };
 
@@ -188,6 +192,9 @@ export const reservationService = {
         : undefined,
       hotelSearchData: data.hotelSearchData
         ? (data.hotelSearchData as unknown as Prisma.InputJsonValue)
+        : undefined,
+      passengerData: data.passengerData
+        ? (data.passengerData as unknown as Prisma.InputJsonValue)
         : undefined,
       status:
         data.status === "QUOTE"

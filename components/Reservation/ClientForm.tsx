@@ -4,6 +4,7 @@ import LabelBlock from "@/components/Form/LabelBlock";
 import Select from "@/components/Form/Select";
 import Input from "@/components/Form/Input";
 import RatingSimple from "@/components/Form/RatingSimple";
+import PassengerPopover from "@/components/Form/PassengerPopover";
 import Flag from "@/components/Flag";
 import { ageByDate } from "@/utils/date";
 import { nationalities } from "@/app/constants/country";
@@ -72,7 +73,7 @@ const SearchableInput = forwardRef<HTMLInputElement, SearchableInputProps>(
                   type={type}
                   placeholder={placeholder}
                   style={style}
-                  value={field.value || ""}
+                  value={String(field.value || "")}
                   onChange={(e) => {
                     field.onChange(e.target.value);
                     onSearch(e.target.value, searchField);
@@ -160,6 +161,16 @@ interface ClientFormProps {
     info?: boolean;
     company?: boolean;
   };
+  adults?: number;
+  childrens?: number;
+  childrenAges?: number[];
+  babies?: number;
+  babiesAges?: number[];
+  onAdultsChange?: (value: number) => void;
+  onChildrenChange?: (value: number) => void;
+  onChildAgeChange?: (index: number, age: number) => void;
+  onBabiesChange?: (value: number) => void;
+  onBabyAgeChange?: (index: number, age: number) => void;
 }
 
 const ClientForm = ({
@@ -170,6 +181,16 @@ const ClientForm = ({
   setValue,
   companies = [],
   visibleFields = {},
+  adults = 1,
+  childrens = 0,
+  childrenAges = [],
+  babies = 0,
+  babiesAges = [],
+  onAdultsChange = () => {},
+  onChildrenChange = () => {},
+  onChildAgeChange = () => {},
+  onBabiesChange = () => {},
+  onBabyAgeChange = () => {},
 }: ClientFormProps) => {
   const birthDate = watch("birthDate");
   const nationality = watch("nationality");
@@ -313,6 +334,28 @@ const ClientForm = ({
             type="email"
           />
         )}
+      </div>
+
+      {/* Section Passagers */}
+      <div className="w-full">
+        <PassengerPopover
+          adults={adults}
+          childrens={childrens}
+          childrenAges={childrenAges}
+          babies={babies}
+          babiesAges={babiesAges}
+          onAdultsChange={onAdultsChange}
+          onChildrenChange={onChildrenChange}
+          onChildAgeChange={onChildAgeChange}
+          onBabiesChange={onBabiesChange}
+          onBabyAgeChange={onBabyAgeChange}
+          errors={{
+            adults: errors.adults?.message,
+            childrens: errors.childrens?.message,
+            childrenAges: errors.childrenAges?.map((error) => error?.message),
+            babies: errors.babies?.message,
+          }}
+        />
       </div>
 
       {/* Autres champs en grille 3 colonnes */}

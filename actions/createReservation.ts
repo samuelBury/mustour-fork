@@ -39,7 +39,28 @@ export async function createReservation(formData: ReservationFormData) {
           }
         : undefined,
       flightSearchData: validatedData.flightSearchData,
-      hotelSearchData: validatedData.hotelSearchData as any,
+      hotelSearchData: validatedData.hotelSearchData
+        ? {
+            ...validatedData.hotelSearchData,
+            rooms: validatedData.hotelSearchData.rooms?.map((room) => ({
+              roomType: room.roomType ?? "",
+              adults: room.adults ?? 0,
+              childrens: room.childrens,
+              childrenAges: room.childrenAges,
+              babies: room.babies,
+              babiesAges: room.babiesAges,
+            })),
+          }
+        : undefined,
+      passengerData: validatedData.passengerData
+        ? {
+            adults: validatedData.passengerData.adults ?? 0,
+            childrens: validatedData.passengerData.childrens,
+            childrenAges: validatedData.passengerData.childrenAges,
+            babies: validatedData.passengerData.babies,
+            babiesAges: validatedData.passengerData.babiesAges,
+          }
+        : undefined,
       organizationId,
     });
 

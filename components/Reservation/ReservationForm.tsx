@@ -53,6 +53,12 @@ export default function ReservationForm({
     handleFlightSearchDataChange,
     hotelSearchData,
     handleHotelSearchDataChange,
+    passengerData,
+    handleAdultsChange,
+    handleChildrenChange,
+    handleChildAgeChange,
+    handleBabiesChange,
+    handleBabyAgeChange,
     status,
     handleStatusChange,
   } = useReservation({
@@ -106,6 +112,16 @@ export default function ReservationForm({
               errors={errors}
               watch={watch}
               setValue={setValue}
+              adults={passengerData.adults}
+              childrens={passengerData.childrens}
+              childrenAges={passengerData.childrenAges}
+              babies={passengerData.babies}
+              babiesAges={passengerData.babiesAges}
+              onAdultsChange={handleAdultsChange}
+              onChildrenChange={handleChildrenChange}
+              onChildAgeChange={handleChildAgeChange}
+              onBabiesChange={handleBabiesChange}
+              onBabyAgeChange={handleBabyAgeChange}
             />
           </div>
         </ReservationStatusSelector>
@@ -113,6 +129,7 @@ export default function ReservationForm({
         <FlightSearchBlock
           initialData={flightSearchData || undefined}
           onSearchDataChange={handleFlightSearchDataChange}
+          passengerData={passengerData}
         />
 
         <HotelSearchBlock

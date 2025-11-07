@@ -10,7 +10,8 @@
       "Bash(find:*)",
       "Bash(xargs -I {} cp {} /tmp/company-mockup.png)",
       "Bash(mkdir:*)",
-      "Bash(npx tsc:*)"
+      "Bash(npx tsc:*)",
+      "Bash(yarn build:*)"
     ],
     "deny": [],
     "ask": []

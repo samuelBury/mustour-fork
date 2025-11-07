@@ -5,15 +5,18 @@ import {
   FlightSearchFormData,
   TripType,
 } from "@/types/reservation/flightSearch";
+import { PassengerData } from "@/types/reservation";
 
 interface UseFlightSearchProps {
   initialData?: FlightSearchFormData;
   onSearchDataChange?: (data: FlightSearchFormData) => void;
+  passengerData?: PassengerData;
 }
 
 export const useFlightSearch = ({
   initialData,
   onSearchDataChange,
+  passengerData,
 }: UseFlightSearchProps = {}) => {
   const {
     register,
@@ -30,11 +33,11 @@ export const useFlightSearch = ({
       return: "",
       returnArrival: "",
       tripType: null,
-      adults: 1,
-      childrens: 0,
-      childrenAges: [],
-      babies: 0,
-      babiesAges: [],
+      adults: passengerData?.adults ?? 1,
+      childrens: passengerData?.childrens ?? 0,
+      childrenAges: passengerData?.childrenAges ?? [],
+      babies: passengerData?.babies ?? 0,
+      babiesAges: passengerData?.babiesAges ?? [],
       departureDate: "",
       returnDate: "",
     },
