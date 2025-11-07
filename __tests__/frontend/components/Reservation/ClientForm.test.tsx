@@ -71,7 +71,26 @@ jest.mock("@/components/Flag", () => ({
 }));
 
 describe("ClientForm Component", () => {
-  const TestWrapper = ({ companies = [] }: { companies?: { label: string; value: string }[] }) => {
+  const TestWrapper = ({
+    companies = [],
+    visibleFields
+  }: {
+    companies?: { label: string; value: string }[];
+    visibleFields?: {
+      civility?: boolean;
+      firstName?: boolean;
+      lastName?: boolean;
+      email?: boolean;
+      phone?: boolean;
+      birthDate?: boolean;
+      birthPlace?: boolean;
+      nationality?: boolean;
+      profession?: boolean;
+      rating?: boolean;
+      info?: boolean;
+      company?: boolean;
+    };
+  }) => {
     const form = useForm<ExtendedTemporaryClientData>({
       resolver: zodResolver(ExtendedTemporaryClientSchema),
       defaultValues: {
@@ -89,7 +108,7 @@ describe("ClientForm Component", () => {
         company: "",
       },
     });
-    
+
     return (
       <ClientForm
         register={form.register}
@@ -98,6 +117,7 @@ describe("ClientForm Component", () => {
         watch={form.watch}
         setValue={form.setValue}
         companies={companies}
+        visibleFields={visibleFields}
       />
     );
   };
@@ -118,7 +138,25 @@ describe("ClientForm Component", () => {
 
   describe("Rendering", () => {
     it("should render all form fields", () => {
-      render(<TestWrapper companies={defaultCompanies} />);
+      render(
+        <TestWrapper
+          companies={defaultCompanies}
+          visibleFields={{
+            civility: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            phone: true,
+            birthDate: true,
+            birthPlace: true,
+            nationality: true,
+            profession: true,
+            rating: true,
+            info: true,
+            company: true,
+          }}
+        />
+      );
 
       expect(screen.getByText("Civilité")).toBeInTheDocument();
       expect(screen.getByText("Nom")).toBeInTheDocument();
@@ -153,7 +191,7 @@ describe("ClientForm Component", () => {
             company: "",
           },
         });
-        
+
         return (
           <ClientForm
             register={form.register}
@@ -162,6 +200,7 @@ describe("ClientForm Component", () => {
             watch={form.watch}
             setValue={form.setValue}
             companies={defaultCompanies}
+            visibleFields={{ birthDate: true }}
           />
         );
       };
@@ -190,7 +229,7 @@ describe("ClientForm Component", () => {
             company: "",
           },
         });
-        
+
         return (
           <ClientForm
             register={form.register}
@@ -199,6 +238,7 @@ describe("ClientForm Component", () => {
             watch={form.watch}
             setValue={form.setValue}
             companies={defaultCompanies}
+            visibleFields={{ nationality: true }}
           />
         );
       };

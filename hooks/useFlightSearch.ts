@@ -29,7 +29,7 @@ export const useFlightSearch = ({
       arrival: "",
       return: "",
       returnArrival: "",
-      tripType: "ALLER_RETOUR",
+      tripType: null,
       adults: 1,
       childrens: 0,
       childrenAges: [],

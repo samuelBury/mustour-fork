@@ -146,6 +146,20 @@ interface ClientFormProps {
   watch: UseFormWatch<ExtendedTemporaryClientData>;
   setValue: UseFormSetValue<ExtendedTemporaryClientData>;
   companies?: { label: string; value: string }[];
+  visibleFields?: {
+    civility?: boolean;
+    firstName?: boolean;
+    lastName?: boolean;
+    email?: boolean;
+    phone?: boolean;
+    birthDate?: boolean;
+    birthPlace?: boolean;
+    nationality?: boolean;
+    profession?: boolean;
+    rating?: boolean;
+    info?: boolean;
+    company?: boolean;
+  };
 }
 
 const ClientForm = ({
@@ -155,12 +169,29 @@ const ClientForm = ({
   watch,
   setValue,
   companies = [],
+  visibleFields = {},
 }: ClientFormProps) => {
   const birthDate = watch("birthDate");
   const nationality = watch("nationality");
   const age = birthDate ? ageByDate(birthDate) : null;
   const [showResults, setShowResults] = useState(false);
   const [activeField, setActiveField] = useState<string | null>(null);
+
+  // Valeurs par défaut pour les champs visibles
+  const fields = {
+    civility: visibleFields.civility ?? false,
+    firstName: visibleFields.firstName ?? true,
+    lastName: visibleFields.lastName ?? true,
+    email: visibleFields.email ?? true,
+    phone: visibleFields.phone ?? true,
+    birthDate: visibleFields.birthDate ?? false,
+    birthPlace: visibleFields.birthPlace ?? false,
+    nationality: visibleFields.nationality ?? false,
+    profession: visibleFields.profession ?? false,
+    rating: visibleFields.rating ?? false,
+    info: visibleFields.info ?? false,
+    company: visibleFields.company ?? false,
+  };
 
   const { searchResults, triggerSearch, selectClient } = useClientSearch({
     onClientSelect: (client: Client) => {
@@ -208,222 +239,258 @@ const ClientForm = ({
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
-      {/* Première colonne */}
-      <div className="grid grid-cols-1 gap-6">
-        <LabelBlock
-          label="Civilité"
-          error={errors.civility?.message}
-          className={{ content: "bg-[#e4e4e4]" }}
-        >
-          <Controller
-            name="civility"
-            control={control}
-            render={({ field }) => (
-              <Select
-                value={field.value || "_empty"}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  field.onChange(val === "_empty" ? "" : val);
-                }}
-                options={[
-                  { label: "Sélectionner une civilité", value: "_empty" },
-                  { label: "Monsieur", value: "Monsieur" },
-                  { label: "Madame", value: "Madame" },
-                ]}
-              />
-            )}
-          />
-        </LabelBlock>
-
-        <SearchableInput
-          label="Nom"
-          placeholder="Nom"
-          error={errors.lastName?.message}
-          searchField="lastName"
-          onSearch={handleSearch}
-          searchResults={searchResults}
-          onSelectClient={selectClient}
-          showResults={showResults}
-          activeField={activeField}
-          control={control}
-          name="lastName"
-          style={{ textTransform: "capitalize" }}
-        />
-
-        <LabelBlock label="Né le" error={errors.birthDate?.message}>
-          <Input
-            type="date"
-            placeholder="Date de naissance"
-            {...register("birthDate")}
-          />
-        </LabelBlock>
-
-        <LabelBlock
-          label="Nationalité"
-          error={errors.nationality?.message}
-          className={{ content: "bg-[#e4e4e4]" }}
-        >
-          <div className="flex items-center gap-2">
-            <Controller
-              name="nationality"
+    <div className="flex flex-col gap-6 w-full">
+      {/* Section principale : Nom, Prénom, Email sur la même ligne + Téléphone en dessous de Nom */}
+      <div className="grid grid-cols-3 gap-4">
+        {/* Colonne Nom + Téléphone */}
+        <div className="flex flex-col gap-4">
+          {fields.lastName && (
+            <SearchableInput
+              label="Nom"
+              placeholder="Nom"
+              error={errors.lastName?.message}
+              searchField="lastName"
+              onSearch={handleSearch}
+              searchResults={searchResults}
+              onSelectClient={selectClient}
+              showResults={showResults}
+              activeField={activeField}
               control={control}
-              render={({ field }) => (
-                <Select
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    field.onChange(val === "_empty" ? "" : val);
-                  }}
-                  className="max-w-fit"
-                  value={field.value || "_empty"}
-                  options={[
-                    ...nationalities().map((nat) => ({
-                      label: nat.label,
-                      value: nat.value,
-                    })),
-                  ]}
-                />
-              )}
+              name="lastName"
+              style={{ textTransform: "capitalize" }}
             />
-            {nationality && <Flag country={nationality} />}
-          </div>
-        </LabelBlock>
-      </div>
-
-      {/* Deuxième colonne */}
-      <div className="grid grid-cols-1 gap-6">
-        <LabelBlock label="Note" error={errors.rating?.message}>
-          <Controller
-            name="rating"
-            control={control}
-            render={({ field }) => (
-              <RatingSimple
-                value={field.value || 0}
-                onChange={field.onChange}
-              />
-            )}
-          />
-        </LabelBlock>
-
-        <SearchableInput
-          label="Prénom"
-          placeholder="Prénom"
-          error={errors.firstName?.message}
-          searchField="firstName"
-          onSearch={handleSearch}
-          searchResults={searchResults}
-          onSelectClient={selectClient}
-          showResults={showResults}
-          activeField={activeField}
-          control={control}
-          name="firstName"
-          style={{ textTransform: "capitalize" }}
-        />
-
-        <div className="grid grid-cols-6 gap-4">
-          <div className="col-span-3">
-            <LabelBlock label="Né à" error={errors.birthPlace?.message}>
-              <Input
-                type="text"
-                placeholder="Paris"
-                className="text-left"
-                {...register("birthPlace")}
-              />
-            </LabelBlock>
-          </div>
-          <div className="col-span-3">
-            <LabelBlock
-              className={{
-                containerOuter: "max-w-none",
-              }}
-              label="Age"
-            >
-              <span className="text-black w-full font-bold">{age}</span>
-            </LabelBlock>
-          </div>
+          )}
+          {fields.phone && (
+            <SearchableInput
+              label="Téléphone"
+              placeholder="+33 6 12 34 56 78"
+              error={errors.phone?.message}
+              searchField="phone"
+              onSearch={handleSearch}
+              searchResults={searchResults}
+              onSelectClient={selectClient}
+              showResults={showResults}
+              activeField={activeField}
+              control={control}
+              name="phone"
+              type="tel"
+            />
+          )}
         </div>
 
-        <LabelBlock label="Profession" error={errors.profession?.message}>
-          <Input
-            type="text"
-            placeholder="Profession"
-            {...register("profession")}
+        {/* Colonne Prénom */}
+        {fields.firstName && (
+          <SearchableInput
+            label="Prénom"
+            placeholder="Prénom"
+            error={errors.firstName?.message}
+            searchField="firstName"
+            onSearch={handleSearch}
+            searchResults={searchResults}
+            onSelectClient={selectClient}
+            showResults={showResults}
+            activeField={activeField}
+            control={control}
+            name="firstName"
+            style={{ textTransform: "capitalize" }}
           />
-        </LabelBlock>
-      </div>
+        )}
 
-      {/* Troisième colonne */}
-      <div className="grid grid-cols-1 gap-6">
-        <div className="relative border border-gray-200 rounded flex flex-col h-full">
-          <LabelBlock label="Informations" />
-          <textarea
-            {...register("info")}
-            className="w-full bg-[#E4E4E4] min-h-[120px] min-w-[300px] lg:min-w-[400px] resize-none focus:outline-none flex-1 p-2"
+        {/* Colonne Email */}
+        {fields.email && (
+          <SearchableInput
+            label="Email"
+            placeholder="email@exemple.com"
+            error={errors.email?.message}
+            searchField="email"
+            onSearch={handleSearch}
+            searchResults={searchResults}
+            onSelectClient={selectClient}
+            showResults={showResults}
+            activeField={activeField}
+            control={control}
+            name="email"
+            type="email"
           />
-        </div>
-
-        {companies.length > 0 && (
-          <LabelBlock
-            label="Société"
-            error={errors.company?.message}
-            className={{
-              label: "after:bg-[#d8d7c3] bg-[#d8d7c3] text-black",
-            }}
-          >
-            <Controller
-              name="company"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    field.onChange(val === "_empty" ? "" : val);
-                  }}
-                  value={field.value || "_empty"}
-                  className="bg-white"
-                  options={[
-                    { label: "Sélectionner une société", value: "_empty" },
-                    ...companies.map((c) => ({
-                      label: c.label,
-                      value: c.value,
-                    })),
-                  ]}
-                />
-              )}
-            />
-          </LabelBlock>
         )}
       </div>
 
-      <SearchableInput
-        label="Email"
-        placeholder="email@exemple.com"
-        error={errors.email?.message}
-        searchField="email"
-        onSearch={handleSearch}
-        searchResults={searchResults}
-        onSelectClient={selectClient}
-        showResults={showResults}
-        activeField={activeField}
-        control={control}
-        name="email"
-        type="email"
-      />
+      {/* Autres champs en grille 3 colonnes */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
+        {/* Première colonne */}
+        <div className="grid grid-cols-1 gap-6">
+          {fields.civility && (
+            <LabelBlock
+              label="Civilité"
+              error={errors.civility?.message}
+              className={{ content: "bg-[#e4e4e4]" }}
+            >
+              <Controller
+                name="civility"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value || "_empty"}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      field.onChange(val === "_empty" ? "" : val);
+                    }}
+                    options={[
+                      { label: "Sélectionner une civilité", value: "_empty" },
+                      { label: "Monsieur", value: "Monsieur" },
+                      { label: "Madame", value: "Madame" },
+                    ]}
+                  />
+                )}
+              />
+            </LabelBlock>
+          )}
 
-      <SearchableInput
-        label="Téléphone"
-        placeholder="+33 6 12 34 56 78"
-        error={errors.phone?.message}
-        searchField="phone"
-        onSearch={handleSearch}
-        searchResults={searchResults}
-        onSelectClient={selectClient}
-        showResults={showResults}
-        activeField={activeField}
-        control={control}
-        name="phone"
-        type="tel"
-      />
+          {fields.birthDate && (
+            <LabelBlock label="Né le" error={errors.birthDate?.message}>
+              <Input
+                type="date"
+                placeholder="Date de naissance"
+                {...register("birthDate")}
+              />
+            </LabelBlock>
+          )}
+
+          {fields.nationality && (
+            <LabelBlock
+              label="Nationalité"
+              error={errors.nationality?.message}
+              className={{ content: "bg-[#e4e4e4]" }}
+            >
+              <div className="flex items-center gap-2">
+                <Controller
+                  name="nationality"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        field.onChange(val === "_empty" ? "" : val);
+                      }}
+                      className="max-w-fit"
+                      value={field.value || "_empty"}
+                      options={[
+                        ...nationalities().map((nat) => ({
+                          label: nat.label,
+                          value: nat.value,
+                        })),
+                      ]}
+                    />
+                  )}
+                />
+                {nationality && <Flag country={nationality} />}
+              </div>
+            </LabelBlock>
+          )}
+        </div>
+
+        {/* Deuxième colonne */}
+        <div className="grid grid-cols-1 gap-6">
+          {fields.rating && (
+            <LabelBlock label="Note" error={errors.rating?.message}>
+              <Controller
+                name="rating"
+                control={control}
+                render={({ field }) => (
+                  <RatingSimple
+                    value={field.value || 0}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
+            </LabelBlock>
+          )}
+
+          {(fields.birthPlace || fields.birthDate) && (
+            <div className="grid grid-cols-6 gap-4">
+              {fields.birthPlace && (
+                <div className="col-span-3">
+                  <LabelBlock label="Né à" error={errors.birthPlace?.message}>
+                    <Input
+                      type="text"
+                      placeholder="Paris"
+                      className="text-left"
+                      {...register("birthPlace")}
+                    />
+                  </LabelBlock>
+                </div>
+              )}
+              {fields.birthDate && (
+                <div className="col-span-3">
+                  <LabelBlock
+                    className={{
+                      containerOuter: "max-w-none",
+                    }}
+                    label="Age"
+                  >
+                    <span className="text-black w-full font-bold">{age}</span>
+                  </LabelBlock>
+                </div>
+              )}
+            </div>
+          )}
+
+          {fields.profession && (
+            <LabelBlock label="Profession" error={errors.profession?.message}>
+              <Input
+                type="text"
+                placeholder="Profession"
+                {...register("profession")}
+              />
+            </LabelBlock>
+          )}
+        </div>
+
+        {/* Troisième colonne */}
+        <div className="grid grid-cols-1 gap-6">
+          {fields.info && (
+            <div className="relative border border-gray-200 rounded flex flex-col h-full">
+              <LabelBlock label="Informations" />
+              <textarea
+                {...register("info")}
+                className="w-full bg-[#E4E4E4] min-h-[120px] min-w-[300px] lg:min-w-[400px] resize-none focus:outline-none flex-1 p-2"
+              />
+            </div>
+          )}
+
+          {fields.company && companies.length > 0 && (
+            <LabelBlock
+              label="Société"
+              error={errors.company?.message}
+              className={{
+                label: "after:bg-[#d8d7c3] bg-[#d8d7c3] text-black",
+              }}
+            >
+              <Controller
+                name="company"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      field.onChange(val === "_empty" ? "" : val);
+                    }}
+                    value={field.value || "_empty"}
+                    className="bg-white"
+                    options={[
+                      { label: "Sélectionner une société", value: "_empty" },
+                      ...companies.map((c) => ({
+                        label: c.label,
+                        value: c.value,
+                      })),
+                    ]}
+                  />
+                )}
+              />
+            </LabelBlock>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

@@ -97,7 +97,18 @@ export default function ReservationForm({
           selectedStatus={status}
           onStatusChange={handleStatusChange}
           tripName={selectedTrip?.name}
-        />
+        >
+          <div className="space-y-6">
+            {/* Client form with React Hook Form */}
+            <ClientForm
+              register={register}
+              control={control}
+              errors={errors}
+              watch={watch}
+              setValue={setValue}
+            />
+          </div>
+        </ReservationStatusSelector>
 
         <FlightSearchBlock
           initialData={flightSearchData || undefined}
@@ -139,32 +150,7 @@ export default function ReservationForm({
               </div>
             )
           }
-        >
-          <div className="space-y-6">
-            {/* Show trip selector only if no trip is pre-selected */}
-            {!selectedTrip && (
-              <div>
-                <TripSelector
-                  onChange={(tripId) => setSelectedTripId(tripId)}
-                  error={
-                    !selectedTripId && isSubmitting
-                      ? "Veuillez sélectionner un voyage"
-                      : undefined
-                  }
-                />
-              </div>
-            )}
-
-            {/* Client form with React Hook Form */}
-            <ClientForm
-              register={register}
-              control={control}
-              errors={errors}
-              watch={watch}
-              setValue={setValue}
-            />
-          </div>
-        </BlockTitle>
+        ></BlockTitle>
 
         <div className="mt-6 flex justify-end gap-4">
           <Button

@@ -22,7 +22,7 @@ export type ExtendedTemporaryClientData = z.infer<
 >;
 
 export const ReservationFormSchema = z.object({
-  tripId: z.string().min(1, "Veuillez sélectionner un voyage"),
+  tripId: z.string().optional().nullable(),
   clientId: z.string().optional(),
   temporaryClient: z
     .object({

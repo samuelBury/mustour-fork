@@ -102,16 +102,17 @@ export const useReservation = ({
   };
 
   const submitReservation = async (tripId: string) => {
-    const clientData = await handleSubmit(async (data) => {
-      if (!tripId) {
-        toast({
-          title: "Erreur",
-          description: "Veuillez sélectionner un voyage",
-          variant: "destructive",
-        });
-        return;
-      }
+    // Validate tripId before submission
+    if (!tripId || tripId.trim() === "") {
+      toast({
+        title: "Erreur",
+        description: "Veuillez sélectionner un voyage",
+        variant: "destructive",
+      });
+      return;
+    }
 
+    const clientData = await handleSubmit(async (data) => {
       try {
         const formData = {
           tripId,

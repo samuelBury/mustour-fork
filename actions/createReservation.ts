@@ -28,7 +28,7 @@ export async function createReservation(formData: ReservationFormData) {
     }
 
     const reservation = await reservationService.createReservation({
-      tripId: validatedData.tripId!,
+      tripId: validatedData.tripId,
       clientId: validatedData.clientId,
       temporaryClient: validatedData.temporaryClient
         ? {

@@ -19,11 +19,11 @@ export interface FlightSearchFormData {
 
 export const flightSearchSchema = z
   .object({
-    departure: z.string().min(1, "La ville de départ est requise"),
-    arrival: z.string().min(1, "La ville d'arrivée est requise"),
-    tripType: z.enum(["ALLER_SIMPLE", "ALLER_RETOUR"]),
-    return: z.string().min(1, "La ville de retour est requise"),
-    returnArrival: z.string().min(1, "La ville de retour est requise"),
+    departure: z.string().optional(),
+    arrival: z.string().optional(),
+    tripType: z.enum(["ALLER_SIMPLE", "ALLER_RETOUR"]).optional().nullable(),
+    return: z.string().optional(),
+    returnArrival: z.string().optional(),
     adults: z.number().min(1, "Au moins 1 adulte est requis"),
     childrens: z
       .number()
@@ -33,13 +33,17 @@ export const flightSearchSchema = z
     ),
     babies: z.number().min(0, "Le nombre de bébés ne peut pas être négatif"),
     babiesAges: z.array(z.number().min(0).max(18, "L'âge maximum est 18 ans")),
-    departureDate: z.string().min(1, "La date de départ est requise"),
+    departureDate: z.string().optional(),
     returnDate: z.string().optional(),
   })
   .refine(
     (data) => {
       if (data.tripType === "ALLER_RETOUR") {
-        return data.returnDate && data.returnDate.length > 0;
+        return (
+          data.returnDate &&
+          data.returnDate.length > 0 &&
+          data.returnDate !== ""
+        );
       }
       return true;
     },
@@ -50,7 +54,7 @@ export const flightSearchSchema = z
   )
   .refine(
     (data) => {
-      return data.childrenAges.length === data.childrens;
+      return data.childrenAges?.length === data.childrens;
     },
     {
       message: "L'âge de chaque enfant doit être renseigné",
@@ -59,7 +63,7 @@ export const flightSearchSchema = z
   )
   .refine(
     (data) => {
-      return data.babiesAges.length === data.babies;
+      return data.babiesAges?.length === data.babies;
     },
     {
       message: "L'âge de chaque bébé doit être renseigné",

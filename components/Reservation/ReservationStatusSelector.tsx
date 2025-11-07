@@ -14,12 +14,14 @@ interface ReservationStatusSelectorProps {
   selectedStatus: StatusType;
   onStatusChange: (status: StatusType) => void;
   tripName?: string;
+  children?: React.ReactNode;
 }
 
 const ReservationStatusSelector = ({
   selectedStatus,
   onStatusChange,
   tripName,
+  children,
 }: ReservationStatusSelectorProps) => {
   const statusConfig = {
     REQUEST: {
@@ -78,7 +80,9 @@ const ReservationStatusSelector = ({
           })}
         </div>
       }
-    ></BlockTitle>
+    >
+      {children}
+    </BlockTitle>
   );
 };
 

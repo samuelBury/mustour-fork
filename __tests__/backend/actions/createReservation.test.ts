@@ -60,6 +60,8 @@ describe("createReservation Action", () => {
         email: mockReservationFormData.temporaryClient.email,
         phone: mockReservationFormData.temporaryClient.phone,
       },
+      flightSearchData: undefined,
+      hotelSearchData: undefined,
     });
   });
 
@@ -146,6 +148,78 @@ describe("createReservation Action", () => {
         tripId: dataWithClient.tripId,
         organizationId: mockSession.user.organizationId,
         clientId: dataWithClient.clientId,
+        flightSearchData: undefined,
+        hotelSearchData: undefined,
+      })
+    );
+  });
+
+  it("should create reservation with flight and hotel search data", async () => {
+    const flightSearchData = {
+      departure: "Paris",
+      arrival: "London",
+      return: "London",
+      returnArrival: "Paris",
+      tripType: "ALLER_RETOUR" as const,
+      adults: 2,
+      childrens: 1,
+      childrenAges: [10],
+      babies: 0,
+      babiesAges: [],
+      departureDate: "2024-07-01",
+      returnDate: "2024-07-15",
+    };
+
+    const hotelSearchData = {
+      hotelName: "Hotel Test",
+      rating: 4,
+      city: "Paris",
+      country: "France",
+      checkInDate: "2024-07-01",
+      checkOutDate: "2024-07-15",
+      rooms: [
+        {
+          roomType: "2-Standard",
+          adults: 2,
+          childrens: 1,
+          childrenAges: [10],
+          babies: 0,
+          babiesAges: [],
+        },
+      ],
+    };
+
+    const dataWithSearchData = {
+      ...mockReservationFormData,
+      flightSearchData,
+      hotelSearchData,
+    };
+
+    const mockCreatedReservation = {
+      ...mockReservationWithTempClient,
+      trip: mockTrip,
+      temporaryClient: mockTemporaryClient,
+      client: null,
+    };
+
+    (validateSession as jest.Mock).mockResolvedValue(mockSession);
+    (reservationService.createReservation as jest.Mock).mockResolvedValue(
+      mockCreatedReservation
+    );
+
+    const result = await createReservation(dataWithSearchData);
+
+    expect(result).toEqual({
+      success: true,
+      data: mockCreatedReservation,
+    });
+
+    expect(reservationService.createReservation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tripId: dataWithSearchData.tripId,
+        organizationId: mockSession.user.organizationId,
+        flightSearchData,
+        hotelSearchData,
       })
     );
   });
@@ -154,11 +228,11 @@ describe("createReservation Action", () => {
     (validateSession as jest.Mock).mockResolvedValue(mockSession);
 
     const invalidData = {
-      // Missing tripId
+      tripId: "trip-123",
       temporaryClient: {
-        firstName: "Test",
-        lastName: "User",
-        email: "test@example.com",
+        firstName: "", // Empty firstName should fail validation
+        lastName: "Test",
+        email: "invalid-email", // Invalid email format
         phone: "+33600000000",
       },
     };

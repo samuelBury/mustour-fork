@@ -58,7 +58,10 @@ const FlightSearchBlock = ({
           {" "}
           <LabelBlock label="Type de voyage" error={errors.tripType?.message}>
             <Select
-              options={tripTypeOptions}
+              options={[
+                { value: "", label: "Sélectionner..." },
+                ...tripTypeOptions,
+              ]}
               value={tripType}
               onChange={(e) => handleTripTypeChange(e.target.value as TripType)}
               className="w-full"

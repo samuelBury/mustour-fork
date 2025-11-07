@@ -27,12 +27,9 @@ export const reservationService = {
   }) {
     // Verify that the trip exists and is active
     const trip = await getTripByIdWithDetails(data.tripId, data.organizationId);
-    if (!trip) {
-      throw new Error("Voyage introuvable");
-    }
 
     const now = new Date();
-    if (trip.endDate < now) {
+    if (trip && trip.endDate < now) {
       throw new Error("Ce voyage est expiré");
     }
 
@@ -54,12 +51,19 @@ export const reservationService = {
 
     // Prepare reservation data
     const reservationData: Prisma.ReservationCreateInput = {
-      trip: { connect: { id: data.tripId } },
+      trip: data.tripId ? { connect: { id: data.tripId } } : undefined,
       organization: { connect: { id: data.organizationId } },
-      currency: trip.currency || "EUR",
-      status: data.status === "QUOTE" ? ReservationStatus.QUOTE : ReservationStatus.REQUEST,
-      flightSearchData: data.flightSearchData ? (data.flightSearchData as unknown as Prisma.InputJsonValue) : undefined,
-      hotelSearchData: data.hotelSearchData ? (data.hotelSearchData as unknown as Prisma.InputJsonValue) : undefined,
+      currency: trip?.currency || "EUR",
+      status:
+        data.status === "QUOTE"
+          ? ReservationStatus.QUOTE
+          : ReservationStatus.REQUEST,
+      flightSearchData: data.flightSearchData
+        ? (data.flightSearchData as unknown as Prisma.InputJsonValue)
+        : undefined,
+      hotelSearchData: data.hotelSearchData
+        ? (data.hotelSearchData as unknown as Prisma.InputJsonValue)
+        : undefined,
     };
 
     if (data.clientId) {
@@ -93,7 +97,7 @@ export const reservationService = {
     organizationId: string,
     filters?: {
       status?: ReservationStatus;
-      tripId?: string;
+      tripId?: string | null;
       clientId?: string;
     }
   ) {
@@ -129,13 +133,15 @@ export const reservationService = {
 
   async updateReservation(
     id: string,
-    data: ReservationFormData & { organizationId: string }
+    data: ReservationFormData & {
+      organizationId: string;
+      tripId?: string | null;
+    }
   ) {
     // Verify that the trip exists and is active
-    const trip = await getTripByIdWithDetails(data.tripId, data.organizationId);
-    if (!trip) {
-      throw new Error("Voyage introuvable");
-    }
+    const trip = data.tripId
+      ? await getTripByIdWithDetails(data.tripId, data.organizationId)
+      : undefined;
 
     // Get existing reservation
     const existingReservation = await reservationQueries.getReservationById(
@@ -175,11 +181,18 @@ export const reservationService = {
     }
 
     const updateData: Prisma.ReservationUpdateInput = {
-      trip: { connect: { id: data.tripId } },
-      currency: trip.currency || "EUR",
-      flightSearchData: data.flightSearchData ? (data.flightSearchData as unknown as Prisma.InputJsonValue) : undefined,
-      hotelSearchData: data.hotelSearchData ? (data.hotelSearchData as unknown as Prisma.InputJsonValue) : undefined,
-      status: data.status === "QUOTE" ? ReservationStatus.QUOTE : ReservationStatus.REQUEST,
+      trip: data.tripId ? { connect: { id: data.tripId } } : undefined,
+      currency: trip?.currency || "EUR",
+      flightSearchData: data.flightSearchData
+        ? (data.flightSearchData as unknown as Prisma.InputJsonValue)
+        : undefined,
+      hotelSearchData: data.hotelSearchData
+        ? (data.hotelSearchData as unknown as Prisma.InputJsonValue)
+        : undefined,
+      status:
+        data.status === "QUOTE"
+          ? ReservationStatus.QUOTE
+          : ReservationStatus.REQUEST,
     };
 
     if (data.clientId) {
