@@ -10,7 +10,7 @@ interface SearchParams {
   excludeIds?: string[] | undefined;
 }
 
-export default {
+const hostingQueries = {
   async search({
     query,
     organizationId,
@@ -92,4 +92,133 @@ export default {
       },
     });
   },
+
+  async searchAvailableHotels({
+    organizationId,
+    checkInDate,
+    checkOutDate,
+    city,
+    country,
+    hotelName,
+    rating,
+  }: {
+    organizationId: string;
+    checkInDate: string;
+    checkOutDate: string;
+    city?: string;
+    country?: string;
+    hotelName?: string;
+    rating?: number;
+  }) {
+    const checkIn = new Date(checkInDate);
+    const checkOut = new Date(checkOutDate);
+
+    const whereConditions: Prisma.HostingWhereInput = {
+      organizationId,
+      // Basic filters
+      ...(city && { city: { contains: city, mode: "insensitive" } }),
+      ...(country && { country: { contains: country, mode: "insensitive" } }),
+      ...(hotelName && { title: { contains: hotelName, mode: "insensitive" } }),
+      ...(rating && { stars: { gte: rating } }),
+
+      // Has at least one pricing period that overlaps with the search dates
+      pricingPeriods: {
+        some: {
+          AND: [
+            { startDate: { lte: checkOut } }, // Period starts before checkout
+            { endDate: { gte: checkIn } }, // Period ends after checkin
+          ],
+        },
+      },
+    };
+
+    return db.hosting.findMany({
+      where: whereConditions,
+      include: {
+        generalInfos: true,
+        // Get basic room types info (for reference)
+        roomTypes: {
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            maxOccupancy: true,
+            adults: true,
+            children: true,
+            infants: true,
+            description: true,
+            photo: true,
+          },
+          orderBy: {
+            name: "asc",
+          },
+        },
+        // Get pricing periods with nested pricingDates, availabilities and prices
+        pricingPeriods: {
+          where: {
+            AND: [
+              { startDate: { lte: checkOut } },
+              { endDate: { gte: checkIn } },
+            ],
+          },
+          include: {
+            // Include pricingDates with their availabilities and prices
+            pricingDates: {
+              where: {
+                pricingType: "SALE",
+              },
+              include: {
+                // Room availabilities with full room details
+                roomAvailabilities: {
+                  where: {
+                    pricingType: "SALE",
+                  },
+                  include: {
+                    roomType: {
+                      include: {
+                        sections: {
+                          include: {
+                            regularBeds: true,
+                            extraBeds: true,
+                          },
+                        },
+                        photos: true,
+                        equipmentOptions: true,
+                        options: true,
+                        supplyEquipment: true,
+                      },
+                    },
+                  },
+                },
+                // Room prices with age types
+                roomPrices: {
+                  where: {
+                    pricingType: "SALE",
+                  },
+                  include: {
+                    ageType: true,
+                    ageTypeCombination: {
+                      include: {
+                        ageTypes: {
+                          include: {
+                            ageType: true,
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              orderBy: {
+                date: "asc", // Oldest purchase date first
+              },
+            },
+          },
+        },
+      },
+      orderBy: [{ stars: "desc" }, { title: "asc" }],
+    });
+  },
 };
+
+export default hostingQueries;

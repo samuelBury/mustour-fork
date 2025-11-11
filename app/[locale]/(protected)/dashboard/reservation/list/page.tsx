@@ -194,11 +194,12 @@ export default async function ReservationsListPage({
                             className="block"
                           >
                             <div className="text-sm font-medium text-gray-900">
-                              {reservation.trip.code} - {reservation.trip.name}
+                              {reservation.trip?.code} -{" "}
+                              {reservation.trip?.name}
                             </div>
                             <div className="text-sm text-gray-500">
-                              {formatDate(reservation.trip.startDate)} -{" "}
-                              {formatDate(reservation.trip.endDate)}
+                              {formatDate(reservation.trip?.startDate)} -{" "}
+                              {formatDate(reservation.trip?.endDate)}
                             </div>
                           </Link>
                         </td>

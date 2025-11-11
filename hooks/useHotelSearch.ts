@@ -33,19 +33,22 @@ export const useHotelSearch = ({
     formState: { errors },
   } = useForm<HotelSearchFormData>({
     resolver: zodResolver(hotelSearchSchema),
-    defaultValues: initialData ? {
-      ...initialData,
-      // Ensure at least one room exists
-      rooms: initialData.rooms.length > 0 ? initialData.rooms : [defaultRoom],
-    } : {
-      hotelName: "",
-      rating: 0,
-      country: "",
-      city: "",
-      checkInDate: "",
-      checkOutDate: "",
-      rooms: [defaultRoom],
-    },
+    defaultValues: initialData
+      ? {
+          ...initialData,
+          // Ensure at least one room exists
+          rooms:
+            initialData.rooms.length > 0 ? initialData.rooms : [defaultRoom],
+        }
+      : {
+          hotelName: "",
+          rating: 0,
+          country: "",
+          city: "",
+          checkInDate: "",
+          checkOutDate: "",
+          rooms: [defaultRoom],
+        },
   });
 
   const hotelName = watch("hotelName");
@@ -101,7 +104,7 @@ export const useHotelSearch = ({
 
   const handleRoomsChange = (newRooms: HotelRoomConfig[]) => {
     // Ensure each room has valid age arrays
-    const validatedRooms = newRooms.map(room => ({
+    const validatedRooms = newRooms.map((room) => ({
       ...room,
       childrenAges: room.childrenAges.slice(0, room.childrens),
       babiesAges: room.babiesAges.slice(0, room.babies),
@@ -111,9 +114,14 @@ export const useHotelSearch = ({
     notifyChange();
   };
 
-  const onSubmit = (data: HotelSearchFormData) => {
+  const onSubmit = async (data: HotelSearchFormData) => {
     // This will be used later when implementing the search functionality
-    console.log("Hotel search data:", data);
+    const response = await fetch("/api/reservation/hosting", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+    const responseData = await response.json();
+    console.log("responseData", responseData);
   };
 
   const getFormData = (): HotelSearchFormData => {

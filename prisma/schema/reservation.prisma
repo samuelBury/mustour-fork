@@ -6,7 +6,7 @@ enum ReservationStatus {
 
 model Reservation {
   id                String            @id @default(uuid())
-  tripId            String
+  tripId            String?
   clientId          String? // Peut être null si client temporaire
   temporaryClientId String? // Lien vers client temporaire
   status            ReservationStatus @default(REQUEST)
@@ -15,11 +15,12 @@ model Reservation {
   totalPrice        Float?
   flightSearchData  Json? // Critères de recherche de vol
   hotelSearchData   Json? // Critères de recherche d'hôtel
+  passengerData     Json? // Données des passagers (adultes/enfants/bébés)
   organizationId    String
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
-  trip            Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  trip            Trip?             @relation(fields: [tripId], references: [id], onDelete: Cascade)
   client          Client?          @relation(fields: [clientId], references: [id], onDelete: SetNull)
   temporaryClient TemporaryClient? @relation(fields: [temporaryClientId], references: [id], onDelete: SetNull)
   organization    Organization     @relation(fields: [organizationId], references: [id])

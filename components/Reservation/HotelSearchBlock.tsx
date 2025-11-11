@@ -7,6 +7,7 @@ import Input from "@/components/Form/Input";
 import RoomConfigPopover from "@/components/Form/RoomConfigPopover";
 import { useHotelSearch } from "@/hooks/useHotelSearch";
 import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
+import Button from "@/components/Button";
 
 interface HotelSearchBlockProps {
   initialData?: HotelSearchFormData;
@@ -36,7 +37,6 @@ const HotelSearchBlock = ({
     handleRoomsChange,
     handleSubmit,
   } = useHotelSearch({ initialData, onSearchDataChange });
-  console.log("initialData", initialData);
   // Calculate minimum date for check-in (today)
   const today = new Date().toISOString().split("T")[0];
 
@@ -188,42 +188,10 @@ const HotelSearchBlock = ({
             rooms: errors.rooms?.message,
           }}
         />
-
-        {/* Display summary of selected criteria */}
-        {(hotelName || rating || country || city || rooms.length > 0) && (
-          <div className="bg-gray-50 p-3 rounded-md">
-            <div className="text-sm text-gray-600">
-              <div className="font-medium mb-1">Résumé de la recherche:</div>
-              {hotelName && <div className="text-xs">• Hôtel: {hotelName}</div>}
-              {rating && rating > 0 && (
-                <div className="text-xs">
-                  • Classement: {rating} étoile{rating > 1 ? "s" : ""}
-                </div>
-              )}
-              {country && <div className="text-xs">• Pays: {country}</div>}
-              {city && <div className="text-xs">• Ville: {city}</div>}
-              {rooms.map((room, index) => {
-                const totalGuests = room.adults + room.childrens + room.babies;
-                const [capacity, category] = room.roomType.split("-");
-                return (
-                  <div key={index} className="text-xs">
-                    • Chambre {index + 1}: {category} ({capacity} pers. max) -{" "}
-                    {totalGuests} occupant{totalGuests > 1 ? "s" : ""} (
-                    {room.adults} adulte{room.adults > 1 ? "s" : ""}
-                    {room.childrens > 0 &&
-                      `, ${room.childrens} enfant${
-                        room.childrens > 1 ? "s" : ""
-                      }`}
-                    {room.babies > 0 &&
-                      `, ${room.babies} bébé${room.babies > 1 ? "s" : ""}`}
-                    )
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
       </div>
+      <Button variant="primary" onClick={handleSubmit}>
+        Rechercher des hôtels
+      </Button>
     </BlockTitle>
   );
 };

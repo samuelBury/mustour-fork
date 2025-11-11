@@ -10,7 +10,8 @@ export const hotelRoomConfigSchema = z.object({
   babiesAges: z.array(z.number().min(0).max(24)),
 });
 
-export const hotelSearchSchema = z.object({
+// Base schema without refinement
+const hotelSearchBaseSchema = z.object({
   hotelName: z.string().optional(),
   rating: z.number().min(0).max(5).optional(),
   city: z.string().optional(),
@@ -18,7 +19,10 @@ export const hotelSearchSchema = z.object({
   checkInDate: z.string().min(1, "Date d'arrivée requise"),
   checkOutDate: z.string().min(1, "Date de départ requise"),
   rooms: z.array(hotelRoomConfigSchema).min(1, "Au moins une chambre requise"),
-}).refine(
+});
+
+// Schema for frontend with date validation
+export const hotelSearchSchema = hotelSearchBaseSchema.refine(
   (data) => {
     if (data.checkInDate && data.checkOutDate) {
       return new Date(data.checkOutDate) > new Date(data.checkInDate);
@@ -30,6 +34,24 @@ export const hotelSearchSchema = z.object({
     path: ["checkOutDate"],
   }
 );
+
+// Schema for API validation (includes organizationId added by the route)
+export const hotelSearchCriteriaSchema = hotelSearchBaseSchema
+  .extend({
+    organizationId: z.string().min(1, "Organization ID requis"),
+  })
+  .refine(
+    (data) => {
+      if (data.checkInDate && data.checkOutDate) {
+        return new Date(data.checkOutDate) > new Date(data.checkInDate);
+      }
+      return true;
+    },
+    {
+      message: "La date de départ doit être après la date d'arrivée",
+      path: ["checkOutDate"],
+    }
+  );
 
 // TypeScript interfaces
 export interface HotelRoomConfig {
@@ -51,9 +73,51 @@ export interface HotelSearchFormData {
   rooms: HotelRoomConfig[];
 }
 
+export interface HotelSearchCriteria extends HotelSearchFormData {
+  organizationId: string;
+}
+
 export interface RoomTypeOption {
   value: string;
   label: string;
   capacity: number;
   category: string;
+}
+
+// Room matching types for search results
+export interface AvailableRoomType {
+  roomId: string;
+  roomName: string;
+  capacity: number;
+  quantity: number;
+  prices: Array<{
+    ageTypeId: string;
+    ageTypeLabel: string;
+    minAge: number;
+    maxAge: number;
+    ageUnit: string;
+    price: number;
+    position: number;
+    sellingPrice: number;
+  }>;
+}
+
+export interface RoomInCombination {
+  roomId: string;
+  roomName: string;
+  capacity: number;
+  prices: Array<{
+    ageTypeId: string;
+    ageTypeName: string;
+    minAge: number;
+    maxAge: number;
+    ageUnit: string;
+    salePrice: number;
+    position: number;
+  }>;
+}
+
+export interface RoomCombination {
+  efficiency: number; // Average efficiency (0-1, closer to 1 = better)
+  rooms: RoomInCombination[]; // List of assigned rooms in order
 }
