@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { PricingType } from "@prisma/client";
 import {
   Calendar,
   Edit,
@@ -242,6 +243,7 @@ export default function SubPricingPeriodForm({
                     periodId={pricingPeriodId}
                     subPeriodId={period.id}
                     hostingId={hostingId}
+                    pricingType={PricingType.SALE}
                   />
                 </Modal>
 

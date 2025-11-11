@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from "react";
 import { Controller } from "react-hook-form";
 import { Trash2 } from "lucide-react";
+import { PricingType } from "@prisma/client";
 import BlockTitle from "@/components/BlockTitle";
 import Button from "@/components/Button";
 import Input from "@/components/Form/Input";
@@ -19,6 +20,7 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
   periodId,
   subPeriodId,
   periodName,
+  pricingType = PricingType.SALE,
 }) => {
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<{
@@ -44,7 +46,7 @@ const RoomPricingSimple: React.FC<RoomPricingSimpleProps> = ({
     organizeAgeTypes,
     onSubmit,
     handleSubmit,
-  } = useRoomPricing({ hostingId, periodId, subPeriodId });
+  } = useRoomPricing({ hostingId, periodId, subPeriodId, pricingType });
 
   const showMessage = useCallback((type: "error" | "success", text: string) => {
     setMessage({ type, text });

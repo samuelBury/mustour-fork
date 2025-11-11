@@ -219,6 +219,7 @@ export interface RoomPricingSimpleProps {
   periodId?: string;
   subPeriodId?: string;
   periodName?: string;
+  pricingType?: PricingType;
 }
 
 export type Room = {
