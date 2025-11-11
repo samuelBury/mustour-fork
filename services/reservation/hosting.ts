@@ -1,390 +1,11 @@
-// import hostingQueries from "@/repository/hosting/queries";
-// import {
-//   HotelSearchCriteria,
-//   HotelRoomConfig,
-//   AvailableRoomType,
-//   RoomCombination,
-//   RoomInCombination,
-// } from "@/types/reservation/hotelSearch";
-
-// // Internal type for matching algorithm
-// interface RoomMatch {
-//   requestedRoomIndex: number;
-//   totalGuests: number;
-//   assignedRoomType: AvailableRoomType;
-//   efficiency: number;
-//   wastedCapacity: number;
-// }
-
-// /**
-//  * Calculate the total capacity of a room type based on its beds
-//  * Capacity = sum of (adultCount + childCount) * bedCount for all beds in all sections
-//  */
-// function calculateRoomCapacity(roomType: {
-//   sections: Array<{
-//     regularBeds: Array<{
-//       bedCount: number | null;
-//       adultCount: number | null;
-//       childCount: number | null;
-//     }>;
-//     extraBeds: Array<{
-//       bedCount: number | null;
-//       adultCount: number | null;
-//       childCount: number | null;
-//     }>;
-//   }>;
-// }): { totalAdults: number; totalChildren: number; totalCapacity: number } {
-//   let totalAdults = 0;
-//   let totalChildren = 0;
-
-//   // Iterate through all sections
-//   for (const section of roomType.sections) {
-//     // Calculate capacity from regular beds
-//     for (const bed of section.regularBeds) {
-//       const bedCount = bed.bedCount ?? 1;
-//       const adultsPerBed = bed.adultCount ?? 0;
-//       const childrenPerBed = bed.childCount ?? 0;
-
-//       totalAdults += adultsPerBed * bedCount;
-//       totalChildren += childrenPerBed * bedCount;
-//     }
-
-//     // Calculate capacity from extra beds
-//     for (const bed of section.extraBeds) {
-//       const bedCount = bed.bedCount ?? 1;
-//       const adultsPerBed = bed.adultCount ?? 0;
-//       const childrenPerBed = bed.childCount ?? 0;
-
-//       totalAdults += adultsPerBed * bedCount;
-//       totalChildren += childrenPerBed * bedCount;
-//     }
-//   }
-
-//   return {
-//     totalAdults,
-//     totalChildren,
-//     totalCapacity: totalAdults,
-//   };
-// }
-
-// /**
-//  * Calculate the total number of guests for a requested room
-//  * All guests (adults, children, babies) count as occupants
-//  */
-// function calculateTotalGuests(room: HotelRoomConfig): number {
-//   return room.adults + room.childrens + room.babies;
-// }
-
-// /**
-//  * Find all available room types that can accommodate a given number of guests
-//  */
-// function findCompatibleRoomTypes(
-//   totalGuests: number,
-//   availableRooms: AvailableRoomType[]
-// ): AvailableRoomType[] {
-//   return availableRooms.filter((room) => room.capacity >= totalGuests);
-// }
-
-// /**
-//  * Calculate efficiency score for a room match
-//  * Efficiency = totalGuests / roomCapacity (closer to 1 = better)
-//  * Penalize rooms that are much larger than needed
-//  */
-// function calculateEfficiency(
-//   totalGuests: number,
-//   roomCapacity: number
-// ): number {
-//   if (roomCapacity === 0) return 0;
-//   const efficiency = totalGuests / roomCapacity;
-
-//   // Penalize if capacity is more than 2x the requested guests
-//   const wasteRatio = (roomCapacity - totalGuests) / totalGuests;
-//   if (wasteRatio > 1) {
-//     // Reduce efficiency for significantly oversized rooms
-//     return efficiency * 0.7;
-//   }
-
-//   return efficiency;
-// }
-
-// /**
-//  * Check if a combination satisfies quantity constraints
-//  * If multiple rooms need the same room type, ensure enough quantity is available
-//  */
-// function checkQuantityConstraints(
-//   matches: RoomMatch[],
-//   availableRooms: AvailableRoomType[]
-// ): boolean {
-//   // Count how many times each room type is used
-//   const roomTypeUsage = new Map<string, number>();
-
-//   for (const match of matches) {
-//     const roomId = match.assignedRoomType.roomId;
-//     roomTypeUsage.set(roomId, (roomTypeUsage.get(roomId) || 0) + 1);
-//   }
-
-//   // Check if available quantity is sufficient for each room type
-//   for (const [roomId, usageCount] of roomTypeUsage.entries()) {
-//     const availableRoom = availableRooms.find((r) => r.roomId === roomId);
-//     if (!availableRoom || availableRoom.quantity < usageCount) {
-//       return false;
-//     }
-//   }
-
-//   return true;
-// }
-
-// /**
-//  * Generate all possible combinations of room assignments
-//  * Uses backtracking to explore all possibilities
-//  */
-// function generateRoomCombinations(
-//   requestedRooms: HotelRoomConfig[],
-//   availableRooms: AvailableRoomType[]
-// ): RoomCombination[] {
-//   const combinations: RoomCombination[] = [];
-//   const currentMatches: RoomMatch[] = [];
-
-//   function backtrack(roomIndex: number) {
-//     // Base case: all requested rooms have been assigned
-//     if (roomIndex === requestedRooms.length) {
-//       // Check quantity constraints
-//       const isValid = checkQuantityConstraints(currentMatches, availableRooms);
-
-//       // Only keep valid combinations
-//       if (!isValid) {
-//         return;
-//       }
-
-//       // Calculate total efficiency
-//       const totalEfficiency =
-//         currentMatches.reduce((sum, match) => sum + match.efficiency, 0) /
-//         currentMatches.length;
-
-//       // Convert matches to RoomInCombination format
-//       const rooms: RoomInCombination[] = currentMatches.map((match) => ({
-//         roomId: match.assignedRoomType.roomId,
-//         roomName: match.assignedRoomType.roomName,
-//         capacity: match.assignedRoomType.capacity,
-//         prices: match.assignedRoomType.prices.map((p) => ({
-//           ageTypeId: p.ageTypeId,
-//           ageTypeName: p.ageTypeLabel,
-//           salePrice: p.sellingPrice,
-//           minAge: p.minAge,
-//           maxAge: p.maxAge,
-//           ageUnit: p.ageUnit,
-//         })),
-//       }));
-
-//       // Create the combination
-//       combinations.push({
-//         efficiency: totalEfficiency,
-//         rooms,
-//       });
-
-//       return;
-//     }
-
-//     // Try assigning each compatible room type to the current requested room
-//     const requestedRoom = requestedRooms[roomIndex];
-//     const totalGuests = calculateTotalGuests(requestedRoom);
-//     const compatibleRooms = findCompatibleRoomTypes(
-//       totalGuests,
-//       availableRooms
-//     );
-
-//     // If no compatible rooms, this path is invalid
-//     if (compatibleRooms.length === 0) {
-//       return;
-//     }
-
-//     // Try each compatible room type
-//     for (const availableRoom of compatibleRooms) {
-//       const efficiency = calculateEfficiency(
-//         totalGuests,
-//         availableRoom.capacity
-//       );
-//       const wastedCapacity = availableRoom.capacity - totalGuests;
-
-//       currentMatches.push({
-//         requestedRoomIndex: roomIndex,
-//         totalGuests,
-//         assignedRoomType: availableRoom,
-//         efficiency,
-//         wastedCapacity,
-//       });
-
-//       // Recurse to the next requested room
-//       backtrack(roomIndex + 1);
-
-//       // Backtrack: remove the last match
-//       currentMatches.pop();
-//     }
-//   }
-
-//   // Start backtracking from the first requested room
-//   backtrack(0);
-
-//   return combinations;
-// }
-
-// /**
-//  * Find the best room combinations for the given criteria
-//  * Returns combinations sorted by efficiency (best first)
-//  */
-// function findBestRoomCombinations(
-//   requestedRooms: HotelRoomConfig[],
-//   availableRooms: AvailableRoomType[]
-// ): RoomCombination[] {
-//   // Generate all valid combinations
-//   const combinations = generateRoomCombinations(requestedRooms, availableRooms);
-
-//   // Sort by efficiency (descending) - higher efficiency is better
-//   combinations.sort((a, b) => b.efficiency - a.efficiency);
-
-//   return combinations;
-// }
-
-// export const hotelSearchService = {
-//   async searchAvailableHotels(criteria: HotelSearchCriteria) {
-//     const {
-//       organizationId,
-//       checkInDate,
-//       checkOutDate,
-//       city,
-//       country,
-//       hotelName,
-//       rating,
-//       rooms,
-//     } = criteria;
-
-//     // Get all hostings matching the basic criteria and date ranges
-//     const hostings = await hostingQueries.searchAvailableHotels({
-//       organizationId,
-//       checkInDate,
-//       checkOutDate,
-//       city,
-//       country,
-//       hotelName,
-//       rating,
-//     });
-
-//     console.log("hostings", JSON.stringify(hostings, null, 2));
-
-//     // Process each hosting and transform the data structure
-//     const results = hostings.map((hosting) => {
-//       // Process each pricing period
-//       const periods = hosting.pricingPeriods
-//         .map((period) => {
-//           // Process each pricingDate (purchase version)
-//           const purchaseDates = period.pricingDates
-//             .map((pricingDate) => {
-//               // Group availabilities and prices by roomType
-//               const roomsMap = new Map();
-
-//               // Process availabilities
-//               pricingDate.roomAvailabilities.forEach((avail) => {
-//                 const roomTypeId = avail.roomTypeId;
-//                 if (!roomsMap.has(roomTypeId)) {
-//                   const capacity = calculateRoomCapacity(avail.roomType);
-
-//                   roomsMap.set(roomTypeId, {
-//                     roomId: avail.roomType.id,
-//                     roomName: avail.roomType.name || "",
-//                     capacity: capacity.totalAdults,
-//                     quantity: avail.quantity,
-//                     prices: [],
-//                   });
-//                 }
-//               });
-
-//               // Process prices and add to rooms
-//               pricingDate.roomPrices.forEach((price) => {
-//                 const room = roomsMap.get(price.roomTypeId);
-//                 if (room) {
-//                   room.prices.push({
-//                     ageTypeId: price.ageTypeId,
-//                     ageTypeLabel: price.ageType.label,
-//                     minAge: price.ageType.minAge,
-//                     maxAge: price.ageType.maxAge,
-//                     ageUnit: price.ageType.ageUnit,
-//                     price: price.price,
-//                     position: price.position,
-//                     sellingPrice: price.sellingPrice,
-//                     purchasePrice: price.purchasePrice || 0,
-//                   });
-//                 }
-//               });
-
-//               const availableRooms = Array.from(roomsMap.values());
-
-//               // Find the best room combinations for the requested rooms
-//               const bestCombinations = findBestRoomCombinations(
-//                 rooms,
-//                 availableRooms
-//               );
-
-//               return {
-//                 pricingDateId: pricingDate.id,
-//                 purchaseDate: pricingDate.date,
-//                 rooms: availableRooms,
-//                 bestCombinations:
-//                   bestCombinations.length > 0 ? bestCombinations : null,
-//               };
-//             })
-//             .filter((pd) => {
-//               // Keep only purchaseDates with rooms AND valid combinations
-//               return pd.rooms.length > 0 && pd.bestCombinations !== null;
-//             });
-
-//           return {
-//             periodId: period.id,
-//             periodName: period.name,
-//             startDate: period.startDate,
-//             endDate: period.endDate,
-//             currency: period.currency,
-//             minStay: period.minStay,
-//             maxStay: period.maxStay,
-//             purchaseDates,
-//           };
-//         })
-//         .filter((period) => period.purchaseDates.length > 0); // Keep only periods with purchaseDates
-
-//       return {
-//         id: hosting.id,
-//         title: hosting.title,
-//         address: hosting.address,
-//         city: hosting.city,
-//         region: hosting.region,
-//         country: hosting.country,
-//         postalCode: hosting.postalCode,
-//         stars: hosting.stars,
-//         photo: hosting.photo,
-//         latitude: hosting.latitude,
-//         longitude: hosting.longitude,
-//         periods,
-//       };
-//     });
-
-//     console.log("results", JSON.stringify(results, null, 2));
-
-//     // Only return hostings that have at least one period with purchaseDates
-//     return results.filter((result) => result.periods.length > 0);
-//   },
-// };
-
-// export default hotelSearchService;
-
 import hostingQueries from "@/repository/hosting/queries";
 import {
   HotelSearchCriteria,
   HotelRoomConfig,
-  AvailableRoomType,
+  AvailableRoomTypeWithSource,
   RoomCombination,
   RoomInCombination,
 } from "@/types/reservation/hotelSearch";
-
-// --- Helpers: capacité & invités -------------------------------------------
 
 type RoomTypeLike = {
   sections: Array<{
@@ -431,6 +52,75 @@ function efficiency(totalGuests: number, roomCapacity: number) {
 }
 
 /**
+ * Calculate price for a room based on guest composition
+ * @param prices Array of prices by age type
+ * @param guestDetails Breakdown of guests by age category
+ * @returns Total price for the room
+ */
+function calculatePriceForGuests(
+  prices: Array<{
+    ageTypeLabel: string;
+    sellingPrice: number;
+  }>,
+  guestDetails: {
+    adults: number;
+    childrens: number;
+    babies: number;
+  }
+): number {
+  const adultPrice =
+    prices.find((p) => p.ageTypeLabel === "Adulte")?.sellingPrice ?? 0;
+  const childPrice =
+    prices.find((p) => p.ageTypeLabel === "Enfant")?.sellingPrice ?? 0;
+  const babyPrice =
+    prices.find((p) => p.ageTypeLabel === "Bébé")?.sellingPrice ?? 0;
+
+  return (
+    adultPrice * guestDetails.adults +
+    childPrice * guestDetails.childrens +
+    babyPrice * guestDetails.babies
+  );
+}
+
+/**
+ * Interface for future reservation quantity checking
+ * @param periodId Period ID to check
+ * @param organizationId Organization ID
+ * @returns Map of reserved quantities by pricingDateId-roomTypeId
+ */
+async function getReservedQuantities(
+  periodId: string,
+  organizationId: string
+): Promise<Map<string, { quantity: number }>> {
+  // TODO: Implement when reservation table is available
+  // This will query the reservations table to get already reserved quantities
+  // Key format: "pricingDateId-roomTypeId"
+  // Example implementation:
+  // const reservations = await db.reservation.findMany({
+  //   where: {
+  //     periodId,
+  //     organizationId,
+  //     status: 'CONFIRMED'
+  //   },
+  //   select: {
+  //     pricingDateId: true,
+  //     roomTypeId: true,
+  //     quantity: true
+  //   }
+  // });
+  //
+  // const quantityMap = new Map();
+  // for (const res of reservations) {
+  //   const key = `${res.pricingDateId}-${res.roomTypeId}`;
+  //   const existing = quantityMap.get(key) ?? { quantity: 0 };
+  //   quantityMap.set(key, { quantity: existing.quantity + res.quantity });
+  // }
+  // return quantityMap;
+
+  return new Map();
+}
+
+/**
  * Trouve les meilleures combinaisons de chambres possibles
  * pour loger toutes les chambres demandées par le client,
  * à partir d’une liste de types de chambres disponibles.
@@ -444,7 +134,7 @@ function efficiency(totalGuests: number, roomCapacity: number) {
  */
 function findBestCombinations(
   requestedRooms: HotelRoomConfig[],
-  availableRooms: AvailableRoomType[]
+  availableRooms: AvailableRoomTypeWithSource[]
 ): RoomCombination[] {
   // --- 1. Calcul du nombre de personnes dans chaque chambre demandée ---
   // Exemple : le client veut 2 chambres :
@@ -455,10 +145,10 @@ function findBestCombinations(
   // --- 2. Préparer une "table de compatibilité" ---
   // Pour éviter de recalculer 10 fois les chambres compatibles,
   // on crée une Map : { nombre de personnes => chambres compatibles }
-  const compatibleByGuests = new Map<number, AvailableRoomType[]>();
+  const compatibleByGuests = new Map<number, AvailableRoomTypeWithSource[]>();
 
   for (const g of requestedGuests) {
-    // Si on n’a pas encore calculé pour ce nombre de personnes
+    // Si on n'a pas encore calculé pour ce nombre de personnes
     if (!compatibleByGuests.has(g)) {
       // On garde seulement les chambres avec une capacité suffisante
       compatibleByGuests.set(
@@ -472,8 +162,9 @@ function findBestCombinations(
   // "Match" = une chambre demandée associée à un type de chambre choisi
   type Match = {
     idx: number; // index de la chambre demandée (ex: 0, 1, 2)
-    guests: number; // nombre total d’occupants de cette chambre
-    type: AvailableRoomType; // type de chambre attribué
+    guests: number; // nombre total d'occupants de cette chambre
+    guestDetails: HotelRoomConfig; // Détails complets des invités
+    type: AvailableRoomTypeWithSource; // type de chambre attribué avec source
     eff: number; // efficacité du match (guests / capacity)
   };
 
@@ -484,19 +175,25 @@ function findBestCombinations(
   // NEW : ensemble des signatures déjà vues (pour éviter les doublons)
   const seen = new Set<string>();
 
-  // --- 4. Vérifie qu’on ne dépasse pas les quantités disponibles ---
-  // Ex : si on veut 2 chambres "Deluxe" mais que l’hôtel n’en a qu’une → invalide
+  // --- 4. Vérifie qu'on ne dépasse pas les quantités disponibles ---
+  // Pour multi-pricingDate : on vérifie par pricingDateId + roomId
   function hasEnoughQuantity(matches: Match[]) {
     const used = new Map<string, number>();
 
-    // Compte combien de fois chaque type de chambre est utilisé
+    // Compte par combinaison (pricingDateId + roomId)
+    // Utilise :: comme séparateur car les UUIDs contiennent des tirets
+    const separator = "::";
     for (const m of matches) {
-      used.set(m.type.roomId, (used.get(m.type.roomId) ?? 0) + 1);
+      const key = `${m.type.sourcePricingDateId}${separator}${m.type.roomId}`;
+      used.set(key, (used.get(key) ?? 0) + 1);
     }
 
-    // Vérifie que la quantité disponible suffit
-    for (const [roomId, count] of used) {
-      const found = availableRooms.find((r) => r.roomId === roomId);
+    // Vérifie que la quantité disponible suffit pour chaque combinaison
+    for (const [key, count] of used) {
+      const [pricingDateId, roomId] = key.split(separator);
+      const found = availableRooms.find(
+        (r) => r.sourcePricingDateId === pricingDateId && r.roomId === roomId
+      );
       if (!found || found.quantity < count) return false;
     }
 
@@ -521,14 +218,26 @@ function findBestCombinations(
     if (seen.has(signature)) return;
     seen.add(signature);
 
-    // Calcul de l’efficacité moyenne de la combinaison
+    // Calcul de l'efficacité moyenne de la combinaison
     const avgEff = current.reduce((s, m) => s + m.eff, 0) / current.length;
+
+    // Calcul du prix total de la combinaison
+    const totalPrice = current.reduce((sum, match) => {
+      const priceForRoom = calculatePriceForGuests(match.type.prices, {
+        adults: match.guestDetails.adults,
+        childrens: match.guestDetails.childrens,
+        babies: match.guestDetails.babies,
+      });
+      return sum + priceForRoom;
+    }, 0);
 
     // On formate les données pour la sortie finale
     const rooms: RoomInCombination[] = current.map((m) => ({
       roomId: m.type.roomId,
       roomName: m.type.roomName,
       capacity: m.type.capacity,
+      sourcePricingDateId: m.type.sourcePricingDateId,
+      sourcePurchaseDate: m.type.sourcePurchaseDate,
       prices: m.type.prices.map((p) => ({
         ageTypeId: p.ageTypeId,
         ageTypeName: p.ageTypeLabel,
@@ -540,8 +249,18 @@ function findBestCombinations(
       })),
     }));
 
+    // Collect unique pricingDate IDs used
+    const sourcePricingDates = [
+      ...new Set(current.map((m) => m.type.sourcePricingDateId)),
+    ];
+
     // On ajoute cette combinaison à la liste finale
-    combos.push({ efficiency: avgEff, rooms });
+    combos.push({
+      efficiency: avgEff,
+      totalPrice,
+      rooms,
+      sourcePricingDates,
+    });
   }
 
   // --- 6. Algorithme de "backtracking" (exploration récursive) ---
@@ -581,6 +300,7 @@ function findBestCombinations(
       current.push({
         idx: i,
         guests: g,
+        guestDetails: requestedRooms[i], // Store full guest details
         type: t,
         eff: efficiency(g, t.capacity), // note du match
       });
@@ -596,8 +316,16 @@ function findBestCombinations(
   // --- 7. Lancement de la recherche depuis la première chambre ---
   backtrack(0);
 
-  // --- 8. Trie des combinaisons trouvées par efficacité décroissante ---
-  combos.sort((a, b) => b.efficiency - a.efficiency);
+  // --- 8. Trie des combinaisons trouvées par PRIX TOTAL (meilleur prix d'abord) ---
+  // En cas d'égalité de prix, on trie par efficacité
+  combos.sort((a, b) => {
+    // Priorité 1: prix total croissant (moins cher en premier)
+    if (Math.abs(a.totalPrice - b.totalPrice) > 0.01) {
+      return a.totalPrice - b.totalPrice;
+    }
+    // Priorité 2: efficacité décroissante (moins de gaspillage)
+    return b.efficiency - a.efficiency;
+  });
 
   return combos;
 }
@@ -629,62 +357,65 @@ export const hotelSearchService = {
     const results = hostings.map((hosting) => {
       const periods = hosting.pricingPeriods
         .map((period) => {
-          const purchaseDates = period.pricingDates
-            .map((pd) => {
-              // Construire une fois la liste des availableRooms avec capacité & prix
-              const roomMap = new Map<string, AvailableRoomType>();
+          // Create a global pool of rooms from all pricingDates for this period
+          const globalRoomPool: AvailableRoomTypeWithSource[] = [];
 
-              for (const av of pd.roomAvailabilities) {
-                const cap = roomTypeCapacity(av.roomType);
-                roomMap.set(av.roomTypeId, {
-                  roomId: av.roomType.id,
-                  roomName: av.roomType.name || "",
-                  capacity: cap.capacity,
-                  quantity: av.quantity,
-                  prices: [], // rempli après
+          // Collect all available rooms from all pricingDates
+          for (const pd of period.pricingDates) {
+            const roomMap = new Map<string, AvailableRoomTypeWithSource>();
+
+            // Process availabilities
+            for (const av of pd.roomAvailabilities) {
+              const cap = roomTypeCapacity(av.roomType);
+              roomMap.set(av.roomTypeId, {
+                roomId: av.roomType.id,
+                roomName: av.roomType.name || "",
+                capacity: cap.capacity,
+                quantity: av.quantity,
+                prices: [], // filled after
+                sourcePricingDateId: pd.id,
+                sourcePurchaseDate: pd.date.toISOString(),
+              });
+            }
+
+            // Process prices
+            for (const price of pd.roomPrices) {
+              const r = roomMap.get(price.roomTypeId);
+              if (r) {
+                r.prices.push({
+                  ageTypeId: price.ageTypeId,
+                  ageTypeLabel: price.ageType.label,
+                  minAge: price.ageType.minAge,
+                  maxAge: price.ageType.maxAge,
+                  ageUnit: price.ageType.ageUnit,
+                  price: price.price,
+                  position: price.position,
+                  sellingPrice: price.sellingPrice,
                 });
               }
+            }
 
-              for (const price of pd.roomPrices) {
-                const r = roomMap.get(price.roomTypeId);
-                if (r) {
-                  r.prices.push({
-                    ageTypeId: price.ageTypeId,
-                    ageTypeLabel: price.ageType.label,
-                    minAge: price.ageType.minAge,
-                    maxAge: price.ageType.maxAge,
-                    ageUnit: price.ageType.ageUnit,
-                    price: price.price,
-                    position: price.position,
-                    sellingPrice: price.sellingPrice,
-                  });
-                }
-              }
+            // Add all rooms from this pricingDate to the global pool
+            globalRoomPool.push(...roomMap.values());
+          }
 
-              const availableRooms = Array.from(roomMap.values());
-              const bestCombinations = findBestCombinations(
-                rooms,
-                availableRooms
-              );
+          // Find best combinations using the global pool
+          const bestCombinations = findBestCombinations(rooms, globalRoomPool);
 
-              if (availableRooms.length === 0 || bestCombinations.length === 0)
-                return null;
+          if (globalRoomPool.length === 0 || bestCombinations.length === 0)
+            return null;
 
-              return {
-                pricingDateId: pd.id,
-                purchaseDate: pd.date.toISOString(),
-                rooms: availableRooms,
-                bestCombinations,
-              };
-            })
-            .filter(Boolean) as Array<{
-            pricingDateId: string;
-            purchaseDate: string;
-            rooms: AvailableRoomType[];
-            bestCombinations: RoomCombination[];
-          }>;
-
-          if (purchaseDates.length === 0) return null;
+          // Create purchaseDates structure for frontend compatibility
+          const purchaseDates = [
+            {
+              pricingDateId: "multi-source",
+              purchaseDate:
+                globalRoomPool[0]?.sourcePurchaseDate ||
+                new Date().toISOString(),
+              rooms: globalRoomPool,
+              bestCombinations: bestCombinations,
+            },
+          ];
 
           return {
             periodId: period.id,
@@ -694,7 +425,7 @@ export const hotelSearchService = {
             currency: period.currency,
             minStay: period.minStay,
             maxStay: period.maxStay,
-            purchaseDates,
+            purchaseDates, // Frontend-compatible structure
           };
         })
         .filter(Boolean) as Array<{
@@ -705,7 +436,12 @@ export const hotelSearchService = {
         currency: string;
         minStay: number | null;
         maxStay: number | null;
-        purchaseDates: any[];
+        purchaseDates: Array<{
+          pricingDateId: string;
+          purchaseDate: string;
+          rooms: AvailableRoomTypeWithSource[];
+          bestCombinations: RoomCombination[];
+        }>;
       }>;
 
       return {

@@ -258,3 +258,149 @@ const total = (adultPrice.sellingPrice * 2) + (childPrice.sellingPrice * 1);
 - `/repository/hosting/queries.ts` - Requête Prisma
 - `/services/reservation/hosting.ts` - Post-processing
 - `/types/reservation/hotelSearch.ts` - Types & validation
+
+---
+
+## Système Multi-PricingDate avec Optimisation Prix
+
+### Concept
+
+Le système agrège toutes les chambres disponibles de **TOUTES les pricingDates** d'une période pour trouver la combinaison **optimale par prix**.
+
+### Nouveaux Types
+
+```typescript
+// Room avec métadonnées de source
+interface AvailableRoomTypeWithSource extends AvailableRoomType {
+  sourcePricingDateId: string;  // D'où vient cette chambre
+  sourcePurchaseDate: string;   // Date d'achat pour traçabilité
+}
+
+// Chambre dans une combinaison
+interface RoomInCombination {
+  roomId: string;
+  roomName: string;
+  capacity: number;
+  sourcePricingDateId: string; // Quelle pricingDate
+  sourcePurchaseDate: string;  // Date d'achat
+  prices: Array<{
+    ageTypeId: string;
+    ageTypeName: string;
+    minAge: number;
+    maxAge: number;
+    ageUnit: string;
+    salePrice: number;
+    position: number;
+  }>;
+}
+
+// Combinaison complète
+interface RoomCombination {
+  efficiency: number;           // Score d'efficience (0-1)
+  totalPrice: number;          // Prix total (critère principal)
+  rooms: RoomInCombination[];  // Liste annotée des chambres
+  sourcePricingDates: string[]; // PricingDates utilisées
+}
+```
+
+### Algorithme de Matching
+
+1. **Pool Global** : Agrégation de toutes les chambres disponibles de toutes les pricingDates
+2. **Backtracking** : Exploration de toutes les combinaisons possibles
+3. **Vérification Quantités** : Par `pricingDateId::roomId` (séparateur `::` pour éviter le bug UUID)
+4. **Calcul Prix** : Somme des prix par type d'âge (Adulte, Enfant, Bébé)
+5. **Tri** : Par prix total croissant, puis efficience décroissante
+
+### Structure de Réponse
+
+```typescript
+{
+  periods: [{
+    periodId: string,
+    periodName: string,
+    startDate: string,
+    endDate: string,
+    currency: string,
+    minStay: number | null,
+    maxStay: number | null,
+
+    // Compatible avec l'ancien format
+    purchaseDates: [{
+      pricingDateId: "multi-source",  // ID spécial
+      purchaseDate: string,
+      rooms: AvailableRoomTypeWithSource[],  // Pool global
+      bestCombinations: RoomCombination[]    // Triées par prix
+    }]
+  }]
+}
+```
+
+### Exemple de Résultat Multi-Source
+
+```json
+{
+  "purchaseDates": [{
+    "pricingDateId": "multi-source",
+    "purchaseDate": "2025-01-01T00:00:00.000Z",
+    "rooms": [
+      // Toutes les chambres disponibles de toutes les pricingDates
+      {
+        "roomId": "room-1",
+        "roomName": "Double",
+        "capacity": 2,
+        "quantity": 10,
+        "sourcePricingDateId": "pd-1",
+        "sourcePurchaseDate": "2025-01-01",
+        "prices": [...]
+      },
+      {
+        "roomId": "room-1",
+        "roomName": "Double",
+        "capacity": 2,
+        "quantity": 5,
+        "sourcePricingDateId": "pd-2",  // Même chambre, autre source
+        "sourcePurchaseDate": "2025-01-15",
+        "prices": [...] // Prix différents
+      }
+    ],
+    "bestCombinations": [{
+      "efficiency": 0.95,
+      "totalPrice": 420,  // Optimisé !
+      "sourcePricingDates": ["pd-1", "pd-2"],
+      "rooms": [
+        {
+          "roomId": "room-1",
+          "sourcePricingDateId": "pd-1",  // Prix le moins cher
+          "salePrice": 100
+        },
+        {
+          "roomId": "room-2",
+          "sourcePricingDateId": "pd-2",  // Mix de sources
+          "salePrice": 120
+        }
+      ]
+    }]
+  }]
+}
+```
+
+### Bug Corrigé : Split UUID
+
+**Problème** : Les UUIDs contiennent des tirets, le `split("-")` cassait les IDs.
+
+**Solution** : Utilisation de `::` comme séparateur :
+```typescript
+// Création de la clé
+const key = `${pricingDateId}::${roomId}`;
+
+// Lecture
+const [pricingDateId, roomId] = key.split("::");
+```
+
+### Avantages
+
+- ✅ **Meilleur prix** : Trouve automatiquement la combinaison la moins chère
+- ✅ **Multi-source** : Peut mixer des chambres de différentes pricingDates
+- ✅ **Traçabilité** : Chaque chambre indique sa source
+- ✅ **Compatible** : Structure `purchaseDates` maintenue pour le frontend
+- ✅ **Évolutif** : Interface prête pour les réservations existantes

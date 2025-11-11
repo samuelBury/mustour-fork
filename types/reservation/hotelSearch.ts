@@ -102,10 +102,18 @@ export interface AvailableRoomType {
   }>;
 }
 
+// Extended room type with source metadata for multi-pricingDate pooling
+export interface AvailableRoomTypeWithSource extends AvailableRoomType {
+  sourcePricingDateId: string;
+  sourcePurchaseDate: string;
+}
+
 export interface RoomInCombination {
   roomId: string;
   roomName: string;
   capacity: number;
+  sourcePricingDateId: string; // Which pricingDate this room comes from
+  sourcePurchaseDate: string; // Purchase date for traceability
   prices: Array<{
     ageTypeId: string;
     ageTypeName: string;
@@ -119,5 +127,7 @@ export interface RoomInCombination {
 
 export interface RoomCombination {
   efficiency: number; // Average efficiency (0-1, closer to 1 = better)
+  totalPrice: number; // Total price for all rooms (optimization metric)
   rooms: RoomInCombination[]; // List of assigned rooms in order
+  sourcePricingDates: string[]; // List of unique pricingDate IDs used
 }
