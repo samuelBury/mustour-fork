@@ -6,6 +6,11 @@ import {
   calculatePriceForGuests,
   findBestCombinations,
   getReservedQuantities,
+  calculateNightByNightPrice,
+} from "@/services/reservation/hosting";
+import type {
+  RoomForNightlyCalc,
+  PeriodForNightlyCalc,
 } from "@/services/reservation/hosting";
 import type {
   HotelRoomConfig,
@@ -1080,6 +1085,431 @@ describe("getReservedQuantities", () => {
 
     it("devrait agréger les quantités pour la même clé", async () => {
       // TODO: implémenter quand la table reservation sera disponible
+    });
+  });
+});
+
+// ============================================================================
+// TESTS - calculateNightByNightPrice (TDD - Phase 2)
+// ============================================================================
+
+describe("calculateNightByNightPrice", () => {
+  describe("Cas sans sous-période", () => {
+    it("devrait calculer le prix pour 3 nuits sans sous-période", () => {
+      const checkInDate = "2025-01-01";
+      const checkOutDate = "2025-01-04"; // 3 nuits
+
+      const rooms: RoomForNightlyCalc[] = [
+        {
+          roomId: "room1",
+          capacity: 2,
+          guests: { adults: 2, childrens: 0, babies: 0 },
+        },
+      ];
+
+      const period: PeriodForNightlyCalc = {
+        id: "period1",
+        name: "Haute Saison",
+        pricingDates: [
+          {
+            date: new Date("2025-01-01"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 100,
+              },
+            ],
+          },
+          {
+            date: new Date("2025-01-02"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 100,
+              },
+            ],
+          },
+          {
+            date: new Date("2025-01-03"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 100,
+              },
+            ],
+          },
+        ],
+      };
+
+      const result = calculateNightByNightPrice(
+        checkInDate,
+        checkOutDate,
+        rooms,
+        period
+      );
+
+      expect(result.totalNights).toBe(3);
+      expect(result.totalPrice).toBe(600); // 2 adultes × 100€ × 3 nuits
+      expect(result.breakdown).toHaveLength(3);
+      expect(result.breakdown[0].sourceType).toBe("period");
+      expect(result.breakdown[0].sourceName).toBe("Haute Saison");
+    });
+  });
+
+  describe("Cas avec sous-période", () => {
+    it("devrait utiliser les prix de la sous-période pour les nuits concernées", () => {
+      const checkInDate = "2025-01-01";
+      const checkOutDate = "2025-01-06"; // 5 nuits
+
+      const rooms: RoomForNightlyCalc[] = [
+        {
+          roomId: "room1",
+          capacity: 2,
+          guests: { adults: 2, childrens: 0, babies: 0 },
+        },
+      ];
+
+      const period: PeriodForNightlyCalc = {
+        id: "period1",
+        name: "Haute Saison",
+        pricingDates: [
+          {
+            date: new Date("2025-01-01"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 100,
+              },
+            ],
+          },
+          {
+            date: new Date("2025-01-02"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 100,
+              },
+            ],
+          },
+          {
+            date: new Date("2025-01-03"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 100,
+              },
+            ],
+          },
+          {
+            date: new Date("2025-01-04"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 100,
+              },
+            ],
+          },
+          {
+            date: new Date("2025-01-05"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 100,
+              },
+            ],
+          },
+        ],
+        subPeriods: [
+          {
+            id: "subperiod1",
+            name: "Vacances scolaires",
+            startDate: new Date("2025-01-03"),
+            endDate: new Date("2025-01-04"), // 2 nuits dans la sous-période
+            RoomPrice: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 200,
+              },
+            ],
+          },
+        ],
+      };
+
+      const result = calculateNightByNightPrice(
+        checkInDate,
+        checkOutDate,
+        rooms,
+        period
+      );
+
+      expect(result.totalNights).toBe(5);
+      // Nuits 01-02: 2×100€×2 = 400€
+      // Nuits 03-04: 2×200€×2 = 800€
+      // Nuit 05: 2×100€ = 200€
+      // Total: 1400€
+      expect(result.totalPrice).toBe(1400);
+      expect(result.breakdown).toHaveLength(5);
+
+      // Vérifier les sources
+      expect(result.breakdown[0].sourceType).toBe("period");
+      expect(result.breakdown[1].sourceType).toBe("period");
+      expect(result.breakdown[2].sourceType).toBe("subperiod");
+      expect(result.breakdown[2].sourceName).toBe("Vacances scolaires");
+      expect(result.breakdown[3].sourceType).toBe("subperiod");
+      expect(result.breakdown[4].sourceType).toBe("period");
+    });
+
+    it("devrait fallback sur le prix de la période si le prix de la sous-période est 0", () => {
+      const checkInDate = "2025-01-01";
+      const checkOutDate = "2025-01-03"; // 2 nuits
+
+      const rooms: RoomForNightlyCalc[] = [
+        {
+          roomId: "room1",
+          capacity: 2,
+          guests: { adults: 1, childrens: 1, babies: 0 },
+        },
+      ];
+
+      const period: PeriodForNightlyCalc = {
+        id: "period1",
+        name: "Haute Saison",
+        pricingDates: [
+          {
+            date: new Date("2025-01-01"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 100,
+              },
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Enfant" },
+                sellingPrice: 50,
+              },
+            ],
+          },
+          {
+            date: new Date("2025-01-02"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 100,
+              },
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Enfant" },
+                sellingPrice: 50,
+              },
+            ],
+          },
+        ],
+        subPeriods: [
+          {
+            id: "subperiod1",
+            name: "Promo Enfants Gratuits",
+            startDate: new Date("2025-01-02"),
+            endDate: new Date("2025-01-02"),
+            RoomPrice: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 120,
+              },
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Enfant" },
+                sellingPrice: 0, // Prix à 0 → fallback sur période
+              },
+            ],
+          },
+        ],
+      };
+
+      const result = calculateNightByNightPrice(
+        checkInDate,
+        checkOutDate,
+        rooms,
+        period
+      );
+
+      expect(result.totalNights).toBe(2);
+      // Nuit 01: 100 + 50 = 150€
+      // Nuit 02: 120 (adulte subperiod) + 50 (enfant fallback sur period) = 170€
+      // Total: 320€
+      expect(result.totalPrice).toBe(320);
+      expect(result.breakdown[1].totalNightPrice).toBe(170);
+    });
+
+    it("devrait gérer plusieurs chambres avec sous-périodes", () => {
+      const checkInDate = "2025-01-01";
+      const checkOutDate = "2025-01-03"; // 2 nuits
+
+      const rooms: RoomForNightlyCalc[] = [
+        {
+          roomId: "room1",
+          capacity: 2,
+          guests: { adults: 2, childrens: 0, babies: 0 },
+        },
+        {
+          roomId: "room1",
+          capacity: 2,
+          guests: { adults: 1, childrens: 0, babies: 0 },
+        },
+      ];
+
+      const period: PeriodForNightlyCalc = {
+        id: "period1",
+        name: "Haute Saison",
+        pricingDates: [
+          {
+            date: new Date("2025-01-01"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 100,
+              },
+            ],
+          },
+          {
+            date: new Date("2025-01-02"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 100,
+              },
+            ],
+          },
+        ],
+        subPeriods: [
+          {
+            id: "subperiod1",
+            name: "Weekend",
+            startDate: new Date("2025-01-02"),
+            endDate: new Date("2025-01-02"),
+            RoomPrice: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 150,
+              },
+            ],
+          },
+        ],
+      };
+
+      const result = calculateNightByNightPrice(
+        checkInDate,
+        checkOutDate,
+        rooms,
+        period
+      );
+
+      expect(result.totalNights).toBe(2);
+      // Nuit 01: (2×100) + (1×100) = 300€
+      // Nuit 02: (2×150) + (1×150) = 450€
+      // Total: 750€
+      expect(result.totalPrice).toBe(750);
+      expect(result.breakdown[0].pricePerRoom).toEqual([200, 100]);
+      expect(result.breakdown[1].pricePerRoom).toEqual([300, 150]);
+    });
+  });
+
+  describe("Edge cases", () => {
+    it("devrait gérer une seule nuit", () => {
+      const checkInDate = "2025-01-01";
+      const checkOutDate = "2025-01-02"; // 1 nuit
+
+      const rooms: RoomForNightlyCalc[] = [
+        {
+          roomId: "room1",
+          capacity: 2,
+          guests: { adults: 2, childrens: 0, babies: 0 },
+        },
+      ];
+
+      const period: PeriodForNightlyCalc = {
+        id: "period1",
+        name: "Haute Saison",
+        pricingDates: [
+          {
+            date: new Date("2025-01-01"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 100,
+              },
+            ],
+          },
+        ],
+      };
+
+      const result = calculateNightByNightPrice(
+        checkInDate,
+        checkOutDate,
+        rooms,
+        period
+      );
+
+      expect(result.totalNights).toBe(1);
+      expect(result.totalPrice).toBe(200);
+    });
+
+    it("devrait gérer l'absence de pricingDate pour une nuit (prix = 0)", () => {
+      const checkInDate = "2025-01-01";
+      const checkOutDate = "2025-01-03"; // 2 nuits
+
+      const rooms: RoomForNightlyCalc[] = [
+        {
+          roomId: "room1",
+          capacity: 2,
+          guests: { adults: 2, childrens: 0, babies: 0 },
+        },
+      ];
+
+      const period: PeriodForNightlyCalc = {
+        id: "period1",
+        name: "Haute Saison",
+        pricingDates: [
+          {
+            date: new Date("2025-01-01"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                ageType: { label: "Adulte" },
+                sellingPrice: 100,
+              },
+            ],
+          },
+          // Manque le 2025-01-02
+        ],
+      };
+
+      const result = calculateNightByNightPrice(
+        checkInDate,
+        checkOutDate,
+        rooms,
+        period
+      );
+
+      expect(result.totalNights).toBe(2);
+      // Nuit 01: 200€
+      // Nuit 02: 0€ (pas de prix)
+      expect(result.totalPrice).toBe(200);
     });
   });
 });
