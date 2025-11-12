@@ -4,12 +4,36 @@
 
 **pricingDate** = Date d'achat des chambres (versioning), **PAS** une date de séjour.
 
+Le tour operator peut acheter plusieurs lots de chambres à des moments différents pour la même période de séjour. Chaque achat a ses propres prix et quantités.
+
+### Exemple concret :
+
 ```
-Période: 01/12/2025 → 31/12/2025
-Achats:
-  - 01/01/2025: 10 chambres à 100€ (pricingDate #1)
-  - 15/01/2025: 5 chambres à 120€  (pricingDate #2)
+Période de séjour: 01/12/2025 → 31/12/2025
+
+Achat #1 (pricingDate #1) - 12/11/2024:
+  - Le tour operator achète 20 chambres à 200€/adulte
+  - Il les vend toutes
+
+Achat #2 (pricingDate #2) - 20/11/2024:
+  - Le tour operator rachète 10 chambres pour la même période
+  - Prix différent : 300€/adulte (le fournisseur a augmenté ses prix)
+  - Nouvelle pricingDate créée pour séparer les deux achats
+
+Résultat:
+  - 2 pricingDates distinctes pour la même période
+  - Prix et quantités différents
+  - L'algorithme trouve la meilleure combinaison de prix
 ```
+
+### Relation avec les sous-périodes
+
+Les **sous-périodes** modifient les prix à l'intérieur d'une période pour des plages de dates spécifiques (week-ends, jours fériés, etc.). Elles sont indépendantes des pricingDates :
+
+- **pricingDates** : Versioning des achats du tour operator
+- **subPeriods** : Variations tarifaires calendaires (week-ends, etc.)
+
+Les deux systèmes coexistent et se combinent pour calculer le prix final.
 
 ---
 
@@ -31,59 +55,59 @@ Hosting
 interface HotelSearchResponse {
   hosting: {
     // Info hôtel
-    id: string
-    title: string
-    address: string
-    city: string
-    country: string
-    stars: number
-    photo: string | null
-    latitude: number | null
-    longitude: number | null
+    id: string;
+    title: string;
+    address: string;
+    city: string;
+    country: string;
+    stars: number;
+    photo: string | null;
+    latitude: number | null;
+    longitude: number | null;
 
     // Périodes de tarification
-    periods: Period[]
-  }
+    periods: Period[];
+  };
 }
 
 interface Period {
-  periodId: string
-  periodName: string
-  startDate: Date        // Période de séjour
-  endDate: Date          // Période de séjour
-  currency: string
-  minStay: number
-  maxStay: number
+  periodId: string;
+  periodName: string;
+  startDate: Date; // Période de séjour
+  endDate: Date; // Période de séjour
+  currency: string;
+  minStay: number;
+  maxStay: number;
 
-  purchaseDates: PurchaseDate[]  // Versions d'achat
+  purchaseDates: PurchaseDate[]; // Versions d'achat
 }
 
 interface PurchaseDate {
-  pricingDateId: string
-  purchaseDate: Date     // Date d'achat/définition (versioning)
+  pricingDateId: string;
+  purchaseDate: Date; // Date d'achat/définition (versioning)
 
-  rooms: Room[]
+  rooms: Room[];
 }
 
 interface Room {
-  roomId: string
-  roomName: string
-  capacity: number       // Nombre d'adultes (calculé depuis les lits)
-  quantity: number       // Chambres disponibles
+  roomId: string;
+  roomName: string;
+  capacity: number; // Nombre d'adultes (calculé depuis les lits)
+  quantity: number; // Chambres disponibles
 
-  prices: Price[]        // Prix par type d'âge
+  prices: Price[]; // Prix par type d'âge
 }
 
 interface Price {
-  ageTypeId: string
-  ageTypeLabel: string   // "Adulte", "Enfant", "Bébé"
-  minAge: number
-  maxAge: number
-  ageUnit: "YEARS" | "MONTHS"
-  price: number
-  position: number       // Position dans la combinaison
-  sellingPrice: number
-  purchasePrice: number
+  ageTypeId: string;
+  ageTypeLabel: string; // "Adulte", "Enfant", "Bébé"
+  minAge: number;
+  maxAge: number;
+  ageUnit: "YEARS" | "MONTHS";
+  price: number;
+  position: number; // Position dans la combinaison
+  sellingPrice: number;
+  purchasePrice: number;
 }
 ```
 
@@ -110,7 +134,7 @@ interface Price {
       "purchaseDates": [
         {
           "pricingDateId": "pd-1",
-          "purchaseDate": "2025-01-15",  // Achat du 15 janvier
+          "purchaseDate": "2025-01-15", // Achat du 15 janvier
 
           "rooms": [
             {
@@ -148,7 +172,7 @@ interface Price {
         },
         {
           "pricingDateId": "pd-2",
-          "purchaseDate": "2025-02-01",  // Achat du 1er février
+          "purchaseDate": "2025-02-01", // Achat du 1er février
 
           "rooms": [
             {
@@ -221,10 +245,10 @@ db.hosting.findMany({
 
 ```typescript
 // Afficher toutes les chambres
-hosting.periods.forEach(period => {
-  period.purchaseDates.forEach(purchase => {
+hosting.periods.forEach((period) => {
+  period.purchaseDates.forEach((purchase) => {
     console.log(`Achat du ${purchase.purchaseDate}`);
-    purchase.rooms.forEach(room => {
+    purchase.rooms.forEach((room) => {
       console.log(`${room.roomName}: ${room.quantity} dispos`);
     });
   });
@@ -234,22 +258,22 @@ hosting.periods.forEach(period => {
 const firstPurchase = period.purchaseDates[0];
 
 // Calculer prix total (2 adultes + 1 enfant)
-const adultPrice = room.prices.find(p => p.ageTypeLabel === "Adulte");
-const childPrice = room.prices.find(p => p.ageTypeLabel === "Enfant");
-const total = (adultPrice.sellingPrice * 2) + (childPrice.sellingPrice * 1);
+const adultPrice = room.prices.find((p) => p.ageTypeLabel === "Adulte");
+const childPrice = room.prices.find((p) => p.ageTypeLabel === "Enfant");
+const total = adultPrice.sellingPrice * 2 + childPrice.sellingPrice * 1;
 ```
 
 ---
 
 ## Points clés
 
-| Concept | Valeur |
-|---------|--------|
-| **pricingDate** | Date d'achat (versioning), pas date de séjour |
-| **capacity** | Adultes uniquement (depuis lits) |
-| **purchaseDates** | Triés ASC (plus ancien = premier) |
-| **quantity** | Nombre de chambres de cet achat |
-| **Filtres** | Type SALE uniquement |
+| Concept           | Valeur                                        |
+| ----------------- | --------------------------------------------- |
+| **pricingDate**   | Date d'achat (versioning), pas date de séjour |
+| **capacity**      | Adultes uniquement (depuis lits)              |
+| **purchaseDates** | Triés ASC (plus ancien = premier)             |
+| **quantity**      | Nombre de chambres de cet achat               |
+| **Filtres**       | Type SALE uniquement                          |
 
 ---
 
@@ -272,8 +296,8 @@ Le système agrège toutes les chambres disponibles de **TOUTES les pricingDates
 ```typescript
 // Room avec métadonnées de source
 interface AvailableRoomTypeWithSource extends AvailableRoomType {
-  sourcePricingDateId: string;  // D'où vient cette chambre
-  sourcePurchaseDate: string;   // Date d'achat pour traçabilité
+  sourcePricingDateId: string; // D'où vient cette chambre
+  sourcePurchaseDate: string; // Date d'achat pour traçabilité
 }
 
 // Chambre dans une combinaison
@@ -282,7 +306,7 @@ interface RoomInCombination {
   roomName: string;
   capacity: number;
   sourcePricingDateId: string; // Quelle pricingDate
-  sourcePurchaseDate: string;  // Date d'achat
+  sourcePurchaseDate: string; // Date d'achat
   prices: Array<{
     ageTypeId: string;
     ageTypeName: string;
@@ -296,9 +320,9 @@ interface RoomInCombination {
 
 // Combinaison complète
 interface RoomCombination {
-  efficiency: number;           // Score d'efficience (0-1)
-  totalPrice: number;          // Prix total (critère principal)
-  rooms: RoomInCombination[];  // Liste annotée des chambres
+  efficiency: number; // Score d'efficience (0-1)
+  totalPrice: number; // Prix total (critère principal)
+  rooms: RoomInCombination[]; // Liste annotée des chambres
   sourcePricingDates: string[]; // PricingDates utilisées
 }
 ```
@@ -389,6 +413,7 @@ interface RoomCombination {
 **Problème** : Les UUIDs contiennent des tirets, le `split("-")` cassait les IDs.
 
 **Solution** : Utilisation de `::` comme séparateur :
+
 ```typescript
 // Création de la clé
 const key = `${pricingDateId}::${roomId}`;
