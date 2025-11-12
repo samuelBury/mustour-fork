@@ -22,7 +22,7 @@ type RoomTypeLike = {
   }>;
 };
 
-function roomTypeCapacity(roomType: RoomTypeLike) {
+export function roomTypeCapacity(roomType: RoomTypeLike) {
   let adults = 0;
   let children = 0;
 
@@ -40,11 +40,11 @@ function roomTypeCapacity(roomType: RoomTypeLike) {
   return { adults, children, capacity: adults };
 }
 
-function guestsIn(room: HotelRoomConfig) {
+export function guestsIn(room: HotelRoomConfig) {
   return room.adults + room.childrens + room.babies;
 }
 
-function efficiency(totalGuests: number, roomCapacity: number) {
+export function efficiency(totalGuests: number, roomCapacity: number) {
   if (roomCapacity <= 0) return 0;
   const eff = totalGuests / roomCapacity;
   const wasteRatio = (roomCapacity - totalGuests) / totalGuests;
@@ -57,7 +57,7 @@ function efficiency(totalGuests: number, roomCapacity: number) {
  * @param guestDetails Breakdown of guests by age category
  * @returns Total price for the room
  */
-function calculatePriceForGuests(
+export function calculatePriceForGuests(
   prices: Array<{
     ageTypeLabel: string;
     sellingPrice: number;
@@ -75,11 +75,16 @@ function calculatePriceForGuests(
   const babyPrice =
     prices.find((p) => p.ageTypeLabel === "Bébé")?.sellingPrice ?? 0;
 
-  return (
+  const total =
     adultPrice * guestDetails.adults +
     childPrice * guestDetails.childrens +
-    babyPrice * guestDetails.babies
+    babyPrice * guestDetails.babies;
+
+  console.log(
+    `      💵 Calcul prix: (${adultPrice}€ × ${guestDetails.adults} adultes) + (${childPrice}€ × ${guestDetails.childrens} enfants) + (${babyPrice}€ × ${guestDetails.babies} bébés) = ${total}€`
   );
+
+  return total;
 }
 
 /**
@@ -88,7 +93,7 @@ function calculatePriceForGuests(
  * @param organizationId Organization ID
  * @returns Map of reserved quantities by pricingDateId-roomTypeId
  */
-async function getReservedQuantities(
+export async function getReservedQuantities(
   periodId: string,
   organizationId: string
 ): Promise<Map<string, { quantity: number }>> {
@@ -132,7 +137,7 @@ async function getReservedQuantities(
  * → On renvoie ensuite les combinaisons triées par efficacité décroissante,
  *   sans doublons (on évite les permutations équivalentes).
  */
-function findBestCombinations(
+export function findBestCombinations(
   requestedRooms: HotelRoomConfig[],
   availableRooms: AvailableRoomTypeWithSource[]
 ): RoomCombination[] {
@@ -207,11 +212,12 @@ function findBestCombinations(
 
     // NEW : on crée une "signature" unique pour la combinaison
     // Exemple : pour 2 chambres (3 pers. dans room A, 1 pers. dans room B)
-    // on génère la clé "1:roomB|3:roomA"
-    // → si on l’obtient dans l’autre sens, la clé sera la même (triée)
+    // on génère la clé "1:roomB:pricingDate1|3:roomA:pricingDate2"
+    // → si on l'obtient dans l'autre sens, la clé sera la même (triée)
+    // IMPORTANT: On inclut sourcePricingDateId pour différencier les chambres de dates différentes
     const signature = current
-      .map((m) => `${m.guests}:${m.type.roomId}`)
-      .sort() // tri pour ignorer l’ordre des chambres demandées
+      .map((m) => `${m.guests}:${m.type.roomId}:${m.type.sourcePricingDateId}`)
+      .sort() // tri pour ignorer l'ordre des chambres demandées
       .join("|");
 
     // Si cette combinaison existe déjà (même chambres dans un autre ordre), on la saute
@@ -220,6 +226,13 @@ function findBestCombinations(
 
     // Calcul de l'efficacité moyenne de la combinaison
     const avgEff = current.reduce((s, m) => s + m.eff, 0) / current.length;
+
+    console.log(`\n    🔸 Combinaison #${combos.length + 1}:`);
+    current.forEach((match, idx) => {
+      console.log(
+        `      Chambre ${idx + 1}: ${match.type.roomName} (${match.guests} pers.) - Source: ${match.type.sourcePurchaseDate.split("T")[0]}`
+      );
+    });
 
     // Calcul du prix total de la combinaison
     const totalPrice = current.reduce((sum, match) => {
@@ -230,6 +243,8 @@ function findBestCombinations(
       });
       return sum + priceForRoom;
     }, 0);
+
+    console.log(`      💰 PRIX TOTAL: ${totalPrice}€ (efficacité: ${avgEff.toFixed(2)})`);
 
     // On formate les données pour la sortie finale
     const rooms: RoomInCombination[] = current.map((m) => ({
@@ -316,6 +331,19 @@ function findBestCombinations(
   // --- 7. Lancement de la recherche depuis la première chambre ---
   backtrack(0);
 
+  console.log(`\n🟢 ===== TRI DES COMBINAISONS =====`);
+  console.log(`📊 Nombre total de combinaisons générées: ${combos.length}`);
+
+  if (combos.length > 0) {
+    console.log(`\n📋 Combinaisons AVANT tri (par ordre de génération):`);
+    combos.slice(0, 5).forEach((combo, idx) => {
+      console.log(`  ${idx + 1}. Prix: ${combo.totalPrice}€, Efficacité: ${combo.efficiency.toFixed(2)}, Sources: ${combo.sourcePricingDates.length} date(s)`);
+    });
+    if (combos.length > 5) {
+      console.log(`  ... et ${combos.length - 5} autres combinaisons`);
+    }
+  }
+
   // --- 8. Trie des combinaisons trouvées par PRIX TOTAL (meilleur prix d'abord) ---
   // En cas d'égalité de prix, on trie par efficacité
   combos.sort((a, b) => {
@@ -326,6 +354,17 @@ function findBestCombinations(
     // Priorité 2: efficacité décroissante (moins de gaspillage)
     return b.efficiency - a.efficiency;
   });
+
+  if (combos.length > 0) {
+    console.log(`\n🏆 Combinaisons APRÈS tri (par meilleur prix):`);
+    combos.slice(0, 5).forEach((combo, idx) => {
+      console.log(`  ${idx + 1}. Prix: ${combo.totalPrice}€, Efficacité: ${combo.efficiency.toFixed(2)}, Sources: ${combo.sourcePricingDates.length} date(s)`);
+    });
+    console.log(`\n⭐ GAGNANTE: ${combos[0].totalPrice}€ avec ${combos[0].rooms.length} chambre(s)`);
+    combos[0].rooms.forEach((room, idx) => {
+      console.log(`  Chambre ${idx + 1}: ${room.roomName} (Source: ${room.sourcePurchaseDate.split("T")[0]})`);
+    });
+  }
 
   return combos;
 }
@@ -360,9 +399,15 @@ export const hotelSearchService = {
           // Create a global pool of rooms from all pricingDates for this period
           const globalRoomPool: AvailableRoomTypeWithSource[] = [];
 
+          console.log("\n🔵 ===== CRÉATION DU POOL GLOBAL =====");
+          console.log(`📅 Période: ${period.name} (${period.id})`);
+          console.log(`📊 Nombre de pricingDates: ${period.pricingDates.length}`);
+
           // Collect all available rooms from all pricingDates
           for (const pd of period.pricingDates) {
             const roomMap = new Map<string, AvailableRoomTypeWithSource>();
+
+            console.log(`\n  📆 PricingDate: ${pd.date.toISOString().split("T")[0]} (ID: ${pd.id.substring(0, 8)}...)`);
 
             // Process availabilities
             for (const av of pd.roomAvailabilities) {
@@ -395,12 +440,30 @@ export const hotelSearchService = {
               }
             }
 
+            // Log rooms added from this pricingDate
+            roomMap.forEach((room) => {
+              console.log(`    🏨 Chambre: ${room.roomName} (ID: ${room.roomId.substring(0, 8)}...)`);
+              console.log(`       Capacité: ${room.capacity}, Quantité: ${room.quantity}`);
+              room.prices.forEach((p) => {
+                console.log(`       💰 ${p.ageTypeLabel}: ${p.sellingPrice}€`);
+              });
+            });
+
             // Add all rooms from this pricingDate to the global pool
             globalRoomPool.push(...roomMap.values());
           }
 
+          console.log(`\n✅ Pool global créé: ${globalRoomPool.length} entrées au total`);
+
+          console.log(`\n🔍 Recherche des meilleures combinaisons pour ${rooms.length} chambre(s) demandée(s)...`);
+
           // Find best combinations using the global pool
           const bestCombinations = findBestCombinations(rooms, globalRoomPool);
+
+          console.log(`\n✨ Résultat final: ${bestCombinations.length} combinaison(s) trouvée(s)`);
+          if (bestCombinations.length > 0) {
+            console.log(`📤 Retour de la meilleure: ${bestCombinations[0].totalPrice}€`);
+          }
 
           if (globalRoomPool.length === 0 || bestCombinations.length === 0)
             return null;
