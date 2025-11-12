@@ -230,7 +230,9 @@ export function findBestCombinations(
     console.log(`\n    🔸 Combinaison #${combos.length + 1}:`);
     current.forEach((match, idx) => {
       console.log(
-        `      Chambre ${idx + 1}: ${match.type.roomName} (${match.guests} pers.) - Source: ${match.type.sourcePurchaseDate.split("T")[0]}`
+        `      Chambre ${idx + 1}: ${match.type.roomName} (${
+          match.guests
+        } pers.) - Source: ${match.type.sourcePurchaseDate.split("T")[0]}`
       );
     });
 
@@ -244,7 +246,9 @@ export function findBestCombinations(
       return sum + priceForRoom;
     }, 0);
 
-    console.log(`      💰 PRIX TOTAL: ${totalPrice}€ (efficacité: ${avgEff.toFixed(2)})`);
+    console.log(
+      `      💰 PRIX TOTAL: ${totalPrice}€ (efficacité: ${avgEff.toFixed(2)})`
+    );
 
     // On formate les données pour la sortie finale
     const rooms: RoomInCombination[] = current.map((m) => ({
@@ -337,7 +341,13 @@ export function findBestCombinations(
   if (combos.length > 0) {
     console.log(`\n📋 Combinaisons AVANT tri (par ordre de génération):`);
     combos.slice(0, 5).forEach((combo, idx) => {
-      console.log(`  ${idx + 1}. Prix: ${combo.totalPrice}€, Efficacité: ${combo.efficiency.toFixed(2)}, Sources: ${combo.sourcePricingDates.length} date(s)`);
+      console.log(
+        `  ${idx + 1}. Prix: ${
+          combo.totalPrice
+        }€, Efficacité: ${combo.efficiency.toFixed(2)}, Sources: ${
+          combo.sourcePricingDates.length
+        } date(s)`
+      );
     });
     if (combos.length > 5) {
       console.log(`  ... et ${combos.length - 5} autres combinaisons`);
@@ -358,11 +368,23 @@ export function findBestCombinations(
   if (combos.length > 0) {
     console.log(`\n🏆 Combinaisons APRÈS tri (par meilleur prix):`);
     combos.slice(0, 5).forEach((combo, idx) => {
-      console.log(`  ${idx + 1}. Prix: ${combo.totalPrice}€, Efficacité: ${combo.efficiency.toFixed(2)}, Sources: ${combo.sourcePricingDates.length} date(s)`);
+      console.log(
+        `  ${idx + 1}. Prix: ${
+          combo.totalPrice
+        }€, Efficacité: ${combo.efficiency.toFixed(2)}, Sources: ${
+          combo.sourcePricingDates.length
+        } date(s)`
+      );
     });
-    console.log(`\n⭐ GAGNANTE: ${combos[0].totalPrice}€ avec ${combos[0].rooms.length} chambre(s)`);
+    console.log(
+      `\n⭐ GAGNANTE: ${combos[0].totalPrice}€ avec ${combos[0].rooms.length} chambre(s)`
+    );
     combos[0].rooms.forEach((room, idx) => {
-      console.log(`  Chambre ${idx + 1}: ${room.roomName} (Source: ${room.sourcePurchaseDate.split("T")[0]})`);
+      console.log(
+        `  Chambre ${idx + 1}: ${room.roomName} (Source: ${
+          room.sourcePurchaseDate.split("T")[0]
+        })`
+      );
     });
   }
 
@@ -393,6 +415,14 @@ export const hotelSearchService = {
       hotelName,
       rating,
     });
+    console.log(
+      "hostings",
+      JSON.stringify(
+        hostings.map((h) => h.pricingPeriods.map((p) => p.subPeriods)),
+        null,
+        2
+      )
+    );
     const results = hostings.map((hosting) => {
       const periods = hosting.pricingPeriods
         .map((period) => {
@@ -401,13 +431,65 @@ export const hotelSearchService = {
 
           console.log("\n🔵 ===== CRÉATION DU POOL GLOBAL =====");
           console.log(`📅 Période: ${period.name} (${period.id})`);
-          console.log(`📊 Nombre de pricingDates: ${period.pricingDates.length}`);
+          console.log(
+            `📊 Nombre de pricingDates: ${period.pricingDates.length}`
+          );
+          console.log(
+            `🔸 Nombre de sous-périodes: ${
+              (period as any).subPeriods?.length || 0
+            }`
+          );
+
+          // Log each subPeriod if present
+          if (
+            (period as any).subPeriods &&
+            (period as any).subPeriods.length > 0
+          ) {
+            (period as any).subPeriods.forEach((subPeriod: any) => {
+              console.log(`\n  📌 Sous-période: ${subPeriod.name}`);
+              console.log(
+                `     Dates: ${
+                  subPeriod.startDate.toISOString().split("T")[0]
+                } → ${subPeriod.endDate.toISOString().split("T")[0]}`
+              );
+              console.log(
+                `     Prix disponibles: ${
+                  subPeriod.RoomPrice?.length || 0
+                } entrée(s)`
+              );
+
+              // Group prices by room type
+              if (subPeriod.RoomPrice && subPeriod.RoomPrice.length > 0) {
+                const roomPricesMap = new Map<string, any[]>();
+                subPeriod.RoomPrice.forEach((rp: any) => {
+                  if (!roomPricesMap.has(rp.roomTypeId)) {
+                    roomPricesMap.set(rp.roomTypeId, []);
+                  }
+                  roomPricesMap.get(rp.roomTypeId)!.push(rp);
+                });
+
+                roomPricesMap.forEach((prices, roomId) => {
+                  const roomName = prices[0].roomType?.name || "Unknown";
+                  console.log(`       🏨 ${roomName}:`);
+                  prices.forEach((p: any) => {
+                    console.log(
+                      `          💰 ${p.ageType.label}: ${p.sellingPrice}€`
+                    );
+                  });
+                });
+              }
+            });
+          }
 
           // Collect all available rooms from all pricingDates
           for (const pd of period.pricingDates) {
             const roomMap = new Map<string, AvailableRoomTypeWithSource>();
 
-            console.log(`\n  📆 PricingDate: ${pd.date.toISOString().split("T")[0]} (ID: ${pd.id.substring(0, 8)}...)`);
+            console.log(
+              `\n  📆 PricingDate: ${
+                pd.date.toISOString().split("T")[0]
+              } (ID: ${pd.id.substring(0, 8)}...)`
+            );
 
             // Process availabilities
             for (const av of pd.roomAvailabilities) {
@@ -442,8 +524,15 @@ export const hotelSearchService = {
 
             // Log rooms added from this pricingDate
             roomMap.forEach((room) => {
-              console.log(`    🏨 Chambre: ${room.roomName} (ID: ${room.roomId.substring(0, 8)}...)`);
-              console.log(`       Capacité: ${room.capacity}, Quantité: ${room.quantity}`);
+              console.log(
+                `    🏨 Chambre: ${room.roomName} (ID: ${room.roomId.substring(
+                  0,
+                  8
+                )}...)`
+              );
+              console.log(
+                `       Capacité: ${room.capacity}, Quantité: ${room.quantity}`
+              );
               room.prices.forEach((p) => {
                 console.log(`       💰 ${p.ageTypeLabel}: ${p.sellingPrice}€`);
               });
@@ -453,16 +542,24 @@ export const hotelSearchService = {
             globalRoomPool.push(...roomMap.values());
           }
 
-          console.log(`\n✅ Pool global créé: ${globalRoomPool.length} entrées au total`);
+          console.log(
+            `\n✅ Pool global créé: ${globalRoomPool.length} entrées au total`
+          );
 
-          console.log(`\n🔍 Recherche des meilleures combinaisons pour ${rooms.length} chambre(s) demandée(s)...`);
+          console.log(
+            `\n🔍 Recherche des meilleures combinaisons pour ${rooms.length} chambre(s) demandée(s)...`
+          );
 
           // Find best combinations using the global pool
           const bestCombinations = findBestCombinations(rooms, globalRoomPool);
 
-          console.log(`\n✨ Résultat final: ${bestCombinations.length} combinaison(s) trouvée(s)`);
+          console.log(
+            `\n✨ Résultat final: ${bestCombinations.length} combinaison(s) trouvée(s)`
+          );
           if (bestCombinations.length > 0) {
-            console.log(`📤 Retour de la meilleure: ${bestCombinations[0].totalPrice}€`);
+            console.log(
+              `📤 Retour de la meilleure: ${bestCombinations[0].totalPrice}€`
+            );
           }
 
           if (globalRoomPool.length === 0 || bestCombinations.length === 0)

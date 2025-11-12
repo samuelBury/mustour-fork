@@ -162,6 +162,32 @@ const hostingQueries = {
             ],
           },
           include: {
+            // Include subPeriods with their room prices only (no availabilities, no pricingDates)
+            subPeriods: {
+              where: {
+                AND: [
+                  { startDate: { lte: checkOut } },
+                  { endDate: { gte: checkIn } },
+                ],
+              },
+              include: {
+                RoomPrice: {
+                  where: {
+                    pricingType: "SALE",
+                  },
+
+                  include: {
+                    ageType: true,
+                    roomType: {
+                      select: {
+                        id: true,
+                        name: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
             // Include pricingDates with their availabilities and prices
             pricingDates: {
               where: {

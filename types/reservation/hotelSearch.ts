@@ -131,3 +131,47 @@ export interface RoomCombination {
   rooms: RoomInCombination[]; // List of assigned rooms in order
   sourcePricingDates: string[]; // List of unique pricingDate IDs used
 }
+
+// Sub-period types for night-by-night pricing
+export interface SubPeriodPrice {
+  roomTypeId: string;
+  roomTypeName: string;
+  ageTypeId: string;
+  ageTypeName: string;
+  sellingPrice: number;
+  minAge: number;
+  maxAge: number;
+  ageUnit: string;
+}
+
+export interface SubPeriodInfo {
+  id: string;
+  name: string;
+  startDate: string; // ISO date string
+  endDate: string; // ISO date string
+  roomPrices: SubPeriodPrice[];
+}
+
+// Extended AvailableRoomTypeWithSource for sub-period tracking
+export interface AvailableRoomTypeWithSourceAndSubPeriod
+  extends AvailableRoomTypeWithSource {
+  sourceSubPeriodId?: string; // ID of the sub-period if applicable
+  sourceSubPeriodName?: string; // Name of the sub-period (e.g., "School Holidays")
+  sourceSubPeriodStartDate?: string; // ISO date string
+  sourceSubPeriodEndDate?: string; // ISO date string
+}
+
+// Nightly price breakdown for displaying to users
+export interface NightlyPriceBreakdown {
+  date: string; // ISO date of the night
+  pricePerRoom: number[]; // Price for each room this night
+  totalNightPrice: number; // Total price for all rooms this night
+  sourceType: "period" | "subperiod"; // Whether price comes from main period or sub-period
+  sourceName?: string; // Name of the period/sub-period
+}
+
+// Room combination with night-by-night breakdown
+export interface RoomCombinationWithBreakdown extends RoomCombination {
+  nightlyBreakdown?: NightlyPriceBreakdown[]; // Night-by-night pricing details
+  totalNights?: number; // Total number of nights
+}
