@@ -932,14 +932,38 @@ export const hotelSearchService = {
               });
             });
 
-            // Calculate night-by-night for each combination
+            // Deduplicate combinations: keep only one combination per unique set of roomIds
+            // (since calculateNightByNightPrice will give the same result for same rooms)
+            console.log(`\n🔍 Déduplication des combinaisons...`);
+            console.log(`   Combinaisons avant déduplication: ${bestCombinations.length}`);
+
+            const uniqueCombinations = new Map<string, RoomCombination>();
+
+            bestCombinations.forEach((combo) => {
+              // Create a signature based on sorted roomIds only (ignore sourcePricingDateId)
+              const signature = combo.rooms
+                .map((r) => r.roomId)
+                .sort()
+                .join("|");
+
+              // Keep the combination with the lowest price for this signature
+              const existing = uniqueCombinations.get(signature);
+              if (!existing || combo.totalPrice < existing.totalPrice) {
+                uniqueCombinations.set(signature, combo);
+              }
+            });
+
+            const filteredCombinations = Array.from(uniqueCombinations.values());
+            console.log(`   Combinaisons après déduplication: ${filteredCombinations.length}`);
+
+            // Calculate night-by-night for each unique combination
             const enrichedCombinations: RoomCombinationWithBreakdown[] = [];
 
-            for (let i = 0; i < bestCombinations.length; i++) {
-              const combo = bestCombinations[i];
+            for (let i = 0; i < filteredCombinations.length; i++) {
+              const combo = filteredCombinations[i];
               console.log(
                 `\n🔄 Calcul pour combinaison ${i + 1}/${
-                  bestCombinations.length
+                  filteredCombinations.length
                 }`
               );
 
