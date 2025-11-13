@@ -79,6 +79,15 @@ export interface PeriodForNightlyCalc {
   subPeriods?: SubPeriodForNightlyCalc[];
 }
 
+export interface AgeTypeDetail {
+  ageTypeName: string;
+  ageTypeId: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  position: number;
+}
+
 export interface NightlyPriceResult {
   totalPrice: number;
   totalNights: number;
@@ -88,7 +97,15 @@ export interface NightlyPriceResult {
     totalNightPrice: number;
     sourceType: "period" | "subperiod";
     sourceName: string;
+    ageTypeDetails: AgeTypeDetail[];
   }>;
+}
+
+export interface GuestPriceDetail {
+  ageTypeId: string;
+  ageTypeName: string;
+  price: number;
+  position: number;
 }
 
 export function roomTypeCapacity(roomType: RoomTypeLike) {
@@ -141,7 +158,7 @@ interface AgeTypeWithPrices {
  * NEW VERSION: Uses dynamic age ranges instead of hardcoded labels
  * @param pricesByAgeType Map of age type to prices with age range metadata
  * @param guestDetails Breakdown of guests by age category with optional actual ages
- * @returns Total price for the room
+ * @returns Total price for the room and detailed breakdown
  */
 export function calculatePriceForGuests(
   pricesByAgeType:
@@ -158,7 +175,7 @@ export function calculatePriceForGuests(
     babies: number;
     babiesAges?: number[]; // Already collected in the form (in months or years)
   }
-): number {
+): { total: number; details: GuestPriceDetail[] } {
   // Check if we have the new format with age metadata
   // Need to handle both types separately due to TypeScript union type limitations
   let hasAgeMetadata = false;
@@ -188,7 +205,7 @@ export function calculatePriceForGuests(
   // Handle empty price map
   if (ageTypesWithPrices.length === 0) {
     console.log(`📊 Prix total: 0€ (aucun prix défini)`);
-    return 0;
+    return { total: 0, details: [] };
   }
 
   ageTypesWithPrices.sort((a, b) => b.minAge - a.minAge); // Sort by minAge descending (adults first)
@@ -266,7 +283,7 @@ export function calculatePriceForGuests(
 
   // Now calculate prices using the same position-based logic but with dynamic age types
   let total = 0;
-  const details: string[] = [];
+  const details: GuestPriceDetail[] = [];
 
   // Check if any age type has outsideParentRoom = true
   const hasOutsideParentRoom = ageTypesWithPrices.some((at) =>
@@ -288,8 +305,14 @@ export function calculatePriceForGuests(
           priceEntry && priceEntry.position > 0
             ? priceEntry.price
             : fallbackEntry?.price || 0;
+        const positionUsed = priceEntry?.position || (fallbackEntry ? 1 : 0);
         total += price;
-        details.push(`${ageType.ageTypeName}${i + 1}:${price}€`);
+        details.push({
+          ageTypeId: ageType.ageTypeId,
+          ageTypeName: ageType.ageTypeName,
+          price,
+          position: positionUsed
+        });
       }
     }
   } else {
@@ -313,11 +336,12 @@ export function calculatePriceForGuests(
           ? priceEntry.price
           : fallbackEntry?.price || 0;
       total += price;
-      details.push(
-        `${adultLikeType.ageTypeName}${
-          i + 1
-        }(pos${nextAdultPosition}):${price}€`
-      );
+      details.push({
+        ageTypeId: adultLikeType.ageTypeId,
+        ageTypeName: adultLikeType.ageTypeName,
+        price,
+        position: nextAdultPosition
+      });
       nextAdultPosition++;
     }
 
@@ -338,11 +362,12 @@ export function calculatePriceForGuests(
             ? priceEntry.price
             : fallbackEntry?.price || 0;
         total += price;
-        details.push(
-          `${ageType.ageTypeName}${guestsProcessed + 1}(→${
-            adultLikeType.ageTypeName
-          } pos${nextAdultPosition}):${price}€`
-        );
+        details.push({
+          ageTypeId: ageType.ageTypeId,
+          ageTypeName: ageType.ageTypeName,
+          price,
+          position: nextAdultPosition
+        });
         nextAdultPosition++;
         guestsProcessed++;
       }
@@ -359,182 +384,24 @@ export function calculatePriceForGuests(
             ? priceEntry.price
             : fallbackEntry?.price || 0;
         total += price;
-        details.push(
-          `${ageType.ageTypeName}${
-            guestsProcessed + 1
-          }(pos${nextOwnPosition}):${price}€`
-        );
+        details.push({
+          ageTypeId: ageType.ageTypeId,
+          ageTypeName: ageType.ageTypeName,
+          price,
+          position: nextOwnPosition
+        });
         nextOwnPosition++;
         guestsProcessed++;
       }
     }
   }
 
-  console.log(`      💵 Calcul prix: ${details.join(" + ")} = ${total}€`);
+  const detailsSummary = details.map(d =>
+    `${d.ageTypeName}:${d.price}€`
+  ).join(" + ");
+  console.log(`      💵 Calcul prix: ${detailsSummary} = ${total}€`);
 
-  return total;
-}
-
-// Helper function for backward compatibility (old logic)
-function calculatePriceOldLogic(
-  adultPrices: Array<{
-    price: number;
-    position: number;
-    outsideParentRoom: boolean;
-  }>,
-  childPrices: Array<{
-    price: number;
-    position: number;
-    outsideParentRoom: boolean;
-  }>,
-  babyPrices: Array<{
-    price: number;
-    position: number;
-    outsideParentRoom: boolean;
-  }>,
-  guestDetails: { adults: number; childrens: number; babies: number }
-): number {
-  // Check if any ageType has outsideParentRoom = true
-  const hasOutsideParentRoom =
-    adultPrices.some((p) => p.outsideParentRoom) ||
-    childPrices.some((p) => p.outsideParentRoom) ||
-    babyPrices.some((p) => p.outsideParentRoom);
-
-  let total = 0;
-  const details: string[] = [];
-
-  if (hasOutsideParentRoom) {
-    // Simple logic: use position-based prices directly
-    console.log(
-      `      🏠 outsideParentRoom détecté: utilisation logique simple`
-    );
-
-    // Adults
-    for (let i = 0; i < guestDetails.adults; i++) {
-      const priceEntry = adultPrices.find((p) => p.position === i + 1);
-      // Fallback: if exact position not found, use first available position (for tests)
-      const fallbackEntry = priceEntry ? null : adultPrices[0];
-      const price =
-        priceEntry && priceEntry.position > 0
-          ? priceEntry.price
-          : fallbackEntry?.price || 0;
-      total += price;
-      details.push(`Adulte${i + 1}:${price}€`);
-    }
-
-    // Children
-    for (let i = 0; i < guestDetails.childrens; i++) {
-      const priceEntry = childPrices.find((p) => p.position === i + 1);
-      // Fallback: if exact position not found, use first available position (for tests)
-      const fallbackEntry = priceEntry ? null : childPrices[0];
-      const price =
-        priceEntry && priceEntry.position > 0
-          ? priceEntry.price
-          : fallbackEntry?.price || 0;
-      total += price;
-      details.push(`Enfant${i + 1}:${price}€`);
-    }
-
-    // Babies
-    for (let i = 0; i < guestDetails.babies; i++) {
-      const priceEntry = babyPrices.find((p) => p.position === i + 1);
-      // Fallback: if exact position not found, use first available position (for tests)
-      const fallbackEntry = priceEntry ? null : babyPrices[0];
-      const price =
-        priceEntry && priceEntry.position > 0
-          ? priceEntry.price
-          : fallbackEntry?.price || 0;
-      total += price;
-      details.push(`Bébé${i + 1}:${price}€`);
-    }
-  } else {
-    // Complex logic: children can take adult positions if < 2 adults
-    console.log(
-      `      👨‍👩‍👧 Logique avec substitution (${guestDetails.adults} adultes, ${guestDetails.childrens} enfants, ${guestDetails.babies} bébés)`
-    );
-
-    let nextAdultPosition = 1;
-
-    // 1. Process adults first
-    for (let i = 0; i < guestDetails.adults; i++) {
-      const priceEntry = adultPrices.find(
-        (p) => p.position === nextAdultPosition
-      );
-      // Fallback: if exact position not found, use first available position (for tests)
-      const fallbackEntry = priceEntry ? null : adultPrices[0];
-      const price =
-        priceEntry && priceEntry.position > 0
-          ? priceEntry.price
-          : fallbackEntry?.price || 0;
-      total += price;
-      details.push(`Adulte${i + 1}(pos${nextAdultPosition}):${price}€`);
-      nextAdultPosition++;
-    }
-
-    // 2. Process children
-    let childrenProcessed = 0;
-
-    // First, children take remaining adult positions (up to position 2)
-    while (
-      nextAdultPosition <= 2 &&
-      childrenProcessed < guestDetails.childrens
-    ) {
-      const priceEntry = adultPrices.find(
-        (p) => p.position === nextAdultPosition
-      );
-      // Fallback: if exact position not found, use first available position (for tests)
-      const fallbackEntry = priceEntry ? null : adultPrices[0];
-      const price =
-        priceEntry && priceEntry.position > 0
-          ? priceEntry.price
-          : fallbackEntry?.price || 0;
-      total += price;
-      details.push(
-        `Enfant${
-          childrenProcessed + 1
-        }(→Adulte pos${nextAdultPosition}):${price}€`
-      );
-      nextAdultPosition++;
-      childrenProcessed++;
-    }
-
-    // Then, remaining children use child positions
-    let nextChildPosition = 1;
-    while (childrenProcessed < guestDetails.childrens) {
-      const priceEntry = childPrices.find(
-        (p) => p.position === nextChildPosition
-      );
-      // Fallback: if exact position not found, use first available position (for tests)
-      const fallbackEntry = priceEntry ? null : childPrices[0];
-      const price =
-        priceEntry && priceEntry.position > 0
-          ? priceEntry.price
-          : fallbackEntry?.price || 0;
-      total += price;
-      details.push(
-        `Enfant${childrenProcessed + 1}(pos${nextChildPosition}):${price}€`
-      );
-      nextChildPosition++;
-      childrenProcessed++;
-    }
-
-    // 3. Babies always use their own positions
-    for (let i = 0; i < guestDetails.babies; i++) {
-      const priceEntry = babyPrices.find((p) => p.position === i + 1);
-      // Fallback: if exact position not found, use first available position (for tests)
-      const fallbackEntry = priceEntry ? null : babyPrices[0];
-      const price =
-        priceEntry && priceEntry.position > 0
-          ? priceEntry.price
-          : fallbackEntry?.price || 0;
-      total += price;
-      details.push(`Bébé${i + 1}(pos${i + 1}):${price}€`);
-    }
-  }
-
-  console.log(`      💵 Calcul prix: ${details.join(" + ")} = ${total}€`);
-
-  return total;
+  return { total, details };
 }
 
 /**
@@ -743,6 +610,16 @@ export function calculateNightByNightPrice(
     const pricePerRoom: number[] = [];
     let totalNightPrice = 0;
 
+    // New: Aggregate age type details across all rooms
+    const ageTypeAggregation = new Map<string, {
+      ageTypeId: string;
+      ageTypeName: string;
+      quantity: number;
+      totalPrice: number;
+      prices: number[];
+      positions: number[];
+    }>();
+
     console.log(`  💰 Calcul du prix pour ${rooms.length} chambre(s):`);
     console.log(
       `     Keys disponibles dans pricesForNight: [${Array.from(
@@ -778,10 +655,48 @@ export function calculateNightByNightPrice(
         // For now, we'll use defaults which will trigger backward compatibility
       };
 
-      const roomPrice = calculatePriceForGuests(roomPriceMap, guestsWithAges);
-      pricePerRoom.push(roomPrice);
-      totalNightPrice += roomPrice;
+      const result = calculatePriceForGuests(roomPriceMap, guestsWithAges);
+      pricePerRoom.push(result.total);
+      totalNightPrice += result.total;
+
+      // Aggregate age type details
+      result.details.forEach(detail => {
+        const key = detail.ageTypeId || detail.ageTypeName;
+
+        if (!ageTypeAggregation.has(key)) {
+          ageTypeAggregation.set(key, {
+            ageTypeId: detail.ageTypeId,
+            ageTypeName: detail.ageTypeName,
+            quantity: 0,
+            totalPrice: 0,
+            prices: [],
+            positions: []
+          });
+        }
+
+        const agg = ageTypeAggregation.get(key)!;
+        agg.quantity += 1;
+        agg.totalPrice += detail.price;
+        agg.prices.push(detail.price);
+        agg.positions.push(detail.position);
+      });
     });
+
+    // Convert aggregation to final format
+    const ageTypeDetails: AgeTypeDetail[] = Array.from(ageTypeAggregation.values())
+      .map(agg => ({
+        ageTypeId: agg.ageTypeId,
+        ageTypeName: agg.ageTypeName,
+        quantity: agg.quantity,
+        unitPrice: agg.prices.length > 0 ? agg.prices[0] : 0, // Price of first position
+        totalPrice: agg.totalPrice,
+        position: agg.positions.length > 0 ? Math.min(...agg.positions) : 1
+      }))
+      // Sort by position then by name
+      .sort((a, b) => {
+        if (a.position !== b.position) return a.position - b.position;
+        return a.ageTypeName.localeCompare(b.ageTypeName);
+      });
 
     breakdown.push({
       date: nightISO,
@@ -789,6 +704,7 @@ export function calculateNightByNightPrice(
       totalNightPrice,
       sourceType,
       sourceName,
+      ageTypeDetails
     });
 
     totalPrice += totalNightPrice;
@@ -989,13 +905,13 @@ export function findBestCombinations(
         ageTypeData.prices.sort((a, b) => a.position - b.position);
       });
 
-      const priceForRoom = calculatePriceForGuests(pricesByAgeType, {
+      const result = calculatePriceForGuests(pricesByAgeType, {
         adults: match.guestDetails.adults,
         childrens: match.guestDetails.childrens,
         babies: match.guestDetails.babies,
         // TODO: Add actual ages when available
       });
-      return sum + priceForRoom;
+      return sum + result.total;
     }, 0);
 
     console.log(
@@ -1158,7 +1074,6 @@ export const hotelSearchService = {
       rooms,
     } = criteria;
 
-    console.log("criteria", criteria);
     const hostings = await hostingQueries.searchAvailableHotels({
       organizationId,
       checkInDate,
@@ -1168,14 +1083,7 @@ export const hotelSearchService = {
       hotelName,
       rating,
     });
-    console.log(
-      "hostings",
-      JSON.stringify(
-        hostings.map((h) => h.pricingPeriods.map((p) => p.subPeriods)),
-        null,
-        2
-      )
-    );
+
     const results = hostings.map((hosting) => {
       const periods = hosting.pricingPeriods
         .map((period) => {

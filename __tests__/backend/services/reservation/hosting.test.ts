@@ -429,12 +429,12 @@ describe("calculatePriceForGuests - Dynamic Age Validation", () => {
         babiesAges: [1] // 1 year old -> should match Bébé
       };
 
-      const total = calculatePriceForGuests(pricesByAgeType, guestDetails);
+      const result = calculatePriceForGuests(pricesByAgeType, guestDetails);
 
       // Adulte (25yo) gets position 1 at 100€
       // Enfant (10yo) gets position 2 adulte at 90€ (substitution logic)
       // Bébé (1yo) gets position 1 at 0€
-      expect(total).toBe(190);
+      expect(result.total).toBe(190);
     });
 
     it("devrait gérer les conversions d'unités (MONTHS vs YEARS)", () => {
@@ -457,10 +457,10 @@ describe("calculatePriceForGuests - Dynamic Age Validation", () => {
         babiesAges: [1] // 1 year old (will be converted to 12 months)
       };
 
-      const total = calculatePriceForGuests(pricesByAgeType, guestDetails);
+      const result = calculatePriceForGuests(pricesByAgeType, guestDetails);
 
       // 1 year = 12 months, which is within 0-24 months range
-      expect(total).toBe(10);
+      expect(result.total).toBe(10);
     });
 
     it("devrait calculer le prix avec les métadonnées d'âge", () => {
@@ -479,10 +479,10 @@ describe("calculatePriceForGuests - Dynamic Age Validation", () => {
         babies: 0
       };
 
-      const total = calculatePriceForGuests(pricesByAgeType, guestDetails);
+      const result = calculatePriceForGuests(pricesByAgeType, guestDetails);
 
       // Substitution logic: child takes adult pos 2 when < 2 adults
-      expect(total).toBe(200); // 100 (adult) + 100 (child takes adult pos 2)
+      expect(result.total).toBe(200); // 100 (adult) + 100 (child takes adult pos 2)
     });
 
     it("devrait gérer les cas où aucun age type ne correspond", () => {
@@ -505,10 +505,10 @@ describe("calculatePriceForGuests - Dynamic Age Validation", () => {
         babies: 0
       };
 
-      const total = calculatePriceForGuests(pricesByAgeType, guestDetails);
+      const result = calculatePriceForGuests(pricesByAgeType, guestDetails);
 
       // Guest doesn't match any age type, should be 0
-      expect(total).toBe(0);
+      expect(result.total).toBe(0);
     });
   });
 });
@@ -518,8 +518,8 @@ describe("calculatePriceForGuests", () => {
     it("devrait calculer le prix pour adultes uniquement", () => {
       const prices = [createPrice("Adulte", 100, 1)];
       const guests = { adults: 2, childrens: 0, babies: 0 };
-      const total = calculatePriceForGuests(toMap(prices), guests);
-      expect(total).toBe(200);
+      const result = calculatePriceForGuests(toMap(prices), guests);
+      expect(result.total).toBe(200);
     });
 
     it("devrait calculer le prix pour adultes et enfants", () => {
@@ -529,9 +529,9 @@ describe("calculatePriceForGuests", () => {
         createPrice("Enfant", 50, 1)
       ];
       const guests = { adults: 1, childrens: 1, babies: 0 };
-      const total = calculatePriceForGuests(toMap(prices), guests);
+      const result = calculatePriceForGuests(toMap(prices), guests);
       // Substitution logic: 1 adult pos 1 (100€) + 1 child takes adult pos 2 (100€) = 200€
-      expect(total).toBe(200);
+      expect(result.total).toBe(200);
     });
 
     it("devrait calculer le prix pour tous les types", () => {
@@ -542,9 +542,9 @@ describe("calculatePriceForGuests", () => {
         createPrice("Bébé", 0, 1),
       ];
       const guests = { adults: 1, childrens: 1, babies: 1 };
-      const total = calculatePriceForGuests(toMap(prices), guests);
+      const result = calculatePriceForGuests(toMap(prices), guests);
       // Substitution logic: 1 adult pos 1 (100€) + 1 child takes adult pos 2 (100€) + 1 baby (0€) = 200€
-      expect(total).toBe(200);
+      expect(result.total).toBe(200);
     });
 
     it("devrait calculer le prix pour plusieurs guests de même type", () => {
@@ -557,9 +557,9 @@ describe("calculatePriceForGuests", () => {
         createPrice("Bébé", 10, 1),
       ];
       const guests = { adults: 3, childrens: 2, babies: 1 };
-      const total = calculatePriceForGuests(toMap(prices), guests);
+      const result = calculatePriceForGuests(toMap(prices), guests);
       // With age metadata: Adults (100×3) + Children (50×2) + Baby (10×1) = 300 + 100 + 10 = 410
-      expect(total).toBe(410);
+      expect(result.total).toBe(410);
     });
 
     it("devrait émettre un console.log", () => {
@@ -574,15 +574,15 @@ describe("calculatePriceForGuests", () => {
     it("devrait retourner 0 pour prix vide", () => {
       const prices: any[] = [];
       const guests = { adults: 1, childrens: 0, babies: 0 };
-      const total = calculatePriceForGuests(toMap(prices), guests);
-      expect(total).toBe(0);
+      const result = calculatePriceForGuests(toMap(prices), guests);
+      expect(result.total).toBe(0);
     });
 
     it("devrait retourner 0 pour aucun guest", () => {
       const prices = [createPrice("Adulte", 100, 1)];
       const guests = { adults: 0, childrens: 0, babies: 0 };
-      const total = calculatePriceForGuests(toMap(prices), guests);
-      expect(total).toBe(0);
+      const result = calculatePriceForGuests(toMap(prices), guests);
+      expect(result.total).toBe(0);
     });
 
     it("devrait gérer un type de prix manquant (Bébé absent)", () => {
@@ -592,16 +592,16 @@ describe("calculatePriceForGuests", () => {
         createPrice("Enfant", 50, 1)
       ];
       const guests = { adults: 1, childrens: 1, babies: 1 };
-      const total = calculatePriceForGuests(toMap(prices), guests);
+      const result = calculatePriceForGuests(toMap(prices), guests);
       // Substitution logic: 1 adult pos 1 (100€) + 1 child takes adult pos 2 (100€) + baby (0€ no match) = 200€
-      expect(total).toBe(200);
+      expect(result.total).toBe(200);
     });
 
     it("devrait gérer un prix à 0", () => {
       const prices = [createPrice("Adulte", 0, 1), createPrice("Enfant", 0, 1)];
       const guests = { adults: 2, childrens: 1, babies: 0 };
-      const total = calculatePriceForGuests(toMap(prices), guests);
-      expect(total).toBe(0);
+      const result = calculatePriceForGuests(toMap(prices), guests);
+      expect(result.total).toBe(0);
     });
   });
 
@@ -609,15 +609,15 @@ describe("calculatePriceForGuests", () => {
     it("devrait gérer des prix très élevés", () => {
       const prices = [createPrice("Adulte", 10000, 1)];
       const guests = { adults: 2, childrens: 0, babies: 0 };
-      const total = calculatePriceForGuests(toMap(prices), guests);
-      expect(total).toBe(20000);
+      const result = calculatePriceForGuests(toMap(prices), guests);
+      expect(result.total).toBe(20000);
     });
 
     it("devrait gérer de grandes quantités de guests", () => {
       const prices = [createPrice("Adulte", 100, 1)];
       const guests = { adults: 100, childrens: 0, babies: 0 };
-      const total = calculatePriceForGuests(toMap(prices), guests);
-      expect(total).toBe(10000);
+      const result = calculatePriceForGuests(toMap(prices), guests);
+      expect(result.total).toBe(10000);
     });
   });
 });
