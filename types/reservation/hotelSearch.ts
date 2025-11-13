@@ -99,6 +99,7 @@ export interface AvailableRoomType {
     price: number;
     position: number;
     sellingPrice: number;
+    outsideParentRoom: boolean;
   }>;
 }
 

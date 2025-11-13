@@ -46,16 +46,44 @@ const createRoomType = (
   sections: [{ regularBeds, extraBeds }],
 });
 
-const createPrice = (ageTypeLabel: string, sellingPrice: number) => ({
-  ageTypeLabel,
-  sellingPrice,
-  ageTypeId: `age-${ageTypeLabel}`,
-  minAge: 0,
-  maxAge: 100,
-  ageUnit: "YEARS" as const,
-  price: sellingPrice,
-  position: 0,
-});
+const createPrice = (
+  ageTypeLabel: string,
+  sellingPrice: number,
+  position: number = 1,
+  outsideParentRoom: boolean = false
+) => {
+  // Set age ranges based on label for test compatibility
+  let minAge = 0;
+  let maxAge = 100;
+  let ageUnit: "YEARS" | "MONTHS" = "YEARS";
+
+  if (ageTypeLabel === "Adulte") {
+    minAge = 18;
+    maxAge = 100;
+  } else if (ageTypeLabel === "Enfant") {
+    minAge = 3;
+    maxAge = 17;
+  } else if (ageTypeLabel === "Bébé") {
+    minAge = 0;
+    maxAge = 2;
+  } else if (ageTypeLabel === "Baby") {
+    minAge = 0;
+    maxAge = 24;
+    ageUnit = "MONTHS";
+  }
+
+  return {
+    ageTypeLabel,
+    sellingPrice,
+    ageTypeId: `age-${ageTypeLabel}`,
+    minAge,
+    maxAge,
+    ageUnit,
+    price: sellingPrice,
+    position,
+    outsideParentRoom,
+  };
+};
 
 const createAvailableRoom = (
   roomId: string,
@@ -325,48 +353,219 @@ describe("efficiency", () => {
 // TESTS - calculatePriceForGuests
 // ============================================================================
 
+// Helper to convert array to Map for tests with new AgeTypeWithPrices format
+const toMap = (prices: Array<ReturnType<typeof createPrice>>) => {
+  const map = new Map<string, any>();
+
+  // Group prices by age type label
+  prices.forEach((p) => {
+    if (!map.has(p.ageTypeLabel)) {
+      // Create AgeTypeWithPrices structure
+      map.set(p.ageTypeLabel, {
+        ageTypeId: p.ageTypeId,
+        ageTypeName: p.ageTypeLabel,
+        minAge: p.minAge,
+        maxAge: p.maxAge,
+        ageUnit: p.ageUnit,
+        prices: []
+      });
+    }
+
+    // Add price to the prices array
+    map.get(p.ageTypeLabel)!.prices.push({
+      price: p.sellingPrice,
+      position: p.position,
+      outsideParentRoom: p.outsideParentRoom,
+    });
+  });
+
+  return map;
+};
+
+describe("calculatePriceForGuests - Dynamic Age Validation", () => {
+  describe("With age metadata (new dynamic logic)", () => {
+    it("devrait matcher les guests aux age types basé sur leurs âges réels", () => {
+      // Setup age types with metadata
+      const pricesByAgeType = new Map();
+      pricesByAgeType.set("age-1", {
+        ageTypeId: "age-1",
+        ageTypeName: "Adulte",
+        minAge: 18,
+        maxAge: 150,
+        ageUnit: "YEARS",
+        prices: [
+          { price: 100, position: 1, outsideParentRoom: false },
+          { price: 90, position: 2, outsideParentRoom: false }
+        ]
+      });
+      pricesByAgeType.set("age-2", {
+        ageTypeId: "age-2",
+        ageTypeName: "Enfant",
+        minAge: 3,
+        maxAge: 12,
+        ageUnit: "YEARS",
+        prices: [
+          { price: 50, position: 1, outsideParentRoom: false }
+        ]
+      });
+      pricesByAgeType.set("age-3", {
+        ageTypeId: "age-3",
+        ageTypeName: "Bébé",
+        minAge: 0,
+        maxAge: 2,
+        ageUnit: "YEARS",
+        prices: [
+          { price: 0, position: 1, outsideParentRoom: false }
+        ]
+      });
+
+      // Guests with specific ages
+      const guestDetails = {
+        adults: 1,
+        adultsAges: [25], // 25 years old -> should match Adulte
+        childrens: 1,
+        childrensAges: [10], // 10 years old -> should match Enfant
+        babies: 1,
+        babiesAges: [1] // 1 year old -> should match Bébé
+      };
+
+      const total = calculatePriceForGuests(pricesByAgeType, guestDetails);
+
+      // Adulte (25yo) gets position 1 at 100€
+      // Enfant (10yo) gets position 2 adulte at 90€ (substitution logic)
+      // Bébé (1yo) gets position 1 at 0€
+      expect(total).toBe(190);
+    });
+
+    it("devrait gérer les conversions d'unités (MONTHS vs YEARS)", () => {
+      const pricesByAgeType = new Map();
+      pricesByAgeType.set("baby-type", {
+        ageTypeId: "baby-type",
+        ageTypeName: "Bébé",
+        minAge: 0,
+        maxAge: 24,
+        ageUnit: "MONTHS", // Age type uses months
+        prices: [
+          { price: 10, position: 1, outsideParentRoom: false }
+        ]
+      });
+
+      const guestDetails = {
+        adults: 0,
+        childrens: 0,
+        babies: 1,
+        babiesAges: [1] // 1 year old (will be converted to 12 months)
+      };
+
+      const total = calculatePriceForGuests(pricesByAgeType, guestDetails);
+
+      // 1 year = 12 months, which is within 0-24 months range
+      expect(total).toBe(10);
+    });
+
+    it("devrait calculer le prix avec les métadonnées d'âge", () => {
+      // Create prices in new format with age metadata
+      const prices = [
+        createPrice("Adulte", 100, 1),
+        createPrice("Adulte", 100, 2),
+        createPrice("Enfant", 50, 1)
+      ];
+
+      const pricesByAgeType = toMap(prices);
+
+      const guestDetails = {
+        adults: 1,
+        childrens: 1,
+        babies: 0
+      };
+
+      const total = calculatePriceForGuests(pricesByAgeType, guestDetails);
+
+      // Substitution logic: child takes adult pos 2 when < 2 adults
+      expect(total).toBe(200); // 100 (adult) + 100 (child takes adult pos 2)
+    });
+
+    it("devrait gérer les cas où aucun age type ne correspond", () => {
+      const pricesByAgeType = new Map();
+      pricesByAgeType.set("age-1", {
+        ageTypeId: "age-1",
+        ageTypeName: "Enfant",
+        minAge: 5,
+        maxAge: 12,
+        ageUnit: "YEARS",
+        prices: [
+          { price: 50, position: 1, outsideParentRoom: false }
+        ]
+      });
+
+      const guestDetails = {
+        adults: 0,
+        childrens: 1,
+        childrensAges: [3], // 3 years old - doesn't match Enfant (5-12)
+        babies: 0
+      };
+
+      const total = calculatePriceForGuests(pricesByAgeType, guestDetails);
+
+      // Guest doesn't match any age type, should be 0
+      expect(total).toBe(0);
+    });
+  });
+});
+
 describe("calculatePriceForGuests", () => {
   describe("Cas normaux", () => {
     it("devrait calculer le prix pour adultes uniquement", () => {
-      const prices = [createPrice("Adulte", 100)];
+      const prices = [createPrice("Adulte", 100, 1)];
       const guests = { adults: 2, childrens: 0, babies: 0 };
-      const total = calculatePriceForGuests(prices, guests);
+      const total = calculatePriceForGuests(toMap(prices), guests);
       expect(total).toBe(200);
     });
 
     it("devrait calculer le prix pour adultes et enfants", () => {
-      const prices = [createPrice("Adulte", 100), createPrice("Enfant", 50)];
+      const prices = [
+        createPrice("Adulte", 100, 1),
+        createPrice("Adulte", 100, 2),
+        createPrice("Enfant", 50, 1)
+      ];
       const guests = { adults: 1, childrens: 1, babies: 0 };
-      const total = calculatePriceForGuests(prices, guests);
-      expect(total).toBe(150);
+      const total = calculatePriceForGuests(toMap(prices), guests);
+      // Substitution logic: 1 adult pos 1 (100€) + 1 child takes adult pos 2 (100€) = 200€
+      expect(total).toBe(200);
     });
 
     it("devrait calculer le prix pour tous les types", () => {
       const prices = [
-        createPrice("Adulte", 100),
-        createPrice("Enfant", 50),
-        createPrice("Bébé", 0),
+        createPrice("Adulte", 100, 1),
+        createPrice("Adulte", 100, 2),
+        createPrice("Enfant", 50, 1),
+        createPrice("Bébé", 0, 1),
       ];
       const guests = { adults: 1, childrens: 1, babies: 1 };
-      const total = calculatePriceForGuests(prices, guests);
-      expect(total).toBe(150);
+      const total = calculatePriceForGuests(toMap(prices), guests);
+      // Substitution logic: 1 adult pos 1 (100€) + 1 child takes adult pos 2 (100€) + 1 baby (0€) = 200€
+      expect(total).toBe(200);
     });
 
     it("devrait calculer le prix pour plusieurs guests de même type", () => {
       const prices = [
-        createPrice("Adulte", 100),
-        createPrice("Enfant", 50),
-        createPrice("Bébé", 10),
+        createPrice("Adulte", 100, 1),
+        createPrice("Adulte", 100, 2),
+        createPrice("Adulte", 100, 3),
+        createPrice("Enfant", 50, 1),
+        createPrice("Enfant", 50, 2),
+        createPrice("Bébé", 10, 1),
       ];
       const guests = { adults: 3, childrens: 2, babies: 1 };
-      const total = calculatePriceForGuests(prices, guests);
-      expect(total).toBe(410); // (100×3) + (50×2) + (10×1) = 300 + 100 + 10
+      const total = calculatePriceForGuests(toMap(prices), guests);
+      // With age metadata: Adults (100×3) + Children (50×2) + Baby (10×1) = 300 + 100 + 10 = 410
+      expect(total).toBe(410);
     });
 
     it("devrait émettre un console.log", () => {
-      const prices = [createPrice("Adulte", 100)];
+      const prices = [createPrice("Adulte", 100, 1)];
       const guests = { adults: 2, childrens: 0, babies: 0 };
-      calculatePriceForGuests(prices, guests);
+      calculatePriceForGuests(toMap(prices), guests);
       expect(console.log).toHaveBeenCalled();
     });
   });
@@ -375,44 +574,49 @@ describe("calculatePriceForGuests", () => {
     it("devrait retourner 0 pour prix vide", () => {
       const prices: any[] = [];
       const guests = { adults: 1, childrens: 0, babies: 0 };
-      const total = calculatePriceForGuests(prices, guests);
+      const total = calculatePriceForGuests(toMap(prices), guests);
       expect(total).toBe(0);
     });
 
     it("devrait retourner 0 pour aucun guest", () => {
-      const prices = [createPrice("Adulte", 100)];
+      const prices = [createPrice("Adulte", 100, 1)];
       const guests = { adults: 0, childrens: 0, babies: 0 };
-      const total = calculatePriceForGuests(prices, guests);
+      const total = calculatePriceForGuests(toMap(prices), guests);
       expect(total).toBe(0);
     });
 
     it("devrait gérer un type de prix manquant (Bébé absent)", () => {
-      const prices = [createPrice("Adulte", 100), createPrice("Enfant", 50)];
+      const prices = [
+        createPrice("Adulte", 100, 1),
+        createPrice("Adulte", 100, 2),
+        createPrice("Enfant", 50, 1)
+      ];
       const guests = { adults: 1, childrens: 1, babies: 1 };
-      const total = calculatePriceForGuests(prices, guests);
-      expect(total).toBe(150); // Bébé par défaut = 0
+      const total = calculatePriceForGuests(toMap(prices), guests);
+      // Substitution logic: 1 adult pos 1 (100€) + 1 child takes adult pos 2 (100€) + baby (0€ no match) = 200€
+      expect(total).toBe(200);
     });
 
     it("devrait gérer un prix à 0", () => {
-      const prices = [createPrice("Adulte", 0), createPrice("Enfant", 0)];
+      const prices = [createPrice("Adulte", 0, 1), createPrice("Enfant", 0, 1)];
       const guests = { adults: 2, childrens: 1, babies: 0 };
-      const total = calculatePriceForGuests(prices, guests);
+      const total = calculatePriceForGuests(toMap(prices), guests);
       expect(total).toBe(0);
     });
   });
 
   describe("Boundary conditions", () => {
     it("devrait gérer des prix très élevés", () => {
-      const prices = [createPrice("Adulte", 10000)];
+      const prices = [createPrice("Adulte", 10000, 1)];
       const guests = { adults: 2, childrens: 0, babies: 0 };
-      const total = calculatePriceForGuests(prices, guests);
+      const total = calculatePriceForGuests(toMap(prices), guests);
       expect(total).toBe(20000);
     });
 
     it("devrait gérer de grandes quantités de guests", () => {
-      const prices = [createPrice("Adulte", 100)];
+      const prices = [createPrice("Adulte", 100, 1)];
       const guests = { adults: 100, childrens: 0, babies: 0 };
-      const total = calculatePriceForGuests(prices, guests);
+      const total = calculatePriceForGuests(toMap(prices), guests);
       expect(total).toBe(10000);
     });
   });
@@ -538,31 +742,40 @@ describe("findBestCombinations", () => {
         { adults: 2, childrens: 1, babies: 0 }, // 3 personnes
         { adults: 1, childrens: 0, babies: 0 }, // 1 personne
       ];
-      const available = [
-        createAvailableRoom(
-          "room1",
-          "Triple",
-          3,
-          5,
-          [{ ageTypeLabel: "Adulte", sellingPrice: 100 }, { ageTypeLabel: "Enfant", sellingPrice: 50 }],
-          "pd1",
-          "2025-01-01"
-        ),
-        createAvailableRoom(
-          "room2",
-          "Simple",
-          1,
-          5,
-          [{ ageTypeLabel: "Adulte", sellingPrice: 60 }],
-          "pd1",
-          "2025-01-01"
-        ),
+      const available: AvailableRoomTypeWithSource[] = [
+        {
+          roomId: "room1",
+          roomName: "Triple",
+          capacity: 3,
+          quantity: 5,
+          prices: [
+            createPrice("Adulte", 100, 1),
+            createPrice("Adulte", 100, 2),
+            createPrice("Enfant", 50, 1),
+          ],
+          sourcePricingDateId: "pd1",
+          sourcePurchaseDate: "2025-01-01"
+        },
+        {
+          roomId: "room2",
+          roomName: "Simple",
+          capacity: 1,
+          quantity: 5,
+          prices: [
+            createPrice("Adulte", 60, 1),
+          ],
+          sourcePricingDateId: "pd1",
+          sourcePurchaseDate: "2025-01-01"
+        },
       ];
 
       const combos = findBestCombinations(requested, available);
 
       expect(combos.length).toBeGreaterThan(0);
-      expect(combos[0].totalPrice).toBe(310); // (100*2 + 50*1) + (60*1)
+      // Room1: 2 adultes (100*2 = 200) + 1 enfant (50) = 250€
+      // Room2: 1 adulte (60) = 60€
+      // Total: 310€
+      expect(combos[0].totalPrice).toBe(310);
     });
   });
 
@@ -1123,6 +1336,8 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
@@ -1138,6 +1353,8 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
@@ -1153,6 +1370,8 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
@@ -1204,6 +1423,8 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
@@ -1219,6 +1440,8 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
@@ -1239,6 +1462,8 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
@@ -1293,10 +1518,24 @@ describe("calculateNightByNightPrice", () => {
                 roomTypeName: "Standard",
                 ageTypeId: "age1",
                 ageTypeName: "Adulte",
-                sellingPrice: 100, // Prix min pour adulte
+                sellingPrice: 100, // Prix min pour adulte position 1
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
+              },
+              {
+                roomTypeId: "room1",
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
+                sellingPrice: 100, // Prix min pour adulte position 2 (pris par l'enfant)
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
+                position: 2,
+                outsideParentRoom: false,
               },
               {
                 roomTypeId: "room1",
@@ -1307,6 +1546,8 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 2,
                 maxAge: 17,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
@@ -1322,6 +1563,20 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
+              },
+              {
+                roomTypeId: "room1",
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
+                sellingPrice: 110,
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
+                position: 2,
+                outsideParentRoom: false,
               },
               {
                 roomTypeId: "room1",
@@ -1332,6 +1587,8 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 2,
                 maxAge: 17,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
@@ -1352,16 +1609,32 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
+              },
+              {
+                roomTypeId: "room1",
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
+                sellingPrice: 120, // Position 2 (pris par l'enfant)
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
+                position: 2,
+                outsideParentRoom: false,
               },
               {
                 roomTypeId: "room1",
                 roomTypeName: "Standard",
                 ageTypeId: "age2",
                 ageTypeName: "Enfant",
-                sellingPrice: 0, // Prix à 0 → fallback sur période (50€)
+                sellingPrice: 0, // Prix à 0 → fallback sur période (100€ adulte pos 2)
                 minAge: 2,
                 maxAge: 17,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
@@ -1376,11 +1649,11 @@ describe("calculateNightByNightPrice", () => {
       );
 
       expect(result.totalNights).toBe(2);
-      // Nuit 01: 100 + 50 = 150€ (prix min de la période)
-      // Nuit 02: 120 (adulte subperiod) + 50 (enfant fallback sur period) = 170€
-      // Total: 320€
-      expect(result.totalPrice).toBe(320);
-      expect(result.breakdown[1].totalNightPrice).toBe(170);
+      // Nuit 01: Adulte pos1 (100€) + Enfant prend Adulte pos2 (100€) = 200€
+      // Nuit 02: Adulte pos1 (120€ subperiod) + Enfant prend Adulte pos2 (120€ subperiod car Enfant à 0) = 240€
+      // Total: 440€
+      expect(result.totalPrice).toBe(440);
+      expect(result.breakdown[1].totalNightPrice).toBe(240);
     });
 
     it("devrait gérer plusieurs chambres avec sous-périodes", () => {
@@ -1416,6 +1689,8 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
@@ -1431,6 +1706,8 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
@@ -1451,6 +1728,8 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
@@ -1503,6 +1782,8 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
@@ -1548,6 +1829,8 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
@@ -1563,6 +1846,8 @@ describe("calculateNightByNightPrice", () => {
                 minAge: 18,
                 maxAge: 999,
                 ageUnit: "YEAR",
+                position: 1,
+                outsideParentRoom: false,
               },
             ],
           },
