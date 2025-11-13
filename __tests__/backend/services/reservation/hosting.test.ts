@@ -1095,7 +1095,7 @@ describe("getReservedQuantities", () => {
 
 describe("calculateNightByNightPrice", () => {
   describe("Cas sans sous-période", () => {
-    it("devrait calculer le prix pour 3 nuits sans sous-période", () => {
+    it("devrait calculer le prix pour 3 nuits en utilisant le prix minimum des pricingDates", () => {
       const checkInDate = "2025-01-01";
       const checkOutDate = "2025-01-04"; // 3 nuits
 
@@ -1116,28 +1116,43 @@ describe("calculateNightByNightPrice", () => {
             roomPrices: [
               {
                 roomTypeId: "room1",
-                ageType: { label: "Adulte" },
-                sellingPrice: 100,
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
+                sellingPrice: 120,
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
               },
             ],
           },
           {
-            date: new Date("2025-01-02"),
+            date: new Date("2025-01-05"),
             roomPrices: [
               {
                 roomTypeId: "room1",
-                ageType: { label: "Adulte" },
-                sellingPrice: 100,
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
+                sellingPrice: 100, // Prix minimum
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
               },
             ],
           },
           {
-            date: new Date("2025-01-03"),
+            date: new Date("2025-01-10"),
             roomPrices: [
               {
                 roomTypeId: "room1",
-                ageType: { label: "Adulte" },
-                sellingPrice: 100,
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
+                sellingPrice: 150,
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
               },
             ],
           },
@@ -1152,10 +1167,11 @@ describe("calculateNightByNightPrice", () => {
       );
 
       expect(result.totalNights).toBe(3);
-      expect(result.totalPrice).toBe(600); // 2 adultes × 100€ × 3 nuits
+      expect(result.totalPrice).toBe(600); // 2 adultes × 100€ (prix min) × 3 nuits
       expect(result.breakdown).toHaveLength(3);
       expect(result.breakdown[0].sourceType).toBe("period");
       expect(result.breakdown[0].sourceName).toBe("Haute Saison");
+      expect(result.breakdown[0].totalNightPrice).toBe(200); // 2 adultes × 100€
     });
   });
 
@@ -1181,38 +1197,13 @@ describe("calculateNightByNightPrice", () => {
             roomPrices: [
               {
                 roomTypeId: "room1",
-                ageType: { label: "Adulte" },
-                sellingPrice: 100,
-              },
-            ],
-          },
-          {
-            date: new Date("2025-01-02"),
-            roomPrices: [
-              {
-                roomTypeId: "room1",
-                ageType: { label: "Adulte" },
-                sellingPrice: 100,
-              },
-            ],
-          },
-          {
-            date: new Date("2025-01-03"),
-            roomPrices: [
-              {
-                roomTypeId: "room1",
-                ageType: { label: "Adulte" },
-                sellingPrice: 100,
-              },
-            ],
-          },
-          {
-            date: new Date("2025-01-04"),
-            roomPrices: [
-              {
-                roomTypeId: "room1",
-                ageType: { label: "Adulte" },
-                sellingPrice: 100,
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
+                sellingPrice: 100, // Prix minimum parmi les pricingDates
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
               },
             ],
           },
@@ -1221,8 +1212,13 @@ describe("calculateNightByNightPrice", () => {
             roomPrices: [
               {
                 roomTypeId: "room1",
-                ageType: { label: "Adulte" },
-                sellingPrice: 100,
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
+                sellingPrice: 120,
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
               },
             ],
           },
@@ -1233,11 +1229,16 @@ describe("calculateNightByNightPrice", () => {
             name: "Vacances scolaires",
             startDate: new Date("2025-01-03"),
             endDate: new Date("2025-01-04"), // 2 nuits dans la sous-période
-            RoomPrice: [
+            roomPrices: [
               {
                 roomTypeId: "room1",
-                ageType: { label: "Adulte" },
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
                 sellingPrice: 200,
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
               },
             ],
           },
@@ -1252,9 +1253,9 @@ describe("calculateNightByNightPrice", () => {
       );
 
       expect(result.totalNights).toBe(5);
-      // Nuits 01-02: 2×100€×2 = 400€
-      // Nuits 03-04: 2×200€×2 = 800€
-      // Nuit 05: 2×100€ = 200€
+      // Nuits 01-02: 2×100€×2 = 400€ (prix min de la période)
+      // Nuits 03-04: 2×200€×2 = 800€ (sous-période)
+      // Nuit 05: 2×100€ = 200€ (prix min de la période)
       // Total: 1400€
       expect(result.totalPrice).toBe(1400);
       expect(result.breakdown).toHaveLength(5);
@@ -1289,28 +1290,48 @@ describe("calculateNightByNightPrice", () => {
             roomPrices: [
               {
                 roomTypeId: "room1",
-                ageType: { label: "Adulte" },
-                sellingPrice: 100,
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
+                sellingPrice: 100, // Prix min pour adulte
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
               },
               {
                 roomTypeId: "room1",
-                ageType: { label: "Enfant" },
-                sellingPrice: 50,
+                roomTypeName: "Standard",
+                ageTypeId: "age2",
+                ageTypeName: "Enfant",
+                sellingPrice: 50, // Prix min pour enfant
+                minAge: 2,
+                maxAge: 17,
+                ageUnit: "YEAR",
               },
             ],
           },
           {
-            date: new Date("2025-01-02"),
+            date: new Date("2025-01-05"),
             roomPrices: [
               {
                 roomTypeId: "room1",
-                ageType: { label: "Adulte" },
-                sellingPrice: 100,
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
+                sellingPrice: 110,
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
               },
               {
                 roomTypeId: "room1",
-                ageType: { label: "Enfant" },
-                sellingPrice: 50,
+                roomTypeName: "Standard",
+                ageTypeId: "age2",
+                ageTypeName: "Enfant",
+                sellingPrice: 60,
+                minAge: 2,
+                maxAge: 17,
+                ageUnit: "YEAR",
               },
             ],
           },
@@ -1321,16 +1342,26 @@ describe("calculateNightByNightPrice", () => {
             name: "Promo Enfants Gratuits",
             startDate: new Date("2025-01-02"),
             endDate: new Date("2025-01-02"),
-            RoomPrice: [
+            roomPrices: [
               {
                 roomTypeId: "room1",
-                ageType: { label: "Adulte" },
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
                 sellingPrice: 120,
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
               },
               {
                 roomTypeId: "room1",
-                ageType: { label: "Enfant" },
-                sellingPrice: 0, // Prix à 0 → fallback sur période
+                roomTypeName: "Standard",
+                ageTypeId: "age2",
+                ageTypeName: "Enfant",
+                sellingPrice: 0, // Prix à 0 → fallback sur période (50€)
+                minAge: 2,
+                maxAge: 17,
+                ageUnit: "YEAR",
               },
             ],
           },
@@ -1345,7 +1376,7 @@ describe("calculateNightByNightPrice", () => {
       );
 
       expect(result.totalNights).toBe(2);
-      // Nuit 01: 100 + 50 = 150€
+      // Nuit 01: 100 + 50 = 150€ (prix min de la période)
       // Nuit 02: 120 (adulte subperiod) + 50 (enfant fallback sur period) = 170€
       // Total: 320€
       expect(result.totalPrice).toBe(320);
@@ -1378,18 +1409,28 @@ describe("calculateNightByNightPrice", () => {
             roomPrices: [
               {
                 roomTypeId: "room1",
-                ageType: { label: "Adulte" },
-                sellingPrice: 100,
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
+                sellingPrice: 100, // Prix min
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
               },
             ],
           },
           {
-            date: new Date("2025-01-02"),
+            date: new Date("2025-01-05"),
             roomPrices: [
               {
                 roomTypeId: "room1",
-                ageType: { label: "Adulte" },
-                sellingPrice: 100,
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
+                sellingPrice: 110,
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
               },
             ],
           },
@@ -1400,11 +1441,16 @@ describe("calculateNightByNightPrice", () => {
             name: "Weekend",
             startDate: new Date("2025-01-02"),
             endDate: new Date("2025-01-02"),
-            RoomPrice: [
+            roomPrices: [
               {
                 roomTypeId: "room1",
-                ageType: { label: "Adulte" },
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
                 sellingPrice: 150,
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
               },
             ],
           },
@@ -1419,8 +1465,8 @@ describe("calculateNightByNightPrice", () => {
       );
 
       expect(result.totalNights).toBe(2);
-      // Nuit 01: (2×100) + (1×100) = 300€
-      // Nuit 02: (2×150) + (1×150) = 450€
+      // Nuit 01: (2×100) + (1×100) = 300€ (prix min de la période)
+      // Nuit 02: (2×150) + (1×150) = 450€ (sous-période)
       // Total: 750€
       expect(result.totalPrice).toBe(750);
       expect(result.breakdown[0].pricePerRoom).toEqual([200, 100]);
@@ -1450,8 +1496,13 @@ describe("calculateNightByNightPrice", () => {
             roomPrices: [
               {
                 roomTypeId: "room1",
-                ageType: { label: "Adulte" },
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
                 sellingPrice: 100,
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
               },
             ],
           },
@@ -1469,9 +1520,9 @@ describe("calculateNightByNightPrice", () => {
       expect(result.totalPrice).toBe(200);
     });
 
-    it("devrait gérer l'absence de pricingDate pour une nuit (prix = 0)", () => {
-      const checkInDate = "2025-01-01";
-      const checkOutDate = "2025-01-03"; // 2 nuits
+    it("devrait utiliser le prix minimum des pricingDates même si aucun ne correspond à une date spécifique", () => {
+      const checkInDate = "2025-01-03";
+      const checkOutDate = "2025-01-05"; // 2 nuits (03 et 04)
 
       const rooms: RoomForNightlyCalc[] = [
         {
@@ -1490,12 +1541,31 @@ describe("calculateNightByNightPrice", () => {
             roomPrices: [
               {
                 roomTypeId: "room1",
-                ageType: { label: "Adulte" },
-                sellingPrice: 100,
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
+                sellingPrice: 100, // Prix minimum
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
               },
             ],
           },
-          // Manque le 2025-01-02
+          {
+            date: new Date("2025-01-10"),
+            roomPrices: [
+              {
+                roomTypeId: "room1",
+                roomTypeName: "Standard",
+                ageTypeId: "age1",
+                ageTypeName: "Adulte",
+                sellingPrice: 150,
+                minAge: 18,
+                maxAge: 999,
+                ageUnit: "YEAR",
+              },
+            ],
+          },
         ],
       };
 
@@ -1507,9 +1577,10 @@ describe("calculateNightByNightPrice", () => {
       );
 
       expect(result.totalNights).toBe(2);
-      // Nuit 01: 200€
-      // Nuit 02: 0€ (pas de prix)
-      expect(result.totalPrice).toBe(200);
+      // Nuit 03: 2×100€ = 200€ (utilise le prix min même si la date ne correspond pas)
+      // Nuit 04: 2×100€ = 200€
+      // Total: 400€
+      expect(result.totalPrice).toBe(400);
     });
   });
 });

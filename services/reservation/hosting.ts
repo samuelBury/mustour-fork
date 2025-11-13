@@ -5,6 +5,7 @@ import {
   AvailableRoomTypeWithSource,
   RoomCombination,
   RoomInCombination,
+  RoomCombinationWithBreakdown,
 } from "@/types/reservation/hotelSearch";
 
 type RoomTypeLike = {
@@ -37,8 +38,13 @@ export interface PricingDateForNightlyCalc {
   date: Date;
   roomPrices: Array<{
     roomTypeId: string;
-    ageType: { label: string };
+    roomTypeName: string;
+    ageTypeId: string;
+    ageTypeName: string;
     sellingPrice: number;
+    minAge: number;
+    maxAge: number;
+    ageUnit: string;
   }>;
 }
 
@@ -47,10 +53,15 @@ export interface SubPeriodForNightlyCalc {
   name: string;
   startDate: Date;
   endDate: Date;
-  RoomPrice: Array<{
+  roomPrices: Array<{
     roomTypeId: string;
-    ageType: { label: string };
+    roomTypeName: string;
+    ageTypeId: string;
+    ageTypeName: string;
     sellingPrice: number;
+    minAge: number;
+    maxAge: number;
+    ageUnit: string;
   }>;
 }
 
@@ -65,7 +76,7 @@ export interface NightlyPriceResult {
   totalPrice: number;
   totalNights: number;
   breakdown: Array<{
-    night: string;
+    date: string;
     pricePerRoom: number[];
     totalNightPrice: number;
     sourceType: "period" | "subperiod";
@@ -160,6 +171,35 @@ export function calculateNightByNightPrice(
   console.log(`\n🌙 ===== CALCUL NUIT PAR NUIT =====`);
   console.log(`📅 CheckIn: ${checkInDate}, CheckOut: ${checkOutDate}`);
 
+  // 1. Calculate base period prices (minimum from all pricingDates)
+  const basePeriodPrices = new Map<string, Map<string, number>>();
+
+  console.log(
+    `\n💰 Calcul des prix de base de la période (minimum par roomType/ageType):`
+  );
+  period.pricingDates.forEach((pd) => {
+    pd.roomPrices.forEach((rp) => {
+      if (!basePeriodPrices.has(rp.roomTypeId)) {
+        basePeriodPrices.set(rp.roomTypeId, new Map());
+      }
+      const roomPrices = basePeriodPrices.get(rp.roomTypeId)!;
+      const currentMin = roomPrices.get(rp.ageTypeName) ?? Infinity;
+
+      if (rp.sellingPrice < currentMin) {
+        roomPrices.set(rp.ageTypeName, rp.sellingPrice);
+        console.log(
+          `  ${rp.roomTypeName} (${rp.roomTypeId.substring(0, 8)}...) - ${
+            rp.ageTypeName
+          }: ${rp.sellingPrice}€ (nouveau min)`
+        );
+      }
+    });
+  });
+
+  console.log(
+    `\n✅ Prix de base calculés pour ${basePeriodPrices.size} type(s) de chambre`
+  );
+
   let currentDate = new Date(checkIn);
   let nightCount = 0;
 
@@ -167,38 +207,52 @@ export function calculateNightByNightPrice(
     nightCount++;
     const nightISO = currentDate.toISOString().split("T")[0];
 
-    // 1. Find applicable sub-period for this night
+    // 2. Find applicable sub-period for this night
     const applicableSubPeriod = period.subPeriods?.find(
       (sp) => currentDate >= sp.startDate && currentDate <= sp.endDate
     );
 
-    // 2. Get prices for this night
+    // 3. Get prices for this night
     let sourceName: string;
     let sourceType: "period" | "subperiod";
     const pricesForNight = new Map<string, Map<string, number>>();
 
-    // Always load period prices first (for fallback)
-    const pricingDate = period.pricingDates.find(
-      (pd) => pd.date.toISOString().split("T")[0] === nightISO
-    );
+    console.log(`  🔍 Recherche prix pour ${nightISO}:`);
 
-    if (pricingDate) {
-      pricingDate.roomPrices.forEach((rp) => {
-        if (!pricesForNight.has(rp.roomTypeId)) {
-          pricesForNight.set(rp.roomTypeId, new Map());
-        }
-        pricesForNight
-          .get(rp.roomTypeId)!
-          .set(rp.ageType.label, rp.sellingPrice);
+    // Always start with base period prices
+    basePeriodPrices.forEach((ageTypePrices, roomTypeId) => {
+      const roomPricesMap = new Map<string, number>();
+      ageTypePrices.forEach((price, ageTypeName) => {
+        roomPricesMap.set(ageTypeName, price);
       });
-    }
+      pricesForNight.set(roomTypeId, roomPricesMap);
+    });
 
-    // If sub-period applies, override with its prices (except if 0 or null)
+    // If sub-period applies, override with its prices (except if 0)
     if (applicableSubPeriod) {
-      sourceName = applicableSubPeriod.name;
+      console.log(
+        `  📌 Sous-période applicable: ${
+          applicableSubPeriod.name || "UNDEFINED NAME"
+        }`
+      );
+      console.log(`     ID: ${applicableSubPeriod.id}`);
+      console.log(
+        `     Nombre de roomPrices: ${applicableSubPeriod.roomPrices.length}`
+      );
+
+      sourceName =
+        applicableSubPeriod.name ||
+        `SubPeriod-${applicableSubPeriod.id.substring(0, 8)}`;
       sourceType = "subperiod";
 
-      applicableSubPeriod.RoomPrice.forEach((rp) => {
+      applicableSubPeriod.roomPrices.forEach((rp) => {
+        console.log(
+          `       RoomType: ${rp.roomTypeId.substring(0, 8)}..., ${
+            rp.ageTypeName
+          }: ${rp.sellingPrice}€ ${
+            rp.sellingPrice > 0 ? "(override)" : "(skip - fallback)"
+          }`
+        );
         if (!pricesForNight.has(rp.roomTypeId)) {
           pricesForNight.set(rp.roomTypeId, new Map());
         }
@@ -207,20 +261,36 @@ export function calculateNightByNightPrice(
         if (rp.sellingPrice > 0) {
           pricesForNight
             .get(rp.roomTypeId)!
-            .set(rp.ageType.label, rp.sellingPrice);
+            .set(rp.ageTypeName, rp.sellingPrice);
         }
       });
     } else {
       sourceName = period.name;
       sourceType = "period";
+      console.log(`     Utilisation des prix de base de la période`);
     }
 
     // 3. Calculate price for each room this night
     const pricePerRoom: number[] = [];
     let totalNightPrice = 0;
 
-    rooms.forEach((room) => {
+    console.log(`  💰 Calcul du prix pour ${rooms.length} chambre(s):`);
+    console.log(
+      `     Keys disponibles dans pricesForNight: [${Array.from(
+        pricesForNight.keys()
+      )
+        .map((k) => k.substring(0, 8))
+        .join(", ")}]`
+    );
+
+    rooms.forEach((room, idx) => {
+      console.log(
+        `     Chambre ${
+          idx + 1
+        } - Recherche prix pour roomId: ${room.roomId.substring(0, 8)}...`
+      );
       const roomPriceMap = pricesForNight.get(room.roomId) || new Map();
+      console.log(`       Prix trouvés: ${roomPriceMap.size} type(s) d'âge`);
 
       const pricesForCalc = [
         {
@@ -237,13 +307,17 @@ export function calculateNightByNightPrice(
         },
       ];
 
+      console.log(
+        `       Adulte: ${pricesForCalc[0].sellingPrice}€, Enfant: ${pricesForCalc[1].sellingPrice}€, Bébé: ${pricesForCalc[2].sellingPrice}€`
+      );
+
       const roomPrice = calculatePriceForGuests(pricesForCalc, room.guests);
       pricePerRoom.push(roomPrice);
       totalNightPrice += roomPrice;
     });
 
     breakdown.push({
-      night: nightISO,
+      date: nightISO,
       pricePerRoom,
       totalNightPrice,
       sourceType,
@@ -746,6 +820,200 @@ export const hotelSearchService = {
 
           if (globalRoomPool.length === 0 || bestCombinations.length === 0)
             return null;
+
+          // Calculate night-by-night pricing for all combinations
+          if (bestCombinations.length > 0) {
+            console.log(
+              "\n🌙 ===== CALCUL DU PRIX NUIT PAR NUIT POUR TOUTES LES COMBINAISONS ====="
+            );
+
+            // Transform period to PeriodForNightlyCalc format (once for all combinations)
+            // First, create a map of roomTypeId -> roomTypeName from roomAvailabilities
+            const roomTypeNameMap = new Map<string, string>();
+            period.pricingDates.forEach((pd) => {
+              pd.roomAvailabilities?.forEach((ra) => {
+                if (ra.roomType?.id && ra.roomType?.name) {
+                  roomTypeNameMap.set(ra.roomType.id, ra.roomType.name);
+                }
+              });
+            });
+
+            const periodForNightlyCalc: PeriodForNightlyCalc = {
+              id: period.id,
+              name: period.name,
+              pricingDates: period.pricingDates.map((pd) => ({
+                date: pd.date,
+                roomPrices: pd.roomPrices
+                  .filter((rp) => rp.pricingType === "SALE")
+                  .map((rp) => ({
+                    roomTypeId: rp.roomTypeId,
+                    roomTypeName:
+                      roomTypeNameMap.get(rp.roomTypeId) ||
+                      `Room-${rp.roomTypeId.substring(0, 8)}`,
+                    ageTypeId: rp.ageType?.id || "",
+                    ageTypeName: rp.ageType?.label || "Unknown",
+                    sellingPrice: rp.sellingPrice || 0,
+                    minAge: rp.ageType?.minAge || 0,
+                    maxAge: rp.ageType?.maxAge || 999,
+                    ageUnit: rp.ageType?.ageUnit || "YEAR",
+                  })),
+              })),
+              subPeriods: ((period as any).subPeriods || []).map((sp: any) => ({
+                id: sp.id,
+                name: sp.name,
+                startDate: sp.startDate,
+                endDate: sp.endDate,
+                roomPrices: (sp.RoomPrice || [])
+                  .filter((rp: any) => rp.pricingType === "SALE")
+                  .map((rp: any) => ({
+                    roomTypeId: rp.roomTypeId || "",
+                    roomTypeName: rp.roomType?.name || "Unknown",
+                    ageTypeId: rp.ageTypeId || "",
+                    ageTypeName: rp.ageType?.label || "Unknown",
+                    sellingPrice: rp.sellingPrice || 0,
+                    minAge: rp.ageType?.minAge || 0,
+                    maxAge: rp.ageType?.maxAge || 999,
+                    ageUnit: rp.ageType?.ageUnit || "YEAR",
+                  })),
+              })),
+            };
+
+            console.log(
+              `📊 Période préparée: ${periodForNightlyCalc.name} avec ${
+                periodForNightlyCalc.pricingDates.length
+              } pricingDate(s) et ${
+                periodForNightlyCalc.subPeriods?.length || 0
+              } sous-période(s)`
+            );
+
+            // Detailed logs for debugging (only once)
+            console.log(`\n📋 Détail des pricingDates:`);
+            periodForNightlyCalc.pricingDates.slice(0, 5).forEach((pd) => {
+              console.log(`  Date: ${pd.date.toISOString().split("T")[0]}`);
+              console.log(`    RoomPrices: ${pd.roomPrices.length} entrée(s)`);
+              pd.roomPrices.forEach((rp) => {
+                console.log(
+                  `      ${rp.roomTypeName} (${rp.roomTypeId.substring(
+                    0,
+                    8
+                  )}...) - ${rp.ageTypeName}: ${rp.sellingPrice}€`
+                );
+              });
+            });
+            if (periodForNightlyCalc.pricingDates.length > 5) {
+              console.log(
+                `  ... et ${
+                  periodForNightlyCalc.pricingDates.length - 5
+                } autre(s) date(s)`
+              );
+            }
+
+            console.log(`\n📋 Détail des subPeriods:`);
+            periodForNightlyCalc.subPeriods?.forEach((sp) => {
+              console.log(
+                `  SubPeriod: ${sp.name || "UNDEFINED"} (${sp.id.substring(
+                  0,
+                  8
+                )}...)`
+              );
+              console.log(
+                `    Dates: ${sp.startDate.toISOString().split("T")[0]} → ${
+                  sp.endDate.toISOString().split("T")[0]
+                }`
+              );
+              console.log(`    RoomPrices: ${sp.roomPrices.length} entrée(s)`);
+              sp.roomPrices.forEach((rp) => {
+                console.log(
+                  `      ${rp.roomTypeName} (${rp.roomTypeId.substring(
+                    0,
+                    8
+                  )}...) - ${rp.ageTypeName}: ${rp.sellingPrice}€`
+                );
+              });
+            });
+
+            // Calculate night-by-night for each combination
+            const enrichedCombinations: RoomCombinationWithBreakdown[] = [];
+
+            for (let i = 0; i < bestCombinations.length; i++) {
+              const combo = bestCombinations[i];
+              console.log(
+                `\n🔄 Calcul pour combinaison ${i + 1}/${
+                  bestCombinations.length
+                }`
+              );
+
+              try {
+                // Prepare rooms for night-by-night calculation
+                // Each room in combo corresponds to the same index in the request
+                const roomsForNightlyCalc: RoomForNightlyCalc[] =
+                  combo.rooms.map((assignedRoom, index) => ({
+                    roomId: assignedRoom.roomId,
+                    capacity: assignedRoom.capacity,
+                    guests: {
+                      adults: rooms[index]?.adults || 0,
+                      childrens: rooms[index]?.childrens || 0,
+                      babies: rooms[index]?.babies || 0,
+                    },
+                  }));
+
+                // Call night-by-night calculation
+                const nightlyResult = calculateNightByNightPrice(
+                  checkInDate,
+                  checkOutDate,
+                  roomsForNightlyCalc,
+                  periodForNightlyCalc
+                );
+
+                console.log(
+                  `✅ Calcul terminé: ${nightlyResult.totalPrice}€ pour ${nightlyResult.totalNights} nuit(s)`
+                );
+
+                // Enrich combination with night-by-night breakdown
+                const enrichedCombo: RoomCombinationWithBreakdown = {
+                  ...combo,
+                  totalPrice: nightlyResult.totalPrice,
+                  nightlyBreakdown: nightlyResult.breakdown,
+                  totalNights: nightlyResult.totalNights,
+                };
+
+                enrichedCombinations.push(enrichedCombo);
+              } catch (error) {
+                console.error(
+                  `❌ Erreur lors du calcul pour combinaison ${i + 1}:`,
+                  error
+                );
+                // Keep original combination if calculation fails
+                enrichedCombinations.push(
+                  combo as RoomCombinationWithBreakdown
+                );
+              }
+            }
+
+            // Re-sort combinations by the new totalPrice (from night-by-night calculation)
+            enrichedCombinations.sort((a, b) => {
+              // Priority 1: total price ascending (cheapest first)
+              if (Math.abs(a.totalPrice - b.totalPrice) > 0.01) {
+                return a.totalPrice - b.totalPrice;
+              }
+              // Priority 2: efficiency descending (less waste)
+              return b.efficiency - a.efficiency;
+            });
+
+            console.log(
+              `\n🔄 Re-tri des combinaisons après calcul nuit par nuit`
+            );
+            console.log(
+              `🏆 Meilleure combinaison finale: ${enrichedCombinations[0].totalPrice}€`
+            );
+
+            // Replace bestCombinations with enriched and re-sorted combinations
+            bestCombinations.splice(
+              0,
+              bestCombinations.length,
+              ...enrichedCombinations
+            );
+          }
 
           // Create purchaseDates structure for frontend compatibility
           const purchaseDates = [
