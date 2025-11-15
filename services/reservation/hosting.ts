@@ -6,6 +6,7 @@ import {
   RoomCombination,
   RoomInCombination,
   RoomCombinationWithBreakdown,
+  RoomDetail,
 } from "@/types/reservation/hotelSearch";
 
 type RoomTypeLike = {
@@ -79,18 +80,6 @@ export interface PeriodForNightlyCalc {
   subPeriods?: SubPeriodForNightlyCalc[];
 }
 
-export interface AgeTypeDetail {
-  ageTypeName: string;
-  ageTypeId: string;
-  quantity: number;
-  unitPrice: number;
-  minAge: number;
-  maxAge: number;
-  ageUnit: string;
-  outsideParentRoom: boolean;
-  totalPrice: number;
-  position: number;
-}
 
 export interface NightlyPriceResult {
   totalPrice: number;
@@ -101,7 +90,7 @@ export interface NightlyPriceResult {
     totalNightPrice: number;
     sourceType: "period" | "subperiod";
     sourceName: string;
-    ageTypeDetails: AgeTypeDetail[];
+    roomDetails: RoomDetail[];
   }>;
 }
 
@@ -637,22 +626,24 @@ export function calculateNightByNightPrice(
     const pricePerRoom: number[] = [];
     let totalNightPrice = 0;
 
-    // New: Aggregate age type details across all rooms
-    const ageTypeAggregation = new Map<
-      string,
-      {
+    // Store detailed room information with occupants
+    const roomDetails: Array<{
+      roomIndex: number;
+      roomId: string;
+      roomName: string;
+      roomPrice: number;
+      occupants: Array<{
         ageTypeId: string;
         ageTypeName: string;
+        quantity: number;
+        unitPrice: number;
+        position: number;
         minAge: number;
         maxAge: number;
         ageUnit: string;
         outsideParentRoom: boolean;
-        quantity: number;
-        totalPrice: number;
-        prices: number[];
-        positions: number[];
-      }
-    >();
+      }>;
+    }> = [];
 
     console.log(`  💰 Calcul du prix pour ${rooms.length} chambre(s):`);
     console.log(
@@ -693,56 +684,82 @@ export function calculateNightByNightPrice(
       pricePerRoom.push(result.total);
       totalNightPrice += result.total;
 
-      // Aggregate age type details
-      result.details.forEach((detail) => {
-        const key = `${detail.ageTypeId || detail.ageTypeName}-pos${
-          detail.position
-        }`;
+      // NEW: Build roomDetails with occupants for this specific room
+      const occupantsMap = new Map<
+        string,
+        {
+          ageTypeId: string;
+          ageTypeName: string;
+          quantity: number;
+          unitPrice: number;
+          totalPrice: number;
+          position: number;
+          minAge: number;
+          maxAge: number;
+          ageUnit: string;
+          outsideParentRoom: boolean;
+        }
+      >();
 
-        if (!ageTypeAggregation.has(key)) {
-          ageTypeAggregation.set(key, {
+      // Group occupants by ageTypeId for this room
+      result.details.forEach((detail) => {
+        const key = detail.ageTypeId || detail.ageTypeName;
+
+        if (!occupantsMap.has(key)) {
+          occupantsMap.set(key, {
             ageTypeId: detail.ageTypeId,
             ageTypeName: detail.ageTypeName,
+            quantity: 0,
+            unitPrice: detail.price,
+            totalPrice: 0,
+            position: detail.position,
             minAge: detail.minAge,
             maxAge: detail.maxAge,
             ageUnit: detail.ageUnit,
             outsideParentRoom: detail.outsideParentRoom,
-            quantity: 0,
-            totalPrice: 0,
-            prices: [],
-            positions: [],
           });
         }
 
-        const agg = ageTypeAggregation.get(key)!;
-        agg.quantity += 1;
-        agg.totalPrice += detail.price;
-        agg.prices.push(detail.price);
-        agg.positions.push(detail.position);
+        const occupant = occupantsMap.get(key)!;
+        occupant.quantity += 1;
+        occupant.totalPrice += detail.price;
+      });
+
+      // Get room name from pricesForNight (extract from ageTypeData metadata)
+      // The room name can be extracted from roomTypeName in the pricing data
+      let roomName = `Room-${room.roomId.substring(0, 8)}`;
+
+      // Try to find room name from the period's pricingDates
+      for (const pd of period.pricingDates) {
+        const roomPrice = pd.roomPrices.find(
+          (rp) => rp.roomTypeId === room.roomId
+        );
+        if (roomPrice?.roomTypeName) {
+          roomName = roomPrice.roomTypeName;
+          break;
+        }
+      }
+
+      roomDetails.push({
+        roomIndex: idx,
+        roomId: room.roomId,
+        roomName,
+        roomPrice: result.total,
+        occupants: Array.from(occupantsMap.values())
+          .map((occ) => ({
+            ageTypeId: occ.ageTypeId,
+            ageTypeName: occ.ageTypeName,
+            quantity: occ.quantity,
+            unitPrice: occ.unitPrice,
+            position: occ.position,
+            minAge: occ.minAge,
+            maxAge: occ.maxAge,
+            ageUnit: occ.ageUnit,
+            outsideParentRoom: occ.outsideParentRoom,
+          }))
+          .sort((a, b) => a.position - b.position),
       });
     });
-
-    // Convert aggregation to final format
-    const ageTypeDetails: AgeTypeDetail[] = Array.from(
-      ageTypeAggregation.values()
-    )
-      .map((agg) => ({
-        ageTypeId: agg.ageTypeId,
-        ageTypeName: agg.ageTypeName,
-        quantity: agg.quantity,
-        unitPrice: agg.prices.length > 0 ? agg.prices[0] : 0, // Price of first position
-        totalPrice: agg.totalPrice,
-        minAge: agg.minAge,
-        maxAge: agg.maxAge,
-        ageUnit: agg.ageUnit,
-        outsideParentRoom: agg.outsideParentRoom,
-        position: agg.positions.length > 0 ? Math.min(...agg.positions) : 1,
-      }))
-      // Sort by position then by name
-      .sort((a, b) => {
-        if (a.position !== b.position) return a.position - b.position;
-        return a.ageTypeName.localeCompare(b.ageTypeName);
-      });
 
     breakdown.push({
       date: nightISO,
@@ -750,7 +767,7 @@ export function calculateNightByNightPrice(
       totalNightPrice,
       sourceType,
       sourceName,
-      ageTypeDetails,
+      roomDetails,
     });
 
     totalPrice += totalNightPrice;

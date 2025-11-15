@@ -1,13 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Building, Star, MapPin } from "lucide-react";
 import BlockTitle from "@/components/BlockTitle";
 import {
-  HotelRoomConfig,
   HotelSearchResponse,
   HotelSearchResult,
-  RoomInCombination,
 } from "@/types/reservation/hotelSearch";
 
 interface HotelResultsProps {
@@ -15,7 +13,6 @@ interface HotelResultsProps {
   isLoading: boolean;
   checkInDate: string;
   checkOutDate: string;
-  searchedRooms?: HotelRoomConfig[];
 }
 
 const HotelResults = ({
@@ -23,7 +20,6 @@ const HotelResults = ({
   isLoading,
   checkInDate,
   checkOutDate,
-  searchedRooms,
 }: HotelResultsProps) => {
   const [selectedCombination, setSelectedCombination] = useState<
     Record<string, number>
@@ -60,95 +56,38 @@ const HotelResults = ({
     }));
   };
 
-  // Fonction pour calculer le prix moyen par nuit pour une personne depuis nightlyBreakdown
-  const getAveragePriceForPerson = (
+  // Fonction pour calculer le prix moyen par nuit pour un occupant depuis roomDetails
+  const getAveragePriceForOccupant = (
     nightlyBreakdown: HotelSearchResult["periods"][0]["purchaseDates"][0]["bestCombinations"][0]["nightlyBreakdown"],
-    person: {
-      type: string;
-      age?: number;
-      position: number;
-      label: string;
-    }
+    roomIndex: number,
+    occupantAgeTypeId: string,
+    occupantPosition: number
   ): number => {
     if (!nightlyBreakdown || nightlyBreakdown.length === 0) return 0;
 
     let totalPrice = 0;
     const numberOfNights = nightlyBreakdown.length;
 
-    // Déterminer l'âge et l'unité d'âge de la personne
-    const personAge = person.age || 0;
-    // Les adultes n'ont pas d'âge spécifié, on utilise un âge adulte par défaut
-    const effectiveAge = person.type === "adult" ? 30 : personAge;
-    // Les bébés sont en mois, les autres en années
-    const ageUnit = person.type === "baby" ? "MONTHS" : "YEARS";
-
     // Parcourir chaque nuit
     nightlyBreakdown.forEach((night) => {
-      if (!night.ageTypeDetails) return;
+      const roomDetail = night.roomDetails?.[roomIndex];
+      if (!roomDetail) return;
 
-      // Trouver l'ageTypeDetail qui correspond à cette personne
-      const matchingAgeType = night.ageTypeDetails.find((atd) => {
-        // Vérifier la position
-        if (atd.position !== person.position) return false;
+      // Trouver l'occupant correspondant dans cette chambre
+      const matchingOccupant = roomDetail.occupants.find(
+        (occ) =>
+          occ.ageTypeId === occupantAgeTypeId &&
+          occ.position === occupantPosition
+      );
 
-        // Vérifier que l'âge de la personne est dans la tranche d'âge
-        if (effectiveAge < atd.minAge || effectiveAge > atd.maxAge)
-          return false;
-
-        // Vérifier l'unité d'âge
-        if (atd.ageUnit !== ageUnit) return false;
-
-        return true;
-      });
-
-      if (matchingAgeType) {
-        totalPrice += matchingAgeType.unitPrice;
+      if (matchingOccupant) {
+        totalPrice += matchingOccupant.unitPrice;
       }
     });
 
     // Retourner le prix moyen par nuit
     return numberOfNights > 0 ? totalPrice / numberOfNights : 0;
   };
-
-  const ageColumns: Array<{
-    type: string;
-    label: string;
-    age?: number;
-    position: number;
-  }> = [];
-  if (searchedRooms && searchedRooms.length > 0) {
-    searchedRooms.forEach((room: HotelRoomConfig) => {
-      for (let i = 0; i < room.adults; i++) {
-        ageColumns.push({
-          type: "adult",
-          position: i + 1,
-          label: `Adulte ${
-            ageColumns.filter((c) => c.type === "adult").length + 1
-          }`,
-        });
-      }
-      for (let i = 0; i < room.childrens; i++) {
-        ageColumns.push({
-          type: "child",
-          age: room.childrenAges[i],
-          position: i + 1,
-          label: `Enfant ${
-            ageColumns.filter((c) => c.type === "child").length + 1
-          }`,
-        });
-      }
-      for (let i = 0; i < room.babies; i++) {
-        ageColumns.push({
-          type: "baby",
-          age: room.babiesAges[i],
-          position: i + 1,
-          label: `Bébé ${
-            ageColumns.filter((c) => c.type === "baby").length + 1
-          }`,
-        });
-      }
-    });
-  }
 
   return (
     <div className="mt-6 space-y-4">
@@ -246,93 +185,131 @@ const HotelResults = ({
                       </div>
 
                       {/* Tableau des chambres de cette combinaison */}
-                      <div className="overflow-x-auto">
-                        <table className="w-full border-collapse bg-white">
-                          <thead>
-                            <tr className="bg-gray-100">
-                              <th className="border p-3 text-left font-semibold">
-                                Chambres
-                              </th>
-                              {ageColumns.map((column, index) => (
-                                <th
-                                  key={index}
-                                  className="border p-3 text-center font-semibold"
-                                >
-                                  {column.label}
-                                </th>
-                              ))}
-                              <th className="border p-3 text-center font-bold">
-                                TOTAL
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {combination.rooms.map((room, roomIndex) => {
-                              let rowTotal = 0;
+                      <div className="space-y-4">
+                        {combination.rooms.map((room, roomIndex) => {
+                          // Extraire les occupants de cette chambre depuis le premier nightlyBreakdown
+                          const firstNight = combination.nightlyBreakdown?.[0];
+                          const roomDetail =
+                            firstNight?.roomDetails?.[roomIndex];
 
-                              return (
-                                <tr
-                                  key={roomIndex}
-                                  className="hover:bg-gray-50"
-                                >
-                                  <td className="border p-3 font-medium">
-                                    {room.roomName}
-                                    {room.capacity && (
-                                      <span className="ml-2 text-sm text-gray-500">
-                                        (Capacité: {room.capacity})
-                                      </span>
-                                    )}
-                                  </td>
-                                  {ageColumns.map((column, colIndex) => {
-                                    const averagePricePerNight =
-                                      getAveragePriceForPerson(
-                                        combination.nightlyBreakdown,
-                                        column
-                                      );
-                                    const totalPrice =
-                                      averagePricePerNight * totalNights;
-                                    rowTotal += totalPrice;
-
-                                    return (
-                                      <td
-                                        key={colIndex}
-                                        className="border p-3 text-center"
-                                      >
-                                        {averagePricePerNight > 0 ? (
-                                          <span>
-                                            {averagePricePerNight.toFixed(2)}€ ×{" "}
-                                            {totalNights} ={" "}
-                                            {totalNights * averagePricePerNight}
-                                            €
-                                          </span>
-                                        ) : (
-                                          <span className="text-gray-400">
-                                            -
-                                          </span>
-                                        )}
-                                      </td>
-                                    );
-                                  })}
-                                  <td className="border p-3 text-center font-semibold">
-                                    {rowTotal}€
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                            {/* Ligne de total de la combinaison */}
-                            <tr className="bg-gray-100 font-bold border-t-2 border-gray-400">
-                              <td
-                                className="border p-3"
-                                colSpan={ageColumns.length + 1}
+                          if (!roomDetail) {
+                            return (
+                              <div
+                                key={roomIndex}
+                                className="p-3 border rounded bg-red-50"
                               >
-                                TOTAL COMBINAISON {comboIndex + 1}
-                              </td>
-                              <td className="border p-3 text-center text-lg text-blue-600">
-                                {combination.totalPrice}€
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
+                                <p className="text-red-600">
+                                  Erreur: Impossible de charger les détails de
+                                  la chambre {roomIndex + 1}
+                                </p>
+                              </div>
+                            );
+                          }
+
+                          const roomOccupants = roomDetail.occupants;
+
+                          // Alterner les couleurs de fond pour chaque chambre
+
+                          const headerBgColor =
+                            roomIndex % 2 === 0
+                              ? "bg-blue-200"
+                              : "bg-indigo-200";
+
+                          return (
+                            <div
+                              key={roomIndex}
+                              className="border rounded-lg overflow-hidden"
+                            >
+                              <div className="overflow-x-auto">
+                                <table className={`w-full border-collapse `}>
+                                  <thead>
+                                    <tr className={headerBgColor}>
+                                      <th className="border p-3 text-left font-semibold">
+                                        Chambre
+                                      </th>
+                                      {roomOccupants.map((occupant, idx) => (
+                                        <th
+                                          key={idx}
+                                          className="border p-3 text-center font-semibold"
+                                        >
+                                          {occupant.ageTypeName} {idx + 1}
+                                        </th>
+                                      ))}
+                                      <th className="border p-3 text-center font-bold">
+                                        TOTAL
+                                      </th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    <tr className="hover:bg-gray-50">
+                                      <td className="border p-3 font-medium">
+                                        {room.roomName}{" "}
+                                        <span className="text-xs text-gray-500">
+                                          ({room.capacity} personnes)
+                                        </span>
+                                      </td>
+
+                                      {roomOccupants.map((occupant, idx) => {
+                                        const avgPrice =
+                                          getAveragePriceForOccupant(
+                                            combination.nightlyBreakdown,
+                                            roomIndex,
+                                            occupant.ageTypeId,
+                                            occupant.position
+                                          );
+                                        const totalPrice =
+                                          avgPrice * totalNights;
+
+                                        return (
+                                          <td
+                                            key={idx}
+                                            className="border p-3 text-center"
+                                          >
+                                            {avgPrice > 0 ? (
+                                              <span>
+                                                {avgPrice.toFixed(2)}€ ×{" "}
+                                                {totalNights} ={" "}
+                                                {totalPrice.toFixed(2)}€
+                                              </span>
+                                            ) : (
+                                              <span className="text-gray-400">
+                                                -
+                                              </span>
+                                            )}
+                                          </td>
+                                        );
+                                      })}
+
+                                      <td className="border p-3 text-center font-semibold">
+                                        {roomOccupants
+                                          .reduce((sum, occ) => {
+                                            const avgPrice =
+                                              getAveragePriceForOccupant(
+                                                combination.nightlyBreakdown,
+                                                roomIndex,
+                                                occ.ageTypeId,
+                                                occ.position
+                                              );
+                                            return sum + avgPrice * totalNights;
+                                          }, 0)
+                                          .toFixed(2)}
+                                        €
+                                      </td>
+                                    </tr>
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          );
+                        })}
+
+                        {/* Ligne de total de la combinaison */}
+                        <div className="mt-4 p-3 bg-gray-100 rounded-lg font-bold flex justify-between items-center border-t-2 border-gray-400">
+                          <span>TOTAL COMBINAISON {comboIndex + 1}</span>
+                          <span className="text-lg text-blue-600">
+                            {combination.totalPrice}€
+                          </span>
+                        </div>
                       </div>
                     </div>
                   );

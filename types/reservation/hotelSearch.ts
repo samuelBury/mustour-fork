@@ -162,15 +162,26 @@ export interface AvailableRoomTypeWithSourceAndSubPeriod
   sourceSubPeriodEndDate?: string; // ISO date string
 }
 
-// Age type detail for nightly breakdown
-export interface AgeTypeDetail {
+// Occupant detail for a specific room
+export interface OccupantDetail {
   ageTypeId: string;
   ageTypeName: string;
+  quantity: number;
   unitPrice: number;
+  position: number;
   minAge: number;
   maxAge: number;
   ageUnit: string;
-  position: number;
+  outsideParentRoom: boolean;
+}
+
+// Room detail for nightly breakdown (showing occupants per room)
+export interface RoomDetail {
+  roomIndex: number; // Index of the room (0, 1, 2...)
+  roomId: string; // Room type ID
+  roomName: string; // Room type name
+  roomPrice: number; // Total price for this room this night
+  occupants: OccupantDetail[]; // List of occupants in this room
 }
 
 // Nightly price breakdown for displaying to users
@@ -180,7 +191,7 @@ export interface NightlyPriceBreakdown {
   totalNightPrice: number; // Total price for all rooms this night
   sourceType: "period" | "subperiod"; // Whether price comes from main period or sub-period
   sourceName?: string; // Name of the period/sub-period
-  ageTypeDetails?: AgeTypeDetail[]; // Age type details per room
+  roomDetails: RoomDetail[]; // Detailed breakdown by room with occupants
 }
 
 // Room combination with night-by-night breakdown

@@ -205,7 +205,6 @@ const HotelSearchBlock = ({
           isLoading={isLoading}
           checkInDate={checkInDate}
           checkOutDate={checkOutDate}
-          searchedRooms={rooms}
         />
       )}
     </>
