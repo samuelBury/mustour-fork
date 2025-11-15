@@ -84,6 +84,10 @@ export interface AgeTypeDetail {
   ageTypeId: string;
   quantity: number;
   unitPrice: number;
+  minAge: number;
+  maxAge: number;
+  ageUnit: string;
+  outsideParentRoom: boolean;
   totalPrice: number;
   position: number;
 }
@@ -106,6 +110,10 @@ export interface GuestPriceDetail {
   ageTypeName: string;
   price: number;
   position: number;
+  minAge: number;
+  maxAge: number;
+  ageUnit: string;
+  outsideParentRoom: boolean;
 }
 
 export function roomTypeCapacity(roomType: RoomTypeLike) {
@@ -146,6 +154,7 @@ interface AgeTypeWithPrices {
   minAge: number;
   maxAge: number;
   ageUnit: string; // "YEARS" or "MONTHS"
+  outsideParentRoom: boolean;
   prices: Array<{
     price: number;
     position: number;
@@ -311,7 +320,11 @@ export function calculatePriceForGuests(
           ageTypeId: ageType.ageTypeId,
           ageTypeName: ageType.ageTypeName,
           price,
-          position: positionUsed
+          position: positionUsed,
+          minAge: ageType.minAge,
+          maxAge: ageType.maxAge,
+          ageUnit: ageType.ageUnit,
+          outsideParentRoom: ageType.outsideParentRoom,
         });
       }
     }
@@ -340,7 +353,11 @@ export function calculatePriceForGuests(
         ageTypeId: adultLikeType.ageTypeId,
         ageTypeName: adultLikeType.ageTypeName,
         price,
-        position: nextAdultPosition
+        position: nextAdultPosition,
+        minAge: adultLikeType.minAge,
+        maxAge: adultLikeType.maxAge,
+        ageUnit: adultLikeType.ageUnit,
+        outsideParentRoom: adultLikeType.outsideParentRoom,
       });
       nextAdultPosition++;
     }
@@ -366,7 +383,11 @@ export function calculatePriceForGuests(
           ageTypeId: ageType.ageTypeId,
           ageTypeName: ageType.ageTypeName,
           price,
-          position: nextAdultPosition
+          position: nextAdultPosition,
+          minAge: ageType.minAge,
+          maxAge: ageType.maxAge,
+          ageUnit: ageType.ageUnit,
+          outsideParentRoom: ageType.outsideParentRoom,
         });
         nextAdultPosition++;
         guestsProcessed++;
@@ -388,7 +409,11 @@ export function calculatePriceForGuests(
           ageTypeId: ageType.ageTypeId,
           ageTypeName: ageType.ageTypeName,
           price,
-          position: nextOwnPosition
+          position: nextOwnPosition,
+          minAge: ageType.minAge,
+          maxAge: ageType.maxAge,
+          ageUnit: ageType.ageUnit,
+          outsideParentRoom: ageType.outsideParentRoom,
         });
         nextOwnPosition++;
         guestsProcessed++;
@@ -396,9 +421,9 @@ export function calculatePriceForGuests(
     }
   }
 
-  const detailsSummary = details.map(d =>
-    `${d.ageTypeName}:${d.price}€`
-  ).join(" + ");
+  const detailsSummary = details
+    .map((d) => `${d.ageTypeName}:${d.price}€`)
+    .join(" + ");
   console.log(`      💵 Calcul prix: ${detailsSummary} = ${total}€`);
 
   return { total, details };
@@ -450,6 +475,7 @@ export function calculateNightByNightPrice(
           minAge: rp.minAge,
           maxAge: rp.maxAge,
           ageUnit: rp.ageUnit,
+          outsideParentRoom: rp.outsideParentRoom,
           prices: [],
         });
       }
@@ -561,6 +587,7 @@ export function calculateNightByNightPrice(
             minAge: rp.minAge,
             maxAge: rp.maxAge,
             ageUnit: rp.ageUnit,
+            outsideParentRoom: rp.outsideParentRoom,
             prices: [],
           });
         }
@@ -611,14 +638,21 @@ export function calculateNightByNightPrice(
     let totalNightPrice = 0;
 
     // New: Aggregate age type details across all rooms
-    const ageTypeAggregation = new Map<string, {
-      ageTypeId: string;
-      ageTypeName: string;
-      quantity: number;
-      totalPrice: number;
-      prices: number[];
-      positions: number[];
-    }>();
+    const ageTypeAggregation = new Map<
+      string,
+      {
+        ageTypeId: string;
+        ageTypeName: string;
+        minAge: number;
+        maxAge: number;
+        ageUnit: string;
+        outsideParentRoom: boolean;
+        quantity: number;
+        totalPrice: number;
+        prices: number[];
+        positions: number[];
+      }
+    >();
 
     console.log(`  💰 Calcul du prix pour ${rooms.length} chambre(s):`);
     console.log(
@@ -660,17 +694,23 @@ export function calculateNightByNightPrice(
       totalNightPrice += result.total;
 
       // Aggregate age type details
-      result.details.forEach(detail => {
-        const key = detail.ageTypeId || detail.ageTypeName;
+      result.details.forEach((detail) => {
+        const key = `${detail.ageTypeId || detail.ageTypeName}-pos${
+          detail.position
+        }`;
 
         if (!ageTypeAggregation.has(key)) {
           ageTypeAggregation.set(key, {
             ageTypeId: detail.ageTypeId,
             ageTypeName: detail.ageTypeName,
+            minAge: detail.minAge,
+            maxAge: detail.maxAge,
+            ageUnit: detail.ageUnit,
+            outsideParentRoom: detail.outsideParentRoom,
             quantity: 0,
             totalPrice: 0,
             prices: [],
-            positions: []
+            positions: [],
           });
         }
 
@@ -683,14 +723,20 @@ export function calculateNightByNightPrice(
     });
 
     // Convert aggregation to final format
-    const ageTypeDetails: AgeTypeDetail[] = Array.from(ageTypeAggregation.values())
-      .map(agg => ({
+    const ageTypeDetails: AgeTypeDetail[] = Array.from(
+      ageTypeAggregation.values()
+    )
+      .map((agg) => ({
         ageTypeId: agg.ageTypeId,
         ageTypeName: agg.ageTypeName,
         quantity: agg.quantity,
         unitPrice: agg.prices.length > 0 ? agg.prices[0] : 0, // Price of first position
         totalPrice: agg.totalPrice,
-        position: agg.positions.length > 0 ? Math.min(...agg.positions) : 1
+        minAge: agg.minAge,
+        maxAge: agg.maxAge,
+        ageUnit: agg.ageUnit,
+        outsideParentRoom: agg.outsideParentRoom,
+        position: agg.positions.length > 0 ? Math.min(...agg.positions) : 1,
       }))
       // Sort by position then by name
       .sort((a, b) => {
@@ -704,7 +750,7 @@ export function calculateNightByNightPrice(
       totalNightPrice,
       sourceType,
       sourceName,
-      ageTypeDetails
+      ageTypeDetails,
     });
 
     totalPrice += totalNightPrice;
@@ -890,6 +936,7 @@ export function findBestCombinations(
             minAge: p.minAge,
             maxAge: p.maxAge,
             ageUnit: p.ageUnit,
+            outsideParentRoom: p.outsideParentRoom,
             prices: [],
           });
         }

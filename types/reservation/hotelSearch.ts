@@ -162,6 +162,17 @@ export interface AvailableRoomTypeWithSourceAndSubPeriod
   sourceSubPeriodEndDate?: string; // ISO date string
 }
 
+// Age type detail for nightly breakdown
+export interface AgeTypeDetail {
+  ageTypeId: string;
+  ageTypeName: string;
+  unitPrice: number;
+  minAge: number;
+  maxAge: number;
+  ageUnit: string;
+  position: number;
+}
+
 // Nightly price breakdown for displaying to users
 export interface NightlyPriceBreakdown {
   date: string; // ISO date of the night
@@ -169,10 +180,49 @@ export interface NightlyPriceBreakdown {
   totalNightPrice: number; // Total price for all rooms this night
   sourceType: "period" | "subperiod"; // Whether price comes from main period or sub-period
   sourceName?: string; // Name of the period/sub-period
+  ageTypeDetails?: AgeTypeDetail[]; // Age type details per room
 }
 
 // Room combination with night-by-night breakdown
 export interface RoomCombinationWithBreakdown extends RoomCombination {
   nightlyBreakdown?: NightlyPriceBreakdown[]; // Night-by-night pricing details
   totalNights?: number; // Total number of nights
+}
+
+// Hotel search result
+export interface HotelSearchResult {
+  id: string;
+  title: string;
+  address?: string;
+  city?: string;
+  country?: string;
+  postalCode?: string;
+  region?: string;
+  stars?: number;
+  photo?: string | null;
+  latitude?: number;
+  longitude?: number;
+  periods: Array<{
+    periodId: string;
+    periodName: string;
+    startDate: string;
+    endDate: string;
+    currency: string;
+    minStay: number;
+    maxStay: number;
+    purchaseDates: Array<{
+      pricingDateId: string;
+      purchaseDate: string;
+      rooms: AvailableRoomType[];
+      bestCombinations: RoomCombinationWithBreakdown[];
+    }>;
+  }>;
+}
+
+// API Response
+export interface HotelSearchResponse {
+  success: boolean;
+  data?: HotelSearchResult[];
+  count?: number;
+  error?: string;
 }

@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   HotelSearchFormData,
   HotelRoomConfig,
   hotelSearchSchema,
+  HotelSearchResponse,
 } from "@/types/reservation/hotelSearch";
 
 interface UseHotelSearchProps {
@@ -15,6 +17,9 @@ export const useHotelSearch = ({
   initialData,
   onSearchDataChange,
 }: UseHotelSearchProps = {}) => {
+  const [searchResults, setSearchResults] =
+    useState<HotelSearchResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const defaultRoom: HotelRoomConfig = {
     roomType: "2-Standard",
     adults: 1,
@@ -115,27 +120,35 @@ export const useHotelSearch = ({
   };
 
   const onSubmit = async (data: HotelSearchFormData) => {
-    // This will be used later when implementing the search functionality
-    const response = await fetch("/api/reservation/hosting", {
-      method: "POST",
-      body: JSON.stringify(data),
-    });
-    const responseData = await response.json();
-    console.log("responseData", responseData);
-    // Display only bestCombinations from each period
-    // responseData.data?.forEach((hotel: any, hotelIndex: number) => {
-    //   console.log(`\n=== Hotel ${hotelIndex + 1}: ${hotel.title} ===`);
-    //   hotel.periods?.forEach((period: any, periodIndex: number) => {
-    //     console.log(`\n  Period ${periodIndex + 1}: ${period.periodName}`);
-    //     period.purchaseDates?.forEach((purchaseDate: any, pdIndex: number) => {
-    //       console.log(`\n    Purchase Date ${pdIndex + 1}:`);
-    //       console.log(
-    //         "    Best Combinations:",
-    //         JSON.stringify(purchaseDate.bestCombinations, null, 2)
-    //       );
-    //     });
-    //   });
-    // });
+    setIsLoading(true);
+    try {
+      const response = await fetch("/api/reservation/hosting", {
+        method: "POST",
+        body: JSON.stringify(data),
+      });
+      const responseData = await response.json();
+      responseData.data?.forEach((hotel: any, hotelIndex: number) => {
+        console.log(`\n=== Hotel ${hotelIndex + 1}: ${hotel.title} ===`);
+        hotel.periods?.forEach((period: any, periodIndex: number) => {
+          console.log(`\n  Period ${periodIndex + 1}: ${period.periodName}`);
+          period.purchaseDates?.forEach(
+            (purchaseDate: any, pdIndex: number) => {
+              console.log(`\n    Purchase Date ${pdIndex + 1}:`);
+              console.log(
+                "    Best Combinations:",
+                JSON.stringify(purchaseDate.bestCombinations, null, 2)
+              );
+            }
+          );
+        });
+      });
+      setSearchResults(responseData);
+    } catch (error) {
+      console.error("Error searching hotels:", error);
+      setSearchResults(null);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const getFormData = (): HotelSearchFormData => {
@@ -163,5 +176,7 @@ export const useHotelSearch = ({
     setValue,
     getFormData,
     notifyChange,
+    searchResults,
+    isLoading,
   };
 };
