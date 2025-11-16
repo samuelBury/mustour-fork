@@ -133,35 +133,6 @@ export interface RoomCombination {
   sourcePricingDates: string[]; // List of unique pricingDate IDs used
 }
 
-// Sub-period types for night-by-night pricing
-export interface SubPeriodPrice {
-  roomTypeId: string;
-  roomTypeName: string;
-  ageTypeId: string;
-  ageTypeName: string;
-  sellingPrice: number;
-  minAge: number;
-  maxAge: number;
-  ageUnit: string;
-}
-
-export interface SubPeriodInfo {
-  id: string;
-  name: string;
-  startDate: string; // ISO date string
-  endDate: string; // ISO date string
-  roomPrices: SubPeriodPrice[];
-}
-
-// Extended AvailableRoomTypeWithSource for sub-period tracking
-export interface AvailableRoomTypeWithSourceAndSubPeriod
-  extends AvailableRoomTypeWithSource {
-  sourceSubPeriodId?: string; // ID of the sub-period if applicable
-  sourceSubPeriodName?: string; // Name of the sub-period (e.g., "School Holidays")
-  sourceSubPeriodStartDate?: string; // ISO date string
-  sourceSubPeriodEndDate?: string; // ISO date string
-}
-
 // Occupant detail for a specific room
 export interface OccupantDetail {
   ageTypeId: string;
@@ -213,21 +184,7 @@ export interface HotelSearchResult {
   photo?: string | null;
   latitude?: number;
   longitude?: number;
-  periods: Array<{
-    periodId: string;
-    periodName: string;
-    startDate: string;
-    endDate: string;
-    currency: string;
-    minStay: number;
-    maxStay: number;
-    purchaseDates: Array<{
-      pricingDateId: string;
-      purchaseDate: string;
-      rooms: AvailableRoomType[];
-      bestCombinations: RoomCombinationWithBreakdown[];
-    }>;
-  }>;
+  combinations: RoomCombinationWithBreakdown[];
 }
 
 // API Response

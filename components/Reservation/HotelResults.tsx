@@ -58,7 +58,7 @@ const HotelResults = ({
 
   // Fonction pour calculer le prix moyen par nuit pour un occupant depuis roomDetails
   const getAveragePriceForOccupant = (
-    nightlyBreakdown: HotelSearchResult["periods"][0]["purchaseDates"][0]["bestCombinations"][0]["nightlyBreakdown"],
+    nightlyBreakdown: HotelSearchResult["combinations"][0]["nightlyBreakdown"],
     roomIndex: number,
     occupantAgeTypeId: string,
     occupantPosition: number
@@ -97,9 +97,8 @@ const HotelResults = ({
       </h3>
 
       {results.data.map((hotel) => {
-        // Récupérer toutes les combinaisons
-        const allCombinations =
-          hotel.periods?.[0]?.purchaseDates?.[0]?.bestCombinations || [];
+        // Récupérer toutes les combinaisons directement
+        const allCombinations = hotel.combinations || [];
 
         if (allCombinations.length === 0) {
           return null;

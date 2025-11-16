@@ -9,6 +9,9 @@ import {
   RoomDetail,
 } from "@/types/reservation/hotelSearch";
 
+// Constante pour l'efficacité minimale des combinaisons (en pourcentage)
+const MIN_EFFICIENCY_PERCENT = 75;
+
 type RoomTypeLike = {
   sections: Array<{
     regularBeds: Array<{
@@ -1149,7 +1152,7 @@ export const hotelSearchService = {
     });
 
     const results = hostings.map((hosting) => {
-      const periods = hosting.pricingPeriods
+      const combinations = hosting.pricingPeriods
         .map((period) => {
           // Create a global pool of rooms from all pricingDates for this period
           const globalRoomPool: AvailableRoomTypeWithSource[] = [];
@@ -1296,8 +1299,7 @@ export const hotelSearchService = {
             );
           }
 
-          if (globalRoomPool.length === 0 || bestCombinations.length === 0)
-            return null;
+          if (globalRoomPool.length === 0) return null;
 
           // Calculate night-by-night pricing for all combinations
           if (bestCombinations.length > 0) {
@@ -1437,21 +1439,21 @@ export const hotelSearchService = {
               }
             });
 
-            const filteredCombinations = Array.from(
+            const deduplicatedCombinations = Array.from(
               uniqueCombinations.values()
             );
             console.log(
-              `   Combinaisons après déduplication: ${filteredCombinations.length}`
+              `   Combinaisons après déduplication: ${deduplicatedCombinations.length}`
             );
 
             // Calculate night-by-night for each unique combination
             const enrichedCombinations: RoomCombinationWithBreakdown[] = [];
 
-            for (let i = 0; i < filteredCombinations.length; i++) {
-              const combo = filteredCombinations[i];
+            for (let i = 0; i < deduplicatedCombinations.length; i++) {
+              const combo = deduplicatedCombinations[i];
               console.log(
                 `\n🔄 Calcul pour combinaison ${i + 1}/${
-                  filteredCombinations.length
+                  deduplicatedCombinations.length
                 }`
               );
 
@@ -1504,8 +1506,24 @@ export const hotelSearchService = {
               }
             }
 
-            // Re-sort combinations by the new totalPrice (from night-by-night calculation)
-            enrichedCombinations.sort((a, b) => {
+            // Filter combinations by minimum efficiency
+            const minEfficiency = MIN_EFFICIENCY_PERCENT / 100; // Convert percentage to decimal
+            const filteredCombinations = enrichedCombinations.filter(
+              (combo) => combo.efficiency >= minEfficiency
+            );
+
+            console.log(
+              `\n🔍 Filtrage des combinaisons par efficacité minimale (${MIN_EFFICIENCY_PERCENT}%)`
+            );
+            console.log(
+              `   Combinaisons avant filtrage: ${enrichedCombinations.length}`
+            );
+            console.log(
+              `   Combinaisons après filtrage: ${filteredCombinations.length}`
+            );
+
+            // Re-sort filtered combinations by the new totalPrice (from night-by-night calculation)
+            filteredCombinations.sort((a, b) => {
               // Priority 1: total price ascending (cheapest first)
               if (Math.abs(a.totalPrice - b.totalPrice) > 0.01) {
                 return a.totalPrice - b.totalPrice;
@@ -1514,60 +1532,34 @@ export const hotelSearchService = {
               return b.efficiency - a.efficiency;
             });
 
-            console.log(
-              `\n🔄 Re-tri des combinaisons après calcul nuit par nuit`
-            );
-            console.log(
-              `🏆 Meilleure combinaison finale: ${enrichedCombinations[0].totalPrice}€`
-            );
+            if (filteredCombinations.length > 0) {
+              console.log(
+                `\n🔄 Re-tri des combinaisons après calcul nuit par nuit`
+              );
+              console.log(
+                `🏆 Meilleure combinaison finale: ${filteredCombinations[0].totalPrice}€ (efficacité: ${(filteredCombinations[0].efficiency * 100).toFixed(1)}%)`
+              );
+            } else {
+              console.log(
+                `\n⚠️ Aucune combinaison ne satisfait l'efficacité minimale de ${MIN_EFFICIENCY_PERCENT}%`
+              );
+            }
 
-            // Replace bestCombinations with enriched and re-sorted combinations
+            // Replace bestCombinations with filtered and re-sorted combinations
             bestCombinations.splice(
               0,
               bestCombinations.length,
-              ...enrichedCombinations
+              ...filteredCombinations
             );
           }
 
-          // Create purchaseDates structure for frontend compatibility
-          const purchaseDates = [
-            {
-              pricingDateId: "multi-source",
-              purchaseDate:
-                globalRoomPool[0]?.sourcePurchaseDate ||
-                new Date().toISOString(),
-              rooms: globalRoomPool,
-              bestCombinations: bestCombinations,
-            },
-          ];
-
-          return {
-            periodId: period.id,
-            periodName: period.name,
-            startDate: period.startDate.toISOString(),
-            endDate: period.endDate.toISOString(),
-            currency: period.currency,
-            minStay: period.minStay,
-            maxStay: period.maxStay,
-            purchaseDates, // Frontend-compatible structure
-          };
+          // Return combinations directly (if any)
+          return bestCombinations.length > 0 ? bestCombinations : null;
         })
-        .filter(Boolean) as Array<{
-        periodId: string;
-        periodName: string;
-        startDate: string;
-        endDate: string;
-        currency: string;
-        minStay: number | null;
-        maxStay: number | null;
-        purchaseDates: Array<{
-          pricingDateId: string;
-          purchaseDate: string;
-          rooms: AvailableRoomTypeWithSource[];
-          bestCombinations: RoomCombination[];
-        }>;
-      }>;
+        .filter(Boolean)
+        .flat(); // Flatten to get a single array of all combinations from all periods
 
+      // Return hotel with combinations directly
       return {
         id: hosting.id,
         title: hosting.title,
@@ -1580,11 +1572,11 @@ export const hotelSearchService = {
         photo: hosting.photo,
         latitude: hosting.latitude,
         longitude: hosting.longitude,
-        periods,
+        combinations: combinations as RoomCombinationWithBreakdown[],
       };
     });
 
-    return results.filter((r) => r.periods.length > 0);
+    return results.filter((r) => r.combinations.length > 0);
   },
 };
 

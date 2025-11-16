@@ -127,21 +127,22 @@ export const useHotelSearch = ({
         body: JSON.stringify(data),
       });
       const responseData = await response.json();
-      responseData.data?.forEach((hotel: any, hotelIndex: number) => {
-        console.log(`\n=== Hotel ${hotelIndex + 1}: ${hotel.title} ===`);
-        hotel.periods?.forEach((period: any, periodIndex: number) => {
-          console.log(`\n  Period ${periodIndex + 1}: ${period.periodName}`);
-          period.purchaseDates?.forEach(
-            (purchaseDate: any, pdIndex: number) => {
-              console.log(`\n    Purchase Date ${pdIndex + 1}:`);
-              console.log(
-                "    Best Combinations:",
-                JSON.stringify(purchaseDate.bestCombinations, null, 2)
-              );
-            }
-          );
-        });
-      });
+      console.log("responseData", responseData);
+      // responseData.data?.forEach((hotel: any, hotelIndex: number) => {
+      //   console.log(`\n=== Hotel ${hotelIndex + 1}: ${hotel.title} ===`);
+      //   hotel.periods?.forEach((period: any, periodIndex: number) => {
+      //     console.log(`\n  Period ${periodIndex + 1}: ${period.periodName}`);
+      //     period.purchaseDates?.forEach(
+      //       (purchaseDate: any, pdIndex: number) => {
+      //         console.log(`\n    Purchase Date ${pdIndex + 1}:`);
+      //         console.log(
+      //           "    Best Combinations:",
+      //           JSON.stringify(purchaseDate.bestCombinations, null, 2)
+      //         );
+      //       }
+      //     );
+      //   });
+      // });
       setSearchResults(responseData);
     } catch (error) {
       console.error("Error searching hotels:", error);
