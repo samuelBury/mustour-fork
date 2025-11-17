@@ -133,12 +133,11 @@ export interface RoomCombination {
   sourcePricingDates: string[]; // List of unique pricingDate IDs used
 }
 
-// Occupant detail for a specific room
+// Occupant detail for a specific room (represents individual guest)
 export interface OccupantDetail {
   ageTypeId: string;
   ageTypeName: string;
-  quantity: number;
-  unitPrice: number;
+  price: number | null; // Individual price for this guest (null if no price found)
   position: number;
   minAge: number;
   maxAge: number;

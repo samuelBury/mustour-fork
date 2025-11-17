@@ -81,7 +81,9 @@ const HotelResults = ({
       );
 
       if (matchingOccupant) {
-        totalPrice += matchingOccupant.unitPrice;
+        if (matchingOccupant.price !== null) {
+          totalPrice += matchingOccupant.price;
+        }
       }
     });
 
@@ -231,7 +233,10 @@ const HotelResults = ({
                                           key={idx}
                                           className="border p-3 text-center font-semibold"
                                         >
-                                          {occupant.ageTypeName} {idx + 1}
+                                          {occupant.ageTypeName}{" "}
+                                          {occupant.position
+                                            ? occupant.position
+                                            : ""}
                                         </th>
                                       ))}
                                       <th className="border p-3 text-center font-bold">
@@ -271,8 +276,8 @@ const HotelResults = ({
                                                 {totalPrice.toFixed(2)}€
                                               </span>
                                             ) : (
-                                              <span className="text-gray-400">
-                                                -
+                                              <span className="text-red-600 font-semibold text-sm">
+                                                Non tarifé
                                               </span>
                                             )}
                                           </td>

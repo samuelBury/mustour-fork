@@ -83,7 +83,6 @@ export interface PeriodForNightlyCalc {
   subPeriods?: SubPeriodForNightlyCalc[];
 }
 
-
 export interface NightlyPriceResult {
   totalPrice: number;
   totalNights: number;
@@ -100,7 +99,7 @@ export interface NightlyPriceResult {
 export interface GuestPriceDetail {
   ageTypeId: string;
   ageTypeName: string;
-  price: number;
+  price: number | null; // Can be null if no price found for this guest
   position: number;
   minAge: number;
   maxAge: number;
@@ -221,19 +220,23 @@ export function calculatePriceForGuests(
 
   // Add adults (default age 25 if not provided)
   for (let i = 0; i < guestDetails.adults; i++) {
-    const age = guestDetails.adultsAges?.[i] ?? 18; // Default to 25 years if not provided
+    const age = guestDetails.adultsAges?.[i]
+      ? guestDetails.adultsAges?.[i]
+      : 18; // Default to 25 years if not provided
     allGuests.push({ age, ageUnit: "YEARS", index: i, category: "adult" });
   }
 
   // Add children with their actual ages
   for (let i = 0; i < guestDetails.childrens; i++) {
-    const age = guestDetails.childrensAges?.[i] ?? 3; // Default to 8 years if not provided
+    const age = guestDetails.childrensAges?.[i]
+      ? guestDetails.childrensAges?.[i]
+      : 3; // Default to 8 years if not provided
     allGuests.push({ age, ageUnit: "YEARS", index: i, category: "child" });
   }
 
   // Add babies with their actual ages (could be in months)
   for (let i = 0; i < guestDetails.babies; i++) {
-    const age = guestDetails.babiesAges?.[i] ?? 1; // Default to 1 year if not provided
+    const age = guestDetails.babiesAges?.[i] ? guestDetails.babiesAges?.[i] : 1; // Default to 1 year if not provided
     allGuests.push({ age, ageUnit: "MONTHS", index: i, category: "baby" });
   }
 
@@ -244,6 +247,12 @@ export function calculatePriceForGuests(
     string,
     Array<{ age: number; index: number; category: string }>
   >();
+  const unmatchedGuests: Array<{
+    age: number;
+    ageUnit: string;
+    index: number;
+    category: string;
+  }> = [];
 
   for (const guest of allGuests) {
     let matched = false;
@@ -279,6 +288,7 @@ export function calculatePriceForGuests(
       console.log(
         `      ⚠️ Aucun type d'âge trouvé pour guest ${guest.category} (âge ${guest.age} ${guest.ageUnit})`
       );
+      unmatchedGuests.push(guest);
     }
   }
 
@@ -305,9 +315,11 @@ export function calculatePriceForGuests(
         const price =
           priceEntry && priceEntry.position > 0
             ? priceEntry.price
-            : fallbackEntry?.price || 0;
+            : fallbackEntry?.price ?? null;
         const positionUsed = priceEntry?.position || (fallbackEntry ? 1 : 0);
-        total += price;
+        if (price !== null) {
+          total += price;
+        }
         details.push({
           ageTypeId: ageType.ageTypeId,
           ageTypeName: ageType.ageTypeName,
@@ -339,8 +351,10 @@ export function calculatePriceForGuests(
       const price =
         priceEntry && priceEntry.position > 0
           ? priceEntry.price
-          : fallbackEntry?.price || 0;
-      total += price;
+          : fallbackEntry?.price ?? null;
+      if (price !== null) {
+        total += price;
+      }
       details.push({
         ageTypeId: adultLikeType.ageTypeId,
         ageTypeName: adultLikeType.ageTypeName,
@@ -369,8 +383,10 @@ export function calculatePriceForGuests(
         const price =
           priceEntry && priceEntry.position > 0
             ? priceEntry.price
-            : fallbackEntry?.price || 0;
-        total += price;
+            : fallbackEntry?.price ?? null;
+        if (price !== null) {
+          total += price;
+        }
         details.push({
           ageTypeId: ageType.ageTypeId,
           ageTypeName: ageType.ageTypeName,
@@ -395,8 +411,10 @@ export function calculatePriceForGuests(
         const price =
           priceEntry && priceEntry.position > 0
             ? priceEntry.price
-            : fallbackEntry?.price || 0;
-        total += price;
+            : fallbackEntry?.price ?? null;
+        if (price !== null) {
+          total += price;
+        }
         details.push({
           ageTypeId: ageType.ageTypeId,
           ageTypeName: ageType.ageTypeName,
@@ -413,8 +431,45 @@ export function calculatePriceForGuests(
     }
   }
 
+  // Add unmatched guests to details with null price
+  const categoryLabels: Record<string, string> = {
+    adult: "Adulte",
+    child: "Enfant",
+    baby: "Bébé",
+  };
+
+  for (let i = 0; i < unmatchedGuests.length; i++) {
+    const guest = unmatchedGuests[i];
+
+    // Format age unit for display
+    let ageDisplay = "";
+    if (guest.ageUnit === "YEARS") {
+      ageDisplay = guest.age === 1 ? `${guest.age} an` : `${guest.age} ans`;
+    } else if (guest.ageUnit === "MONTHS") {
+      ageDisplay = `${guest.age} mois`;
+    } else {
+      ageDisplay = `${guest.age} ${guest.ageUnit}`;
+    }
+
+    const categoryLabel = categoryLabels[guest.category] || guest.category;
+
+    details.push({
+      ageTypeId: `unmatched-${guest.category}-${i}`,
+      ageTypeName: `${categoryLabel} (${ageDisplay})`,
+      price: null,
+      position: 0,
+      minAge: guest.age,
+      maxAge: guest.age,
+      ageUnit: guest.ageUnit,
+      outsideParentRoom: false,
+    });
+    console.log(
+      `      ℹ️ Guest non matché ajouté: ${categoryLabel} (âge ${ageDisplay}) avec price: null`
+    );
+  }
+
   const detailsSummary = details
-    .map((d) => `${d.ageTypeName}:${d.price}€`)
+    .map((d) => `${d.ageTypeName}:${d.price !== null ? d.price + "€" : "N/A"}`)
     .join(" + ");
   console.log(`      💵 Calcul prix: ${detailsSummary} = ${total}€`);
 
@@ -630,23 +685,7 @@ export function calculateNightByNightPrice(
     let totalNightPrice = 0;
 
     // Store detailed room information with occupants
-    const roomDetails: Array<{
-      roomIndex: number;
-      roomId: string;
-      roomName: string;
-      roomPrice: number;
-      occupants: Array<{
-        ageTypeId: string;
-        ageTypeName: string;
-        quantity: number;
-        unitPrice: number;
-        position: number;
-        minAge: number;
-        maxAge: number;
-        ageUnit: string;
-        outsideParentRoom: boolean;
-      }>;
-    }> = [];
+    const roomDetails: RoomDetail[] = [];
 
     console.log(`  💰 Calcul du prix pour ${rooms.length} chambre(s):`);
     console.log(
@@ -688,45 +727,17 @@ export function calculateNightByNightPrice(
       totalNightPrice += result.total;
 
       // NEW: Build roomDetails with occupants for this specific room
-      const occupantsMap = new Map<
-        string,
-        {
-          ageTypeId: string;
-          ageTypeName: string;
-          quantity: number;
-          unitPrice: number;
-          totalPrice: number;
-          position: number;
-          minAge: number;
-          maxAge: number;
-          ageUnit: string;
-          outsideParentRoom: boolean;
-        }
-      >();
-
-      // Group occupants by ageTypeId for this room
-      result.details.forEach((detail) => {
-        const key = detail.ageTypeId || detail.ageTypeName;
-
-        if (!occupantsMap.has(key)) {
-          occupantsMap.set(key, {
-            ageTypeId: detail.ageTypeId,
-            ageTypeName: detail.ageTypeName,
-            quantity: 0,
-            unitPrice: detail.price,
-            totalPrice: 0,
-            position: detail.position,
-            minAge: detail.minAge,
-            maxAge: detail.maxAge,
-            ageUnit: detail.ageUnit,
-            outsideParentRoom: detail.outsideParentRoom,
-          });
-        }
-
-        const occupant = occupantsMap.get(key)!;
-        occupant.quantity += 1;
-        occupant.totalPrice += detail.price;
-      });
+      // Store each guest individually (no grouping) to preserve position-based pricing
+      const occupants = result.details.map((detail) => ({
+        ageTypeId: detail.ageTypeId,
+        ageTypeName: detail.ageTypeName,
+        price: detail.price, // Individual price for this guest (can be null)
+        position: detail.position,
+        minAge: detail.minAge,
+        maxAge: detail.maxAge,
+        ageUnit: detail.ageUnit,
+        outsideParentRoom: detail.outsideParentRoom,
+      }));
 
       // Get room name from pricesForNight (extract from ageTypeData metadata)
       // The room name can be extracted from roomTypeName in the pricing data
@@ -748,19 +759,7 @@ export function calculateNightByNightPrice(
         roomId: room.roomId,
         roomName,
         roomPrice: result.total,
-        occupants: Array.from(occupantsMap.values())
-          .map((occ) => ({
-            ageTypeId: occ.ageTypeId,
-            ageTypeName: occ.ageTypeName,
-            quantity: occ.quantity,
-            unitPrice: occ.unitPrice,
-            position: occ.position,
-            minAge: occ.minAge,
-            maxAge: occ.maxAge,
-            ageUnit: occ.ageUnit,
-            outsideParentRoom: occ.outsideParentRoom,
-          }))
-          .sort((a, b) => a.position - b.position),
+        occupants: occupants.sort((a, b) => b.minAge - a.minAge),
       });
     });
 
@@ -1537,7 +1536,11 @@ export const hotelSearchService = {
                 `\n🔄 Re-tri des combinaisons après calcul nuit par nuit`
               );
               console.log(
-                `🏆 Meilleure combinaison finale: ${filteredCombinations[0].totalPrice}€ (efficacité: ${(filteredCombinations[0].efficiency * 100).toFixed(1)}%)`
+                `🏆 Meilleure combinaison finale: ${
+                  filteredCombinations[0].totalPrice
+                }€ (efficacité: ${(
+                  filteredCombinations[0].efficiency * 100
+                ).toFixed(1)}%)`
               );
             } else {
               console.log(
