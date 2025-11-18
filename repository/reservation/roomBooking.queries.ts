@@ -88,3 +88,30 @@ export async function getRoomBookingById(id: string) {
     },
   });
 }
+
+/**
+ * Get all room bookings for a specific selection
+ */
+export async function getRoomBookingsBySelectionId(
+  reservationId: string,
+  selectionId: string
+) {
+  return db.reservationRoomBooking.findMany({
+    where: {
+      reservationId,
+      selectionId,
+    },
+    include: {
+      roomType: {
+        select: {
+          id: true,
+          name: true,
+          capacity: true,
+        },
+      },
+    },
+    orderBy: {
+      createdAt: "asc",
+    },
+  });
+}

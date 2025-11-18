@@ -14,13 +14,13 @@ import HotelResults from "./HotelResults";
 interface HotelSearchBlockProps {
   initialData?: HotelSearchFormData;
   onSearchDataChange?: (data: HotelSearchFormData) => void;
-  onHotelSelection?: (selection: HotelSelectionData) => void;
+  onAddHotelSelection?: (selection: HotelSelectionData) => void;
 }
 
 const HotelSearchBlock = ({
   initialData,
   onSearchDataChange,
-  onHotelSelection,
+  onAddHotelSelection,
 }: HotelSearchBlockProps) => {
   const {
     register,
@@ -208,7 +208,7 @@ const HotelSearchBlock = ({
           isLoading={isLoading}
           checkInDate={checkInDate}
           checkOutDate={checkOutDate}
-          onHotelSelection={onHotelSelection}
+          onAddHotelSelection={onAddHotelSelection}
         />
       )}
     </>

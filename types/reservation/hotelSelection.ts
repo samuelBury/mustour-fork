@@ -80,3 +80,21 @@ export interface HotelSelectionData {
   checkOutDate: string; // ISO date string
   combination: RoomCombinationWithBreakdown; // Complete combination with pricing breakdown
 }
+
+/**
+ * Extended hotel selection with unique identifier for multidestination support
+ * selectionId allows tracking which bookings belong to which selection
+ * bookingIds are populated when loading from database
+ */
+export interface HotelSelectionDataWithId extends HotelSelectionData {
+  selectionId: string; // UUID generated client-side
+  bookingIds?: string[]; // IDs of bookings in database (if loaded)
+}
+
+/**
+ * Zod schema for hotel selection with ID (multidestination)
+ */
+export const hotelSelectionWithIdSchema = hotelSelectionSchema.extend({
+  selectionId: z.string().uuid("ID de sélection invalide"),
+  bookingIds: z.array(z.string()).optional(),
+});

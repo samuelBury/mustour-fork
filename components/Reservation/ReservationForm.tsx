@@ -6,16 +6,15 @@ import { useReservation } from "@/hooks/useReservation";
 import BlockTitle from "@/components/BlockTitle";
 import Button from "@/components/Button";
 import ClientForm from "@/components/Reservation/ClientForm";
-import { TripSelector } from "@/components/Reservation/TripSelector";
 import FlightSearchBlock from "@/components/Reservation/FlightSearchBlock";
 import HotelSearchBlock from "@/components/Reservation/HotelSearchBlock";
+import SelectedHotelsList from "@/components/Reservation/SelectedHotelsList";
 import ReservationStatusSelector from "@/components/Reservation/ReservationStatusSelector";
 import { Save, ArrowLeft, MapPin, Calendar } from "lucide-react";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
 import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
+import { formatDate } from "@/utils/date";
 
 type ReservationWithRelations = Reservation & {
   trip: Trip;
@@ -53,8 +52,9 @@ export default function ReservationForm({
     handleFlightSearchDataChange,
     hotelSearchData,
     handleHotelSearchDataChange,
-    hotelSelection,
-    handleHotelSelectionChange,
+    hotelSelections,
+    handleAddHotelSelection,
+    handleRemoveHotelSelection,
     passengerData,
     handleAdultsChange,
     handleChildrenChange,
@@ -68,16 +68,14 @@ export default function ReservationForm({
     initialTrip,
   });
 
-  console.log("hotelSelection", hotelSelection);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await submitReservation(selectedTripId);
   };
 
   const formatDateRange = (startDate: Date, endDate: Date) => {
-    const start = format(new Date(startDate), "d MMMM", { locale: fr });
-    const end = format(new Date(endDate), "d MMMM yyyy", { locale: fr });
+    const start = formatDate(new Date(startDate), "d MMMM");
+    const end = formatDate(new Date(endDate), "d MMMM yyyy");
     return `Du ${start} au ${end}`;
   };
 
@@ -139,8 +137,15 @@ export default function ReservationForm({
         <HotelSearchBlock
           initialData={hotelSearchData || undefined}
           onSearchDataChange={handleHotelSearchDataChange}
-          onHotelSelection={handleHotelSelectionChange}
+          onAddHotelSelection={handleAddHotelSelection}
         />
+
+        {hotelSelections.length > 0 && (
+          <SelectedHotelsList
+            selections={hotelSelections}
+            onRemove={handleRemoveHotelSelection}
+          />
+        )}
 
         <BlockTitle
           title={selectedTrip ? selectedTrip.name : "Nouvelle Réservation"}

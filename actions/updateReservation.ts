@@ -8,7 +8,7 @@ import {
   ReservationFormData,
   ReservationFormSchema,
 } from "@/types/reservation";
-import { HotelSelectionData } from "@/types/reservation/hotelSelection";
+import { HotelSelectionDataWithId } from "@/types/reservation/hotelSelection";
 
 export async function updateReservation(
   id: string,
@@ -36,20 +36,16 @@ export async function updateReservation(
       organizationId,
     });
 
-    // Update room bookings if hotel selection is present
-    if (validatedData.hotelSelection) {
+    // Sync room bookings if hotel selections are present
+    if (validatedData.hotelSelections) {
       try {
-        // Delete existing room bookings
-        await roomBookingService.deleteRoomBookingsByReservation(id);
-
-        // Create new room bookings
-        await roomBookingService.createRoomBookingsFromSelection(
+        await roomBookingService.syncRoomBookings(
           id,
-          validatedData.hotelSelection as HotelSelectionData
+          validatedData.hotelSelections as HotelSelectionDataWithId[]
         );
       } catch (error) {
         logger({
-          message: "Failed to update room bookings",
+          message: "Failed to sync room bookings",
           context: { reservationId: id, error },
         }).error();
         // Don't fail the whole reservation update if room bookings fail

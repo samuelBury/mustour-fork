@@ -83,6 +83,7 @@ model ReservationRoomBooking {
   checkInDate        DateTime
   checkOutDate       DateTime
   pricingPeriodId    String?
+  selectionId        String            // Identifie quelle sélection a créé ce booking
   totalPrice         Float
   pricePerNight      Float
   details            Json              // Détails complets (occupants, breakdown)
@@ -95,4 +96,5 @@ model ReservationRoomBooking {
 
   @@index([roomTypeId, checkInDate, checkOutDate])
   @@index([reservationId])
+  @@index([reservationId, selectionId])
 }

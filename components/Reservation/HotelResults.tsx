@@ -15,7 +15,7 @@ interface HotelResultsProps {
   isLoading: boolean;
   checkInDate: string;
   checkOutDate: string;
-  onHotelSelection?: (selection: HotelSelectionData) => void;
+  onAddHotelSelection?: (selection: HotelSelectionData) => void;
 }
 
 const HotelResults = ({
@@ -23,7 +23,7 @@ const HotelResults = ({
   isLoading,
   checkInDate,
   checkOutDate,
-  onHotelSelection,
+  onAddHotelSelection,
 }: HotelResultsProps) => {
   const [selectedCombination, setSelectedCombination] = useState<
     Record<string, number>
@@ -72,7 +72,7 @@ const HotelResults = ({
     };
 
     // Appeler le callback parent si fourni
-    onHotelSelection?.(selection);
+    onAddHotelSelection?.(selection);
   };
 
   // Fonction pour calculer le prix moyen par nuit pour un occupant depuis roomDetails

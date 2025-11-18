@@ -39,3 +39,18 @@ export async function deleteRoomBooking(id: string) {
     where: { id },
   });
 }
+
+/**
+ * Delete all room bookings for a specific selection
+ */
+export async function deleteRoomBookingsBySelectionId(
+  reservationId: string,
+  selectionId: string
+) {
+  return db.reservationRoomBooking.deleteMany({
+    where: {
+      reservationId,
+      selectionId,
+    },
+  });
+}

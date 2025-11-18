@@ -4,9 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import useSWR from "swr";
 import { toast } from "@/components/ui/use-toast";
 import { createReservation } from "@/actions/createReservation";
 import { updateReservation } from "@/actions/updateReservation";
+import { loadHotelSelections } from "@/actions/reservationActions";
 import {
   ExtendedTemporaryClientSchema,
   ExtendedTemporaryClientData,
@@ -14,7 +16,10 @@ import {
 } from "@/types/reservation";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
 import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
-import { HotelSelectionData } from "@/types/reservation/hotelSelection";
+import {
+  HotelSelectionData,
+  HotelSelectionDataWithId,
+} from "@/types/reservation/hotelSelection";
 import {
   Trip,
   Reservation,
@@ -67,8 +72,29 @@ export const useReservation = ({
       return null;
     });
 
-  const [hotelSelection, setHotelSelection] =
-    useState<HotelSelectionData | null>(null);
+  const {
+    data: swrHotelSelections,
+    mutate: mutateHotelSelections,
+    isLoading: isLoadingHotelSelections,
+  } = useSWR(
+    initialData?.id ? `hotel-selections-${initialData.id}` : null,
+    async () => {
+      const result = await loadHotelSelections(initialData!.id);
+      return result.success && result.data ? result.data : [];
+    },
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+    }
+  );
+
+  // Local state for new reservations (when no initialData.id)
+  const [localHotelSelections, setLocalHotelSelections] = useState<
+    HotelSelectionDataWithId[]
+  >([]);
+
+  // Use SWR data if available (existing reservation), otherwise use local state
+  const hotelSelections = initialData?.id ? (swrHotelSelections || []) : localHotelSelections;
 
   const [passengerData, setPassengerData] = useState<PassengerData>(() => {
     if (
@@ -144,8 +170,34 @@ export const useReservation = ({
     setHotelSearchData(data);
   };
 
-  const handleHotelSelectionChange = (data: HotelSelectionData) => {
-    setHotelSelection(data);
+  const handleAddHotelSelection = (selection: HotelSelectionData) => {
+    const newSelection: HotelSelectionDataWithId = {
+      ...selection,
+      selectionId: crypto.randomUUID(),
+    };
+
+    if (initialData?.id) {
+      // For existing reservations, use SWR mutate
+      mutateHotelSelections([...(hotelSelections || []), newSelection], false);
+    } else {
+      // For new reservations, use local state
+      setLocalHotelSelections((prev) => [...prev, newSelection]);
+    }
+  };
+
+  const handleRemoveHotelSelection = (selectionId: string) => {
+    if (initialData?.id) {
+      // For existing reservations, use SWR mutate
+      mutateHotelSelections(
+        hotelSelections?.filter((s) => s.selectionId !== selectionId),
+        false
+      );
+    } else {
+      // For new reservations, use local state
+      setLocalHotelSelections((prev) =>
+        prev.filter((s) => s.selectionId !== selectionId)
+      );
+    }
   };
 
   const handlePassengerDataChange = (
@@ -255,7 +307,7 @@ export const useReservation = ({
           },
           flightSearchData: flightSearchData || undefined,
           hotelSearchData: hotelSearchData || undefined,
-          hotelSelection: hotelSelection || undefined,
+          hotelSelections: hotelSelections.length > 0 ? hotelSelections : [],
           passengerData,
           status,
         };
@@ -307,8 +359,10 @@ export const useReservation = ({
     handleFlightSearchDataChange,
     hotelSearchData,
     handleHotelSearchDataChange,
-    hotelSelection,
-    handleHotelSelectionChange,
+    hotelSelections,
+    handleAddHotelSelection,
+    handleRemoveHotelSelection,
+    isLoadingHotelSelections,
     passengerData,
     handleAdultsChange,
     handleChildrenChange,

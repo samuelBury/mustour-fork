@@ -8,7 +8,7 @@ import {
   ReservationFormData,
   ReservationFormSchema,
 } from "@/types/reservation";
-import { HotelSelectionData } from "@/types/reservation/hotelSelection";
+import { HotelSelectionDataWithId } from "@/types/reservation/hotelSelection";
 
 export async function createReservation(formData: ReservationFormData) {
   try {
@@ -65,12 +65,12 @@ export async function createReservation(formData: ReservationFormData) {
       organizationId,
     });
 
-    // Create room bookings if hotel selection is present
-    if (validatedData.hotelSelection) {
+    // Create room bookings if hotel selections are present
+    if (validatedData.hotelSelections) {
       try {
-        await roomBookingService.createRoomBookingsFromSelection(
+        await roomBookingService.syncRoomBookings(
           reservation.id,
-          validatedData.hotelSelection as HotelSelectionData
+          validatedData.hotelSelections as HotelSelectionDataWithId[]
         );
       } catch (error) {
         logger({

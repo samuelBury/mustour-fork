@@ -56,7 +56,7 @@ export const ReservationFormSchema = z.object({
     .default({ firstName: "", lastName: "", email: "", phone: "" }),
   flightSearchData: flightSearchSchema.optional(),
   hotelSearchData: hotelSearchSchema.optional(),
-  hotelSelection: hotelSelectionSchema.optional(),
+  hotelSelections: z.array(hotelSelectionSchema).optional(), // Pluriel + array pour multidestination
   passengerData: passengerDataSchema.optional(),
   status: z.enum(["REQUEST", "QUOTE"]).default("REQUEST"),
 });
