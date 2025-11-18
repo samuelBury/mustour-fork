@@ -1,13 +1,14 @@
 "use server";
 
-import { z } from "zod";
 import { reservationService } from "@/services/reservation/reservation.service";
+import * as roomBookingService from "@/services/reservation/roomBooking.service";
 import { logger } from "@/utils/logger";
 import { validateSession } from "@/lib/lucia";
 import {
   ReservationFormData,
   ReservationFormSchema,
 } from "@/types/reservation";
+import { HotelSelectionData } from "@/types/reservation/hotelSelection";
 
 export async function createReservation(formData: ReservationFormData) {
   try {
@@ -63,6 +64,23 @@ export async function createReservation(formData: ReservationFormData) {
         : undefined,
       organizationId,
     });
+
+    // Create room bookings if hotel selection is present
+    if (validatedData.hotelSelection) {
+      try {
+        await roomBookingService.createRoomBookingsFromSelection(
+          reservation.id,
+          validatedData.hotelSelection as HotelSelectionData
+        );
+      } catch (error) {
+        logger({
+          message: "Failed to create room bookings",
+          context: { reservationId: reservation.id, error },
+        }).error();
+        // Don't fail the whole reservation if room bookings fail
+        // The reservation is created, just log the error
+      }
+    }
 
     return {
       success: true,

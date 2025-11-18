@@ -28,6 +28,7 @@ model Reservation {
   accommodations ReservationAccommodation[]
   flights        ReservationFlight[]
   transfers      ReservationTransfer[]
+  roomBookings   ReservationRoomBooking[]
 }
 
 model TemporaryClient {
@@ -72,4 +73,26 @@ model ReservationTransfer {
 
   reservation  Reservation  @relation(fields: [reservationId], references: [id], onDelete: Cascade)
   tripTransfer TripTransfer @relation(fields: [tripTransferId], references: [id], onDelete: Cascade)
+}
+
+model ReservationRoomBooking {
+  id                 String            @id @default(uuid())
+  reservationId      String
+  roomTypeId         String
+  quantity           Int
+  checkInDate        DateTime
+  checkOutDate       DateTime
+  pricingPeriodId    String?
+  totalPrice         Float
+  pricePerNight      Float
+  details            Json              // Détails complets (occupants, breakdown)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  reservation    Reservation    @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  roomType       RoomType       @relation(fields: [roomTypeId], references: [id])
+  pricingPeriod  PricingPeriod? @relation(fields: [pricingPeriodId], references: [id])
+
+  @@index([roomTypeId, checkInDate, checkOutDate])
+  @@index([reservationId])
 }

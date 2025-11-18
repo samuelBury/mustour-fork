@@ -29,7 +29,9 @@ describe("Reservation Repository - Queries", () => {
         transfers: [],
       };
 
-      (prismaMock.reservation.findFirst as jest.Mock).mockResolvedValue(mockReservation);
+      (prismaMock.reservation.findFirst as jest.Mock).mockResolvedValue(
+        mockReservation
+      );
 
       const result = await getReservationById(
         mockReservationWithClient.id,
@@ -56,6 +58,7 @@ describe("Reservation Repository - Queries", () => {
               },
             },
           },
+          roomBookings: true,
           flights: {
             include: {
               tripFlight: {
@@ -89,7 +92,9 @@ describe("Reservation Repository - Queries", () => {
         transfers: [],
       };
 
-      (prismaMock.reservation.findFirst as jest.Mock).mockResolvedValue(mockReservation);
+      (prismaMock.reservation.findFirst as jest.Mock).mockResolvedValue(
+        mockReservation
+      );
 
       const result = await getReservationById(
         mockReservationWithTempClient.id,
@@ -104,7 +109,10 @@ describe("Reservation Repository - Queries", () => {
     it("should return null when reservation does not exist", async () => {
       (prismaMock.reservation.findFirst as jest.Mock).mockResolvedValue(null);
 
-      const result = await getReservationById("non-existent-id", organizationId);
+      const result = await getReservationById(
+        "non-existent-id",
+        organizationId
+      );
 
       expect(result).toBeNull();
     });
@@ -127,7 +135,9 @@ describe("Reservation Repository - Queries", () => {
         },
       ];
 
-      (prismaMock.reservation.findMany as jest.Mock).mockResolvedValue(mockReservations);
+      (prismaMock.reservation.findMany as jest.Mock).mockResolvedValue(
+        mockReservations
+      );
 
       const result = await getReservations(organizationId);
 
@@ -157,7 +167,9 @@ describe("Reservation Repository - Queries", () => {
         },
       ];
 
-      (prismaMock.reservation.findMany as jest.Mock).mockResolvedValue(mockReservations);
+      (prismaMock.reservation.findMany as jest.Mock).mockResolvedValue(
+        mockReservations
+      );
 
       const result = await getReservations(organizationId, {
         tripId: mockTrip.id,
@@ -185,7 +197,9 @@ describe("Reservation Repository - Queries", () => {
         { ...mockReservationWithClient, status: "QUOTE" as const },
       ];
 
-      (prismaMock.reservation.findMany as jest.Mock).mockResolvedValue(quoteReservations);
+      (prismaMock.reservation.findMany as jest.Mock).mockResolvedValue(
+        quoteReservations
+      );
 
       const result = await getReservations(organizationId, {
         status: "QUOTE",
@@ -212,7 +226,9 @@ describe("Reservation Repository - Queries", () => {
     it("should filter reservations by clientId", async () => {
       const clientReservations = [mockReservationWithClient];
 
-      (prismaMock.reservation.findMany as jest.Mock).mockResolvedValue(clientReservations);
+      (prismaMock.reservation.findMany as jest.Mock).mockResolvedValue(
+        clientReservations
+      );
 
       const result = await getReservations(organizationId, {
         clientId: "client-123",

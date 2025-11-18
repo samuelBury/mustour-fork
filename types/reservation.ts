@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { flightSearchSchema } from "./reservation/flightSearch";
 import { hotelSearchSchema } from "./reservation/hotelSearch";
+import { hotelSelectionSchema } from "./reservation/hotelSelection";
 
 export interface PassengerData {
   adults: number;
@@ -55,6 +56,7 @@ export const ReservationFormSchema = z.object({
     .default({ firstName: "", lastName: "", email: "", phone: "" }),
   flightSearchData: flightSearchSchema.optional(),
   hotelSearchData: hotelSearchSchema.optional(),
+  hotelSelection: hotelSelectionSchema.optional(),
   passengerData: passengerDataSchema.optional(),
   status: z.enum(["REQUEST", "QUOTE"]).default("REQUEST"),
 });

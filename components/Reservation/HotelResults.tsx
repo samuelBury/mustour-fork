@@ -3,16 +3,19 @@
 import { useState } from "react";
 import { Building, Star, MapPin } from "lucide-react";
 import BlockTitle from "@/components/BlockTitle";
+import { toast } from "@/components/ui/use-toast";
 import {
   HotelSearchResponse,
   HotelSearchResult,
 } from "@/types/reservation/hotelSearch";
+import { HotelSelectionData } from "@/types/reservation/hotelSelection";
 
 interface HotelResultsProps {
   results: HotelSearchResponse | null;
   isLoading: boolean;
   checkInDate: string;
   checkOutDate: string;
+  onHotelSelection?: (selection: HotelSelectionData) => void;
 }
 
 const HotelResults = ({
@@ -20,6 +23,7 @@ const HotelResults = ({
   isLoading,
   checkInDate,
   checkOutDate,
+  onHotelSelection,
 }: HotelResultsProps) => {
   const [selectedCombination, setSelectedCombination] = useState<
     Record<string, number>
@@ -49,11 +53,26 @@ const HotelResults = ({
   };
 
   // Fonction pour gérer la sélection d'une combinaison
-  const handleCombinationSelection = (hotelId: string, comboIndex: number) => {
+  const handleCombinationSelection = (
+    hotel: HotelSearchResult,
+    comboIndex: number
+  ) => {
     setSelectedCombination((prev) => ({
       ...prev,
-      [hotelId]: comboIndex,
+      [hotel.id]: comboIndex,
     }));
+
+    // Créer l'objet de sélection avec toutes les données nécessaires
+    const selection: HotelSelectionData = {
+      hotelId: hotel.id,
+      hotelTitle: hotel.title,
+      checkInDate,
+      checkOutDate,
+      combination: hotel.combinations[comboIndex],
+    };
+
+    // Appeler le callback parent si fourni
+    onHotelSelection?.(selection);
   };
 
   // Fonction pour calculer le prix moyen par nuit pour un occupant depuis roomDetails
@@ -169,7 +188,7 @@ const HotelResults = ({
                           name={`hotel-${hotel.id}`}
                           checked={isSelected}
                           onChange={() =>
-                            handleCombinationSelection(hotel.id, comboIndex)
+                            handleCombinationSelection(hotel, comboIndex)
                           }
                           className="w-4 h-4 cursor-pointer"
                         />

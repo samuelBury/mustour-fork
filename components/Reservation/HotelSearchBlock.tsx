@@ -7,17 +7,20 @@ import Input from "@/components/Form/Input";
 import RoomConfigPopover from "@/components/Form/RoomConfigPopover";
 import { useHotelSearch } from "@/hooks/useHotelSearch";
 import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
+import { HotelSelectionData } from "@/types/reservation/hotelSelection";
 import Button from "@/components/Button";
 import HotelResults from "./HotelResults";
 
 interface HotelSearchBlockProps {
   initialData?: HotelSearchFormData;
   onSearchDataChange?: (data: HotelSearchFormData) => void;
+  onHotelSelection?: (selection: HotelSelectionData) => void;
 }
 
 const HotelSearchBlock = ({
   initialData,
   onSearchDataChange,
+  onHotelSelection,
 }: HotelSearchBlockProps) => {
   const {
     register,
@@ -205,6 +208,7 @@ const HotelSearchBlock = ({
           isLoading={isLoading}
           checkInDate={checkInDate}
           checkOutDate={checkOutDate}
+          onHotelSelection={onHotelSelection}
         />
       )}
     </>

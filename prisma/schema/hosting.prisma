@@ -119,6 +119,7 @@ model RoomType {
   supplyEquipment            SupplyEquipment[]
   allotmentRoomsAvailable    AllotmentRoomAvailable[]
   sections                   RoomSection[]
+  reservationBookings        ReservationRoomBooking[]
 }
 
 model Bed {
@@ -287,6 +288,7 @@ model PricingPeriod {
   allotmentCompanies AllotmentCompany[]
   pricingDates      PricingDate[]
   documents         Document[]
+  reservationBookings ReservationRoomBooking[]
 }
 
 model PricingSubPeriod {

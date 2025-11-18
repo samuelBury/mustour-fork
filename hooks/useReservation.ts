@@ -14,6 +14,7 @@ import {
 } from "@/types/reservation";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
 import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
+import { HotelSelectionData } from "@/types/reservation/hotelSelection";
 import {
   Trip,
   Reservation,
@@ -65,6 +66,9 @@ export const useReservation = ({
       }
       return null;
     });
+
+  const [hotelSelection, setHotelSelection] =
+    useState<HotelSelectionData | null>(null);
 
   const [passengerData, setPassengerData] = useState<PassengerData>(() => {
     if (
@@ -138,6 +142,10 @@ export const useReservation = ({
 
   const handleHotelSearchDataChange = (data: HotelSearchFormData) => {
     setHotelSearchData(data);
+  };
+
+  const handleHotelSelectionChange = (data: HotelSelectionData) => {
+    setHotelSelection(data);
   };
 
   const handlePassengerDataChange = (
@@ -247,6 +255,7 @@ export const useReservation = ({
           },
           flightSearchData: flightSearchData || undefined,
           hotelSearchData: hotelSearchData || undefined,
+          hotelSelection: hotelSelection || undefined,
           passengerData,
           status,
         };
@@ -298,6 +307,8 @@ export const useReservation = ({
     handleFlightSearchDataChange,
     hotelSearchData,
     handleHotelSearchDataChange,
+    hotelSelection,
+    handleHotelSelectionChange,
     passengerData,
     handleAdultsChange,
     handleChildrenChange,

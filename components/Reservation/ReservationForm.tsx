@@ -53,6 +53,8 @@ export default function ReservationForm({
     handleFlightSearchDataChange,
     hotelSearchData,
     handleHotelSearchDataChange,
+    hotelSelection,
+    handleHotelSelectionChange,
     passengerData,
     handleAdultsChange,
     handleChildrenChange,
@@ -65,6 +67,8 @@ export default function ReservationForm({
     initialData,
     initialTrip,
   });
+
+  console.log("hotelSelection", hotelSelection);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,6 +139,7 @@ export default function ReservationForm({
         <HotelSearchBlock
           initialData={hotelSearchData || undefined}
           onSearchDataChange={handleHotelSearchDataChange}
+          onHotelSelection={handleHotelSelectionChange}
         />
 
         <BlockTitle

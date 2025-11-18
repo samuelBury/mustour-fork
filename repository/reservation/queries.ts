@@ -11,6 +11,7 @@ export const getReservationById = async (
       trip: true,
       client: true,
       temporaryClient: true,
+      roomBookings: true,
       accommodations: {
         include: {
           tripAccommodation: {
