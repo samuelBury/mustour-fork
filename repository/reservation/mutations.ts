@@ -152,7 +152,7 @@ export const createReservationWithItems = async (data: {
           include: {
             tripTransfer: {
               include: {
-                autocar: true,
+                flight: true,
               },
             },
           },

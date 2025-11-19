@@ -47,17 +47,17 @@ model TripFlight {
 }
 
 /// ------------------------------------------------
-/// 3. Les transferts — on utilise Autocar
+/// 3. Les transferts — on utilise Flight (avec transportMode = AUTOCAR)
 model TripTransfer {
   id                  String                @id @default(uuid())
   tripId              String
-  autocarId           String
+  transfertId         String                // Référence vers Flight (transportMode = AUTOCAR)
   linkedFlightId      String?               // Lien optionnel vers un vol
   direction           TransferDirection     @default(ALLER)
   order               Int                   @default(0)
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt
-  autocar             Autocar               @relation(fields: [autocarId], references: [id], onDelete: Cascade)
+  flight              Flight                @relation("TripTransferFlight", fields: [transfertId], references: [id], onDelete: Cascade)
   trip                Trip                  @relation(fields: [tripId], references: [id], onDelete: Cascade)
   linkedFlight        TripFlight?           @relation(fields: [linkedFlightId], references: [id], onDelete: Cascade)
   ReservationTransfer ReservationTransfer[]

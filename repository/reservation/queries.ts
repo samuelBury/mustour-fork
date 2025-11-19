@@ -35,7 +35,7 @@ export const getReservationById = async (
         include: {
           tripTransfer: {
             include: {
-              autocar: true,
+              flight: true,
             },
           },
         },

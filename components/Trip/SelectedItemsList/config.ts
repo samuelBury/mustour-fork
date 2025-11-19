@@ -9,7 +9,7 @@ export const URL_CONFIG = {
   },
   edit: {
     transport: { url: "/dashboard/flight/", id: "flightId" },
-    transfert: { url: "/dashboard/autocar/", id: "autocarId" },
+    transfert: { url: "/dashboard/autocar/", id: "transfertId" },
     hebergement: { url: "/dashboard/hebergement/", id: "hostingId" },
     restaurations: { url: "/dashboard/restauration/", id: "restaurantId" },
     activites: { url: "/dashboard/activite/", id: "activityId" },

@@ -8,7 +8,7 @@ interface LinkFlightParams {
 }
 
 interface LinkAutocarParams {
-  autocarId: string;
+  transfertId: string;
   tripId: string;
   direction?: string;
 }
@@ -107,10 +107,14 @@ class TripLinkingService {
   /**
    * Links an autocar/transfer to a trip with automatic direction determination
    */
-  async linkAutocarToTrip({ autocarId, tripId, direction }: LinkAutocarParams) {
+  async linkAutocarToTrip({
+    transfertId,
+    tripId,
+    direction,
+  }: LinkAutocarParams) {
     try {
-      if (!autocarId || !tripId) {
-        throw new Error("Autocar ID and Trip ID are required");
+      if (!transfertId || !tripId) {
+        throw new Error("Transport ID and Trip ID are required");
       }
 
       const transferDirection = direction === "retour" ? "RETOUR" : "ALLER";
@@ -119,7 +123,7 @@ class TripLinkingService {
       const existingLink = await db.tripTransfer.findFirst({
         where: {
           tripId,
-          autocarId,
+          transfertId,
           direction: transferDirection,
         },
       });
@@ -128,7 +132,7 @@ class TripLinkingService {
         logger({
           message: "Autocar already linked to trip",
           context: {
-            autocarId,
+            transfertId,
             tripId,
             direction: transferDirection,
           },
@@ -152,7 +156,7 @@ class TripLinkingService {
       const tripTransfer = await db.tripTransfer.create({
         data: {
           tripId,
-          autocarId,
+          transfertId,
           direction: transferDirection,
           order: nextOrder,
         },
@@ -161,7 +165,7 @@ class TripLinkingService {
       logger({
         message: "Successfully linked autocar to trip",
         context: {
-          autocarId,
+          transfertId,
           tripId,
           direction: transferDirection,
           order: nextOrder,
@@ -174,7 +178,7 @@ class TripLinkingService {
         message: "Error linking autocar to trip",
         context: {
           error,
-          autocarId,
+          transfertId,
           tripId,
           direction,
         },

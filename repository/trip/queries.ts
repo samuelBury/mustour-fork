@@ -50,14 +50,14 @@ export async function findTripById(id: string): Promise<TripWithAllRelations> {
           },
           linkedTransfers: {
             include: {
-              autocar: true,
+              flight: true,
             },
           },
         },
       },
       transfers: {
         include: {
-          autocar: true,
+          flight: true,
         },
       },
       accommodations: {
@@ -117,7 +117,7 @@ export async function getTripFlights(tripId: string) {
       flight: true, // Inclure les détails du vol
       linkedTransfers: {
         include: {
-          autocar: true, // Inclure les détails de l'autocar
+          flight: true, // Inclure les détails de l'autocar
         },
       },
     },
@@ -129,7 +129,7 @@ export async function getTripTransfers(tripId: string) {
     where: { tripId },
     orderBy: { order: "asc" },
     include: {
-      autocar: true, // Inclure les détails du transfert
+      flight: true, // Inclure les détails du transfert
     },
   });
 }
@@ -171,7 +171,7 @@ export async function getLinkedTransfers(tripId: string, tripFlightId: string) {
     },
     orderBy: { order: "asc" },
     include: {
-      autocar: true,
+      flight: true,
     },
   });
 }
@@ -232,7 +232,7 @@ export async function getTripByIdWithDetails(
       },
       transfers: {
         include: {
-          autocar: true,
+          flight: true,
         },
       },
     },

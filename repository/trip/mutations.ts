@@ -67,7 +67,7 @@ export async function createTrip({
     },
     transfers: {
       create: transfers?.map((transfer) => ({
-        autocar: { connect: { id: transfer.autocarId } },
+        flight: { connect: { id: transfer.id } },
         direction: direction(transfer.direction),
         order: transfer.order,
       })),
@@ -92,7 +92,7 @@ export async function createTrip({
       },
       transfers: {
         create: transfers?.map((transfer) => ({
-          autocarId: transfer.id,
+          transfertId: transfer.id,
           direction: direction(transfer.direction),
           order: transfer.order,
         })),
@@ -264,7 +264,7 @@ export async function createOrUpdateTripTransfers({
       await client.tripTransfer.update({
         where: { id: transfer.dbId },
         data: {
-          autocarId: transfer.autocarId,
+          transfertId: transfer.id,
           linkedFlightId: transfer.linkedFlightId || null,
           direction: direction(transfer.direction),
           order: transfer.order || 0,
@@ -273,7 +273,7 @@ export async function createOrUpdateTripTransfers({
     } else {
       await client.tripTransfer.create({
         data: {
-          autocarId: transfer.id,
+          transfertId: transfer.id,
           tripId: id,
           linkedFlightId: transfer.linkedFlightId || null,
           direction: direction(transfer.direction),
@@ -412,9 +412,7 @@ export async function deleteTrip(id: string, tx?: Prisma.TransactionClient) {
 }
 
 // Helper function to parse temporary products JSON
-function parseTemporaryProducts(
-  json: unknown
-): TemporaryProductsCollection {
+function parseTemporaryProducts(json: unknown): TemporaryProductsCollection {
   try {
     if (typeof json === "string") {
       return JSON.parse(json);
@@ -428,7 +426,7 @@ function parseTemporaryProducts(
       message: "Error parsing temporary products",
       context: error,
     }).error();
-    
+
     return { flights: [], transfers: [], accommodations: [] };
   }
 }

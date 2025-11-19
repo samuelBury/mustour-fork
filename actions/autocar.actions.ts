@@ -40,7 +40,7 @@ export async function createAutocar(
     // Si un tripId est fourni, lier automatiquement l'autocar au trip
     if (tripId && typeof tripId === "string") {
       const linkResult = await tripLinkingService.linkAutocarToTrip({
-        autocarId: autocar.id,
+        transfertId: autocar.id,
         tripId,
         direction:
           direction && typeof direction === "string" ? direction : "aller",
@@ -50,7 +50,7 @@ export async function createAutocar(
         logger({
           message: "Failed to link autocar to trip",
           context: {
-            autocarId: autocar.id,
+            transfertId: autocar.id,
             tripId,
             error: linkResult.error,
           },

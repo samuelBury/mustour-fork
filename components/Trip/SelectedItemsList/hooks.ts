@@ -27,8 +27,13 @@ export const useDocumentsManagement = (items: OrganigrammeItem[]) => {
 
   const getEntityInfo = useCallback(
     (item: OrganigrammeItem): EntityInfo | null => {
-      if (item.flightId) return { type: "flight", id: item.flightId };
-      if (item.autocarId) return { type: "autocar", id: item.autocarId };
+      if (item.flightId) {
+        // Pour les transferts, on utilise aussi flightId mais avec transportMode AUTOCAR
+        if (item.section === "transfert") {
+          return { type: "autocar", id: item.transfertId };
+        }
+        return { type: "flight", id: item.flightId };
+      }
       if (item.hostingId && item.pricingPeriodId) {
         return { type: "pricingPeriod", id: item.pricingPeriodId };
       }

@@ -239,7 +239,6 @@ export const TableRow = ({
           )}
           {!isTemporary &&
             (item.flightId ||
-              item.autocarId ||
               (item.hostingId && item.pricingPeriodId)) && (
               <div
                 onClick={() => onOpenDocuments(item)}

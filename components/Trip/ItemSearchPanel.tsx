@@ -137,7 +137,7 @@ const typeConfig = {
     apiEndpoint: "/api/autocar/search",
     createUrl: "/dashboard/autocar/add",
     detailsUrl: (item: OrganigrammeItem) =>
-      `/dashboard/autocar/${item.autocarId || item.id}`,
+      `/dashboard/autocar/${item.transfertId || item.id}`,
     icon: Bus,
     searchPlaceholder: "Rechercher un transfert (ville, compagnie...)",
     itemRenderer: (item: OrganigrammeItem) => (
@@ -378,7 +378,7 @@ export default function ItemSearchPanel({
           (type === "transport" && selectedTransportType === "autocar") ||
           type === "transfert"
         ) {
-          return item.autocarId;
+          return item.flightId;
         } else if (type === "hebergement") {
           return item.hostingId;
         }

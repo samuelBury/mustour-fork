@@ -44,7 +44,7 @@ export function useOrganigramme(
         id: transfer.id,
         dbId: transfer.dbId,
         tripId: transfer.tripId,
-        autocarId: transfer.autocarId,
+        transfertId: transfer.transfertId,
         linkedFlightId: transfer.linkedFlightId,
         direction: transfer.direction,
         order: transfer.order,

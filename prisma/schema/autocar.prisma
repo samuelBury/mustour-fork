@@ -36,7 +36,6 @@ model Autocar {
   stopovers            AutocarStopover[]
   documents            Document[]
   seatPurchases        SeatPurchase[]
-  TripTransfer         TripTransfer[]
 }
 
 model AutocarClass {

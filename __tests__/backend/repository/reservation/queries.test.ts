@@ -72,7 +72,7 @@ describe("Reservation Repository - Queries", () => {
             include: {
               tripTransfer: {
                 include: {
-                  autocar: true,
+                  flight: true,
                 },
               },
             },

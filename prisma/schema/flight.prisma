@@ -42,6 +42,7 @@ model Flight {
   stopovers            FlightStopover[]
   seatPurchases        SeatPurchase[]
   TripFlight           TripFlight[]
+  TripTransfer         TripTransfer[]     @relation("TripTransferFlight")
 
   @@unique([id, transportMode])
 }

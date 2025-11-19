@@ -1,4 +1,3 @@
-import { TripFormData } from "@/types/trip";
 import { formatDateToISO } from "@/utils/date";
 import {
   Trip,
@@ -6,7 +5,6 @@ import {
   TripTransfer,
   TripAccommodation,
   Flight,
-  Autocar,
   Hosting,
   PricingPeriod,
   SeatPurchase,
@@ -32,9 +30,9 @@ const formatTripData = (data: {
         seatBaggages?: SeatBaggage[];
       };
     };
-    linkedTransfers?: (TripTransfer & { autocar: Autocar })[];
+    linkedTransfers?: (TripTransfer & { flight: Flight })[];
   })[];
-  transfers?: (TripTransfer & { autocar: Autocar })[];
+  transfers?: (TripTransfer & { flight: Flight })[];
   accommodations?: (TripAccommodation & {
     hosting: Hosting;
     pricingPeriod: PricingPeriod | null;
@@ -86,25 +84,25 @@ const formatTripData = (data: {
           // Ajouter les transferts liés
           linkedTransfers: flight.linkedTransfers
             ? flight.linkedTransfers.map(
-                (transfer: TripTransfer & { autocar: Autocar }) => ({
+                (transfer: TripTransfer & { flight: Flight }) => ({
                   ...transfer,
                   dbId: transfer.id,
                   section: "transfert",
                   departureDate: formatDateToISO(
-                    new Date(transfer.autocar.departureDate)
+                    new Date(transfer.flight.departureDate)
                   ),
                   arrivalDate: formatDateToISO(
-                    new Date(transfer.autocar.arrivalDate)
+                    new Date(transfer.flight.arrivalDate)
                   ),
-                  departureCity: transfer.autocar.departureCity,
-                  arrivalCity: transfer.autocar.arrivalCity,
-                  departureCountry: transfer.autocar.departureCountry,
-                  arrivalCountry: transfer.autocar.arrivalCountry,
-                  transportNumber: transfer.autocar.transportNumber,
-                  departureTerminal: transfer.autocar.departureTerminal,
-                  departureGateTime: transfer.autocar.departureGateTime,
+                  departureCity: transfer.flight.departureCity,
+                  arrivalCity: transfer.flight.arrivalCity,
+                  departureCountry: transfer.flight.departureCountry,
+                  arrivalCountry: transfer.flight.arrivalCountry,
+                  transportNumber: transfer.flight.transportNumber,
+                  departureTerminal: transfer.flight.departureTerminal,
+                  departureGateTime: transfer.flight.departureGateTime,
                   direction: formatDirection(transfer.direction),
-                  pax: transfer.autocar.totalSeats,
+                  pax: transfer.flight.totalSeats,
                 })
               )
             : [],
@@ -114,22 +112,22 @@ const formatTripData = (data: {
         }))
       : [],
     transfers: data.transfers
-      ? data.transfers.map((transfer: TripTransfer & { autocar: Autocar }) => ({
+      ? data.transfers.map((transfer: TripTransfer & { flight: Flight }) => ({
           ...transfer,
           dbId: transfer.id,
           departureDate: formatDateToISO(
-            new Date(transfer.autocar.departureDate)
+            new Date(transfer.flight.departureDate)
           ),
-          arrivalDate: formatDateToISO(new Date(transfer.autocar.arrivalDate)),
-          departureCity: transfer.autocar.departureCity,
-          arrivalCity: transfer.autocar.arrivalCity,
-          departureCountry: transfer.autocar.departureCountry,
-          arrivalCountry: transfer.autocar.arrivalCountry,
-          transportNumber: transfer.autocar.transportNumber,
-          departureTerminal: transfer.autocar.departureTerminal,
-          departureGateTime: transfer.autocar.departureGateTime,
+          arrivalDate: formatDateToISO(new Date(transfer.flight.arrivalDate)),
+          departureCity: transfer.flight.departureCity,
+          arrivalCity: transfer.flight.arrivalCity,
+          departureCountry: transfer.flight.departureCountry,
+          arrivalCountry: transfer.flight.arrivalCountry,
+          transportNumber: transfer.flight.transportNumber,
+          departureTerminal: transfer.flight.departureTerminal,
+          departureGateTime: transfer.flight.departureGateTime,
           direction: formatDirection(transfer.direction),
-          pax: transfer.autocar.totalSeats,
+          pax: transfer.flight.totalSeats,
         }))
       : [],
     accommodations: data.accommodations
