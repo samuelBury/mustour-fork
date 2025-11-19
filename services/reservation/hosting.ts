@@ -1,4 +1,6 @@
-import hostingQueries from "@/repository/hosting/queries";
+import hostingQueries, {
+  type PricingPeriodWithDetails,
+} from "@/repository/hosting/queries";
 import {
   HotelSearchCriteria,
   HotelRoomConfig,
@@ -1152,7 +1154,7 @@ export const hotelSearchService = {
 
     const results = hostings.map((hosting) => {
       const combinations = hosting.pricingPeriods
-        .map((period) => {
+        .map((period: PricingPeriodWithDetails) => {
           // Create a global pool of rooms from all pricingDates for this period
           const globalRoomPool: AvailableRoomTypeWithSource[] = [];
 
@@ -1162,18 +1164,13 @@ export const hotelSearchService = {
             `📊 Nombre de pricingDates: ${period.pricingDates.length}`
           );
           console.log(
-            `🔸 Nombre de sous-périodes: ${
-              (period as any).subPeriods?.length || 0
-            }`
+            `🔸 Nombre de sous-périodes: ${period.subPeriods?.length || 0}`
           );
 
           // Log each subPeriod if present
-          if (
-            (period as any).subPeriods &&
-            (period as any).subPeriods.length > 0
-          ) {
-            (period as any).subPeriods.forEach((subPeriod: any) => {
-              console.log(`\n  📌 Sous-période: ${subPeriod.name}`);
+          if (period.subPeriods && period.subPeriods.length > 0) {
+            period.subPeriods.forEach((subPeriod) => {
+              console.log(`\n  📌 Sous-période: ${subPeriod.periodType}`);
               console.log(
                 `     Dates: ${
                   subPeriod.startDate.toISOString().split("T")[0]
@@ -1187,8 +1184,11 @@ export const hotelSearchService = {
 
               // Group prices by room type
               if (subPeriod.RoomPrice && subPeriod.RoomPrice.length > 0) {
-                const roomPricesMap = new Map<string, any[]>();
-                subPeriod.RoomPrice.forEach((rp: any) => {
+                const roomPricesMap = new Map<
+                  string,
+                  typeof subPeriod.RoomPrice
+                >();
+                subPeriod.RoomPrice.forEach((rp) => {
                   if (!roomPricesMap.has(rp.roomTypeId)) {
                     roomPricesMap.set(rp.roomTypeId, []);
                   }
@@ -1198,7 +1198,7 @@ export const hotelSearchService = {
                 roomPricesMap.forEach((prices, roomId) => {
                   const roomName = prices[0].roomType?.name || "Unknown";
                   console.log(`       🏨 ${roomName}:`);
-                  prices.forEach((p: any) => {
+                  prices.forEach((p) => {
                     console.log(
                       `          💰 ${p.ageType.label}: ${p.sellingPrice}€`
                     );
@@ -1206,6 +1206,58 @@ export const hotelSearchService = {
                 });
               }
             });
+          }
+
+          // Build general price lookup map (fallback pricing)
+          const generalPricesByRoom = new Map<
+            string,
+            Array<{
+              ageTypeId: string;
+              ageTypeLabel: string;
+              minAge: number;
+              maxAge: number;
+              ageUnit: string;
+              price: number;
+              position: number;
+              sellingPrice: number;
+              outsideParentRoom: boolean;
+            }>
+          >();
+
+          if (period.RoomPrice && period.RoomPrice.length > 0) {
+            console.log(
+              `\n📋 Prix généraux disponibles: ${
+                period.RoomPrice.length
+              } entrée(s)`
+            );
+
+            for (const generalPrice of period.RoomPrice) {
+              if (!generalPricesByRoom.has(generalPrice.roomTypeId)) {
+                generalPricesByRoom.set(generalPrice.roomTypeId, []);
+              }
+
+              generalPricesByRoom.get(generalPrice.roomTypeId)!.push({
+                ageTypeId: generalPrice.ageTypeId,
+                ageTypeLabel: generalPrice.ageType.label,
+                minAge: generalPrice.ageType.minAge,
+                maxAge: generalPrice.ageType.maxAge,
+                ageUnit: generalPrice.ageType.ageUnit,
+                price: generalPrice.price,
+                position: generalPrice.position,
+                sellingPrice: generalPrice.sellingPrice,
+                outsideParentRoom: generalPrice.ageType.outsideParentRoom,
+              });
+            }
+
+            generalPricesByRoom.forEach((prices, roomId) => {
+              console.log(
+                `   🏨 Chambre ${roomId.substring(0, 8)}...: ${
+                  prices.length
+                } prix général(aux)`
+              );
+            });
+          } else {
+            console.log(`\n📋 Aucun prix général disponible pour cette période`);
           }
 
           // Collect all available rooms from all pricingDates
@@ -1232,21 +1284,55 @@ export const hotelSearchService = {
               });
             }
 
-            // Process prices
-            for (const price of pd.roomPrices) {
-              const r = roomMap.get(price.roomTypeId);
-              if (r) {
-                r.prices.push({
-                  ageTypeId: price.ageTypeId,
-                  ageTypeLabel: price.ageType.label,
-                  minAge: price.ageType.minAge,
-                  maxAge: price.ageType.maxAge,
-                  ageUnit: price.ageType.ageUnit,
-                  price: price.price,
-                  position: price.position,
-                  sellingPrice: price.sellingPrice,
-                  outsideParentRoom: price.ageType.outsideParentRoom,
-                });
+            // Process prices with priority fallback logic
+            for (const av of pd.roomAvailabilities) {
+              const r = roomMap.get(av.roomTypeId);
+              if (!r) continue;
+
+              // Priority 1: Check for date-specific prices
+              const dateSpecificPrices = pd.roomPrices.filter(
+                (p) => p.roomTypeId === av.roomTypeId
+              );
+
+              if (dateSpecificPrices.length > 0) {
+                // Use date-specific prices
+                console.log(
+                  `    ✅ Prix spécifiques trouvés pour ${r.roomName} à la date ${
+                    pd.date.toISOString().split("T")[0]
+                  }`
+                );
+                for (const price of dateSpecificPrices) {
+                  r.prices.push({
+                    ageTypeId: price.ageTypeId,
+                    ageTypeLabel: price.ageType.label,
+                    minAge: price.ageType.minAge,
+                    maxAge: price.ageType.maxAge,
+                    ageUnit: price.ageType.ageUnit,
+                    price: price.price,
+                    position: price.position,
+                    sellingPrice: price.sellingPrice,
+                    outsideParentRoom: price.ageType.outsideParentRoom,
+                  });
+                }
+              } else {
+                // Priority 2: Fallback to general prices
+                const generalPrices = generalPricesByRoom.get(av.roomTypeId);
+                if (generalPrices && generalPrices.length > 0) {
+                  console.log(
+                    `    🔄 Fallback: Utilisation des prix généraux pour ${
+                      r.roomName
+                    } à la date ${pd.date.toISOString().split("T")[0]}`
+                  );
+                  generalPrices.forEach((price) => {
+                    r.prices.push(price);
+                  });
+                } else {
+                  console.log(
+                    `    ⚠️  Aucun prix disponible (ni spécifique ni général) pour ${
+                      r.roomName
+                    } à la date ${pd.date.toISOString().split("T")[0]}`
+                  );
+                }
               }
             }
 
@@ -1276,6 +1362,55 @@ export const hotelSearchService = {
                 );
               }
             });
+          }
+
+          // Fallback: If no pricingDates but we have general prices and period-level availabilities
+          if (
+            period.pricingDates.length === 0 &&
+            period.RoomAvailability &&
+            period.RoomAvailability.length > 0 &&
+            generalPricesByRoom.size > 0
+          ) {
+            console.log(
+              `\n🔄 Fallback: Aucune date spécifique, utilisation des disponibilités et prix généraux de la période`
+            );
+
+            const roomMap = new Map<string, AvailableRoomTypeWithSource>();
+
+            // Build rooms from period-level availabilities
+            for (const av of period.RoomAvailability) {
+              const cap = roomTypeCapacity(av.roomType);
+              const generalPrices = generalPricesByRoom.get(av.roomTypeId);
+
+              if (generalPrices && generalPrices.length > 0) {
+                roomMap.set(av.roomTypeId, {
+                  roomId: av.roomType.id,
+                  roomName: av.roomType.name || "",
+                  capacity: cap.capacity,
+                  quantity: av.quantity,
+                  prices: generalPrices,
+                  sourcePricingDateId: period.id, // Use period ID as source
+                  sourcePurchaseDate: period.startDate.toISOString(), // Use period start as reference
+                });
+
+                console.log(
+                  `   ✅ Chambre ajoutée: ${av.roomType.name} (quantité: ${av.quantity}, ${generalPrices.length} prix)`
+                );
+              } else {
+                console.log(
+                  `   ⚠️  Chambre ${av.roomType.name} ignorée: aucun prix général disponible`
+                );
+              }
+            }
+
+            // Add to global pool
+            roomMap.forEach((room) => {
+              globalRoomPool.push(room);
+            });
+
+            console.log(
+              `\n✅ Pool créé depuis période générale: ${globalRoomPool.length} entrées`
+            );
           }
 
           console.log(
@@ -1317,39 +1452,83 @@ export const hotelSearchService = {
               });
             });
 
+            // Fallback: If no pricingDates, build map from period RoomAvailability
+            if (
+              period.pricingDates.length === 0 &&
+              period.RoomAvailability &&
+              period.RoomAvailability.length > 0
+            ) {
+              period.RoomAvailability.forEach((ra) => {
+                if (ra.roomType?.id && ra.roomType?.name) {
+                  roomTypeNameMap.set(ra.roomType.id, ra.roomType.name);
+                }
+              });
+            }
+
             const periodForNightlyCalc: PeriodForNightlyCalc = {
               id: period.id,
               name: period.name,
-              pricingDates: period.pricingDates.map((pd) => ({
-                date: pd.date,
-                roomPrices: pd.roomPrices
-                  .filter((rp) => rp.pricingType === "SALE")
-                  .map((rp) => ({
+              pricingDates:
+                period.pricingDates.length > 0
+                  ? // Normal case: use actual pricingDates
+                    period.pricingDates.map((pd) => ({
+                      date: pd.date,
+                      roomPrices: pd.roomPrices
+                        .filter((rp) => rp.pricingType === "SALE")
+                        .map((rp) => ({
+                          roomTypeId: rp.roomTypeId,
+                          roomTypeName:
+                            roomTypeNameMap.get(rp.roomTypeId) ||
+                            `Room-${rp.roomTypeId.substring(0, 8)}`,
+                          ageTypeId: rp.ageType?.id || "",
+                          ageTypeName: rp.ageType?.label || "Unknown",
+                          sellingPrice: rp.sellingPrice || 0,
+                          minAge: rp.ageType?.minAge || 0,
+                          maxAge: rp.ageType?.maxAge || 999,
+                          ageUnit: rp.ageType?.ageUnit || "YEAR",
+                          position: rp.position || 0,
+                          outsideParentRoom:
+                            rp.ageType?.outsideParentRoom || false,
+                        })),
+                    }))
+                  : // Fallback: Create synthetic pricingDate from general prices
+                  period.RoomPrice && period.RoomPrice.length > 0
+                  ? [
+                      {
+                        date: period.startDate, // Use period start as synthetic date
+                        roomPrices: period.RoomPrice.filter(
+                          (rp) => rp.pricingType === "SALE"
+                        ).map((rp) => ({
+                          roomTypeId: rp.roomTypeId,
+                          roomTypeName:
+                            roomTypeNameMap.get(rp.roomTypeId) ||
+                            rp.roomType?.name ||
+                            "Unknown",
+                          ageTypeId: rp.ageTypeId,
+                          ageTypeName: rp.ageType?.label || "Unknown",
+                          sellingPrice: rp.sellingPrice || 0,
+                          minAge: rp.ageType?.minAge || 0,
+                          maxAge: rp.ageType?.maxAge || 999,
+                          ageUnit: rp.ageType?.ageUnit || "YEAR",
+                          position: rp.position || 0,
+                          outsideParentRoom:
+                            rp.ageType?.outsideParentRoom || false,
+                        })),
+                      },
+                    ]
+                  : [], // No prices at all
+              subPeriods:
+                period.subPeriods?.map((sp) => ({
+                  id: sp.id,
+                  name: sp.periodType, // Fixed: use periodType instead of name
+                  startDate: sp.startDate,
+                  endDate: sp.endDate,
+                  roomPrices: sp.RoomPrice.filter(
+                    (rp) => rp.pricingType === "SALE"
+                  ).map((rp) => ({
                     roomTypeId: rp.roomTypeId,
-                    roomTypeName:
-                      roomTypeNameMap.get(rp.roomTypeId) ||
-                      `Room-${rp.roomTypeId.substring(0, 8)}`,
-                    ageTypeId: rp.ageType?.id || "",
-                    ageTypeName: rp.ageType?.label || "Unknown",
-                    sellingPrice: rp.sellingPrice || 0,
-                    minAge: rp.ageType?.minAge || 0,
-                    maxAge: rp.ageType?.maxAge || 999,
-                    ageUnit: rp.ageType?.ageUnit || "YEAR",
-                    position: rp.position || 0,
-                    outsideParentRoom: rp.ageType?.outsideParentRoom || false,
-                  })),
-              })),
-              subPeriods: ((period as any).subPeriods || []).map((sp: any) => ({
-                id: sp.id,
-                name: sp.name,
-                startDate: sp.startDate,
-                endDate: sp.endDate,
-                roomPrices: (sp.RoomPrice || [])
-                  .filter((rp: any) => rp.pricingType === "SALE")
-                  .map((rp: any) => ({
-                    roomTypeId: rp.roomTypeId || "",
                     roomTypeName: rp.roomType?.name || "Unknown",
-                    ageTypeId: rp.ageTypeId || "",
+                    ageTypeId: rp.ageTypeId,
                     ageTypeName: rp.ageType?.label || "Unknown",
                     sellingPrice: rp.sellingPrice || 0,
                     minAge: rp.ageType?.minAge || 0,
@@ -1358,7 +1537,7 @@ export const hotelSearchService = {
                     position: rp.position || 0,
                     outsideParentRoom: rp.ageType?.outsideParentRoom || false,
                   })),
-              })),
+                })) || [],
             };
 
             console.log(

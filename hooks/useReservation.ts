@@ -94,35 +94,9 @@ export const useReservation = ({
   >([]);
 
   // Use SWR data if available (existing reservation), otherwise use local state
-  const hotelSelections = initialData?.id ? (swrHotelSelections || []) : localHotelSelections;
-
-  const [passengerData, setPassengerData] = useState<PassengerData>(() => {
-    if (
-      initialData?.passengerData &&
-      typeof initialData.passengerData === "object" &&
-      initialData.passengerData !== null
-    ) {
-      const data = initialData.passengerData as Prisma.JsonObject;
-      return {
-        adults: typeof data.adults === "number" ? data.adults : 1,
-        childrens: typeof data.childrens === "number" ? data.childrens : 0,
-        childrenAges: Array.isArray(data.childrenAges)
-          ? (data.childrenAges as number[])
-          : [],
-        babies: typeof data.babies === "number" ? data.babies : 0,
-        babiesAges: Array.isArray(data.babiesAges)
-          ? (data.babiesAges as number[])
-          : [],
-      };
-    }
-    return {
-      adults: 1,
-      childrens: 0,
-      childrenAges: [],
-      babies: 0,
-      babiesAges: [],
-    };
-  });
+  const hotelSelections = initialData?.id
+    ? swrHotelSelections || []
+    : localHotelSelections;
 
   const [status, setStatus] = useState<"REQUEST" | "QUOTE">(
     initialData?.status === "QUOTE" ? "QUOTE" : "REQUEST"
@@ -138,9 +112,38 @@ export const useReservation = ({
     formState: { errors, isSubmitting },
   } = useForm<ExtendedTemporaryClientData>({
     resolver: zodResolver(ExtendedTemporaryClientSchema),
+    shouldFocusError: true,
     defaultValues: (() => {
       const defaultClient: (Client | TemporaryClient) | null =
         initialData?.client || initialData?.temporaryClient;
+      const initialPassengerData = (() => {
+        if (
+          initialData?.passengerData &&
+          typeof initialData.passengerData === "object" &&
+          initialData.passengerData !== null
+        ) {
+          const data = initialData.passengerData as Prisma.JsonObject;
+          return {
+            adults: typeof data.adults === "number" ? data.adults : 1,
+            childrens: typeof data.childrens === "number" ? data.childrens : 0,
+            childrenAges: Array.isArray(data.childrenAges)
+              ? (data.childrenAges as number[])
+              : [],
+            babies: typeof data.babies === "number" ? data.babies : 0,
+            babiesAges: Array.isArray(data.babiesAges)
+              ? (data.babiesAges as number[])
+              : [],
+          };
+        }
+        return {
+          adults: 1,
+          childrens: 0,
+          childrenAges: [],
+          babies: 0,
+          babiesAges: [],
+        };
+      })();
+
       return {
         civility: (defaultClient as Client)?.civility || "",
         firstName: defaultClient?.firstName || "",
@@ -158,9 +161,23 @@ export const useReservation = ({
         rating: (defaultClient as Client)?.rating || 0,
         info: (defaultClient as Client)?.info || "",
         company: (defaultClient as Client)?.companyId || "",
+        adults: initialPassengerData.adults,
+        childrens: initialPassengerData.childrens,
+        childrenAges: initialPassengerData.childrenAges,
+        babies: initialPassengerData.babies,
+        babiesAges: initialPassengerData.babiesAges,
       };
     })(),
   });
+
+  // Get passenger data from form state (must be after useForm declaration)
+  const passengerData: PassengerData = {
+    adults: watch("adults") ?? 1,
+    childrens: watch("childrens") ?? 0,
+    childrenAges: watch("childrenAges") ?? [],
+    babies: watch("babies") ?? 0,
+    babiesAges: watch("babiesAges") ?? [],
+  };
 
   const handleFlightSearchDataChange = (data: FlightSearchFormData) => {
     setFlightSearchData(data);
@@ -200,105 +217,62 @@ export const useReservation = ({
     }
   };
 
-  const handlePassengerDataChange = (
-    field: keyof PassengerData,
-    value: number | number[]
-  ) => {
-    setPassengerData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  };
-
   const handleAdultsChange = (value: number) => {
-    handlePassengerDataChange("adults", value);
+    setValue("adults", value);
   };
 
   const handleChildrenChange = (value: number) => {
-    setPassengerData((prev) => {
-      const currentAges = prev.childrenAges || [];
-      let newAges = currentAges;
+    const currentAges = watch("childrenAges") || [];
+    let newAges = currentAges;
 
-      if (value > currentAges.length) {
-        newAges = [
-          ...currentAges,
-          ...Array(value - currentAges.length).fill(0),
-        ];
-      } else if (value < currentAges.length) {
-        newAges = currentAges.slice(0, value);
-      }
+    if (value > currentAges.length) {
+      newAges = [...currentAges, ...Array(value - currentAges.length).fill(0)];
+    } else if (value < currentAges.length) {
+      newAges = currentAges.slice(0, value);
+    }
 
-      return {
-        ...prev,
-        childrens: value,
-        childrenAges: newAges,
-      };
-    });
+    setValue("childrens", value);
+    setValue("childrenAges", newAges);
   };
 
   const handleChildAgeChange = (index: number, age: number) => {
-    setPassengerData((prev) => {
-      const newAges = [...prev.childrenAges];
-      newAges[index] = age;
-      return {
-        ...prev,
-        childrenAges: newAges,
-      };
-    });
+    const currentAges = watch("childrenAges") || [];
+    const newAges = [...currentAges];
+    newAges[index] = age;
+    setValue("childrenAges", newAges);
   };
 
   const handleBabiesChange = (value: number) => {
-    setPassengerData((prev) => {
-      const currentAges = prev.babiesAges || [];
-      let newAges = currentAges;
+    const currentAges = watch("babiesAges") || [];
+    let newAges = currentAges;
 
-      if (value > currentAges.length) {
-        newAges = [
-          ...currentAges,
-          ...Array(value - currentAges.length).fill(0),
-        ];
-      } else if (value < currentAges.length) {
-        newAges = currentAges.slice(0, value);
-      }
+    if (value > currentAges.length) {
+      newAges = [...currentAges, ...Array(value - currentAges.length).fill(0)];
+    } else if (value < currentAges.length) {
+      newAges = currentAges.slice(0, value);
+    }
 
-      return {
-        ...prev,
-        babies: value,
-        babiesAges: newAges,
-      };
-    });
+    setValue("babies", value);
+    setValue("babiesAges", newAges);
   };
 
   const handleBabyAgeChange = (index: number, age: number) => {
-    setPassengerData((prev) => {
-      const newAges = [...prev.babiesAges];
-      newAges[index] = age;
-      return {
-        ...prev,
-        babiesAges: newAges,
-      };
-    });
+    const currentAges = watch("babiesAges") || [];
+    const newAges = [...currentAges];
+    newAges[index] = age;
+    setValue("babiesAges", newAges);
   };
 
   const handleStatusChange = (newStatus: "REQUEST" | "QUOTE") => {
     setStatus(newStatus);
   };
 
-  const submitReservation = async (tripId: string) => {
-    // Validate tripId before submission
-    if (!tripId || tripId.trim() === "") {
-      toast({
-        title: "Erreur",
-        description: "Veuillez sélectionner un voyage",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const clientData = await handleSubmit(async (data) => {
+  const submitReservation = handleSubmit(
+    async (data) => {
+      // This callback is only called if validation passes
       try {
         const formData = {
-          tripId,
+          tripId: initialTrip?.id || initialData?.tripId || null,
           temporaryClient: {
             firstName: data.firstName,
             lastName: data.lastName || "Non renseigné",
@@ -341,8 +315,13 @@ export const useReservation = ({
           variant: "destructive",
         });
       }
-    })();
-  };
+    },
+    (errors) => {
+      // This callback is called if validation fails
+      const errorFields = Object.keys(errors);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  );
 
   return {
     control,

@@ -68,11 +68,6 @@ export default function ReservationForm({
     initialTrip,
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await submitReservation(selectedTripId);
-  };
-
   const formatDateRange = (startDate: Date, endDate: Date) => {
     const start = formatDate(new Date(startDate), "d MMMM");
     const end = formatDate(new Date(endDate), "d MMMM yyyy");
@@ -100,7 +95,7 @@ export default function ReservationForm({
         </Button>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={submitReservation}>
         <ReservationStatusSelector
           selectedStatus={status}
           onStatusChange={handleStatusChange}

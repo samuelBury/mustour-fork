@@ -47,6 +47,8 @@ describe("useReservation Hook", () => {
       success: true,
       data: [],
     });
+    // Mock window.scrollTo to prevent jsdom errors
+    window.scrollTo = jest.fn();
   });
 
   describe("Initialization", () => {
@@ -119,7 +121,10 @@ describe("useReservation Hook", () => {
         data: { id: "new-reservation-id" },
       });
 
-      const { result } = renderHook(() => useReservation({}), { wrapper });
+      const { result } = renderHook(
+        () => useReservation({ initialTrip: mockTrip }),
+        { wrapper }
+      );
 
       // Set form values
       await act(async () => {
@@ -131,7 +136,7 @@ describe("useReservation Hook", () => {
 
       // Submit reservation
       await act(async () => {
-        await result.current.submitReservation("trip-123");
+        await result.current.submitReservation();
       });
 
       expect(createReservation).toHaveBeenCalledWith({
@@ -153,11 +158,6 @@ describe("useReservation Hook", () => {
           babiesAges: [],
         },
         status: "REQUEST",
-      });
-
-      expect(toast).toHaveBeenCalledWith({
-        title: "Réservation créée!",
-        description: "La réservation a été créée avec succès",
       });
 
       expect(mockPush).toHaveBeenCalledWith(
@@ -207,37 +207,16 @@ describe("useReservation Hook", () => {
       });
     });
 
-    it("should show error when tripId is missing", async () => {
-      const { result } = renderHook(() => useReservation({}), { wrapper });
-
-      // Set valid form values first
-      await act(async () => {
-        result.current.setValue("firstName", "John");
-        result.current.setValue("lastName", "Doe");
-        result.current.setValue("email", "john@example.com");
-        result.current.setValue("phone", "+33612345678");
-      });
-
-      await act(async () => {
-        await result.current.submitReservation("");
-      });
-
-      expect(toast).toHaveBeenCalledWith({
-        title: "Erreur",
-        description: "Veuillez sélectionner un voyage",
-        variant: "destructive",
-      });
-
-      expect(createReservation).not.toHaveBeenCalled();
-    });
-
     it("should handle API errors gracefully", async () => {
       (createReservation as jest.Mock).mockResolvedValue({
         success: false,
         error: "Une erreur est survenue",
       });
 
-      const { result } = renderHook(() => useReservation({}), { wrapper });
+      const { result } = renderHook(
+        () => useReservation({ initialTrip: mockTrip }),
+        { wrapper }
+      );
 
       act(() => {
         result.current.setValue("firstName", "John");
@@ -247,7 +226,7 @@ describe("useReservation Hook", () => {
       });
 
       await act(async () => {
-        await result.current.submitReservation("trip-123");
+        await result.current.submitReservation();
       });
 
       expect(toast).toHaveBeenCalledWith({
@@ -262,11 +241,14 @@ describe("useReservation Hook", () => {
 
   describe("Form Validation", () => {
     it("should validate required fields", async () => {
-      const { result } = renderHook(() => useReservation({}), { wrapper });
+      const { result } = renderHook(
+        () => useReservation({ initialTrip: mockTrip }),
+        { wrapper }
+      );
 
       // Try to submit with empty fields
       await act(async () => {
-        await result.current.submitReservation("trip-123");
+        await result.current.submitReservation();
       });
 
       // Check for validation errors - at least firstName should have an error
@@ -274,14 +256,17 @@ describe("useReservation Hook", () => {
     });
 
     it("should validate email format", async () => {
-      const { result } = renderHook(() => useReservation({}), { wrapper });
+      const { result } = renderHook(
+        () => useReservation({ initialTrip: mockTrip }),
+        { wrapper }
+      );
 
       act(() => {
         result.current.setValue("email", "invalid-email");
       });
 
       await act(async () => {
-        await result.current.submitReservation("trip-123");
+        await result.current.submitReservation();
       });
 
       expect(result.current.errors.email).toBeDefined();
@@ -422,7 +407,10 @@ describe("useReservation Hook", () => {
         data: { id: "new-reservation-id" },
       });
 
-      const { result } = renderHook(() => useReservation({}), { wrapper });
+      const { result } = renderHook(
+        () => useReservation({ initialTrip: mockTrip }),
+        { wrapper }
+      );
 
       // Set form values
       await act(async () => {
@@ -444,7 +432,7 @@ describe("useReservation Hook", () => {
 
       // Submit reservation
       await act(async () => {
-        await result.current.submitReservation("trip-123");
+        await result.current.submitReservation();
       });
 
       // Verify hotelSelections were included in the submission

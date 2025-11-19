@@ -12,7 +12,7 @@ import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
 
 export const reservationService = {
   async createReservation(data: {
-    tripId: string;
+    tripId?: string;
     clientId?: string;
     temporaryClient?: {
       firstName: string;
@@ -27,7 +27,9 @@ export const reservationService = {
     organizationId: string;
   }) {
     // Verify that the trip exists and is active
-    const trip = await getTripByIdWithDetails(data.tripId, data.organizationId);
+    const trip = await (data.tripId
+      ? getTripByIdWithDetails(data.tripId, data.organizationId)
+      : null);
 
     const now = new Date();
     if (trip && trip.endDate < now) {

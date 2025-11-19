@@ -239,6 +239,54 @@ const hostingQueries = {
                 date: "asc", // Oldest purchase date first
               },
             },
+            // Include general room prices (fallback when no pricingDate-specific prices)
+            RoomPrice: {
+              where: {
+                pricingType: "SALE",
+                pricingDateId: null, // Only general prices without specific dates
+              },
+              include: {
+                ageType: true,
+                roomType: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                ageTypeCombination: {
+                  include: {
+                    ageTypes: {
+                      include: {
+                        ageType: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            // Include period-level room availabilities (fallback when no pricingDates)
+            RoomAvailability: {
+              where: {
+                pricingType: "SALE",
+                pricingDateId: null, // Only period-level availabilities
+              },
+              include: {
+                roomType: {
+                  include: {
+                    sections: {
+                      include: {
+                        regularBeds: true,
+                        extraBeds: true,
+                      },
+                    },
+                    photos: true,
+                    equipmentOptions: true,
+                    options: true,
+                    supplyEquipment: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -246,5 +294,12 @@ const hostingQueries = {
     });
   },
 };
+
+// Export type for searchAvailableHotels result
+export type AvailableHotelsResult = Awaited<
+  ReturnType<typeof hostingQueries.searchAvailableHotels>
+>;
+export type AvailableHotel = AvailableHotelsResult[number];
+export type PricingPeriodWithDetails = AvailableHotel["pricingPeriods"][number];
 
 export default hostingQueries;
