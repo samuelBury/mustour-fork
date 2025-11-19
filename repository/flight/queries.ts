@@ -114,3 +114,106 @@ export const searchFlight = async (
   });
   return flights;
 };
+
+export const searchAvailableFlights = async ({
+  organizationId,
+  tripId,
+  departureCity,
+  arrivalCity,
+  departureDate,
+  direction,
+}: {
+  organizationId: string;
+  tripId?: string;
+  departureCity?: string;
+  arrivalCity?: string;
+  departureDate?: string;
+  direction?: "ALLER" | "RETOUR";
+}) => {
+  const whereConditions: Prisma.FlightWhereInput = {
+    organizationId,
+  };
+
+  if (tripId) {
+    const tripFlightConditions: Prisma.TripFlightWhereInput = {
+      tripId: tripId,
+    };
+
+    if (direction) {
+      tripFlightConditions.direction = direction;
+    }
+
+    whereConditions.TripFlight = {
+      some: tripFlightConditions,
+    };
+  }
+
+  if (departureCity) {
+    whereConditions.departureCity = {
+      contains: departureCity,
+      mode: "insensitive",
+    };
+  }
+
+  if (arrivalCity) {
+    whereConditions.arrivalCity = {
+      contains: arrivalCity,
+      mode: "insensitive",
+    };
+  }
+
+  if (departureDate) {
+    // Chercher tous les vols du même jour (ignore l'heure exacte)
+    const startOfDay = new Date(departureDate);
+    startOfDay.setUTCHours(0, 0, 0, 0);
+
+    const endOfDay = new Date(departureDate);
+    endOfDay.setUTCHours(23, 59, 59, 999);
+
+    whereConditions.departureDate = {
+      gte: startOfDay, // >= début du jour
+      lte: endOfDay, // <= fin du jour
+    };
+  }
+
+  whereConditions.transportAgencySeats = {
+    some: {
+      allocationType: "SALE",
+      OR: [{ quantityBase: { gt: 0 } }, { quantityMax: { gt: 0 } }],
+    },
+  };
+
+  const flights = await db.flight.findMany({
+    where: whereConditions,
+    include: {
+      transportAgencySeats: {
+        where: {
+          allocationType: "SALE",
+        },
+        include: {
+          ageType: true,
+        },
+      },
+      TripFlight: tripId
+        ? {
+            where: {
+              tripId: tripId,
+            },
+            select: {
+              tripId: true,
+              direction: true,
+              trip: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          }
+        : false,
+    },
+    orderBy: [{ departureDate: "asc" }, { departureTime: "asc" }],
+    take: 20,
+  });
+
+  return flights;
+};

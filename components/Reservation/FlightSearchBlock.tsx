@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Plane, MapPinned, Calendar } from "lucide-react";
 import Image from "next/image";
 import BlockTitle from "@/components/BlockTitle";
@@ -19,12 +20,14 @@ interface FlightSearchBlockProps {
   initialData?: FlightSearchFormData;
   onSearchDataChange?: (data: FlightSearchFormData) => void;
   passengerData?: PassengerData;
+  selectedTripId?: string;
 }
 
 const FlightSearchBlock = ({
   initialData,
   onSearchDataChange,
   passengerData,
+  selectedTripId,
 }: FlightSearchBlockProps) => {
   const {
     register,
@@ -43,7 +46,14 @@ const FlightSearchBlock = ({
     handleTripTypeChange,
     handleSubmit,
     notifyChange,
-  } = useFlightSearch({ initialData, onSearchDataChange, passengerData });
+    searchResults,
+    isLoading,
+  } = useFlightSearch({
+    initialData,
+    onSearchDataChange,
+    passengerData,
+    tripId: selectedTripId,
+  });
 
   const tripTypeOptions = [
     { value: "ALLER_SIMPLE", label: "Aller simple" },
@@ -230,7 +240,9 @@ const FlightSearchBlock = ({
           }}
         />
       </div>
-      <Button onClick={handleSubmit}>Rechercher</Button>
+      <Button onClick={handleSubmit} disabled={isLoading}>
+        {isLoading ? "Recherche en cours..." : "Rechercher"}
+      </Button>
     </BlockTitle>
   );
 };

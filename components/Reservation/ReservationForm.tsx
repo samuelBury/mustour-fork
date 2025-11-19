@@ -127,6 +127,7 @@ export default function ReservationForm({
           initialData={flightSearchData || undefined}
           onSearchDataChange={handleFlightSearchDataChange}
           passengerData={passengerData}
+          selectedTripId={selectedTripId}
         />
 
         <HotelSearchBlock

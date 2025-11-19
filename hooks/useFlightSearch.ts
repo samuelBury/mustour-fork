@@ -1,23 +1,31 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   flightSearchSchema,
   FlightSearchFormData,
+  FlightSearchResponse,
   TripType,
 } from "@/types/reservation/flightSearch";
 import { PassengerData } from "@/types/reservation";
+import { toast } from "@/components/ui/use-toast";
 
 interface UseFlightSearchProps {
   initialData?: FlightSearchFormData;
   onSearchDataChange?: (data: FlightSearchFormData) => void;
   passengerData?: PassengerData;
+  tripId?: string;
 }
 
 export const useFlightSearch = ({
   initialData,
   onSearchDataChange,
   passengerData,
+  tripId,
 }: UseFlightSearchProps = {}) => {
+  const [searchResults, setSearchResults] =
+    useState<FlightSearchResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const {
     register,
     handleSubmit,
@@ -126,9 +134,43 @@ export const useFlightSearch = ({
     notifyChange();
   };
 
-  const onSubmit = (data: FlightSearchFormData) => {
-    // This will be used later when implementing the search functionality
-    console.log("Flight search data:", data);
+  const onSubmit = async (data: FlightSearchFormData) => {
+    setIsLoading(true);
+    console.log(
+      "🚀 Soumission de la recherche de vols avec les données:",
+      tripId
+    );
+    try {
+      const requestBody = {
+        ...data,
+        tripId,
+      };
+
+      const response = await fetch("/api/reservation/flight", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestBody),
+      });
+
+      if (!response.ok) {
+        throw new Error("Erreur lors de la recherche");
+      }
+
+      const responseData = await response.json();
+      setSearchResults(responseData);
+
+      console.log("✈️ Résultats de recherche de vols:", responseData);
+    } catch (error) {
+      console.error("Erreur lors de la recherche de vols:", error);
+      setSearchResults(null);
+      toast({
+        title: "Erreur",
+        description: "Impossible de rechercher les vols",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const getFormData = (): FlightSearchFormData => {
@@ -154,5 +196,7 @@ export const useFlightSearch = ({
     setValue,
     getFormData,
     notifyChange,
+    searchResults,
+    isLoading,
   };
 };
