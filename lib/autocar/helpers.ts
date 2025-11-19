@@ -109,7 +109,7 @@ export const formatAutocarData = (
               dbId: fs.id,
               clientType: fs.clientType as ClientType,
               seatClass: fs.seatClass as SeatClass,
-              category: fs.category as SeatCategory,
+              category: fs.category as "standard" | "premium" | "flexible",
               basePrice: fs.basePrice,
               sellingPrice: fs.sellingPrice,
               tax: fs.tax,

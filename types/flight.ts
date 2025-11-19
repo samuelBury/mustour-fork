@@ -70,7 +70,7 @@ export const transportAgencySeatSchema = z.object({
   ageTypeId: z.string().optional().nullable().default(null),
   isAllAges: z.boolean().default(false),
   seatClass: z.string().optional().nullable(),
-  category: seatCategorySchema.optional().default("standard"),
+  category: z.string(),
   basePrice: z.coerce
     .number({
       invalid_type_error: "Le prix de base doit être un nombre",
@@ -172,7 +172,10 @@ export const flightRaw = z.object({
   transportNumber: z.string().optional(),
   transportCompany: z.string().optional(),
   transportType: z.string().optional(),
-  transportMode: z.enum(["FLIGHT", "AUTOCAR", "TRAIN", "flight", "autocar", "train"]).optional().default("FLIGHT"),
+  transportMode: z
+    .enum(["FLIGHT", "AUTOCAR", "TRAIN", "flight", "autocar", "train"])
+    .optional()
+    .default("FLIGHT"),
   totalSeats: z.coerce.number().optional(),
 
   // Champs spécifiques autocar

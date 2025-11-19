@@ -16,7 +16,6 @@ import { TableForm } from "@/components/Form/TableForm";
 import BaggagePolicyModal from "@/components/Flight/Bagages/BaggagePolicyModal";
 
 import Button from "@/components/Button";
-import { Plus, Pencil, Trash2 } from "lucide-react";
 import { seatColumns } from "@/components/Flight/utils";
 import { useSetAtom, useAtomValue } from "jotai";
 import { editModesAtom } from "@/atoms/transport";
@@ -203,7 +202,6 @@ const SeatManagement = ({
       getValues,
       ageTypes,
       reservationClassesOptions,
-      formatAgeTypeDisplay,
     ]
   );
 
@@ -268,6 +266,8 @@ const SeatManagement = ({
       ...(formData.transportAgencySeats || []),
       ...(formData.transportAgencySeatsAllotment || []),
     ];
+
+    console.log("Vérification des quantityMax pour les sièges:", allSeats);
 
     // Vérifier chaque ligne avec quantityMax > 0
     allSeats.forEach((seat, index) => {
@@ -346,7 +346,10 @@ const SeatManagement = ({
     <div className="space-y-4">
       {flightInfo && (
         <FlightInfo
-          transportType={(flightInfo.transportMode?.toLowerCase() || "flight") as TransportType}
+          transportType={
+            (flightInfo.transportMode?.toLowerCase() ||
+              "flight") as TransportType
+          }
           departureCountry={flightInfo.departureCountry}
           departureCity={flightInfo.departureCity}
           departureLocation={flightInfo.departureLocation}

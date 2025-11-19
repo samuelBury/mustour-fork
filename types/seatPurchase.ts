@@ -47,7 +47,7 @@ export const seatPurchaseItemSchema = z.object({
   isAllAges: z.boolean().default(false),
   clientType: clientTypeSchema,
   seatClass: z.string().optional().nullable(),
-  category: seatCategorySchema,
+  category: z.string(),
   basePrice: z.coerce
     .number({
       invalid_type_error: "Le prix de base doit être un nombre",
@@ -100,8 +100,8 @@ export const seatPurchaseFormSchema = z.object({
 
 // Types générés à partir des schémas
 export type ClientType = z.infer<typeof clientTypeSchema>;
-export type SeatClass = z.infer<typeof seatClassSchema>;
-export type SeatCategory = z.infer<typeof seatCategorySchema>;
+export type SeatClass = string;
+export type SeatCategory = string;
 export type BaggageType = z.infer<typeof baggageTypeSchema>;
 export type SeatBaggage = z.infer<typeof seatBaggageSchema>;
 import { AgeType } from "./index";
