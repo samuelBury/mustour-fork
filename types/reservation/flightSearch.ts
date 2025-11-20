@@ -150,6 +150,40 @@ export interface FlightSeatPrice {
   category: string;
 }
 
+// Prix d'un siège de transfert par type d'âge
+export interface TransferSeatPrice {
+  ageTypeId: string;
+  ageTypeLabel: string;
+  minAge: number;
+  maxAge: number;
+  ageUnit: string;
+  basePrice: number;
+  tax: number;
+  sellingPrice: number;
+  quantityAvailable: number;
+  seatClass: string;
+  category: string;
+}
+
+// Transfert lié à un vol
+export interface LinkedTransfer {
+  id: string;
+  transfertId: string;
+  direction: "ALLER" | "RETOUR";
+  departureCity: string;
+  arrivalCity: string;
+  departureDate: Date;
+  departureTime: string;
+  arrivalDate?: Date | null;
+  arrivalTime?: string | null;
+  transportCompany: string;
+  transportNumber?: string | null;
+  driverName?: string | null;
+  driverPhone?: string | null;
+  availableSeats: number;
+  prices: TransferSeatPrice[];
+}
+
 // Résultat de recherche pour un vol
 export interface FlightSearchResult {
   id: string;
@@ -171,6 +205,7 @@ export interface FlightSearchResult {
   tripId?: string | null;
   tripName?: string | null;
   direction?: "aller" | "retour" | null;
+  linkedTransfers?: LinkedTransfer[];
 }
 
 // Réponse de l'API de recherche

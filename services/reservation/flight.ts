@@ -1,7 +1,9 @@
 import * as flightQueries from "@/repository/flight/queries";
+import * as tripQueries from "@/repository/trip/queries";
 import {
   FlightSearchCriteria,
   FlightSearchResult,
+  LinkedTransfer,
 } from "@/types/reservation/flightSearch";
 
 export const flightSearchService = {
@@ -46,7 +48,7 @@ export const flightSearchService = {
 
     console.log(`✈️ Vols aller trouvés: ${outboundFlights.length}`);
 
-    const outboundResults = this.formatFlightResults(
+    const outboundResults = await this.formatFlightResults(
       outboundFlights,
       totalPassengers
     );
@@ -63,7 +65,7 @@ export const flightSearchService = {
 
       console.log(`✈️ Vols retour trouvés: ${returnFlights.length}`);
 
-      const returnResults = this.formatFlightResults(
+      const returnResults = await this.formatFlightResults(
         returnFlights,
         totalPassengers
       );
@@ -79,12 +81,12 @@ export const flightSearchService = {
     };
   },
 
-  formatFlightResults(
+  async formatFlightResults(
     flights: Awaited<ReturnType<typeof flightQueries.searchAvailableFlights>>,
     totalPassengers: number
-  ): FlightSearchResult[] {
-    return flights
-      .map((flight) => {
+  ): Promise<FlightSearchResult[]> {
+    const formattedFlights = await Promise.all(
+      flights.map(async (flight) => {
         const saleSeats = flight.transportAgencySeats;
 
         const availableSeats = saleSeats.reduce(
@@ -119,15 +121,90 @@ export const flightSearchService = {
         let tripId = null;
         let tripName = null;
         let direction: "aller" | "retour" | null = null;
+        let tripFlightId: string | null = null;
+        let linkedTransfers: LinkedTransfer[] = [];
 
         if (Array.isArray(flight.TripFlight) && flight.TripFlight.length > 0) {
           const tripFlight = flight.TripFlight[0];
           tripId = tripFlight.tripId;
+          tripFlightId = (tripFlight as { id?: string }).id || null;
           direction = tripFlight.direction?.toLowerCase() as "aller" | "retour";
 
-          if (typeof tripFlight === "object" && tripFlight !== null && "trip" in tripFlight) {
+          if (
+            typeof tripFlight === "object" &&
+            tripFlight !== null &&
+            "trip" in tripFlight
+          ) {
             const tripData = tripFlight.trip as { name?: string } | null;
             tripName = tripData?.name || null;
+          }
+
+          // Fetch linked transfers if this flight is part of a trip
+          if (tripId && tripFlightId) {
+            try {
+              const transfers = await tripQueries.getLinkedTransfers(
+                tripId,
+                tripFlightId
+              );
+
+              linkedTransfers = transfers.map((transfer) => {
+                const saleSeats = transfer.flight?.transportAgencySeats || [];
+
+                // Calculate available seats
+                const availableSeats = saleSeats.reduce(
+                  (sum, seat) =>
+                    sum + (seat.quantityBase || 0) + (seat.quantityMax || 0),
+                  0
+                );
+
+                // Build prices map by age type
+                const pricesMap = new Map();
+                saleSeats.forEach((seat) => {
+                  const key = seat.ageTypeId || "all";
+
+                  if (!pricesMap.has(key)) {
+                    pricesMap.set(key, {
+                      ageTypeId: seat.ageTypeId || "",
+                      ageTypeLabel: seat.ageType?.label || "Tous âges",
+                      minAge: seat.ageType?.minAge || 0,
+                      maxAge: seat.ageType?.maxAge || 999,
+                      ageUnit: seat.ageType?.ageUnit || "YEARS",
+                      basePrice: seat.basePrice || 0,
+                      tax: seat.tax || 0,
+                      sellingPrice: seat.sellingPrice || 0,
+                      quantityAvailable:
+                        (seat.quantityBase || 0) + (seat.quantityMax || 0),
+                      seatClass: seat.seatClass || "",
+                      category: seat.category || "standard",
+                    });
+                  }
+                });
+
+                return {
+                  id: transfer.id,
+                  transfertId: transfer.transfertId,
+                  direction: transfer.direction,
+                  departureCity: transfer.flight?.departureCity || "",
+                  arrivalCity: transfer.flight?.arrivalCity || "",
+                  departureDate: transfer.flight?.departureDate || new Date(),
+                  departureTime: transfer.flight?.departureTime || "",
+                  arrivalDate: transfer.flight?.arrivalDate,
+                  arrivalTime: transfer.flight?.arrivalTime,
+                  transportCompany: transfer.flight?.transportCompany || "",
+                  transportNumber: transfer.flight?.transportNumber,
+                  driverName: transfer.flight?.driverName,
+                  driverPhone: transfer.flight?.driverPhone,
+                  availableSeats,
+                  prices: Array.from(pricesMap.values()),
+                };
+              });
+            } catch (error) {
+              console.error(
+                `Error fetching linked transfers for flight ${flight.id}:`,
+                error
+              );
+              // Continue without transfers if there's an error
+            }
           }
         }
 
@@ -151,9 +228,15 @@ export const flightSearchService = {
           tripId,
           tripName,
           direction,
+          linkedTransfers:
+            linkedTransfers.length > 0 ? linkedTransfers : undefined,
         };
       })
-      .filter((flight) => flight.availableSeats >= totalPassengers);
+    );
+
+    return formattedFlights.filter(
+      (flight) => flight.availableSeats >= totalPassengers
+    );
   },
 };
 

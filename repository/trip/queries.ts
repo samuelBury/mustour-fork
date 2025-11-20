@@ -171,7 +171,22 @@ export async function getLinkedTransfers(tripId: string, tripFlightId: string) {
     },
     orderBy: { order: "asc" },
     include: {
-      flight: true,
+      flight: {
+        include: {
+          transportAgencySeats: {
+            where: {
+              allocationType: "SALE",
+              OR: [
+                { quantityBase: { gt: 0 } },
+                { quantityMax: { gt: 0 } }
+              ],
+            },
+            include: {
+              ageType: true,
+            },
+          },
+        },
+      },
     },
   });
 }

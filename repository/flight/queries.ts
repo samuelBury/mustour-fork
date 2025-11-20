@@ -200,6 +200,7 @@ export const searchAvailableFlights = async ({
               tripId: tripId,
             },
             select: {
+              id: true,
               tripId: true,
               direction: true,
               trip: {
