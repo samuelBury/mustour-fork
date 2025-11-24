@@ -15,7 +15,7 @@ import { z } from "zod";
 import bcrypt from "bcrypt";
 import { verifyRecaptcha } from "@/utils/recaptcha";
 import jwt from "jsonwebtoken";
-import { sendEmail } from "@/lib/sendGrid";
+import { sendEmail } from "@/lib/brevoEmail";
 
 export const signOut = async () => {
   try {
@@ -273,15 +273,17 @@ export const sendPasswordResetLink = async (
 
     // Construire l'URL de réinitialisation
     const resetUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/reset-password?token=${token}`;
-
     // Envoyer l'email
-    const [emailSended] = await sendEmail({
+    const emailSended = await sendEmail({
       to: user.email,
       subject: "Réinitialisation de mot de passe",
       html: `<div>Cliquez sur ce lien pour réinitialiser votre mot de passe : <a href="${resetUrl}">Réinitialiser le mot de passe</a>. Ce lien expire dans 1 heure.</div>`,
     });
 
-    if (!emailSended.statusCode || emailSended.statusCode >= 400) {
+    if (
+      !emailSended.response.statusCode ||
+      emailSended.response.statusCode >= 400
+    ) {
       return {
         success: false,
         message: "Erreur lors de l'envoi de l'email de réinitialisation",

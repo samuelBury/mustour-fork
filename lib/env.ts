@@ -29,6 +29,7 @@ const envSchema = z.object({
 
   // Autres variables d'environnement
   DATABASE_URL: z.string().optional(),
+  BREVO_API_KEY: z.string().optional(),
   JWT_SECRET: z.string().optional(),
   NEXT_PUBLIC_BASE_URL: z.string().url().optional().or(z.literal("")),
 
@@ -85,6 +86,7 @@ const processEnv = {
   FACEBOOK_CLIENT_ID: process.env.FACEBOOK_CLIENT_ID,
   FACEBOOK_CLIENT_SECRET: process.env.FACEBOOK_CLIENT_SECRET,
   DATABASE_URL: process.env.DATABASE_URL,
+  BREVO_API_KEY: process.env.BREVO_API_KEY,
   JWT_SECRET: process.env.JWT_SECRET,
   NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL,
   EMAIL_SERVER_USER: process.env.EMAIL_SERVER_USER,
