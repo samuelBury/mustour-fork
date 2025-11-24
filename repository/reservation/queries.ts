@@ -11,35 +11,6 @@ export const getReservationById = async (
       trip: true,
       client: true,
       temporaryClient: true,
-      roomBookings: true,
-      accommodations: {
-        include: {
-          tripAccommodation: {
-            include: {
-              hosting: true,
-              pricingPeriod: true,
-            },
-          },
-        },
-      },
-      flights: {
-        include: {
-          tripFlight: {
-            include: {
-              flight: true,
-            },
-          },
-        },
-      },
-      transfers: {
-        include: {
-          tripTransfer: {
-            include: {
-              flight: true,
-            },
-          },
-        },
-      },
     },
   });
 };

@@ -1,0 +1,199 @@
+// ============================================
+// SYSTÈME DE DEVIS (QUOTES)
+// ============================================
+// Permet de créer plusieurs devis pour une même réservation
+// avec copie intelligente des produits entre devis
+
+// Status du devis
+enum QuoteStatus {
+  DRAFT       // Brouillon en cours de modification
+  SENT        // Envoyé au client
+  ACCEPTED    // Accepté par le client (devient la réservation confirmée)
+  REJECTED    // Refusé par le client
+  EXPIRED     // Expiré
+}
+
+// ============================================
+// DEVIS (Quote) - Entité centrale
+// ============================================
+model Quote {
+  id             String      @id @default(uuid())
+  reservationId  String
+  quoteNumber    Int         // Numérotation séquentielle par réservation (1, 2, 3...)
+
+  // Status du devis
+  status         QuoteStatus @default(DRAFT)
+
+  // Prix total calculé
+  totalPrice     Float?
+  currency       String      @default("EUR")
+
+  // Données de recherche (pour pré-remplir les formulaires lors de la copie)
+  flightSearchData   Json?    // Critères de recherche vol
+  hotelSearchData    Json?    // Critères de recherche hôtel
+  transferSearchData Json?    // Critères de recherche transfert
+  passengerData      Json?    // Nombre et âges des passagers
+
+  // Métadonnées
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  validUntil     DateTime?   // Date d'expiration du devis
+  notes          String?     @db.Text
+
+  // Relations
+  reservation           Reservation           @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  quotedFlights         QuotedFlight[]        // Vols sélectionnés
+  quotedTransfers       QuotedTransfer[]      // Transferts sélectionnés
+  quotedAccommodations  QuotedAccommodation[] // Hébergements sélectionnés
+
+  // Index
+  @@unique([reservationId, quoteNumber]) // Assure unicité de la numérotation par réservation
+  @@index([reservationId])
+  @@index([status])
+}
+
+// ============================================
+// VOLS SÉLECTIONNÉS DANS UN DEVIS
+// ============================================
+model QuotedFlight {
+  id          String   @id @default(uuid())
+  quoteId     String
+
+  // Référence au vol du Trip (si provient d'un Trip)
+  tripFlightId String?
+
+  // Données complètes du vol (snapshot au moment de la sélection)
+  // Contient: numéro vol, compagnie, dates, aéroports, prix, disponibilité...
+  flightData   Json
+
+  // Détails de la sélection
+  direction    String?  // "aller" ou "retour"
+  selectedSeats Json?   // Sièges sélectionnés par passager
+  price        Float    // Prix snapshot au moment de la sélection
+
+  // Métadonnées
+  order        Int      // Ordre d'affichage dans le devis
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  quote        Quote       @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  tripFlight   TripFlight? @relation(fields: [tripFlightId], references: [id], onDelete: SetNull)
+
+  @@index([quoteId])
+  @@index([tripFlightId])
+}
+
+// ============================================
+// TRANSFERTS SÉLECTIONNÉS DANS UN DEVIS
+// ============================================
+model QuotedTransfer {
+  id             String   @id @default(uuid())
+  quoteId        String
+
+  // Référence au transfert du Trip (si provient d'un Trip)
+  tripTransferId String?
+
+  // Données complètes du transfert (snapshot)
+  // Contient: type véhicule, capacité, villes départ/arrivée, dates, prix...
+  transferData   Json
+
+  // Détails de la sélection
+  direction      String?  // "aller" ou "retour"
+  linkedFlightId String?  // ID du QuotedFlight lié (si transfert lié à un vol)
+  price          Float    // Prix snapshot
+
+  // Métadonnées
+  order          Int      // Ordre d'affichage
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  quote          Quote         @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  tripTransfer   TripTransfer? @relation(fields: [tripTransferId], references: [id], onDelete: SetNull)
+
+  @@index([quoteId])
+  @@index([tripTransferId])
+}
+
+// ============================================
+// HÉBERGEMENTS SÉLECTIONNÉS DANS UN DEVIS
+// ============================================
+model QuotedAccommodation {
+  id                  String   @id @default(uuid())
+  quoteId             String
+
+  // Référence à l'hébergement du Trip (si provient d'un Trip)
+  tripAccommodationId String?
+
+  // Données complètes de l'hébergement (snapshot)
+  // Contient: nom, adresse, étoiles, équipements, photos, description...
+  accommodationData   Json
+
+  // Période de prix sélectionnée
+  pricingPeriodId     String?
+  checkInDate         DateTime
+  checkOutDate        DateTime
+
+  // Prix total de l'hébergement (somme de toutes les chambres)
+  totalPrice          Float
+
+  // Métadonnées
+  order               Int      // Ordre d'affichage
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  // Relations
+  quote               Quote              @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  tripAccommodation   TripAccommodation? @relation(fields: [tripAccommodationId], references: [id], onDelete: SetNull)
+  pricingPeriod       PricingPeriod?     @relation(fields: [pricingPeriodId], references: [id], onDelete: SetNull)
+  quotedRooms         QuotedRoom[]       // Chambres sélectionnées pour cet hébergement
+
+  @@index([quoteId])
+  @@index([tripAccommodationId])
+  @@index([pricingPeriodId])
+}
+
+// ============================================
+// CHAMBRES SÉLECTIONNÉES DANS UN HÉBERGEMENT
+// ============================================
+model QuotedRoom {
+  id                     String   @id @default(uuid())
+  quotedAccommodationId  String
+
+  // Référence au type de chambre
+  roomTypeId             String?
+
+  // Configuration de la chambre (snapshot)
+  // Contient: nom chambre, surface, équipements, lits, photos...
+  roomData               Json
+
+  // Configuration d'occupants pour cette chambre
+  // Ex: {adults: 2, children: [5, 10], babies: 0}
+  ageCombination         Json
+
+  // Nombre de chambres identiques de ce type
+  quantity               Int      @default(1)
+
+  // Prix détaillé
+  // Array de {date: "2024-01-15", price: 120.50, breakdown: {...}}
+  pricePerNight          Json
+
+  // Prix total pour toutes les nuits et toutes les chambres (quantity)
+  totalPrice             Float
+
+  // Options supplémentaires
+  // Ex: {breakfast: true, halfBoard: false, fullBoard: false, prices: {...}}
+  restauration           Json?
+
+  // Métadonnées
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  // Relations
+  quotedAccommodation    QuotedAccommodation @relation(fields: [quotedAccommodationId], references: [id], onDelete: Cascade)
+  roomType               RoomType?           @relation(fields: [roomTypeId], references: [id], onDelete: SetNull)
+
+  @@index([quotedAccommodationId])
+  @@index([roomTypeId])
+}

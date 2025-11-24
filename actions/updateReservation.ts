@@ -1,14 +1,12 @@
 "use server";
 
 import { reservationService } from "@/services/reservation/reservation.service";
-import * as roomBookingService from "@/services/reservation/roomBooking.service";
 import { logger } from "@/utils/logger";
 import { validateSession } from "@/lib/lucia";
 import {
   ReservationFormData,
   ReservationFormSchema,
 } from "@/types/reservation";
-import { HotelSelectionDataWithId } from "@/types/reservation/hotelSelection";
 
 export async function updateReservation(
   id: string,
@@ -35,22 +33,6 @@ export async function updateReservation(
       ...validatedData,
       organizationId,
     });
-
-    // Sync room bookings if hotel selections are present
-    if (validatedData.hotelSelections) {
-      try {
-        await roomBookingService.syncRoomBookings(
-          id,
-          validatedData.hotelSelections as HotelSelectionDataWithId[]
-        );
-      } catch (error) {
-        logger({
-          message: "Failed to sync room bookings",
-          context: { reservationId: id, error },
-        }).error();
-        // Don't fail the whole reservation update if room bookings fail
-      }
-    }
 
     return {
       success: true,

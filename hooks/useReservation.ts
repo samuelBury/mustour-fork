@@ -4,11 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import useSWR from "swr";
 import { toast } from "@/components/ui/use-toast";
 import { createReservation } from "@/actions/createReservation";
 import { updateReservation } from "@/actions/updateReservation";
-import { loadHotelSelections } from "@/actions/reservationActions";
 import {
   ExtendedTemporaryClientSchema,
   ExtendedTemporaryClientData,
@@ -72,31 +70,14 @@ export const useReservation = ({
       return null;
     });
 
-  const {
-    data: swrHotelSelections,
-    mutate: mutateHotelSelections,
-    isLoading: isLoadingHotelSelections,
-  } = useSWR(
-    initialData?.id ? `hotel-selections-${initialData.id}` : null,
-    async () => {
-      const result = await loadHotelSelections(initialData!.id);
-      return result.success && result.data ? result.data : [];
-    },
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
-    }
-  );
-
-  // Local state for new reservations (when no initialData.id)
+  // Hotel selections state - temporarily using local state only
+  // TODO: Will be replaced by Quote system
   const [localHotelSelections, setLocalHotelSelections] = useState<
     HotelSelectionDataWithId[]
   >([]);
 
-  // Use SWR data if available (existing reservation), otherwise use local state
-  const hotelSelections = initialData?.id
-    ? swrHotelSelections || []
-    : localHotelSelections;
+  const hotelSelections = localHotelSelections;
+  const isLoadingHotelSelections = false;
 
   const [status, setStatus] = useState<"REQUEST" | "QUOTE">(
     initialData?.status === "QUOTE" ? "QUOTE" : "REQUEST"
@@ -192,29 +173,15 @@ export const useReservation = ({
       ...selection,
       selectionId: crypto.randomUUID(),
     };
-
-    if (initialData?.id) {
-      // For existing reservations, use SWR mutate
-      mutateHotelSelections([...(hotelSelections || []), newSelection], false);
-    } else {
-      // For new reservations, use local state
-      setLocalHotelSelections((prev) => [...prev, newSelection]);
-    }
+    // Temporarily using local state only - will be replaced by Quote system
+    setLocalHotelSelections((prev) => [...prev, newSelection]);
   };
 
   const handleRemoveHotelSelection = (selectionId: string) => {
-    if (initialData?.id) {
-      // For existing reservations, use SWR mutate
-      mutateHotelSelections(
-        hotelSelections?.filter((s) => s.selectionId !== selectionId),
-        false
-      );
-    } else {
-      // For new reservations, use local state
-      setLocalHotelSelections((prev) =>
-        prev.filter((s) => s.selectionId !== selectionId)
-      );
-    }
+    // Temporarily using local state only - will be replaced by Quote system
+    setLocalHotelSelections((prev) =>
+      prev.filter((s) => s.selectionId !== selectionId)
+    );
   };
 
   const handleAdultsChange = (value: number) => {

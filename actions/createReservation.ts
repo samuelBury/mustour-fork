@@ -1,14 +1,12 @@
 "use server";
 
 import { reservationService } from "@/services/reservation/reservation.service";
-import * as roomBookingService from "@/services/reservation/roomBooking.service";
 import { logger } from "@/utils/logger";
 import { validateSession } from "@/lib/lucia";
 import {
   ReservationFormData,
   ReservationFormSchema,
 } from "@/types/reservation";
-import { HotelSelectionDataWithId } from "@/types/reservation/hotelSelection";
 
 export async function createReservation(formData: ReservationFormData) {
   try {
@@ -64,23 +62,6 @@ export async function createReservation(formData: ReservationFormData) {
         : undefined,
       organizationId,
     });
-
-    // Create room bookings if hotel selections are present
-    if (validatedData.hotelSelections) {
-      try {
-        await roomBookingService.syncRoomBookings(
-          reservation.id,
-          validatedData.hotelSelections as HotelSelectionDataWithId[]
-        );
-      } catch (error) {
-        logger({
-          message: "Failed to create room bookings",
-          context: { reservationId: reservation.id, error },
-        }).error();
-        // Don't fail the whole reservation if room bookings fail
-        // The reservation is created, just log the error
-      }
-    }
 
     return {
       success: true,

@@ -48,35 +48,6 @@ describe("Reservation Repository - Queries", () => {
           trip: true,
           client: true,
           temporaryClient: true,
-          accommodations: {
-            include: {
-              tripAccommodation: {
-                include: {
-                  hosting: true,
-                  pricingPeriod: true,
-                },
-              },
-            },
-          },
-          roomBookings: true,
-          flights: {
-            include: {
-              tripFlight: {
-                include: {
-                  flight: true,
-                },
-              },
-            },
-          },
-          transfers: {
-            include: {
-              tripTransfer: {
-                include: {
-                  flight: true,
-                },
-              },
-            },
-          },
         },
       });
     });
@@ -87,9 +58,6 @@ describe("Reservation Repository - Queries", () => {
         trip: mockTrip,
         client: null,
         temporaryClient: mockTemporaryClient,
-        accommodations: [],
-        flights: [],
-        transfers: [],
       };
 
       (prismaMock.reservation.findFirst as jest.Mock).mockResolvedValue(

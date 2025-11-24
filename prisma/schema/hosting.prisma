@@ -119,7 +119,7 @@ model RoomType {
   supplyEquipment            SupplyEquipment[]
   allotmentRoomsAvailable    AllotmentRoomAvailable[]
   sections                   RoomSection[]
-  reservationBookings        ReservationRoomBooking[]
+  quotedRooms                QuotedRoom[]                 // Chambres référencées dans des devis
 }
 
 model Bed {
@@ -268,27 +268,27 @@ model FloorRoomType {
 }
 
 model PricingPeriod {
-  id                String              @id @default(cuid())
-  name              String
-  startDate         DateTime
-  endDate           DateTime
-  currency          String
-  minStay           Int
-  maxStay           Int
-  restorationType   String?
-  createdAt         DateTime            @default(now())
-  updatedAt         DateTime            @updatedAt
-  hostingId         String?
-  hosting           Hosting?            @relation(fields: [hostingId], references: [id])
-  subPeriods        PricingSubPeriod[]
-  restorationLines  RestorationLine[]
-  RoomAvailability  RoomAvailability[]
-  RoomPrice         RoomPrice[]
-  TripAccommodation TripAccommodation[]
-  allotmentCompanies AllotmentCompany[]
-  pricingDates      PricingDate[]
-  documents         Document[]
-  reservationBookings ReservationRoomBooking[]
+  id                  String                  @id @default(cuid())
+  name                String
+  startDate           DateTime
+  endDate             DateTime
+  currency            String
+  minStay             Int
+  maxStay             Int
+  restorationType     String?
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+  hostingId           String?
+  hosting             Hosting?                @relation(fields: [hostingId], references: [id])
+  subPeriods          PricingSubPeriod[]
+  restorationLines    RestorationLine[]
+  RoomAvailability    RoomAvailability[]
+  RoomPrice           RoomPrice[]
+  TripAccommodation   TripAccommodation[]
+  allotmentCompanies  AllotmentCompany[]
+  pricingDates        PricingDate[]
+  documents           Document[]
+  quotedAccommodations QuotedAccommodation[]  // Hébergements référencés dans des devis
 }
 
 model PricingSubPeriod {

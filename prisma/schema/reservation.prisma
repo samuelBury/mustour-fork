@@ -5,30 +5,29 @@ enum ReservationStatus {
 }
 
 model Reservation {
-  id                String            @id @default(uuid())
-  tripId            String?
-  clientId          String? // Peut être null si client temporaire
-  temporaryClientId String? // Lien vers client temporaire
-  status            ReservationStatus @default(REQUEST)
-  bookingDate       DateTime          @default(now())
-  currency          String            @default("EUR")
-  totalPrice        Float?
-  flightSearchData  Json? // Critères de recherche de vol
-  hotelSearchData   Json? // Critères de recherche d'hôtel
-  passengerData     Json? // Données des passagers (adultes/enfants/bébés)
-  organizationId    String
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
+  id                 String            @id @default(uuid())
+  reservationNumber  String?           @unique // Numéro unique de réservation (ex: RES-2024-001) - optionnel pour migration
+  tripId             String?
+  clientId           String? // Peut être null si client temporaire
+  temporaryClientId  String? // Lien vers client temporaire
+  status             ReservationStatus @default(REQUEST)
+  bookingDate        DateTime          @default(now())
+  currency           String            @default("EUR")
+  totalPrice         Float?
+  flightSearchData   Json? // Critères de recherche de vol
+  hotelSearchData    Json? // Critères de recherche d'hôtel
+  passengerData      Json? // Données des passagers (adultes/enfants/bébés)
+  organizationId     String
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 
   trip            Trip?             @relation(fields: [tripId], references: [id], onDelete: Cascade)
   client          Client?          @relation(fields: [clientId], references: [id], onDelete: SetNull)
   temporaryClient TemporaryClient? @relation(fields: [temporaryClientId], references: [id], onDelete: SetNull)
   organization    Organization     @relation(fields: [organizationId], references: [id])
 
-  accommodations ReservationAccommodation[]
-  flights        ReservationFlight[]
-  transfers      ReservationTransfer[]
-  roomBookings   ReservationRoomBooking[]
+  // Système de devis - contient tous les produits sélectionnés
+  quotes          Quote[]  // Liste des devis pour cette réservation
 }
 
 model TemporaryClient {
@@ -40,61 +39,4 @@ model TemporaryClient {
   createdAt      DateTime @default(now())
 
   reservations Reservation[]
-}
-
-model ReservationAccommodation {
-  id                  String   @id @default(uuid())
-  reservationId       String
-  tripAccommodationId String
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
-
-  reservation       Reservation       @relation(fields: [reservationId], references: [id], onDelete: Cascade)
-  tripAccommodation TripAccommodation @relation(fields: [tripAccommodationId], references: [id], onDelete: Cascade)
-}
-
-model ReservationFlight {
-  id            String   @id @default(uuid())
-  reservationId String
-  tripFlightId  String
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
-  tripFlight  TripFlight  @relation(fields: [tripFlightId], references: [id], onDelete: Cascade)
-}
-
-model ReservationTransfer {
-  id             String   @id @default(uuid())
-  reservationId  String
-  tripTransferId String
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  reservation  Reservation  @relation(fields: [reservationId], references: [id], onDelete: Cascade)
-  tripTransfer TripTransfer @relation(fields: [tripTransferId], references: [id], onDelete: Cascade)
-}
-
-model ReservationRoomBooking {
-  id                 String            @id @default(uuid())
-  reservationId      String
-  roomTypeId         String
-  quantity           Int
-  checkInDate        DateTime
-  checkOutDate       DateTime
-  pricingPeriodId    String?
-  selectionId        String            // Identifie quelle sélection a créé ce booking
-  totalPrice         Float
-  pricePerNight      Float
-  details            Json              // Détails complets (occupants, breakdown)
-  createdAt          DateTime          @default(now())
-  updatedAt          DateTime          @updatedAt
-
-  reservation    Reservation    @relation(fields: [reservationId], references: [id], onDelete: Cascade)
-  roomType       RoomType       @relation(fields: [roomTypeId], references: [id])
-  pricingPeriod  PricingPeriod? @relation(fields: [pricingPeriodId], references: [id])
-
-  @@index([roomTypeId, checkInDate, checkOutDate])
-  @@index([reservationId])
-  @@index([reservationId, selectionId])
 }

@@ -1,10 +1,8 @@
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useRouter } from "next/navigation";
-import { SWRConfig } from "swr";
 import { useReservation } from "@/hooks/useReservation";
 import { createReservation } from "@/actions/createReservation";
 import { updateReservation } from "@/actions/updateReservation";
-import { loadHotelSelections } from "@/actions/reservationActions";
 import { toast } from "@/components/ui/use-toast";
 import {
   mockExtendedReservation,
@@ -20,7 +18,6 @@ jest.mock("next/navigation", () => ({
 
 jest.mock("@/actions/createReservation");
 jest.mock("@/actions/updateReservation");
-jest.mock("@/actions/reservationActions");
 
 jest.mock("@/components/ui/use-toast", () => ({
   toast: jest.fn(),
@@ -32,28 +29,16 @@ describe("useReservation Hook", () => {
     push: mockPush,
   };
 
-  // SWR wrapper to isolate cache between tests
-  const wrapper = ({ children }: { children: React.ReactNode }) => (
-    <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
-      {children}
-    </SWRConfig>
-  );
-
   beforeEach(() => {
     jest.clearAllMocks();
     (useRouter as jest.Mock).mockReturnValue(mockRouter);
-    // Mock loadHotelSelections to return empty array by default for all tests
-    (loadHotelSelections as jest.Mock).mockResolvedValue({
-      success: true,
-      data: [],
-    });
     // Mock window.scrollTo to prevent jsdom errors
     window.scrollTo = jest.fn();
   });
 
   describe("Initialization", () => {
     it("should initialize with empty values for new reservation", () => {
-      const { result } = renderHook(() => useReservation({}), { wrapper });
+      const { result } = renderHook(() => useReservation({}));
 
       expect(result.current.isNewReservation).toBe(true);
       expect(result.current.errors).toEqual({});
@@ -65,8 +50,7 @@ describe("useReservation Hook", () => {
         () =>
           useReservation({
             initialData: mockExtendedReservation,
-          }),
-        { wrapper }
+          })
       );
 
       expect(result.current.isNewReservation).toBe(false);
@@ -86,7 +70,6 @@ describe("useReservation Hook", () => {
           useReservation({
             initialData: mockExtendedReservationWithTempClient,
           }),
-        { wrapper }
       );
 
       const formValues = result.current.watch();
@@ -107,7 +90,6 @@ describe("useReservation Hook", () => {
           useReservation({
             initialTrip: mockTrip,
           }),
-        { wrapper }
       );
 
       expect(result.current.selectedTrip).toEqual(mockTrip);
@@ -123,7 +105,6 @@ describe("useReservation Hook", () => {
 
       const { result } = renderHook(
         () => useReservation({ initialTrip: mockTrip }),
-        { wrapper }
       );
 
       // Set form values
@@ -176,7 +157,6 @@ describe("useReservation Hook", () => {
           useReservation({
             initialData: mockExtendedReservation,
           }),
-        { wrapper }
       );
 
       // Update form values
@@ -215,7 +195,6 @@ describe("useReservation Hook", () => {
 
       const { result } = renderHook(
         () => useReservation({ initialTrip: mockTrip }),
-        { wrapper }
       );
 
       act(() => {
@@ -243,7 +222,6 @@ describe("useReservation Hook", () => {
     it("should validate required fields", async () => {
       const { result } = renderHook(
         () => useReservation({ initialTrip: mockTrip }),
-        { wrapper }
       );
 
       // Try to submit with empty fields
@@ -258,7 +236,6 @@ describe("useReservation Hook", () => {
     it("should validate email format", async () => {
       const { result } = renderHook(
         () => useReservation({ initialTrip: mockTrip }),
-        { wrapper }
       );
 
       act(() => {
@@ -275,7 +252,7 @@ describe("useReservation Hook", () => {
 
   describe("Form Reset", () => {
     it("should reset form to initial values", () => {
-      const { result } = renderHook(() => useReservation({}), { wrapper });
+      const { result } = renderHook(() => useReservation({}));
 
       // Set some values
       act(() => {
@@ -313,7 +290,7 @@ describe("useReservation Hook", () => {
     };
 
     it("should add hotel selection", async () => {
-      const { result } = renderHook(() => useReservation({}), { wrapper });
+      const { result } = renderHook(() => useReservation({}));
 
       // Add a hotel selection
       act(() => {
@@ -332,7 +309,7 @@ describe("useReservation Hook", () => {
     });
 
     it("should add multiple hotel selections", async () => {
-      const { result } = renderHook(() => useReservation({}), { wrapper });
+      const { result } = renderHook(() => useReservation({}));
 
       const secondHotelSelection = {
         ...mockHotelSelection,
@@ -363,7 +340,7 @@ describe("useReservation Hook", () => {
     });
 
     it("should remove hotel selection", async () => {
-      const { result } = renderHook(() => useReservation({}), { wrapper });
+      const { result } = renderHook(() => useReservation({}));
 
       // Add two hotel selections
       act(() => {
@@ -409,7 +386,6 @@ describe("useReservation Hook", () => {
 
       const { result } = renderHook(
         () => useReservation({ initialTrip: mockTrip }),
-        { wrapper }
       );
 
       // Set form values
@@ -425,7 +401,7 @@ describe("useReservation Hook", () => {
         result.current.handleAddHotelSelection(mockHotelSelection);
       });
 
-      // Wait for SWR to update before submitting
+      // Wait for state to update before submitting
       await waitFor(() => {
         expect(result.current.hotelSelections).toHaveLength(1);
       });
@@ -450,95 +426,8 @@ describe("useReservation Hook", () => {
       );
     });
 
-    it("should load existing hotel selections on initialization", async () => {
-      const existingSelections = [
-        {
-          selectionId: "selection-1",
-          hotelId: "hotel-789",
-          hotelName: "Existing Hotel",
-          checkInDate: "2025-02-01",
-          checkOutDate: "2025-02-05",
-          rooms: [
-            {
-              roomType: "Suite",
-              adults: 2,
-              children: 1,
-              childrenAges: [5],
-            },
-          ],
-          totalPrice: 800,
-          pricePerNight: 200,
-        },
-      ];
-
-      (loadHotelSelections as jest.Mock).mockResolvedValue({
-        success: true,
-        data: existingSelections,
-      });
-
-      // Render hook with existing reservation
-      const { result } = renderHook(
-        () =>
-          useReservation({
-            initialData: mockExtendedReservation,
-          }),
-        { wrapper }
-      );
-
-      // Wait for SWR to load the data
-      await waitFor(() => {
-        expect(result.current.hotelSelections).toEqual(existingSelections);
-      });
-
-      // Verify loadHotelSelections was called with the reservation ID
-      expect(loadHotelSelections).toHaveBeenCalledWith(
-        mockExtendedReservation.id
-      );
-    });
-
-    it("should handle empty hotel selections array on load", async () => {
-      (loadHotelSelections as jest.Mock).mockResolvedValue({
-        success: true,
-        data: [],
-      });
-
-      const { result } = renderHook(
-        () =>
-          useReservation({
-            initialData: mockExtendedReservation,
-          }),
-        { wrapper }
-      );
-
-      // Wait for SWR to complete loading
-      await waitFor(() => {
-        expect(result.current.isLoadingHotelSelections).toBe(false);
-      });
-
-      expect(result.current.hotelSelections).toEqual([]);
-    });
-
-    it("should handle failed hotel selections load gracefully", async () => {
-      (loadHotelSelections as jest.Mock).mockResolvedValue({
-        success: false,
-        error: "Failed to load selections",
-      });
-
-      const { result } = renderHook(
-        () =>
-          useReservation({
-            initialData: mockExtendedReservation,
-          }),
-        { wrapper }
-      );
-
-      // Wait for SWR to complete loading
-      await waitFor(() => {
-        expect(result.current.isLoadingHotelSelections).toBe(false);
-      });
-
-      // Should remain empty when load fails
-      expect(result.current.hotelSelections).toEqual([]);
-    });
+    // TODO: Re-enable these tests when Quote system is implemented
+    // Tests for loading existing hotel selections removed temporarily
+    // Will be replaced with Quote-based loading tests
   });
 });

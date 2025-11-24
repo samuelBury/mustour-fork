@@ -1,7 +1,6 @@
 "use server";
 
 import { reservationService } from "@/services/reservation/reservation.service";
-import * as roomBookingService from "@/services/reservation/roomBooking.service";
 import { logger } from "@/utils/logger";
 import { validateSession } from "@/lib/lucia";
 import { ReservationStatus as PrismaReservationStatus } from "@prisma/client";
@@ -123,33 +122,6 @@ export async function deleteReservation(id: string) {
     return {
       success: false,
       error: "Erreur lors de la suppression de la réservation",
-    };
-  }
-}
-
-export async function loadHotelSelections(reservationId: string) {
-  try {
-    const { user } = await validateSession();
-    if (!user?.organizationId) {
-      return { success: false, error: "Non autorisé" };
-    }
-
-    const selections = await roomBookingService.loadHotelSelections(
-      reservationId
-    );
-
-    return {
-      success: true,
-      data: selections,
-    };
-  } catch (error) {
-    logger({
-      message: "Failed to load hotel selections",
-      context: { reservationId, error },
-    }).error();
-    return {
-      success: false,
-      error: "Erreur lors du chargement des sélections d'hôtels",
     };
   }
 }
