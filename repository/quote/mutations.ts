@@ -15,6 +15,11 @@ import {
   QuotedAccommodationWithRooms,
 } from "@/types/quote";
 import { getNextQuoteNumber } from "./queries";
+import {
+  verifyQuoteAccess,
+  verifyReservationAccess,
+  verifyAccommodationAccess,
+} from "./helpers";
 
 // ============================================
 // A. GESTION DES QUOTES
@@ -29,16 +34,7 @@ export const createQuote = async (data: CreateQuoteInput) => {
   const { organizationId, reservationId, status, ...quoteData } = data;
 
   // Vérifier que la réservation appartient à l'organisation
-  const reservation = await db.reservation.findFirst({
-    where: {
-      id: reservationId,
-      organizationId,
-    },
-  });
-
-  if (!reservation) {
-    throw new Error("Reservation not found or access denied");
-  }
+  await verifyReservationAccess(reservationId, organizationId);
 
   // Générer le numéro de devis
   const quoteNumber = await getNextQuoteNumber(reservationId);
@@ -104,18 +100,7 @@ export const updateQuoteStatus = async (
   status: QuoteStatus,
   organizationId: string
 ) => {
-  const quote = await db.quote.findFirst({
-    where: {
-      id: quoteId,
-      reservation: {
-        organizationId,
-      },
-    },
-  });
-
-  if (!quote) {
-    throw new Error("Quote not found or access denied");
-  }
+  const quote = await verifyQuoteAccess(quoteId, organizationId);
 
   // Si le devis est accepté, rejeter tous les autres devis de la réservation
   if (status === "ACCEPTED") {
@@ -318,18 +303,7 @@ export const addFlightToQuote = async (
   organizationId: string
 ) => {
   // Vérifier que le devis appartient à l'organisation
-  const quote = await db.quote.findFirst({
-    where: {
-      id: quoteId,
-      reservation: {
-        organizationId,
-      },
-    },
-  });
-
-  if (!quote) {
-    throw new Error("Quote not found or access denied");
-  }
+  await verifyQuoteAccess(quoteId, organizationId);
 
   return db.quotedFlight.create({
     data: {
@@ -410,18 +384,7 @@ export const addTransferToQuote = async (
   data: AddTransferInput,
   organizationId: string
 ) => {
-  const quote = await db.quote.findFirst({
-    where: {
-      id: quoteId,
-      reservation: {
-        organizationId,
-      },
-    },
-  });
-
-  if (!quote) {
-    throw new Error("Quote not found or access denied");
-  }
+  await verifyQuoteAccess(quoteId, organizationId);
 
   return db.quotedTransfer.create({
     data: {
@@ -503,18 +466,7 @@ export const addAccommodationToQuote = async (
   rooms: AddRoomInput[],
   organizationId: string
 ): Promise<QuotedAccommodationWithRooms> => {
-  const quote = await db.quote.findFirst({
-    where: {
-      id: quoteId,
-      reservation: {
-        organizationId,
-      },
-    },
-  });
-
-  if (!quote) {
-    throw new Error("Quote not found or access denied");
-  }
+  await verifyQuoteAccess(quoteId, organizationId);
 
   return db.$transaction(async (tx) => {
     // Créer l'hébergement
@@ -592,20 +544,7 @@ export const addRoomToAccommodation = async (
   organizationId: string
 ) => {
   // Vérifier que l'hébergement appartient à l'organisation
-  const accommodation = await db.quotedAccommodation.findFirst({
-    where: {
-      id: quotedAccommodationId,
-      quote: {
-        reservation: {
-          organizationId,
-        },
-      },
-    },
-  });
-
-  if (!accommodation) {
-    throw new Error("Accommodation not found or access denied");
-  }
+  await verifyAccommodationAccess(quotedAccommodationId, organizationId);
 
   return db.quotedRoom.create({
     data: {

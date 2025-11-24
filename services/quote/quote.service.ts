@@ -20,6 +20,44 @@ import type {
 import { QuoteStatus } from "@prisma/client";
 
 /**
+ * Helpers internes du service
+ */
+
+/**
+ * Valide qu'un devis existe et est accessible par l'organisation
+ * @throws Error si le devis n'existe pas ou si l'accès est refusé
+ */
+const validateQuoteAccess = async (
+  quoteId: string,
+  organizationId: string
+): Promise<QuoteWithProducts> => {
+  const quote = await getQuoteById(quoteId, organizationId);
+
+  if (!quote) {
+    throw new Error("Devis introuvable ou accès refusé");
+  }
+
+  return quote;
+};
+
+/**
+ * Récupère un devis mis à jour après une opération
+ * @throws Error si le devis ne peut pas être récupéré
+ */
+const fetchUpdatedQuote = async (
+  quoteId: string,
+  organizationId: string
+): Promise<QuoteWithProducts> => {
+  const updatedQuote = await getQuoteById(quoteId, organizationId);
+
+  if (!updatedQuote) {
+    throw new Error("Erreur lors de la récupération du devis mis à jour");
+  }
+
+  return updatedQuote;
+};
+
+/**
  * Service de gestion des devis
  * Orchestre la logique métier pour la création, modification et validation des devis
  */
@@ -28,9 +66,7 @@ export const quoteService = {
    * Crée un nouveau devis pour une réservation
    * Génère automatiquement le numéro de devis et initialise les données
    */
-  async createNewQuote(
-    data: CreateQuoteInput
-  ): Promise<QuoteWithProducts> {
+  async createNewQuote(data: CreateQuoteInput): Promise<QuoteWithProducts> {
     // Validation métier : vérifier que la réservation n'a pas déjà un devis accepté
     const existingAcceptedQuote = await getAcceptedQuote(
       data.reservationId,
@@ -50,12 +86,7 @@ export const quoteService = {
     });
 
     // Récupérer le devis créé avec tous les produits
-    const quoteWithProducts = await getQuoteById(quote.id, data.organizationId);
-    if (!quoteWithProducts) {
-      throw new Error("Erreur lors de la récupération du devis créé");
-    }
-
-    return quoteWithProducts;
+    return fetchUpdatedQuote(quote.id, data.organizationId);
   },
 
   /**
@@ -66,12 +97,8 @@ export const quoteService = {
     sourceQuoteId: string,
     organizationId: string
   ): Promise<QuoteWithProducts> {
-    // Récupérer le devis source pour validation
-    const sourceQuote = await getQuoteById(sourceQuoteId, organizationId);
-
-    if (!sourceQuote) {
-      throw new Error("Devis source introuvable ou accès refusé");
-    }
+    // Valider l'accès au devis source
+    await validateQuoteAccess(sourceQuoteId, organizationId);
 
     // Dupliquer avec tous les produits
     const newQuote = await duplicateQuote(sourceQuoteId, organizationId);
@@ -83,20 +110,17 @@ export const quoteService = {
   },
 
   /**
-   * Met à jour les métadonnées d'un devis
+   * Met à jour un devis (données générales : notes, validUntil, searchData, etc.)
    * Ne peut pas modifier un devis accepté
+   * Pour changer le statut, utiliser acceptQuote(), rejectQuote() ou sendQuoteToClient()
    */
-  async updateQuoteMetadata(
+  async updateQuoteData(
     quoteId: string,
     data: UpdateQuoteInput,
     organizationId: string
   ): Promise<QuoteWithProducts> {
     // Validation : ne pas modifier un devis accepté
-    const existingQuote = await getQuoteById(quoteId, organizationId);
-
-    if (!existingQuote) {
-      throw new Error("Devis introuvable ou accès refusé");
-    }
+    const existingQuote = await validateQuoteAccess(quoteId, organizationId);
 
     if (existingQuote.status === "ACCEPTED") {
       throw new Error(
@@ -108,12 +132,7 @@ export const quoteService = {
     await updateQuote(quoteId, data, organizationId);
 
     // Récupérer le devis mis à jour avec tous les produits
-    const updatedQuote = await getQuoteById(quoteId, organizationId);
-    if (!updatedQuote) {
-      throw new Error("Erreur lors de la récupération du devis mis à jour");
-    }
-
-    return updatedQuote;
+    return fetchUpdatedQuote(quoteId, organizationId);
   },
 
   /**
@@ -125,11 +144,7 @@ export const quoteService = {
     organizationId: string
   ): Promise<QuoteWithProducts> {
     // Validation métier
-    const quote = await getQuoteById(quoteId, organizationId);
-
-    if (!quote) {
-      throw new Error("Devis introuvable ou accès refusé");
-    }
+    const quote = await validateQuoteAccess(quoteId, organizationId);
 
     if (quote.status === "ACCEPTED") {
       throw new Error("Ce devis est déjà accepté");
@@ -157,19 +172,10 @@ export const quoteService = {
     await calculateAndUpdateQuoteTotalPrice(quoteId, organizationId);
 
     // Accepter le devis (rejette automatiquement les autres)
-    await updateQuoteStatus(
-      quoteId,
-      "ACCEPTED",
-      organizationId
-    );
+    await updateQuoteStatus(quoteId, "ACCEPTED", organizationId);
 
     // Récupérer le devis mis à jour avec tous les produits
-    const acceptedQuote = await getQuoteById(quoteId, organizationId);
-    if (!acceptedQuote) {
-      throw new Error("Erreur lors de la récupération du devis accepté");
-    }
-
-    return acceptedQuote;
+    return fetchUpdatedQuote(quoteId, organizationId);
   },
 
   /**
@@ -179,11 +185,7 @@ export const quoteService = {
     quoteId: string,
     organizationId: string
   ): Promise<QuoteWithProducts> {
-    const quote = await getQuoteById(quoteId, organizationId);
-
-    if (!quote) {
-      throw new Error("Devis introuvable ou accès refusé");
-    }
+    const quote = await validateQuoteAccess(quoteId, organizationId);
 
     if (quote.status === "ACCEPTED") {
       throw new Error(
@@ -191,78 +193,18 @@ export const quoteService = {
       );
     }
 
-    await updateQuoteStatus(
-      quoteId,
-      "REJECTED",
-      organizationId
-    );
+    await updateQuoteStatus(quoteId, "REJECTED", organizationId);
 
     // Récupérer le devis mis à jour avec tous les produits
-    const rejectedQuote = await getQuoteById(quoteId, organizationId);
-    if (!rejectedQuote) {
-      throw new Error("Erreur lors de la récupération du devis rejeté");
-    }
-
-    return rejectedQuote;
-  },
-
-  /**
-   * Envoie un devis au client
-   * Change le statut de DRAFT à SENT
-   */
-  async sendQuoteToClient(
-    quoteId: string,
-    organizationId: string
-  ): Promise<QuoteWithProducts> {
-    const quote = await getQuoteById(quoteId, organizationId);
-
-    if (!quote) {
-      throw new Error("Devis introuvable ou accès refusé");
-    }
-
-    if (quote.status !== "DRAFT") {
-      throw new Error("Seuls les devis en brouillon peuvent être envoyés");
-    }
-
-    // Vérifier qu'il y a des produits
-    const hasProducts =
-      quote.quotedFlights.length > 0 ||
-      quote.quotedTransfers.length > 0 ||
-      quote.quotedAccommodations.length > 0;
-
-    if (!hasProducts) {
-      throw new Error(
-        "Impossible d'envoyer un devis vide. Ajoutez des produits au devis."
-      );
-    }
-
-    // Recalculer le prix total avant d'envoyer
-    await calculateAndUpdateQuoteTotalPrice(quoteId, organizationId);
-
-    await updateQuoteStatus(quoteId, "SENT", organizationId);
-
-    // Récupérer le devis mis à jour avec tous les produits
-    const sentQuote = await getQuoteById(quoteId, organizationId);
-    if (!sentQuote) {
-      throw new Error("Erreur lors de la récupération du devis envoyé");
-    }
-
-    return sentQuote;
+    return fetchUpdatedQuote(quoteId, organizationId);
   },
 
   /**
    * Supprime un devis
    * Ne peut pas supprimer un devis accepté
    */
-  async deleteQuote(
-    quoteId: string,
-    organizationId: string
-  ): Promise<void> {
-    const quote = await getQuoteById(quoteId, organizationId);
-
-    if (!quote) {
-      throw new Error("Devis introuvable ou accès refusé");
-    }
+  async deleteQuote(quoteId: string, organizationId: string): Promise<void> {
+    const quote = await validateQuoteAccess(quoteId, organizationId);
 
     if (quote.status === "ACCEPTED") {
       throw new Error(
@@ -276,10 +218,7 @@ export const quoteService = {
   /**
    * Récupère tous les devis d'une réservation
    */
-  async getReservationQuotes(
-    reservationId: string,
-    organizationId: string
-  ) {
+  async getReservationQuotes(reservationId: string, organizationId: string) {
     return getQuotesByReservationId(reservationId, organizationId);
   },
 
@@ -310,18 +249,10 @@ export const quoteService = {
     quoteId: string,
     organizationId: string
   ): Promise<QuoteWithProducts> {
-    await calculateAndUpdateQuoteTotalPrice(
-      quoteId,
-      organizationId
-    );
+    await calculateAndUpdateQuoteTotalPrice(quoteId, organizationId);
 
     // Récupérer le devis mis à jour avec tous les produits
-    const updatedQuote = await getQuoteById(quoteId, organizationId);
-    if (!updatedQuote) {
-      throw new Error("Erreur lors de la récupération du devis mis à jour");
-    }
-
-    return updatedQuote;
+    return fetchUpdatedQuote(quoteId, organizationId);
   },
 
   /**
@@ -331,14 +262,14 @@ export const quoteService = {
     quoteId: string,
     organizationId: string
   ): Promise<boolean> {
-    const quote = await getQuoteById(quoteId, organizationId);
+    try {
+      const quote = await validateQuoteAccess(quoteId, organizationId);
 
-    if (!quote) {
+      // Seuls les devis DRAFT et SENT peuvent être modifiés
+      return quote.status === "DRAFT" || quote.status === "SENT";
+    } catch {
       return false;
     }
-
-    // Seuls les devis DRAFT et SENT peuvent être modifiés
-    return quote.status === "DRAFT" || quote.status === "SENT";
   },
 
   /**

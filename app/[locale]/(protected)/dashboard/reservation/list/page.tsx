@@ -84,7 +84,7 @@ export default async function ReservationsListPage({
         color="#1B4965"
         defaultFolded={false}
         rightElementOutside={
-          <Link href="/dashboard/reservation/add">
+          <Link href="/dashboard/reservation">
             <NewFolderIcon size="lg" />
           </Link>
         }
@@ -143,7 +143,7 @@ export default async function ReservationsListPage({
           {filteredReservations.length === 0 ? (
             <div className="text-center py-8 bg-gray-50 rounded-lg">
               <p className="text-gray-600">Aucune réservation trouvée</p>
-              <Link href="/dashboard/reservation/add">
+              <Link href="/dashboard/reservation">
                 <NewFolderIcon size="lg" />
               </Link>
             </div>

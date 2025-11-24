@@ -148,7 +148,7 @@ export default async function Dashboard() {
       count: reservationsCount,
       icon: "📋",
       link: "/dashboard/reservation",
-      createLink: "/dashboard/reservation/add",
+      createLink: "/dashboard/reservation",
       createText: "Nouvelle réservation",
       color: "bg-pink-100 dark:bg-pink-900",
     },

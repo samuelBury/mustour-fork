@@ -1,5 +1,9 @@
 import { db } from "@/lib/database/db";
 import type { QuoteWithProducts } from "@/types/quote";
+import {
+  QUOTE_WITH_PRODUCTS_INCLUDE,
+  verifyReservationAccess,
+} from "./helpers";
 
 /**
  * Récupère tous les devis d'une réservation
@@ -12,16 +16,7 @@ export const getQuotesByReservationId = async (
   organizationId: string
 ) => {
   // Vérifier que la réservation appartient à l'organisation
-  const reservation = await db.reservation.findFirst({
-    where: {
-      id: reservationId,
-      organizationId,
-    },
-  });
-
-  if (!reservation) {
-    throw new Error("Reservation not found or access denied");
-  }
+  await verifyReservationAccess(reservationId, organizationId);
 
   return db.quote.findMany({
     where: {
@@ -58,21 +53,7 @@ export const getQuoteById = async (
         organizationId,
       },
     },
-    include: {
-      reservation: true,
-      quotedFlights: {
-        orderBy: { order: "asc" },
-      },
-      quotedTransfers: {
-        orderBy: { order: "asc" },
-      },
-      quotedAccommodations: {
-        include: {
-          quotedRooms: true,
-        },
-        orderBy: { order: "asc" },
-      },
-    },
+    include: QUOTE_WITH_PRODUCTS_INCLUDE,
   });
 
   return quote as QuoteWithProducts | null;
@@ -94,37 +75,14 @@ export const getAcceptedQuote = async (
   organizationId: string
 ): Promise<QuoteWithProducts | null> => {
   // Vérifier que la réservation appartient à l'organisation
-  const reservation = await db.reservation.findFirst({
-    where: {
-      id: reservationId,
-      organizationId,
-    },
-  });
-
-  if (!reservation) {
-    throw new Error("Reservation not found or access denied");
-  }
+  await verifyReservationAccess(reservationId, organizationId);
 
   const quote = await db.quote.findFirst({
     where: {
       reservationId,
       status: "ACCEPTED",
     },
-    include: {
-      reservation: true,
-      quotedFlights: {
-        orderBy: { order: "asc" },
-      },
-      quotedTransfers: {
-        orderBy: { order: "asc" },
-      },
-      quotedAccommodations: {
-        include: {
-          quotedRooms: true,
-        },
-        orderBy: { order: "asc" },
-      },
-    },
+    include: QUOTE_WITH_PRODUCTS_INCLUDE,
   });
 
   return quote as QuoteWithProducts | null;

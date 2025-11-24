@@ -3,6 +3,7 @@ import { validateSession } from "@/lib/lucia";
 import { getReservationById } from "@/repository/reservation/queries";
 import ReservationForm from "@/components/Reservation/ReservationForm";
 import ReservationActions from "@/components/Reservation/ReservationActions";
+import { QuoteList } from "@/components/Quote/QuoteList";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
 import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
@@ -44,9 +45,10 @@ export default async function ReservationDetailPage({ params }: PageProps) {
   } as unknown as ReservationWithRelations;
 
   return (
-    <div>
+    <div className="space-y-6">
       <ReservationActions reservationId={reservation.id} />
       <ReservationForm initialData={typedReservation} />
+      <QuoteList reservationId={reservation.id} />
     </div>
   );
 }

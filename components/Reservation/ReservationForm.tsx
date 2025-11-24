@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useReservation } from "@/hooks/useReservation";
+import { useReservationQuotes } from "@/hooks/useQuote";
 import BlockTitle from "@/components/BlockTitle";
 import Button from "@/components/Button";
 import ClientForm from "@/components/Reservation/ClientForm";
@@ -10,7 +11,7 @@ import FlightSearchBlock from "@/components/Reservation/FlightSearchBlock";
 import HotelSearchBlock from "@/components/Reservation/HotelSearchBlock";
 import SelectedHotelsList from "@/components/Reservation/SelectedHotelsList";
 import ReservationStatusSelector from "@/components/Reservation/ReservationStatusSelector";
-import { Save, ArrowLeft, MapPin, Calendar } from "lucide-react";
+import { Save, ArrowLeft, MapPin, Calendar, FileText } from "lucide-react";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
 import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
@@ -37,6 +38,16 @@ export default function ReservationForm({
   const [selectedTripId, setSelectedTripId] = useState<string>(
     initialData?.tripId || initialTrip?.id || ""
   );
+
+  const { createQuote, isCreating } = useReservationQuotes(
+    initialData?.id || ""
+  );
+
+  const handleCreateQuote = async () => {
+    if (initialData?.id) {
+      await createQuote();
+    }
+  };
 
   const {
     control,
@@ -184,6 +195,18 @@ export default function ReservationForm({
           >
             Annuler
           </Button>
+          {!isNewReservation && (
+            <Button
+              type="button"
+              onClick={handleCreateQuote}
+              disabled={isCreating || isSubmitting}
+              className="flex items-center gap-2"
+              variant="outline"
+            >
+              <FileText className="w-4 h-4" />
+              {isCreating ? "Création..." : "Créer un devis"}
+            </Button>
+          )}
           <Button
             type="submit"
             disabled={isSubmitting}
