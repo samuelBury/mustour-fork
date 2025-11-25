@@ -263,10 +263,10 @@ describe("SelectedItemsList Integration", () => {
 
     expect(screen.getByText("Éléments sélectionnés")).toBeInTheDocument();
     expect(screen.getByText("Paris")).toBeInTheDocument();
-    expect(screen.getByText("Nice")).toBeInTheDocument();
-    // Hotel Luxe and Nice Airport are visible since each item type is in its own group
-    // Transfers are grouped by date/direction, so only first transfer is shown
-    expect(screen.getByText("Hotel Luxe")).toBeInTheDocument();
+    // "Nice" appears in multiple columns (arrivalCity for transport, city for hebergement)
+    expect(screen.getAllByText("Nice").length).toBeGreaterThanOrEqual(1);
+    // "Hotel Luxe" appears in multiple columns (title for hebergement, arrivalCity for transfert)
+    expect(screen.getAllByText("Hotel Luxe").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Nice Airport")).toBeInTheDocument();
   });
 

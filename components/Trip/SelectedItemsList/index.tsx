@@ -12,13 +12,15 @@ import { useOrganigrammeWithTemporary } from "@/hooks/organigram/useOrganigramme
 import { DocumentsModal } from "@/components/Form/DocumentsModal";
 import { OrganigrammeItem, OrganigrammeSection } from "@/types/trip";
 import { SelectedItemsListProps } from "./types";
-import { TableHeader, TableRow } from "./components";
+import { TripRowActions, PeriodCell } from "./TripRowActions";
 import ItemDetailsModal from "./ItemDetailsModal";
-import { useDocumentsManagement, useItemOrdering } from "./hooks";
+import { useDocumentsManagement } from "./hooks";
 import { Plus } from "lucide-react";
 import Image from "@/components/Image/Image";
 import { deleteTemporaryProduct } from "@/actions/tripActions";
 import { toast } from "@/components/ui/use-toast";
+import { OrganigrammeTable } from "@/components/shared/OrganigrammeTable/OrganigrammeTable";
+import { RowActionProps } from "@/components/shared/OrganigrammeTable/types";
 
 export default function SelectedItemsList({
   items,
@@ -87,18 +89,13 @@ export default function SelectedItemsList({
     watch: documentsWatch,
   } = useDocumentsManagement(displayItems);
 
-  const { orderedItems, grouped, handleMove } = useItemOrdering(
-    displayItems,
-    onReorderItems
-  );
-
   const {
     modalState: { isOpen: modalOpen, linkedItem, close: closeModal },
     expandedGroups,
     actions: { openTransfertModal, toggleGroupExpansion },
   } = useSelectedItems(displayItems, onRemoveItem, onReorderItems);
 
-  // État pour gérer l'expansion des transferts liés
+  // State for linked transfers expansion
   const [expandedLinkedTransfers, setExpandedLinkedTransfers] = useState<
     Record<string, boolean>
   >({});
@@ -109,8 +106,6 @@ export default function SelectedItemsList({
       [itemKey]: !prev[itemKey],
     }));
   }, []);
-
-  const groupKeys = useMemo(() => Object.keys(grouped), [grouped]);
 
   const formatDateRange = useMemo(() => {
     if (!tripData.startDate || !tripData.endDate) return "";
@@ -153,7 +148,6 @@ export default function SelectedItemsList({
   const handleEditItem = useCallback(
     (section: OrganigrammeSection, item?: OrganigrammeItem) => {
       if (item?.isTemporary) {
-        // Pour les items temporaires, stocker l'item et ouvrir le modal
         setTemporaryItemToEdit(item);
       }
       openEditModal(section);
@@ -168,8 +162,7 @@ export default function SelectedItemsList({
 
   // Custom remove handler that handles both temporary and regular products
   const handleRemoveItem = useCallback(
-    async (section: OrganigrammeSection, id: string) => {
-      // Find the item to check if it's temporary
+    async (section: string, id: string) => {
       const itemToRemove = displayItems.find(
         (item) => item.section === section && item.id === id
       );
@@ -181,7 +174,6 @@ export default function SelectedItemsList({
 
         if (!confirm) return;
 
-        // Handle temporary product deletion
         try {
           const result = await deleteTemporaryProduct({
             tripId: tripData.id,
@@ -197,7 +189,6 @@ export default function SelectedItemsList({
               title: "Produit temporaire supprimé",
               description: "Le produit temporaire a été supprimé avec succès",
             });
-            // Trigger SWR revalidation to refresh the data
           } else {
             toast({
               title: "Erreur",
@@ -206,7 +197,7 @@ export default function SelectedItemsList({
               variant: "destructive",
             });
           }
-        } catch (error) {
+        } catch {
           toast({
             title: "Erreur",
             description: "Une erreur est survenue lors de la suppression",
@@ -214,10 +205,46 @@ export default function SelectedItemsList({
           });
         }
       } else {
-        onRemoveItem(section, id);
+        onRemoveItem(section as OrganigrammeSection, id);
       }
     },
-    [displayItems, tripData.id, onRemoveItem]
+    [displayItems, tripData.id, onRemoveItem, mutate]
+  );
+
+  // Render row actions using TripRowActions component
+  const renderRowActions = useCallback(
+    ({ item, isTemporary, onRemove }: RowActionProps) => {
+      const key = `${item.section}-${item.id}`;
+      return (
+        <TripRowActions
+          item={item}
+          isTemporary={isTemporary}
+          onRemove={onRemove}
+          onOpenTransfert={openTransfertModal}
+          onOpenCreate={handleEditItem}
+          onOpenDocuments={openDocumentsModal}
+          onOpenPeriod={openPeriodModal}
+          onOpenDetails={handleOpenDetails}
+          documentCount={documentsCounts[key] || 0}
+        />
+      );
+    },
+    [
+      openTransfertModal,
+      handleEditItem,
+      openDocumentsModal,
+      openPeriodModal,
+      handleOpenDetails,
+      documentsCounts,
+    ]
+  );
+
+  // Render period cell
+  const renderPeriodCell = useCallback(
+    (item: OrganigrammeItem) => {
+      return <PeriodCell item={item} onOpenPeriod={openPeriodModal} />;
+    },
+    [openPeriodModal]
   );
 
   return (
@@ -234,7 +261,7 @@ export default function SelectedItemsList({
         isOpen={searchModalOpen && navigationStack === "search" && !linkedItem}
         onClose={() => {
           closeSearchModal();
-          setTemporaryItemToEdit(null); // Reset temporary item
+          setTemporaryItemToEdit(null);
         }}
         currentSection={currentSection}
         selectedTransportType={currentSubType}
@@ -311,118 +338,18 @@ export default function SelectedItemsList({
             </Button>
           </div>
         ) : (
-          <table className="min-w-full border-collapse">
-            <TableHeader />
-            <tbody className="text-center">
-              {/* Itération sur les types de groupes pour créer les lignes du tableau */}
-              {groupKeys.map((groupType, groupIdx) => {
-                // Détermine si ce groupe est expandé ou réduit
-                const isExpanded = expandedGroups[groupType] || false;
-                // Récupère tous les éléments de ce groupe
-                const groupItems = grouped[groupType];
-                // Pour les transferts, toujours afficher qu'une seule ligne SAUF si temporaire
-                // Pour les autres, respecter l'état d'expansion
-                const isTransferGroup = groupItems[0]?.section === "transfert";
-                const hasTemporaryItem = groupItems.some(
-                  (item) => item.isTemporary
-                );
-
-                // Si c'est un groupe de transferts avec au moins un item temporaire, permettre l'expansion
-                // mais commencer fermé par défaut (sauf si explicitement ouvert)
-                const displayItems =
-                  isTransferGroup && !hasTemporaryItem
-                    ? [groupItems[0]]
-                    : isExpanded
-                    ? groupItems
-                    : [groupItems[0]];
-                // Alterne la couleur de fond pour chaque groupe
-                const groupBg =
-                  groupIdx % 2 === 0 ? "bg-white" : "bg-[#EBE7DB]";
-
-                return (
-                  <React.Fragment key={groupType}>
-                    {/* Rendu des éléments visibles du groupe */}
-                    {displayItems.map((item) => {
-                      // Trouve l'index de cet élément dans la liste ordonnée complète
-                      const idx = orderedItems.findIndex(
-                        (i) =>
-                          `${i.section}-${i.id}` ===
-                          `${item.section}-${item.id}`
-                      );
-                      // Clé unique pour identifier cet élément
-                      const key = `${item.section}-${item.id}`;
-                      // Vérifie si les transferts liés de cet élément sont affichés
-                      const showLinkedTransfers =
-                        expandedLinkedTransfers[key] || false;
-
-                      return (
-                        <React.Fragment key={key}>
-                          {/* Ligne principale de l'élément */}
-                          <TableRow
-                            item={item}
-                            index={idx}
-                            isFirst={idx === 0}
-                            isLast={idx === orderedItems.length - 1}
-                            isExpanded={isExpanded}
-                            isFirstOfGroup={displayItems[0] === item}
-                            groupLength={groupItems.length}
-                            groupBg={groupBg}
-                            groupHasTemporary={hasTemporaryItem}
-                            onMove={handleMove}
-                            onRemove={handleRemoveItem}
-                            onToggleExpansion={toggleGroupExpansion}
-                            onToggleLinkedTransfers={toggleLinkedTransfers}
-                            onOpenTransfert={openTransfertModal}
-                            onOpenCreate={() =>
-                              handleEditItem(
-                                item.section as OrganigrammeSection,
-                                item
-                              )
-                            }
-                            onOpenDocuments={openDocumentsModal}
-                            onOpenPeriod={openPeriodModal}
-                            onOpenDetails={handleOpenDetails}
-                            documentCount={documentsCounts[key] || 0}
-                            showLinkedTransfers={showLinkedTransfers}
-                          />
-
-                          {/* Affichage conditionnel des transferts liés */}
-                          {showLinkedTransfers &&
-                            item.linkedTransfers?.map((transfer) => (
-                              <TableRow
-                                key={`transfer-${transfer.id}`}
-                                item={transfer}
-                                index={-1} // Index -1 pour indiquer que c'est un transfert lié
-                                isFirst={false}
-                                isLast={false}
-                                isExpanded={false}
-                                isFirstOfGroup={false}
-                                groupLength={1}
-                                groupBg="bg-orange-50" // Couleur spéciale pour les transferts
-                                onMove={handleMove}
-                                onRemove={handleRemoveItem}
-                                onToggleExpansion={() => {}} // Pas d'expansion pour les transferts
-                                onOpenTransfert={openTransfertModal}
-                                onOpenCreate={() =>
-                                  handleEditItem(
-                                    transfer.section as OrganigrammeSection,
-                                    transfer
-                                  )
-                                }
-                                onOpenDocuments={openDocumentsModal}
-                                onOpenPeriod={openPeriodModal}
-                                onOpenDetails={handleOpenDetails}
-                                documentCount={0} // Pas de documents pour les transferts liés
-                              />
-                            ))}
-                        </React.Fragment>
-                      );
-                    })}
-                  </React.Fragment>
-                );
-              })}
-            </tbody>
-          </table>
+          <OrganigrammeTable
+            items={displayItems}
+            onReorderItems={onReorderItems}
+            onRemoveItem={handleRemoveItem}
+            renderRowActions={renderRowActions}
+            renderPeriodCell={renderPeriodCell}
+            expandedGroups={expandedGroups}
+            onToggleExpansion={toggleGroupExpansion}
+            expandedLinkedTransfers={expandedLinkedTransfers}
+            onToggleLinkedTransfers={toggleLinkedTransfers}
+            emptyMessage="Aucun élément sélectionné"
+          />
         )}
       </BlockTitle>
 
