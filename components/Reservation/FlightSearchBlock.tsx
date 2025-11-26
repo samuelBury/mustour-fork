@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { Plane, MapPinned, Calendar } from "lucide-react";
 import Image from "next/image";
 import BlockTitle from "@/components/BlockTitle";
@@ -15,12 +14,15 @@ import {
 } from "@/types/reservation/flightSearch";
 import { PassengerData } from "@/types/reservation";
 import Button from "@/components/Button";
+import { FlightSearchResults } from "./FlightSearchResults";
+import { TripDataFromServer } from "@/lib/trip/helpers";
 
 interface FlightSearchBlockProps {
   initialData?: FlightSearchFormData;
   onSearchDataChange?: (data: FlightSearchFormData) => void;
   passengerData?: PassengerData;
   selectedTripId?: string;
+  tripData?: TripDataFromServer;
 }
 
 const FlightSearchBlock = ({
@@ -28,7 +30,9 @@ const FlightSearchBlock = ({
   onSearchDataChange,
   passengerData,
   selectedTripId,
+  tripData,
 }: FlightSearchBlockProps) => {
+  // Create a Set of added flight IDs for quick lookup
   const {
     register,
     errors,
@@ -243,6 +247,24 @@ const FlightSearchBlock = ({
       <Button onClick={handleSubmit} disabled={isLoading}>
         {isLoading ? "Recherche en cours..." : "Rechercher"}
       </Button>
+      {searchResults && (
+        <>
+          <FlightSearchResults
+            tripData={tripData}
+            searchResults={searchResults}
+            searchDirection="aller"
+          />
+          {tripType === "ALLER_RETOUR" &&
+            searchResults.data?.return &&
+            searchResults.data.return.length > 0 && (
+              <FlightSearchResults
+                tripData={tripData}
+                searchResults={searchResults}
+                searchDirection="retour"
+              />
+            )}
+        </>
+      )}
     </BlockTitle>
   );
 };

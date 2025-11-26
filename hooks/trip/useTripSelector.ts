@@ -1,5 +1,6 @@
 import useSWR from "swr";
 import { getTripById } from "@/actions/tripActions";
+import { TripDataFromServer } from "@/lib/trip/helpers";
 
 interface TripData {
   id: string;
@@ -29,36 +30,39 @@ interface UseTripSelectorOptions {
   onTripLoaded?: (trip: TripData) => void;
 }
 
-const fetcher = async (tripId: string): Promise<TripData | null> => {
+const fetcher = async (tripId: string): Promise<TripDataFromServer | null> => {
   const result = await getTripById(tripId);
   if (result.success && result.data) {
-    // Extract the trip from the result data structure
-    const tripData = result.data.trip || result.data;
-    return tripData as TripData;
+    return result.data as TripDataFromServer;
   }
   throw new Error(result.error || "Failed to fetch trip");
 };
 
 export const useTripSelector = ({
   tripId,
-  onTripLoaded
+  onTripLoaded,
 }: UseTripSelectorOptions = {}) => {
-  const { data: trip, error, isLoading } = useSWR<TripData | null>(
+  const {
+    data: tripData,
+    error,
+    isLoading,
+  } = useSWR<TripDataFromServer | null>(
     tripId ? [`/trip/${tripId}`, tripId] : null,
     ([_, id]: [string, string]) => fetcher(id),
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
       onSuccess: (data) => {
-        if (onTripLoaded && data) {
-          onTripLoaded(data);
+        if (onTripLoaded && data?.trip) {
+          onTripLoaded(data.trip as TripData);
         }
       },
     }
   );
 
   return {
-    trip,
+    tripData, // Full TripDataFromServer with flights/transfers/accommodations
+    trip: tripData?.trip as TripData | undefined, // Just the Trip for backwards compatibility
     error,
     isLoading,
   };

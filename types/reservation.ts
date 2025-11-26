@@ -2,6 +2,7 @@ import { z } from "zod";
 import { flightSearchSchema } from "./reservation/flightSearch";
 import { hotelSearchSchema } from "./reservation/hotelSearch";
 import { hotelSelectionSchema } from "./reservation/hotelSelection";
+import { FlightSearchResult, FlightSeatPrice } from "./reservation/flightSearch";
 
 export interface PassengerData {
   adults: number;
@@ -97,3 +98,45 @@ export const ReservationStatus = {
 };
 
 export type ReservationStatusType = keyof typeof ReservationStatus;
+
+// Flight selection types for reservation
+export interface SelectedFlightData {
+  flightId: string;
+  departureCity: string;
+  departureLocation: string;
+  departureDate: Date;
+  departureTime: string;
+  arrivalCity: string;
+  arrivalLocation: string;
+  arrivalDate: Date;
+  arrivalTime: string;
+  transportCompany: string;
+  transportNumber?: string | null;
+  availableSeats: number;
+  prices: FlightSeatPrice[];
+  direction: "aller" | "retour";
+}
+
+export interface SelectedFlightDataWithId extends SelectedFlightData {
+  selectionId: string;
+}
+
+export const createSelectedFlightFromSearchResult = (
+  flight: FlightSearchResult,
+  direction: "aller" | "retour"
+): SelectedFlightData => ({
+  flightId: flight.id,
+  departureCity: flight.departureCity,
+  departureLocation: flight.departureLocation,
+  departureDate: flight.departureDate,
+  departureTime: flight.departureTime,
+  arrivalCity: flight.arrivalCity,
+  arrivalLocation: flight.arrivalLocation,
+  arrivalDate: flight.arrivalDate,
+  arrivalTime: flight.arrivalTime,
+  transportCompany: flight.transportCompany,
+  transportNumber: flight.transportNumber,
+  availableSeats: flight.availableSeats,
+  prices: flight.prices,
+  direction,
+});

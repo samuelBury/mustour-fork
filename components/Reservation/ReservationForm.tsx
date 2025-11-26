@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useReservation } from "@/hooks/useReservation";
 import { useReservationQuotes } from "@/hooks/useQuote";
+import { useTripSelector } from "@/hooks/trip/useTripSelector";
 import BlockTitle from "@/components/BlockTitle";
 import Button from "@/components/Button";
 import ClientForm from "@/components/Reservation/ClientForm";
@@ -79,6 +80,11 @@ export default function ReservationForm({
     initialTrip,
   });
 
+  // Load full trip data including flights, transfers, accommodations
+  const { tripData } = useTripSelector({
+    tripId: selectedTripId || undefined,
+  });
+
   const formatDateRange = (startDate: Date, endDate: Date) => {
     const start = formatDate(new Date(startDate), "d MMMM");
     const end = formatDate(new Date(endDate), "d MMMM yyyy");
@@ -139,6 +145,7 @@ export default function ReservationForm({
           onSearchDataChange={handleFlightSearchDataChange}
           passengerData={passengerData}
           selectedTripId={selectedTripId}
+          tripData={tripData || undefined}
         />
 
         <HotelSearchBlock
