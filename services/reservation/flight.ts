@@ -98,7 +98,7 @@ export const flightSearchService = {
         const pricesMap = new Map();
 
         saleSeats.forEach((seat) => {
-          const key = seat.ageTypeId || "all";
+          const key = `${seat.ageTypeId || "all"}-${seat.seatClass || ""}-${seat.category || "standard"}`;
 
           if (!pricesMap.has(key)) {
             pricesMap.set(key, {
@@ -157,10 +157,10 @@ export const flightSearchService = {
                   0
                 );
 
-                // Build prices map by age type
+                // Build prices map by age type, seat class and category
                 const pricesMap = new Map();
                 saleSeats.forEach((seat) => {
-                  const key = seat.ageTypeId || "all";
+                  const key = `${seat.ageTypeId || "all"}-${seat.seatClass || ""}-${seat.category || "standard"}`;
 
                   if (!pricesMap.has(key)) {
                     pricesMap.set(key, {

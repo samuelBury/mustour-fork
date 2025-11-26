@@ -41,21 +41,20 @@ interface PriceMatrixProps {
 }
 
 const PriceMatrix = ({ prices }: PriceMatrixProps) => {
-  const pricesByClass = prices.reduce<Record<string, FlightSeatPrice[]>>(
-    (acc, price) => {
-      const key = price.seatClass;
-      if (!acc[key]) {
-        acc[key] = [];
-      }
-      acc[key].push(price);
-      return acc;
-    },
-    {}
-  );
+  const pricesByClassAndCategory = prices.reduce<
+    Record<string, FlightSeatPrice[]>
+  >((acc, price) => {
+    const key = `${price.seatClass}-${price.category}`;
+    if (!acc[key]) {
+      acc[key] = [];
+    }
+    acc[key].push(price);
+    return acc;
+  }, {});
 
-  const classes = Object.keys(pricesByClass);
+  const classCategories = Object.keys(pricesByClassAndCategory);
 
-  if (classes.length === 0) return null;
+  if (classCategories.length === 0) return null;
 
   const ageTypes = [...new Set(prices.map((p) => p.ageTypeLabel))];
 
@@ -65,6 +64,7 @@ const PriceMatrix = ({ prices }: PriceMatrixProps) => {
         <thead>
           <tr>
             <th className="px-1 py-0.5 border text-left">Classe</th>
+            <th className="px-1 py-0.5 border text-left">Catégorie</th>
             {ageTypes.map((age) => (
               <th key={age} className="px-1 py-0.5 border">
                 {age}
@@ -73,23 +73,27 @@ const PriceMatrix = ({ prices }: PriceMatrixProps) => {
           </tr>
         </thead>
         <tbody>
-          {classes.map((seatClass) => (
-            <tr key={seatClass}>
-              <td className="px-1 py-0.5 border font-medium capitalize">
-                {seatClass}
-              </td>
-              {ageTypes.map((age) => {
-                const price = pricesByClass[seatClass]?.find(
-                  (p) => p.ageTypeLabel === age
-                );
-                return (
-                  <td key={age} className="px-1 py-0.5 border text-right">
-                    {price ? `${price.basePrice}€` : "-"}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
+          {classCategories.map((classCategory) => {
+            const [seatClass, category] = classCategory.split("-");
+            return (
+              <tr key={classCategory}>
+                <td className="px-1 py-0.5 border font-medium capitalize">
+                  {seatClass}
+                </td>
+                <td className="px-1 py-0.5 border capitalize">{category}</td>
+                {ageTypes.map((age) => {
+                  const price = pricesByClassAndCategory[classCategory]?.find(
+                    (p) => p.ageTypeLabel === age
+                  );
+                  return (
+                    <td key={age} className="px-1 py-0.5 border text-right">
+                      {price ? `${price.basePrice}€` : "-"}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
