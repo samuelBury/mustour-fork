@@ -158,6 +158,8 @@ export default function ReservationForm({
               setValue={setValue}
               passengers={passengersFromHook}
               onPassengersChange={handlePassengersChange}
+              passengerSelections={passengerSelections}
+              passengerInfoList={passengers}
             />
           </div>
         </ReservationStatusSelector>

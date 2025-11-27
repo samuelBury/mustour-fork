@@ -23,6 +23,12 @@ import {
 import { ExtendedTemporaryClientData, Passenger } from "@/types/reservation";
 import { useClientSearch } from "@/hooks/useClientSearch";
 import { Client } from "@prisma/client";
+import {
+  ReservationSelections,
+  PassengerInfo,
+} from "@/types/reservation/passengerSelection";
+import { useSeatSummary } from "@/hooks/useSeatSummary";
+import { SeatAssignmentCard } from "./SeatAssignmentCard";
 
 interface ClientFormProps {
   register: UseFormRegister<ExtendedTemporaryClientData>;
@@ -47,6 +53,8 @@ interface ClientFormProps {
   };
   passengers?: Passenger[];
   onPassengersChange?: (passengers: Passenger[]) => void;
+  passengerSelections?: ReservationSelections;
+  passengerInfoList?: PassengerInfo[];
 }
 
 const ClientForm = ({
@@ -59,6 +67,8 @@ const ClientForm = ({
   visibleFields = {},
   passengers = [{ type: "adult" as const }],
   onPassengersChange = () => {},
+  passengerSelections,
+  passengerInfoList = [],
 }: ClientFormProps) => {
   const birthDate = watch("birthDate");
   const nationality = watch("nationality");
@@ -123,6 +133,9 @@ const ClientForm = ({
       setShowResults(false);
     }
   };
+
+  // Calcul du récapitulatif des places via le hook dédié
+  const seatSummaryData = useSeatSummary(passengerSelections, passengerInfoList);
 
   return (
     <div className="flex flex-col gap-6 w-full">
@@ -211,6 +224,39 @@ const ClientForm = ({
           }}
         />
       </div>
+
+      {/* Section Récapitulatif des places */}
+      {seatSummaryData.hasSelections && (
+        <div className="w-full">
+          <div className="flex gap-3 w-full flex-wrap">
+            {/* Vols */}
+            {seatSummaryData.flights.map((selection) => (
+              <SeatAssignmentCard
+                key={`flight-${selection.flightId}`}
+                selection={selection}
+                type="flight"
+              />
+            ))}
+
+            {/* Transferts */}
+            {seatSummaryData.transfers.map((selection) => (
+              <SeatAssignmentCard
+                key={`transfer-${selection.flightId}`}
+                selection={selection}
+                type="transfer"
+              />
+            ))}
+
+            {/* Passagers non assignés */}
+            {seatSummaryData.unassigned.length > 0 && (
+              <div className="text-sm text-gray-500">
+                Non assignés:{" "}
+                {seatSummaryData.unassigned.map((p) => p.label).join(", ")}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Autres champs en grille 3 colonnes */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">

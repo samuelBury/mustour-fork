@@ -192,6 +192,9 @@ export const FlightSearchResults = ({
           onClose={() => setSelectedItemId(null)}
           inline={true}
           passengersAssignedToOtherFlights={passengersAssignedToOtherFlights}
+          departureCity={item.departureCity as string}
+          arrivalCity={item.arrivalCity as string}
+          departureDate={item.departureDate as string}
         />
       );
     },

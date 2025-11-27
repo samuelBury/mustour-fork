@@ -1,5 +1,14 @@
 import { FlightSeatPrice } from "./flightSearch";
 
+// Constantes pour les labels de types de passagers
+export const PASSENGER_TYPE_LABELS = {
+  adult: "Adulte",
+  child: "Enfant",
+  baby: "Bébé",
+} as const;
+
+export type PassengerType = keyof typeof PASSENGER_TYPE_LABELS;
+
 export interface PassengerSeatAssignment {
   passengerType: "adult" | "child" | "baby";
   passengerIndex: number;
@@ -15,6 +24,10 @@ export interface FlightPassengerSelection {
   direction: "aller" | "retour";
   assignments: PassengerSeatAssignment[];
   totalPrice: number;
+  // Infos du vol pour affichage
+  departureCity?: string;
+  arrivalCity?: string;
+  departureDate?: string;
 }
 
 export interface ReservationSelections {
@@ -45,7 +58,11 @@ export const getPassengerTypeFromAgeType = (
   ageTypeLabel: string
 ): "adult" | "child" | "baby" => {
   const label = ageTypeLabel.toLowerCase();
-  if (label.includes("bébé") || label.includes("bebe") || label.includes("baby")) {
+  if (
+    label.includes("bébé") ||
+    label.includes("bebe") ||
+    label.includes("baby")
+  ) {
     return "baby";
   }
   if (label.includes("enfant") || label.includes("child")) {
@@ -155,7 +172,10 @@ export const createPassengerInfoList = (
   if (!passengerData) return [];
 
   // New format with passengers array
-  if ("passengers" in passengerData && Array.isArray(passengerData.passengers)) {
+  if (
+    "passengers" in passengerData &&
+    Array.isArray(passengerData.passengers)
+  ) {
     const indexByType = { adult: 0, child: 0, baby: 0 };
 
     return passengerData.passengers.map((passenger) => {
@@ -210,3 +230,29 @@ export const createPassengerInfoList = (
 
   return passengers;
 };
+
+// Types pour le récapitulatif des places (SeatSummary)
+export interface TransformedAssignment extends PassengerSeatAssignment {
+  passengerLabel: string;
+}
+
+export interface FlightInfoSummary {
+  departureCity: string;
+  arrivalCity: string;
+  departureDate: string;
+}
+
+export interface TransformedSelection {
+  flightId: string;
+  direction: "aller" | "retour";
+  totalPrice: number;
+  flightInfo: FlightInfoSummary;
+  assignments: TransformedAssignment[];
+}
+
+export interface SeatSummaryData {
+  flights: TransformedSelection[];
+  transfers: TransformedSelection[];
+  unassigned: PassengerInfo[];
+  hasSelections: boolean;
+}

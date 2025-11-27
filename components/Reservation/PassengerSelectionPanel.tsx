@@ -27,6 +27,10 @@ interface PassengerSelectionPanelProps {
   inline?: boolean;
   // For cross-flight passenger tracking
   passengersAssignedToOtherFlights?: Set<string>;
+  // Flight info for display in summary
+  departureCity?: string;
+  arrivalCity?: string;
+  departureDate?: string;
 }
 
 interface PriceRowData {
@@ -67,6 +71,9 @@ export const PassengerSelectionPanel = ({
   onClose,
   inline = false,
   passengersAssignedToOtherFlights = new Set(),
+  departureCity,
+  arrivalCity,
+  departureDate,
 }: PassengerSelectionPanelProps) => {
   // Selected price state (the price cell that is currently active)
   const [selectedPrice, setSelectedPrice] = useState<SelectedPriceInfo | null>(
@@ -281,6 +288,9 @@ export const PassengerSelectionPanel = ({
       direction,
       assignments: assignmentsList,
       totalPrice,
+      departureCity,
+      arrivalCity,
+      departureDate,
     };
 
     onSelectionChange(selection);
@@ -292,6 +302,9 @@ export const PassengerSelectionPanel = ({
     totalPrice,
     onSelectionChange,
     onClose,
+    departureCity,
+    arrivalCity,
+    departureDate,
   ]);
 
   // Build columns for the price table

@@ -183,6 +183,9 @@ export const searchAvailableFlights = async ({
     },
   };
 
+  // Filtrer uniquement les vols (exclure les autocars qui partagent le modèle Flight)
+  whereConditions.transportMode = "FLIGHT";
+
   const flights = await db.flight.findMany({
     where: whereConditions,
     include: {
