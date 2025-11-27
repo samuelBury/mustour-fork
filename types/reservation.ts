@@ -4,7 +4,20 @@ import { hotelSearchSchema } from "./reservation/hotelSearch";
 import { hotelSelectionSchema } from "./reservation/hotelSelection";
 import { FlightSearchResult, FlightSeatPrice } from "./reservation/flightSearch";
 
+// New passenger structure with optional names
+export interface Passenger {
+  type: "adult" | "child" | "baby";
+  age?: number; // Required for children/babies
+  firstName?: string; // Optional
+  lastName?: string; // Optional
+}
+
 export interface PassengerData {
+  passengers: Passenger[];
+}
+
+// Legacy format for backwards compatibility
+export interface LegacyPassengerData {
   adults: number;
   childrens: number;
   childrenAges: number[];
@@ -12,13 +25,84 @@ export interface PassengerData {
   babiesAges: number[];
 }
 
+// Zod schema for individual passenger
+export const passengerSchema = z.object({
+  type: z.enum(["adult", "child", "baby"]),
+  age: z.number().min(0).optional(),
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+});
+
+// New passenger data schema
 export const passengerDataSchema = z.object({
+  passengers: z.array(passengerSchema).min(1, "Au moins 1 passager est requis"),
+});
+
+// Legacy schema for validation during migration
+export const legacyPassengerDataSchema = z.object({
   adults: z.number().min(1, "Au moins 1 adulte est requis"),
   childrens: z.number().min(0, "Le nombre d'enfants ne peut pas être négatif"),
   childrenAges: z.array(z.number().min(0).max(18, "L'âge maximum est 18 ans")),
   babies: z.number().min(0, "Le nombre de bébés ne peut pas être négatif"),
   babiesAges: z.array(z.number().min(0).max(24, "L'âge maximum est 24 mois")),
 });
+
+// Migration function: convert legacy format to new format
+export const migratePassengerData = (
+  data: LegacyPassengerData | PassengerData | null | undefined
+): PassengerData | null => {
+  if (!data) return null;
+
+  // Already new format
+  if ("passengers" in data && Array.isArray(data.passengers)) {
+    return data as PassengerData;
+  }
+
+  // Convert from legacy format
+  const legacy = data as LegacyPassengerData;
+  const passengers: Passenger[] = [];
+
+  // Add adults
+  const adultsCount = legacy.adults || 0;
+  for (let i = 0; i < adultsCount; i++) {
+    passengers.push({ type: "adult" });
+  }
+
+  // Add children with ages
+  const childrensCount = legacy.childrens || 0;
+  const childrenAges = legacy.childrenAges || [];
+  for (let i = 0; i < childrensCount; i++) {
+    passengers.push({
+      type: "child",
+      age: childrenAges[i],
+    });
+  }
+
+  // Add babies with ages
+  const babiesCount = legacy.babies || 0;
+  const babiesAges = legacy.babiesAges || [];
+  for (let i = 0; i < babiesCount; i++) {
+    passengers.push({
+      type: "baby",
+      age: babiesAges[i],
+    });
+  }
+
+  return { passengers };
+};
+
+// Helper to get counts from new format (for compatibility with existing code)
+export const getPassengerCounts = (
+  data: PassengerData | null
+): { adults: number; childrens: number; babies: number } => {
+  if (!data) return { adults: 0, childrens: 0, babies: 0 };
+
+  return {
+    adults: data.passengers.filter((p) => p.type === "adult").length,
+    childrens: data.passengers.filter((p) => p.type === "child").length,
+    babies: data.passengers.filter((p) => p.type === "baby").length,
+  };
+};
 
 export const ExtendedTemporaryClientSchema = z.object({
   civility: z.string().optional(),
@@ -33,11 +117,7 @@ export const ExtendedTemporaryClientSchema = z.object({
   company: z.string().optional(),
   email: z.string().email("Email invalide").optional().or(z.literal("")),
   phone: z.string().optional(),
-  adults: z.number().min(1).optional(),
-  childrens: z.number().min(0).optional(),
-  childrenAges: z.array(z.number()).optional(),
-  babies: z.number().min(0).optional(),
-  babiesAges: z.array(z.number()).optional(),
+  passengers: z.array(passengerSchema).optional(),
 });
 
 export type ExtendedTemporaryClientData = z.infer<

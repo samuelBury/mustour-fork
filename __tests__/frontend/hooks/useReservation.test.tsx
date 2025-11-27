@@ -132,11 +132,7 @@ describe("useReservation Hook", () => {
         hotelSearchData: undefined,
         hotelSelections: [],
         passengerData: {
-          adults: 1,
-          childrens: 0,
-          childrenAges: [],
-          babies: 0,
-          babiesAges: [],
+          passengers: [{ type: "adult" }],
         },
         status: "REQUEST",
       });

@@ -6,10 +6,15 @@ import type {
   QuotedAccommodation,
   QuotedRoom,
 } from "@prisma/client";
+import type { PassengerData } from "@/types/reservation";
 
 // ============================================
 // SNAPSHOT TYPES (JSON structures)
 // ============================================
+
+// Type pour les proprietes additionnelles JSON (compatible Prisma JsonValue)
+type JsonPrimitive = string | number | boolean | null;
+type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
 
 export interface FlightSnapshot {
   flightNumber: string;
@@ -29,8 +34,7 @@ export interface FlightSnapshot {
     allowed: boolean;
     weight?: string;
   };
-  // Extensible pour d'autres infos
-  [key: string]: unknown;
+  [key: string]: JsonValue | undefined;
 }
 
 export interface TransferSnapshot {
@@ -42,8 +46,7 @@ export interface TransferSnapshot {
   departureTime?: string;
   arrivalTime?: string;
   duration?: string;
-  // Extensible
-  [key: string]: unknown;
+  [key: string]: JsonValue | undefined;
 }
 
 export interface AccommodationSnapshot {
@@ -55,8 +58,7 @@ export interface AccommodationSnapshot {
   photos?: string[];
   description?: string;
   facilities?: string[];
-  // Extensible
-  [key: string]: unknown;
+  [key: string]: JsonValue | undefined;
 }
 
 export interface RoomSnapshot {
@@ -70,8 +72,7 @@ export interface RoomSnapshot {
   equipments?: string[];
   photos?: string[];
   view?: string;
-  // Extensible
-  [key: string]: unknown;
+  [key: string]: JsonValue | undefined;
 }
 
 export interface PricePerNight {
@@ -99,7 +100,7 @@ export interface CreateQuoteInput {
   flightSearchData?: Record<string, unknown>;
   hotelSearchData?: Record<string, unknown>;
   transferSearchData?: Record<string, unknown>;
-  passengerData?: AgeCombination;
+  passengerData?: PassengerData;
   status?: QuoteStatus;
   notes?: string;
   validUntil?: Date;
@@ -109,7 +110,7 @@ export interface UpdateQuoteInput {
   flightSearchData?: Record<string, unknown>;
   hotelSearchData?: Record<string, unknown>;
   transferSearchData?: Record<string, unknown>;
-  passengerData?: AgeCombination;
+  passengerData?: PassengerData;
   notes?: string;
   validUntil?: Date;
 }

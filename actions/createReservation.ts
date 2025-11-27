@@ -6,6 +6,8 @@ import { validateSession } from "@/lib/lucia";
 import {
   ReservationFormData,
   ReservationFormSchema,
+  PassengerData,
+  Passenger,
 } from "@/types/reservation";
 
 export async function createReservation(formData: ReservationFormData) {
@@ -52,13 +54,14 @@ export async function createReservation(formData: ReservationFormData) {
           }
         : undefined,
       passengerData: validatedData.passengerData
-        ? {
-            adults: validatedData.passengerData.adults ?? 0,
-            childrens: validatedData.passengerData.childrens,
-            childrenAges: validatedData.passengerData.childrenAges,
-            babies: validatedData.passengerData.babies,
-            babiesAges: validatedData.passengerData.babiesAges,
-          }
+        ? ({
+            passengers: validatedData.passengerData.passengers?.map((p) => ({
+              type: p.type ?? "adult",
+              age: p.age,
+              firstName: p.firstName,
+              lastName: p.lastName,
+            })) as Passenger[],
+          } as PassengerData)
         : undefined,
       organizationId,
     });

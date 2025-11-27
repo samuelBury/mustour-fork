@@ -10,6 +10,7 @@ import type {
   AddAccommodationInput,
   AddRoomInput,
 } from "@/types/quote";
+import type { PassengerData } from "@/types/reservation";
 
 // ============================================
 // GESTION DES DEVIS
@@ -26,13 +27,7 @@ export const createQuoteAction = withAuth(
       flightSearchData?: Record<string, unknown>;
       hotelSearchData?: Record<string, unknown>;
       transferSearchData?: Record<string, unknown>;
-      passengerData?: {
-        adults: number;
-        children?: number;
-        childrenAges?: number[];
-        babies?: number;
-        babiesAges?: number[];
-      };
+      passengerData?: PassengerData;
       notes?: string;
       validUntil?: Date;
     }
@@ -141,11 +136,7 @@ export const addFlightToQuoteAction = withAuth(
  * Supprime un vol d'un devis
  */
 export const removeFlightFromQuoteAction = withAuth(
-  async (
-    organizationId: string,
-    quotedFlightId: string,
-    quoteId: string
-  ) => {
+  async (organizationId: string, quotedFlightId: string, quoteId: string) => {
     await productSelectionService.removeFlight(
       quotedFlightId,
       quoteId,
@@ -170,11 +161,7 @@ export const addTransferToQuoteAction = withAuth(
  * Supprime un transfert d'un devis
  */
 export const removeTransferFromQuoteAction = withAuth(
-  async (
-    organizationId: string,
-    quotedTransferId: string,
-    quoteId: string
-  ) => {
+  async (organizationId: string, quotedTransferId: string, quoteId: string) => {
     await productSelectionService.removeTransfer(
       quotedTransferId,
       quoteId,

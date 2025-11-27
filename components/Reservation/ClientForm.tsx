@@ -1,10 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import LabelBlock from "@/components/Form/LabelBlock";
 import Select from "@/components/Form/Select";
 import Input from "@/components/Form/Input";
 import RatingSimple from "@/components/Form/RatingSimple";
 import PassengerPopover from "@/components/Form/PassengerPopover";
+import SearchableInput, {
+  SearchField,
+} from "@/components/Form/SearchableInput";
 import Flag from "@/components/Flag";
 import { ageByDate } from "@/utils/date";
 import { nationalities } from "@/app/constants/country";
@@ -16,129 +20,9 @@ import {
   Controller,
   UseFormSetValue,
 } from "react-hook-form";
-import { ExtendedTemporaryClientData } from "@/types/reservation";
+import { ExtendedTemporaryClientData, Passenger } from "@/types/reservation";
 import { useClientSearch } from "@/hooks/useClientSearch";
-import { useState, forwardRef } from "react";
-import Image from "next/image";
 import { Client } from "@prisma/client";
-import Button from "@/components/Button";
-
-interface SearchableInputProps {
-  label: string;
-  placeholder: string;
-  error?: string;
-  searchField: "firstName" | "lastName" | "email" | "phone";
-  onSearch: (
-    value: string,
-    field: "firstName" | "lastName" | "email" | "phone"
-  ) => void;
-  searchResults: Client[];
-  onSelectClient: (client: Client) => void;
-  showResults: boolean;
-  activeField: string | null;
-  control: Control<ExtendedTemporaryClientData>;
-  name: keyof ExtendedTemporaryClientData;
-  type?: string;
-  style?: React.CSSProperties;
-}
-
-const SearchableInput = forwardRef<HTMLInputElement, SearchableInputProps>(
-  (
-    {
-      label,
-      placeholder,
-      error,
-      searchField,
-      onSearch,
-      searchResults,
-      onSelectClient,
-      showResults,
-      activeField,
-      control,
-      name,
-      type = "text",
-      style,
-    },
-    ref
-  ) => {
-    return (
-      <Controller
-        name={name}
-        control={control}
-        render={({ field }) => (
-          <div className="relative">
-            <LabelBlock label={label} error={error}>
-              <div className="flex items-center">
-                <Input
-                  type={type}
-                  placeholder={placeholder}
-                  style={style}
-                  value={String(field.value || "")}
-                  onChange={(e) => {
-                    field.onChange(e.target.value);
-                    onSearch(e.target.value, searchField);
-                  }}
-                  onBlur={field.onBlur}
-                  name={field.name}
-                  className="pr-10"
-                  ref={ref}
-                />
-                <Button
-                  variant="transparent"
-                  type="button"
-                  className="absolute right-2 cursor-pointer hover:opacity-70 transition-opacity"
-                  onClick={() => {
-                    if (field.value) onSearch(String(field.value), searchField);
-                  }}
-                >
-                  <Image
-                    src="/svgs/icons/search.svg"
-                    alt="Search"
-                    width={20}
-                    height={20}
-                  />
-                </Button>
-              </div>
-            </LabelBlock>
-            {showResults &&
-              activeField === searchField &&
-              searchResults.length > 0 && (
-                <div
-                  className="absolute z-50 left-0 right-0 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto"
-                  style={{ top: "calc(100% + 4px)" }}
-                >
-                  {searchResults.map((client: Client) => (
-                    <div
-                      key={client.id}
-                      className="px-4 py-2 hover:bg-gray-100 cursor-pointer"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        onSelectClient(client);
-                      }}
-                    >
-                      <div className="font-semibold">
-                        {client.lastName} {client.firstName}
-                      </div>
-                      <div className="text-sm text-gray-600">
-                        {searchField === "email" && client.email}
-                        {searchField === "phone" &&
-                          (client.phone || "Pas de téléphone")}
-                        {(searchField === "firstName" ||
-                          searchField === "lastName") &&
-                          client.email}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-          </div>
-        )}
-      />
-    );
-  }
-);
-
-SearchableInput.displayName = "SearchableInput";
 
 interface ClientFormProps {
   register: UseFormRegister<ExtendedTemporaryClientData>;
@@ -161,16 +45,8 @@ interface ClientFormProps {
     info?: boolean;
     company?: boolean;
   };
-  adults?: number;
-  childrens?: number;
-  childrenAges?: number[];
-  babies?: number;
-  babiesAges?: number[];
-  onAdultsChange?: (value: number) => void;
-  onChildrenChange?: (value: number) => void;
-  onChildAgeChange?: (index: number, age: number) => void;
-  onBabiesChange?: (value: number) => void;
-  onBabyAgeChange?: (index: number, age: number) => void;
+  passengers?: Passenger[];
+  onPassengersChange?: (passengers: Passenger[]) => void;
 }
 
 const ClientForm = ({
@@ -181,16 +57,8 @@ const ClientForm = ({
   setValue,
   companies = [],
   visibleFields = {},
-  adults = 1,
-  childrens = 0,
-  childrenAges = [],
-  babies = 0,
-  babiesAges = [],
-  onAdultsChange = () => {},
-  onChildrenChange = () => {},
-  onChildAgeChange = () => {},
-  onBabiesChange = () => {},
-  onBabyAgeChange = () => {},
+  passengers = [{ type: "adult" as const }],
+  onPassengersChange = () => {},
 }: ClientFormProps) => {
   const birthDate = watch("birthDate");
   const nationality = watch("nationality");
@@ -246,10 +114,7 @@ const ClientForm = ({
     },
   });
 
-  const handleSearch = (
-    value: string,
-    field: "firstName" | "lastName" | "email" | "phone"
-  ) => {
+  const handleSearch = (value: string, field: SearchField) => {
     if (value.length >= 2) {
       triggerSearch(value, field);
       setActiveField(field);
@@ -339,21 +204,10 @@ const ClientForm = ({
       {/* Section Passagers */}
       <div className="w-full">
         <PassengerPopover
-          adults={adults}
-          childrens={childrens}
-          childrenAges={childrenAges}
-          babies={babies}
-          babiesAges={babiesAges}
-          onAdultsChange={onAdultsChange}
-          onChildrenChange={onChildrenChange}
-          onChildAgeChange={onChildAgeChange}
-          onBabiesChange={onBabiesChange}
-          onBabyAgeChange={onBabyAgeChange}
+          passengers={passengers}
+          onPassengersChange={onPassengersChange}
           errors={{
-            adults: errors.adults?.message,
-            childrens: errors.childrens?.message,
-            childrenAges: errors.childrenAges?.map((error) => error?.message),
-            babies: errors.babies?.message,
+            passengers: errors.passengers?.message,
           }}
         />
       </div>

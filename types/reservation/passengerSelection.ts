@@ -27,6 +27,8 @@ export interface PassengerInfo {
   index: number;
   label: string;
   age?: number;
+  firstName?: string;
+  lastName?: string;
 }
 
 export interface PassengerSelectionPanelProps {
@@ -109,7 +111,18 @@ export const getDefaultPriceForPassenger = (
   return matchingPrices[0];
 };
 
+// New format input
 export interface PassengerDataInput {
+  passengers: Array<{
+    type: "adult" | "child" | "baby";
+    age?: number;
+    firstName?: string;
+    lastName?: string;
+  }>;
+}
+
+// Legacy format input for backwards compatibility
+export interface LegacyPassengerDataInput {
   adults: number;
   childrens: number;
   childrenAges: number[];
@@ -117,12 +130,59 @@ export interface PassengerDataInput {
   babiesAges: number[];
 }
 
+const getPassengerLabel = (
+  type: "adult" | "child" | "baby",
+  index: number,
+  firstName?: string,
+  lastName?: string
+): string => {
+  if (firstName && lastName) {
+    return `${firstName} ${lastName}`;
+  }
+  if (firstName) {
+    return firstName;
+  }
+  if (lastName) {
+    return lastName;
+  }
+  const typeLabels = { adult: "Adulte", child: "Enfant", baby: "Bebe" };
+  return `${typeLabels[type]} ${index + 1}`;
+};
+
 export const createPassengerInfoList = (
-  passengerData: PassengerDataInput
+  passengerData: PassengerDataInput | LegacyPassengerDataInput | null
 ): PassengerInfo[] => {
+  if (!passengerData) return [];
+
+  // New format with passengers array
+  if ("passengers" in passengerData && Array.isArray(passengerData.passengers)) {
+    const indexByType = { adult: 0, child: 0, baby: 0 };
+
+    return passengerData.passengers.map((passenger) => {
+      const index = indexByType[passenger.type];
+      indexByType[passenger.type]++;
+
+      return {
+        type: passenger.type,
+        index,
+        label: getPassengerLabel(
+          passenger.type,
+          index,
+          passenger.firstName,
+          passenger.lastName
+        ),
+        age: passenger.age,
+        firstName: passenger.firstName,
+        lastName: passenger.lastName,
+      };
+    });
+  }
+
+  // Legacy format - convert to PassengerInfo[]
+  const legacy = passengerData as LegacyPassengerDataInput;
   const passengers: PassengerInfo[] = [];
 
-  for (let i = 0; i < passengerData.adults; i++) {
+  for (let i = 0; i < legacy.adults; i++) {
     passengers.push({
       type: "adult",
       index: i,
@@ -130,21 +190,21 @@ export const createPassengerInfoList = (
     });
   }
 
-  for (let i = 0; i < passengerData.childrens; i++) {
+  for (let i = 0; i < legacy.childrens; i++) {
     passengers.push({
       type: "child",
       index: i,
       label: `Enfant ${i + 1}`,
-      age: passengerData.childrenAges[i],
+      age: legacy.childrenAges[i],
     });
   }
 
-  for (let i = 0; i < passengerData.babies; i++) {
+  for (let i = 0; i < legacy.babies; i++) {
     passengers.push({
       type: "baby",
       index: i,
       label: `Bebe ${i + 1}`,
-      age: passengerData.babiesAges[i],
+      age: legacy.babiesAges[i],
     });
   }
 

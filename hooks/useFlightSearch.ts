@@ -7,7 +7,7 @@ import {
   FlightSearchResponse,
   TripType,
 } from "@/types/reservation/flightSearch";
-import { PassengerData } from "@/types/reservation";
+import { PassengerData, getPassengerCounts } from "@/types/reservation";
 import { toast } from "@/components/ui/use-toast";
 
 interface UseFlightSearchProps {
@@ -26,6 +26,18 @@ export const useFlightSearch = ({
   const [searchResults, setSearchResults] =
     useState<FlightSearchResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Derive passenger counts from global passengerData
+  const passengerCounts = getPassengerCounts(passengerData || null);
+  const childrenAgesFromData =
+    passengerData?.passengers
+      .filter((p) => p.type === "child")
+      .map((p) => p.age ?? 0) ?? [];
+  const babiesAgesFromData =
+    passengerData?.passengers
+      .filter((p) => p.type === "baby")
+      .map((p) => p.age ?? 0) ?? [];
+
   const {
     register,
     handleSubmit,
@@ -41,89 +53,23 @@ export const useFlightSearch = ({
       return: "",
       returnArrival: "",
       tripType: null,
-      adults: passengerData?.adults ?? 1,
-      childrens: passengerData?.childrens ?? 0,
-      childrenAges: passengerData?.childrenAges ?? [],
-      babies: passengerData?.babies ?? 0,
-      babiesAges: passengerData?.babiesAges ?? [],
+      adults: passengerCounts.adults || 1,
+      childrens: passengerCounts.childrens,
+      childrenAges: childrenAgesFromData,
+      babies: passengerCounts.babies,
+      babiesAges: babiesAgesFromData,
       departureDate: "",
       returnDate: "",
     },
   });
 
   const tripType = watch("tripType");
-  const adults = watch("adults");
-  const childrens = watch("childrens");
-  const childrenAges = watch("childrenAges");
-  const babies = watch("babies");
-  const babiesAges = watch("babiesAges");
 
   const notifyChange = () => {
     if (onSearchDataChange) {
       const currentData = getValues();
       onSearchDataChange(currentData);
     }
-  };
-
-  const handleAdultsChange = (value: number) => {
-    setValue("adults", value, { shouldValidate: true });
-    notifyChange();
-  };
-
-  const handleChildrenChange = (value: number) => {
-    setValue("childrens", value, { shouldValidate: true });
-
-    // Adjust childrenAges array based on new children count
-    const currentAges = childrenAges || [];
-    if (value > currentAges.length) {
-      // Add new age slots (default to 0)
-      const newAges = [
-        ...currentAges,
-        ...Array(value - currentAges.length).fill(0),
-      ];
-      setValue("childrenAges", newAges, { shouldValidate: true });
-    } else if (value < currentAges.length) {
-      // Remove excess age slots
-      setValue("childrenAges", currentAges.slice(0, value), {
-        shouldValidate: true,
-      });
-    }
-    notifyChange();
-  };
-
-  const handleBabiesChange = (value: number) => {
-    setValue("babies", value, { shouldValidate: true });
-
-    // Adjust childrenAges array based on new children count
-    const currentAges = babiesAges || [];
-    if (value > currentAges.length) {
-      // Add new age slots (default to 0)
-      const newAges = [
-        ...currentAges,
-        ...Array(value - currentAges.length).fill(0),
-      ];
-      setValue("babiesAges", newAges, { shouldValidate: true });
-    } else if (value < currentAges.length) {
-      // Remove excess age slots
-      setValue("babiesAges", currentAges.slice(0, value), {
-        shouldValidate: true,
-      });
-    }
-    notifyChange();
-  };
-
-  const handleBabyAgeChange = (index: number, age: number) => {
-    const newAges = [...(babiesAges || [])];
-    newAges[index] = age;
-    setValue("babiesAges", newAges, { shouldValidate: true });
-    notifyChange();
-  };
-
-  const handleChildAgeChange = (index: number, age: number) => {
-    const newAges = [...(childrenAges || [])];
-    newAges[index] = age;
-    setValue("childrenAges", newAges, { shouldValidate: true });
-    notifyChange();
   };
 
   const handleTripTypeChange = (type: TripType) => {
@@ -136,13 +82,15 @@ export const useFlightSearch = ({
 
   const onSubmit = async (data: FlightSearchFormData) => {
     setIsLoading(true);
-    console.log(
-      "🚀 Soumission de la recherche de vols avec les données:",
-      tripId
-    );
     try {
+      // Use passenger counts from global passengerData instead of form state
       const requestBody = {
         ...data,
+        adults: passengerCounts.adults || 1,
+        childrens: passengerCounts.childrens,
+        childrenAges: childrenAgesFromData,
+        babies: passengerCounts.babies,
+        babiesAges: babiesAgesFromData,
         tripId,
       };
 
@@ -158,8 +106,6 @@ export const useFlightSearch = ({
 
       const responseData = await response.json();
       setSearchResults(responseData);
-
-      console.log("✈️ Résultats de recherche de vols:", responseData);
     } catch (error) {
       console.error("Erreur lors de la recherche de vols:", error);
       setSearchResults(null);
@@ -182,16 +128,6 @@ export const useFlightSearch = ({
     handleSubmit: handleSubmit(onSubmit),
     errors,
     tripType,
-    adults,
-    childrens,
-    childrenAges,
-    babies,
-    babiesAges,
-    handleAdultsChange,
-    handleBabiesChange,
-    handleBabyAgeChange,
-    handleChildrenChange,
-    handleChildAgeChange,
     handleTripTypeChange,
     setValue,
     getFormData,

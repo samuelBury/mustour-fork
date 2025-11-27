@@ -49,14 +49,6 @@ export default function ReservationForm({
     initialData?.id || ""
   );
 
-  const handleCreateQuote = async () => {
-    if (initialData?.id) {
-      await createQuote({
-        passengerSelections,
-      });
-    }
-  };
-
   const {
     control,
     register,
@@ -75,11 +67,8 @@ export default function ReservationForm({
     handleAddHotelSelection,
     handleRemoveHotelSelection,
     passengerData,
-    handleAdultsChange,
-    handleChildrenChange,
-    handleChildAgeChange,
-    handleBabiesChange,
-    handleBabyAgeChange,
+    passengers: passengersFromHook,
+    handlePassengersChange,
     status,
     handleStatusChange,
   } = useReservation({
@@ -116,6 +105,15 @@ export default function ReservationForm({
     },
     [updateFlightSelection, updateTransferSelection]
   );
+
+  const handleCreateQuote = async () => {
+    if (initialData?.id) {
+      await createQuote({
+        passengerSelections,
+        passengerData,
+      });
+    }
+  };
 
   const formatDateRange = (startDate: Date, endDate: Date) => {
     const start = formatDate(new Date(startDate), "d MMMM");
@@ -158,16 +156,8 @@ export default function ReservationForm({
               errors={errors}
               watch={watch}
               setValue={setValue}
-              adults={passengerData.adults}
-              childrens={passengerData.childrens}
-              childrenAges={passengerData.childrenAges}
-              babies={passengerData.babies}
-              babiesAges={passengerData.babiesAges}
-              onAdultsChange={handleAdultsChange}
-              onChildrenChange={handleChildrenChange}
-              onChildAgeChange={handleChildAgeChange}
-              onBabiesChange={handleBabiesChange}
-              onBabyAgeChange={handleBabyAgeChange}
+              passengers={passengersFromHook}
+              onPassengersChange={handlePassengersChange}
             />
           </div>
         </ReservationStatusSelector>

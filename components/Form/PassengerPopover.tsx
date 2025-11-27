@@ -1,89 +1,188 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Users, ChevronDown, Baby } from "lucide-react";
+import { Users, ChevronDown, Baby, User } from "lucide-react";
 import Input from "@/components/Form/Input";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { Passenger } from "@/types/reservation";
 
 interface PassengerPopoverProps {
-  adults: number;
-  childrens: number;
-  childrenAges: number[];
-  babiesAges: number[];
-  babies: number;
-  onBabiesChange: (value: number) => void;
-  onBabyAgeChange: (index: number, age: number) => void;
-  onAdultsChange: (value: number) => void;
-  onChildrenChange: (value: number) => void;
-  onChildAgeChange: (index: number, age: number) => void;
+  passengers: Passenger[];
+  onPassengersChange: (passengers: Passenger[]) => void;
   errors?: {
-    adults?: string;
-    childrens?: string;
-    childrenAges?: string[];
-    babies?: string;
+    passengers?: string;
   };
   maxChildAge?: number;
 }
 
 const PassengerPopover = ({
-  adults,
-  childrens,
-  childrenAges,
-  onAdultsChange,
-  onChildrenChange,
-  onChildAgeChange,
-  onBabiesChange,
-  onBabyAgeChange,
-  babies,
-  babiesAges,
+  passengers,
+  onPassengersChange,
   errors,
   maxChildAge = 18,
 }: PassengerPopoverProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
 
-  // Use the custom hook for click outside detection
   useClickOutside(popoverRef, () => setIsOpen(false), isOpen);
 
-  const handleAdultsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = parseInt(e.target.value) || 0;
-    onAdultsChange(Math.max(1, value));
+  // Get passengers by type
+  const adults = passengers.filter((p) => p.type === "adult");
+  const children = passengers.filter((p) => p.type === "child");
+  const babies = passengers.filter((p) => p.type === "baby");
+
+  const adultsCount = adults.length;
+  const childrensCount = children.length;
+  const babiesCount = babies.length;
+
+  // Handler generique pour changer le nombre de passagers d'un type
+  const handlePassengerCountChange = (
+    type: Passenger["type"],
+    newCount: number
+  ) => {
+    const minCount = type === "adult" ? 1 : 0;
+    const safeCount = Math.max(minCount, newCount);
+
+    const currentOfType = passengers.filter((p) => p.type === type);
+    const currentAdults = type === "adult" ? currentOfType : adults;
+    const currentChildren = type === "child" ? currentOfType : children;
+    const currentBabies = type === "baby" ? currentOfType : babies;
+
+    // Creer ou reduire la liste du type concerne
+    let updatedOfType: Passenger[];
+    if (safeCount > currentOfType.length) {
+      const defaultAge = type !== "adult" ? 0 : undefined;
+      const newPassengers = Array.from(
+        { length: safeCount - currentOfType.length },
+        () => ({ type, age: defaultAge })
+      );
+      updatedOfType = [...currentOfType, ...newPassengers];
+    } else {
+      updatedOfType = currentOfType.slice(0, safeCount);
+    }
+
+    // Reconstruire le tableau dans l'ordre: adults, children, babies
+    const newAdults = type === "adult" ? updatedOfType : currentAdults;
+    const newChildren = type === "child" ? updatedOfType : currentChildren;
+    const newBabies = type === "baby" ? updatedOfType : currentBabies;
+
+    onPassengersChange([...newAdults, ...newChildren, ...newBabies]);
   };
 
-  const handleChildrenChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = parseInt(e.target.value) || 0;
-    onChildrenChange(Math.max(0, value));
+  const handleCountInputChange =
+    (type: Passenger["type"]) => (e: React.ChangeEvent<HTMLInputElement>) => {
+      handlePassengerCountChange(type, parseInt(e.target.value) || 0);
+    };
+
+  // Update a specific passenger's field
+  const updatePassenger = (
+    type: Passenger["type"],
+    index: number,
+    field: keyof Passenger,
+    value: string | number | undefined
+  ) => {
+    const passengersOfType = passengers.filter((p) => p.type === type);
+    const otherPassengers = passengers.filter((p) => p.type !== type);
+
+    const updatedPassenger = { ...passengersOfType[index], [field]: value };
+    passengersOfType[index] = updatedPassenger;
+
+    // Rebuild array in order: adults, children, babies
+    const allAdults =
+      type === "adult"
+        ? passengersOfType
+        : passengers.filter((p) => p.type === "adult");
+    const allChildren =
+      type === "child"
+        ? passengersOfType
+        : passengers.filter((p) => p.type === "child");
+    const allBabies =
+      type === "baby"
+        ? passengersOfType
+        : passengers.filter((p) => p.type === "baby");
+
+    onPassengersChange([...allAdults, ...allChildren, ...allBabies]);
   };
 
   const handleChildAgeChange =
     (index: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
-      const age = parseInt(e.target.value) || 0;
-      onChildAgeChange(index, Math.min(maxChildAge, Math.max(0, age)));
+      const age = Math.min(
+        maxChildAge,
+        Math.max(0, parseInt(e.target.value) || 0)
+      );
+      updatePassenger("child", index, "age", age);
     };
-
-  const handleBabiesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = parseInt(e.target.value) || 0;
-    onBabiesChange(Math.max(0, value));
-  };
 
   const handleBabyAgeChange =
     (index: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
-      const age = parseInt(e.target.value) || 0;
-      onBabyAgeChange(index, Math.min(maxChildAge, Math.max(0, age)));
+      const age = Math.min(24, Math.max(0, parseInt(e.target.value) || 0));
+      updatePassenger("baby", index, "age", age);
+    };
+
+  const handleNameChange =
+    (type: Passenger["type"], index: number, field: "firstName" | "lastName") =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      updatePassenger(type, index, field, e.target.value || undefined);
     };
 
   const getSummary = () => {
     const parts = [];
-    if (adults > 0) parts.push(`${adults} Adulte${adults > 1 ? "s" : ""}`);
-    if (childrens > 0)
-      parts.push(`${childrens} Enfant${childrens > 1 ? "s" : ""}`);
-    if (babies > 0) parts.push(`${babies} Bébé${babies > 1 ? "s" : ""}`);
+    if (adultsCount > 0)
+      parts.push(`${adultsCount} Adulte${adultsCount > 1 ? "s" : ""}`);
+    if (childrensCount > 0)
+      parts.push(`${childrensCount} Enfant${childrensCount > 1 ? "s" : ""}`);
+    if (babiesCount > 0)
+      parts.push(`${babiesCount} Bébé${babiesCount > 1 ? "s" : ""}`);
     return parts.length > 0 ? parts.join(", ") : "Sélectionner passagers";
   };
 
+  // Render name inputs for a passenger
+  const renderNameInputs = (
+    type: Passenger["type"],
+    index: number,
+    passenger: Passenger,
+    bgClass: string,
+    labelBgClass: string
+  ) => (
+    <div className={`${bgClass} p-2 rounded-md border mt-1`}>
+      <div className="grid grid-cols-2 gap-2">
+        <LabelBlock
+          label="Prénom"
+          className={{
+            containerOuter: "max-w-none",
+            label: `text-xs ${labelBgClass} pr-1`,
+          }}
+        >
+          <Input
+            type="text"
+            value={passenger.firstName || ""}
+            onChange={handleNameChange(type, index, "firstName")}
+            className="w-full text-sm"
+            placeholder="Optionnel"
+          />
+        </LabelBlock>
+        <LabelBlock
+          label="Nom"
+          className={{
+            containerOuter: "max-w-none",
+            label: `text-xs ${labelBgClass} pr-1`,
+          }}
+        >
+          <Input
+            type="text"
+            value={passenger.lastName || ""}
+            onChange={handleNameChange(type, index, "lastName")}
+            className="w-full text-sm"
+            placeholder="Optionnel"
+          />
+        </LabelBlock>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="relative max-w-[70%]" ref={popoverRef}>
+    <div className="relative " ref={popoverRef}>
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
@@ -103,7 +202,10 @@ const PassengerPopover = ({
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 w-full mt-2 border border-slate-200 rounded-lg bg-white shadow-lg z-[9999] p-6">
+        <div className="absolute left-0 w-full mt-2 border border-slate-200 rounded-lg bg-white shadow-lg z-[9999] p-6 min-w-[600px]">
+          {errors?.passengers && (
+            <p className="text-red-500 text-sm mb-4">{errors.passengers}</p>
+          )}
           <div className="space-y-4">
             {/* All passenger types on same row */}
             <div className="grid grid-cols-3 gap-4">
@@ -113,7 +215,6 @@ const PassengerPopover = ({
                   <LabelBlock
                     label="Adultes"
                     icon={Users}
-                    error={errors?.adults}
                     className={{
                       containerOuter: "max-w-none",
                     }}
@@ -121,12 +222,25 @@ const PassengerPopover = ({
                     <Input
                       type="number"
                       min={1}
-                      value={adults}
-                      onChange={handleAdultsChange}
+                      value={adultsCount}
+                      onChange={handleCountInputChange("adult")}
                       className="w-full [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
                     />
                   </LabelBlock>
                 </div>
+
+                {/* Adult name inputs */}
+                {adults.map((adult, index) => (
+                  <div key={`adult-${index}`}>
+                    {renderNameInputs(
+                      "adult",
+                      index,
+                      adult,
+                      "bg-slate-50 border-slate-200",
+                      "bg-slate-500 after:bg-slate-500"
+                    )}
+                  </div>
+                ))}
               </div>
 
               {/* Children with ages below */}
@@ -135,7 +249,6 @@ const PassengerPopover = ({
                   <LabelBlock
                     label="Enfants"
                     icon={Baby}
-                    error={errors?.childrens}
                     className={{
                       containerOuter: "max-w-none",
                       label: "bg-blue-500 after:bg-blue-500",
@@ -144,43 +257,44 @@ const PassengerPopover = ({
                     <Input
                       type="number"
                       min={0}
-                      value={childrens}
-                      onChange={handleChildrenChange}
+                      value={childrensCount}
+                      onChange={handleCountInputChange("child")}
                       className="w-full [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
                     />
                   </LabelBlock>
                 </div>
 
-                {/* Children ages directly below */}
-                {childrens > 0 && (
-                  <div className="mt-2 space-y-2">
-                    {Array.from({ length: childrens }).map((_, childIndex) => (
-                      <div
-                        key={childIndex}
-                        className="bg-blue-50 p-2 rounded-md border border-blue-200"
+                {/* Children details */}
+                {children.map((child, index) => (
+                  <div key={`child-${index}`} className="mt-2 space-y-1">
+                    <div className="bg-blue-50 p-2 rounded-md border border-blue-200">
+                      <LabelBlock
+                        label={`Âge enfant ${index + 1}`}
+                        className={{
+                          containerOuter: "max-w-none",
+                          label: "text-xs bg-blue-500 after:bg-blue-500 pr-1",
+                        }}
                       >
-                        <LabelBlock
-                          label={`Âge enfant ${childIndex + 1}`}
-                          error={errors?.childrenAges?.[childIndex]}
-                          className={{
-                            containerOuter: "max-w-none",
-                            label: "text-xs bg-blue-500 after:bg-blue-500",
-                          }}
-                        >
-                          <Input
-                            type="number"
-                            min={0}
-                            max={maxChildAge}
-                            value={childrenAges[childIndex] ?? 0}
-                            onChange={handleChildAgeChange(childIndex)}
-                            className="w-full text-sm [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
-                            placeholder="ans"
-                          />
-                        </LabelBlock>
-                      </div>
-                    ))}
+                        <Input
+                          type="number"
+                          min={0}
+                          max={maxChildAge}
+                          value={child.age ?? 0}
+                          onChange={handleChildAgeChange(index)}
+                          className="w-full text-sm [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
+                          placeholder="ans"
+                        />
+                      </LabelBlock>
+                    </div>
+                    {renderNameInputs(
+                      "child",
+                      index,
+                      child,
+                      "bg-blue-50 border-blue-200",
+                      "bg-blue-500 after:bg-blue-500 pr-1"
+                    )}
                   </div>
-                )}
+                ))}
               </div>
 
               {/* Babies with ages below */}
@@ -189,51 +303,53 @@ const PassengerPopover = ({
                   <LabelBlock
                     label="Bébés"
                     icon={Baby}
-                    error={errors?.babies}
                     className={{
                       containerOuter: "max-w-none",
-                      label: "bg-purple-500 after:bg-purple-500",
+                      label: "bg-purple-500 after:bg-purple-500 pr-1  ",
                     }}
                   >
                     <Input
                       type="number"
                       min={0}
-                      value={babies}
-                      onChange={handleBabiesChange}
+                      value={babiesCount}
+                      onChange={handleCountInputChange("baby")}
                       className="w-full [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
                     />
                   </LabelBlock>
                 </div>
 
-                {/* Babies ages directly below */}
-                {babies > 0 && (
-                  <div className="mt-2 space-y-2">
-                    {Array.from({ length: babies }).map((_, babyIndex) => (
-                      <div
-                        key={babyIndex}
-                        className="bg-purple-50 p-2 rounded-md border border-purple-200"
+                {/* Babies details */}
+                {babies.map((baby, index) => (
+                  <div key={`baby-${index}`} className="mt-2 space-y-1">
+                    <div className="bg-purple-50 p-2 rounded-md border border-purple-200">
+                      <LabelBlock
+                        label={`Âge bébé ${index + 1}`}
+                        className={{
+                          containerOuter: "max-w-none",
+                          label:
+                            "text-xs bg-purple-500 after:bg-purple-500 pr-1",
+                        }}
                       >
-                        <LabelBlock
-                          label={`Âge bébé ${babyIndex + 1}`}
-                          className={{
-                            containerOuter: "max-w-none",
-                            label: "text-xs bg-purple-500 after:bg-purple-500",
-                          }}
-                        >
-                          <Input
-                            type="number"
-                            min={0}
-                            max={24}
-                            value={babiesAges[babyIndex] ?? 0}
-                            onChange={handleBabyAgeChange(babyIndex)}
-                            className="w-full text-sm [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
-                            placeholder="mois"
-                          />
-                        </LabelBlock>
-                      </div>
-                    ))}
+                        <Input
+                          type="number"
+                          min={0}
+                          max={24}
+                          value={baby.age ?? 0}
+                          onChange={handleBabyAgeChange(index)}
+                          className="w-full text-sm [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:opacity-100"
+                          placeholder="mois"
+                        />
+                      </LabelBlock>
+                    </div>
+                    {renderNameInputs(
+                      "baby",
+                      index,
+                      baby,
+                      "bg-purple-50 border-purple-200",
+                      "bg-purple-500 after:bg-purple-500"
+                    )}
                   </div>
-                )}
+                ))}
               </div>
             </div>
           </div>

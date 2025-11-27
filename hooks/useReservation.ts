@@ -11,6 +11,9 @@ import {
   ExtendedTemporaryClientSchema,
   ExtendedTemporaryClientData,
   PassengerData,
+  Passenger,
+  migratePassengerData,
+  LegacyPassengerData,
 } from "@/types/reservation";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
 import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
@@ -97,32 +100,22 @@ export const useReservation = ({
     defaultValues: (() => {
       const defaultClient: (Client | TemporaryClient) | null =
         initialData?.client || initialData?.temporaryClient;
-      const initialPassengerData = (() => {
+
+      // Migrate passenger data from legacy format if needed
+      const initialPassengers: Passenger[] = (() => {
         if (
           initialData?.passengerData &&
           typeof initialData.passengerData === "object" &&
           initialData.passengerData !== null
         ) {
-          const data = initialData.passengerData as Prisma.JsonObject;
-          return {
-            adults: typeof data.adults === "number" ? data.adults : 1,
-            childrens: typeof data.childrens === "number" ? data.childrens : 0,
-            childrenAges: Array.isArray(data.childrenAges)
-              ? (data.childrenAges as number[])
-              : [],
-            babies: typeof data.babies === "number" ? data.babies : 0,
-            babiesAges: Array.isArray(data.babiesAges)
-              ? (data.babiesAges as number[])
-              : [],
-          };
+          const migrated = migratePassengerData(
+            initialData.passengerData as unknown as
+              | LegacyPassengerData
+              | PassengerData
+          );
+          return migrated?.passengers || [{ type: "adult" }];
         }
-        return {
-          adults: 1,
-          childrens: 0,
-          childrenAges: [],
-          babies: 0,
-          babiesAges: [],
-        };
+        return [{ type: "adult" }];
       })();
 
       return {
@@ -142,22 +135,23 @@ export const useReservation = ({
         rating: (defaultClient as Client)?.rating || 0,
         info: (defaultClient as Client)?.info || "",
         company: (defaultClient as Client)?.companyId || "",
-        adults: initialPassengerData.adults,
-        childrens: initialPassengerData.childrens,
-        childrenAges: initialPassengerData.childrenAges,
-        babies: initialPassengerData.babies,
-        babiesAges: initialPassengerData.babiesAges,
+        passengers: initialPassengers,
       };
     })(),
   });
 
   // Get passenger data from form state (must be after useForm declaration)
+  const watchedPassengers = watch("passengers");
+  const passengers: Passenger[] = (
+    watchedPassengers ?? [{ type: "adult" as const }]
+  ).map((p) => ({
+    type: p.type ?? ("adult" as const),
+    age: p.age,
+    firstName: p.firstName,
+    lastName: p.lastName,
+  }));
   const passengerData: PassengerData = {
-    adults: watch("adults") ?? 1,
-    childrens: watch("childrens") ?? 0,
-    childrenAges: watch("childrenAges") ?? [],
-    babies: watch("babies") ?? 0,
-    babiesAges: watch("babiesAges") ?? [],
+    passengers,
   };
 
   const handleFlightSearchDataChange = (data: FlightSearchFormData) => {
@@ -184,50 +178,9 @@ export const useReservation = ({
     );
   };
 
-  const handleAdultsChange = (value: number) => {
-    setValue("adults", value);
-  };
-
-  const handleChildrenChange = (value: number) => {
-    const currentAges = watch("childrenAges") || [];
-    let newAges = currentAges;
-
-    if (value > currentAges.length) {
-      newAges = [...currentAges, ...Array(value - currentAges.length).fill(0)];
-    } else if (value < currentAges.length) {
-      newAges = currentAges.slice(0, value);
-    }
-
-    setValue("childrens", value);
-    setValue("childrenAges", newAges);
-  };
-
-  const handleChildAgeChange = (index: number, age: number) => {
-    const currentAges = watch("childrenAges") || [];
-    const newAges = [...currentAges];
-    newAges[index] = age;
-    setValue("childrenAges", newAges);
-  };
-
-  const handleBabiesChange = (value: number) => {
-    const currentAges = watch("babiesAges") || [];
-    let newAges = currentAges;
-
-    if (value > currentAges.length) {
-      newAges = [...currentAges, ...Array(value - currentAges.length).fill(0)];
-    } else if (value < currentAges.length) {
-      newAges = currentAges.slice(0, value);
-    }
-
-    setValue("babies", value);
-    setValue("babiesAges", newAges);
-  };
-
-  const handleBabyAgeChange = (index: number, age: number) => {
-    const currentAges = watch("babiesAges") || [];
-    const newAges = [...currentAges];
-    newAges[index] = age;
-    setValue("babiesAges", newAges);
+  // Unified handler for passenger changes (new format)
+  const handlePassengersChange = (newPassengers: Passenger[]) => {
+    setValue("passengers", newPassengers);
   };
 
   const handleStatusChange = (newStatus: "REQUEST" | "QUOTE") => {
@@ -283,9 +236,8 @@ export const useReservation = ({
         });
       }
     },
-    (errors) => {
-      // This callback is called if validation fails
-      const errorFields = Object.keys(errors);
+    () => {
+      // Scroll to top when validation fails
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   );
@@ -310,11 +262,8 @@ export const useReservation = ({
     handleRemoveHotelSelection,
     isLoadingHotelSelections,
     passengerData,
-    handleAdultsChange,
-    handleChildrenChange,
-    handleChildAgeChange,
-    handleBabiesChange,
-    handleBabyAgeChange,
+    passengers,
+    handlePassengersChange,
     status,
     handleStatusChange,
   };

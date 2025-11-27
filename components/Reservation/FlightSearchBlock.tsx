@@ -6,7 +6,6 @@ import BlockTitle from "@/components/BlockTitle";
 import LabelBlock from "@/components/Form/LabelBlock";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
-import PassengerPopover from "@/components/Form/PassengerPopover";
 import { useFlightSearch } from "@/hooks/useFlightSearch";
 import {
   TripType,
@@ -50,16 +49,6 @@ const FlightSearchBlock = ({
     register,
     errors,
     tripType,
-    adults,
-    childrens,
-    childrenAges,
-    babies,
-    babiesAges,
-    handleBabiesChange,
-    handleBabyAgeChange,
-    handleAdultsChange,
-    handleChildrenChange,
-    handleChildAgeChange,
     handleTripTypeChange,
     handleSubmit,
     notifyChange,
@@ -238,24 +227,6 @@ const FlightSearchBlock = ({
             </div>
           </>
         )}
-        <PassengerPopover
-          adults={adults}
-          childrens={childrens}
-          childrenAges={childrenAges}
-          babies={babies}
-          babiesAges={babiesAges}
-          onBabiesChange={handleBabiesChange}
-          onBabyAgeChange={handleBabyAgeChange}
-          onAdultsChange={handleAdultsChange}
-          onChildrenChange={handleChildrenChange}
-          onChildAgeChange={handleChildAgeChange}
-          errors={{
-            adults: errors.adults?.message,
-            childrens: errors.childrens?.message,
-            childrenAges: errors.childrenAges?.map((error) => error?.message),
-            babies: errors.babies?.message,
-          }}
-        />
       </div>
       <Button onClick={handleSubmit} disabled={isLoading}>
         {isLoading ? "Recherche en cours..." : "Rechercher"}
