@@ -6,7 +6,12 @@ import { Prisma } from "@prisma/client";
  * Utilisé dans toutes les requêtes qui nécessitent QuoteWithProducts
  */
 export const QUOTE_WITH_PRODUCTS_INCLUDE = {
-  reservation: true,
+  reservation: {
+    include: {
+      client: true,
+      temporaryClient: true,
+    },
+  },
   quotedFlights: {
     orderBy: { order: "asc" as const },
   },

@@ -195,6 +195,7 @@ export const FlightSearchResults = ({
           departureCity={item.departureCity as string}
           arrivalCity={item.arrivalCity as string}
           departureDate={item.departureDate as string}
+          flightSnapshot={meta.originalFlight}
         />
       );
     },
@@ -223,9 +224,6 @@ export const FlightSearchResults = ({
     [metaByItemId, getSelectionForItem]
   );
 
-  const noopReorder = useCallback(() => {}, []);
-  const noopRemove = useCallback(() => {}, []);
-
   if (itemsForTable.length === 0) {
     return (
       <div className="p-4 text-center text-gray-500">Aucun resultat trouve</div>
@@ -239,8 +237,6 @@ export const FlightSearchResults = ({
       </h3>
       <OrganigrammeTable
         items={itemsForTable}
-        onReorderItems={noopReorder}
-        onRemoveItem={noopRemove}
         renderRowActions={renderRowActions}
         expandedGroups={expandedGroups}
         onToggleExpansion={toggleGroupExpansion}

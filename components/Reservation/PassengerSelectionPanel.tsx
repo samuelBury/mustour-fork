@@ -2,7 +2,10 @@
 
 import React, { useState, useCallback, useMemo } from "react";
 import { X, User, Baby, XCircle } from "lucide-react";
-import { FlightSeatPrice } from "@/types/reservation/flightSearch";
+import {
+  FlightSeatPrice,
+  FlightSearchResult,
+} from "@/types/reservation/flightSearch";
 import {
   PassengerInfo,
   FlightPassengerSelection,
@@ -31,6 +34,8 @@ interface PassengerSelectionPanelProps {
   departureCity?: string;
   arrivalCity?: string;
   departureDate?: string;
+  // Snapshot complet du vol pour création du devis
+  flightSnapshot?: FlightSearchResult;
 }
 
 interface PriceRowData {
@@ -61,6 +66,46 @@ const getPassengerIcon = (type: "adult" | "child" | "baby") => {
   }
 };
 
+/**
+ * Construit la Map initiale des assignations de passagers
+ * a partir d'une selection existante
+ */
+const buildInitialAssignments = (
+  currentSelection: FlightPassengerSelection | undefined,
+  prices: FlightSeatPrice[]
+): Map<string, SelectedPriceInfo> => {
+  const map = new Map<string, SelectedPriceInfo>();
+
+  if (!currentSelection) return map;
+
+  currentSelection.assignments.forEach((assignment) => {
+    const key = `${assignment.passengerType}-${assignment.passengerIndex}`;
+
+    // Trouver le prix correspondant pour recuperer les infos d'age
+    const matchingPrice = prices.find(
+      (p) =>
+        p.seatClass === assignment.seatClass &&
+        p.category === assignment.category &&
+        p.ageTypeId === assignment.ageTypeId
+    );
+
+    if (matchingPrice) {
+      map.set(key, {
+        seatClass: assignment.seatClass,
+        category: assignment.category,
+        ageTypeId: assignment.ageTypeId,
+        ageTypeLabel: assignment.ageTypeLabel,
+        minAge: matchingPrice.minAge,
+        maxAge: matchingPrice.maxAge,
+        price: assignment.price,
+        key: `${assignment.seatClass}|${assignment.category}|${assignment.ageTypeId}`,
+      });
+    }
+  });
+
+  return map;
+};
+
 export const PassengerSelectionPanel = ({
   flightId,
   direction,
@@ -74,6 +119,7 @@ export const PassengerSelectionPanel = ({
   departureCity,
   arrivalCity,
   departureDate,
+  flightSnapshot,
 }: PassengerSelectionPanelProps) => {
   // Selected price state (the price cell that is currently active)
   const [selectedPrice, setSelectedPrice] = useState<SelectedPriceInfo | null>(
@@ -83,33 +129,7 @@ export const PassengerSelectionPanel = ({
   // Passenger assignments: passengerKey -> price info
   const [assignments, setAssignments] = useState<
     Map<string, SelectedPriceInfo>
-  >(() => {
-    const map = new Map<string, SelectedPriceInfo>();
-    if (currentSelection) {
-      currentSelection.assignments.forEach((assignment) => {
-        const key = `${assignment.passengerType}-${assignment.passengerIndex}`;
-        const matchingPrice = prices.find(
-          (p) =>
-            p.seatClass === assignment.seatClass &&
-            p.category === assignment.category &&
-            p.ageTypeId === assignment.ageTypeId
-        );
-        if (matchingPrice) {
-          map.set(key, {
-            seatClass: assignment.seatClass,
-            category: assignment.category,
-            ageTypeId: assignment.ageTypeId,
-            ageTypeLabel: assignment.ageTypeLabel,
-            minAge: matchingPrice.minAge,
-            maxAge: matchingPrice.maxAge,
-            price: assignment.price,
-            key: `${assignment.seatClass}|${assignment.category}|${assignment.ageTypeId}`,
-          });
-        }
-      });
-    }
-    return map;
-  });
+  >(() => buildInitialAssignments(currentSelection, prices));
 
   // Group prices by class-category
   const pricesByClassAndCategory = useMemo(() => {
@@ -288,6 +308,7 @@ export const PassengerSelectionPanel = ({
       direction,
       assignments: assignmentsList,
       totalPrice,
+      flightSnapshot,
       departureCity,
       arrivalCity,
       departureDate,
@@ -302,6 +323,7 @@ export const PassengerSelectionPanel = ({
     totalPrice,
     onSelectionChange,
     onClose,
+    flightSnapshot,
     departureCity,
     arrivalCity,
     departureDate,

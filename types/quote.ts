@@ -5,8 +5,15 @@ import type {
   QuotedTransfer,
   QuotedAccommodation,
   QuotedRoom,
+  Reservation,
+  Client,
+  TemporaryClient,
 } from "@prisma/client";
 import type { PassengerData } from "@/types/reservation";
+import type {
+  ReservationSelections,
+  PassengerInfo,
+} from "@/types/reservation/passengerSelection";
 
 // ============================================
 // SNAPSHOT TYPES (JSON structures)
@@ -90,6 +97,45 @@ export interface AgeCombination {
 }
 
 // ============================================
+// PASSENGER ASSIGNMENT TYPES
+// ============================================
+
+/**
+ * Assignation d'un passager à un vol/transfert dans un devis
+ * Stocké en JSON dans QuotedFlight.selectedSeats et QuotedTransfer
+ */
+export interface QuotePassengerAssignment {
+  // Identifiant du passager
+  passengerType: "adult" | "child" | "baby";
+  passengerIndex: number;
+
+  // Infos personnelles (snapshot au moment du devis)
+  firstName?: string;
+  lastName?: string;
+  age?: number;
+
+  // Détails du siège/prix
+  seatClass: string;
+  category: string;
+  ageTypeId: string;
+  ageTypeLabel: string;
+  price: number;
+}
+
+/**
+ * Structure des données passagers stockées dans Quote.passengerData
+ */
+export interface QuotePassengerData {
+  passengers: Array<{
+    type: "adult" | "child" | "baby";
+    index: number;
+    firstName?: string;
+    lastName?: string;
+    age?: number;
+  }>;
+}
+
+// ============================================
 // INPUT TYPES (for repository functions)
 // ============================================
 
@@ -106,6 +152,15 @@ export interface CreateQuoteInput {
   validUntil?: Date;
 }
 
+/**
+ * Input pour créer un devis avec les sélections de passagers
+ * Utilisé par createQuoteAction pour créer automatiquement les QuotedFlight/Transfer
+ */
+export interface CreateQuoteWithSelectionsInput extends CreateQuoteInput {
+  passengerSelections?: ReservationSelections;
+  passengers?: PassengerInfo[];
+}
+
 export interface UpdateQuoteInput {
   flightSearchData?: Record<string, unknown>;
   hotelSearchData?: Record<string, unknown>;
@@ -119,14 +174,14 @@ export interface UpdateQuoteInput {
 export interface AddFlightInput {
   tripFlightId?: string;
   flightSnapshot: FlightSnapshot;
-  selectedSeats?: Record<string, string>; // {passengerName: seatNumber}
+  passengerAssignments: QuotePassengerAssignment[];
   agreedPrice: number;
   direction?: "aller" | "retour";
   order: number;
 }
 
 export interface UpdateFlightInput {
-  selectedSeats?: Record<string, string>;
+  passengerAssignments?: QuotePassengerAssignment[];
   agreedPrice?: number;
   order?: number;
 }
@@ -135,6 +190,7 @@ export interface UpdateFlightInput {
 export interface AddTransferInput {
   tripTransferId?: string;
   transferSnapshot: TransferSnapshot;
+  passengerAssignments: QuotePassengerAssignment[];
   linkedFlightId?: string; // ID du QuotedFlight lié
   agreedPrice: number;
   direction?: "aller" | "retour";
@@ -142,6 +198,7 @@ export interface AddTransferInput {
 }
 
 export interface UpdateTransferInput {
+  passengerAssignments?: QuotePassengerAssignment[];
   agreedPrice?: number;
   order?: number;
 }
@@ -195,6 +252,10 @@ export interface UpdateRoomInput {
 // ============================================
 
 export interface QuoteWithProducts extends Quote {
+  reservation: Reservation & {
+    client: Client | null;
+    temporaryClient: TemporaryClient | null;
+  };
   quotedFlights: QuotedFlight[];
   quotedTransfers: QuotedTransfer[];
   quotedAccommodations: (QuotedAccommodation & {

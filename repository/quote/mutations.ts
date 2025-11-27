@@ -1,5 +1,18 @@
 import { db } from "@/lib/database/db";
 import { QuoteStatus, Prisma } from "@prisma/client";
+
+// ============================================
+// HELPERS
+// ============================================
+
+/**
+ * Convertit une valeur en InputJsonValue pour Prisma
+ * Retourne undefined si la valeur est null ou undefined
+ */
+const toJsonValue = (data: unknown): Prisma.InputJsonValue | undefined => {
+  if (data === undefined || data === null) return undefined;
+  return data as Prisma.InputJsonValue;
+};
 import {
   CreateQuoteInput,
   UpdateQuoteInput,
@@ -13,6 +26,9 @@ import {
   UpdateRoomInput,
   QuoteWithProducts,
   QuotedAccommodationWithRooms,
+  QuotePassengerAssignment,
+  FlightSnapshot,
+  TransferSnapshot,
 } from "@/types/quote";
 import { getNextQuoteNumber } from "./queries";
 import {
@@ -44,16 +60,118 @@ export const createQuote = async (data: CreateQuoteInput) => {
       reservationId,
       quoteNumber,
       status: status || "DRAFT",
-      flightSearchData: (quoteData.flightSearchData as Prisma.InputJsonValue) || undefined,
-      hotelSearchData: (quoteData.hotelSearchData as Prisma.InputJsonValue) || undefined,
-      transferSearchData: (quoteData.transferSearchData as Prisma.InputJsonValue) || undefined,
-      passengerData: (quoteData.passengerData as unknown as Prisma.InputJsonValue) || undefined,
+      flightSearchData: toJsonValue(quoteData.flightSearchData),
+      hotelSearchData: toJsonValue(quoteData.hotelSearchData),
+      transferSearchData: toJsonValue(quoteData.transferSearchData),
+      passengerData: toJsonValue(quoteData.passengerData),
       notes: quoteData.notes,
       validUntil: quoteData.validUntil,
     },
     include: {
       reservation: true,
     },
+  });
+};
+
+/**
+ * Interface pour créer un devis avec des produits en une transaction
+ */
+interface CreateQuoteWithProductsInput {
+  quoteData: CreateQuoteInput;
+  quotedFlights: Array<{
+    flightSnapshot: FlightSnapshot;
+    passengerAssignments: QuotePassengerAssignment[];
+    agreedPrice: number;
+    direction?: "aller" | "retour";
+    order: number;
+    tripFlightId?: string;
+  }>;
+  quotedTransfers: Array<{
+    transferSnapshot: TransferSnapshot;
+    passengerAssignments: QuotePassengerAssignment[];
+    agreedPrice: number;
+    direction?: "aller" | "retour";
+    order: number;
+    tripTransferId?: string;
+    linkedFlightId?: string;
+  }>;
+}
+
+/**
+ * Crée un devis avec ses produits (vols et transferts) en une seule transaction
+ * @param data - Données du devis et des produits
+ * @returns Le devis créé avec ses produits
+ */
+export const createQuoteWithProducts = async (
+  data: CreateQuoteWithProductsInput
+): Promise<QuoteWithProducts> => {
+  const { quoteData, quotedFlights, quotedTransfers } = data;
+  const { organizationId, reservationId, status, ...restQuoteData } = quoteData;
+
+  // Vérifier que la réservation appartient à l'organisation
+  await verifyReservationAccess(reservationId, organizationId);
+
+  // Générer le numéro de devis
+  const quoteNumber = await getNextQuoteNumber(reservationId);
+
+  // Transaction pour créer tout
+  return db.$transaction(async (tx) => {
+    // 1. Créer le devis
+    const quote = await tx.quote.create({
+      data: {
+        reservationId,
+        quoteNumber,
+        status: status || "DRAFT",
+        flightSearchData: toJsonValue(restQuoteData.flightSearchData),
+        hotelSearchData: toJsonValue(restQuoteData.hotelSearchData),
+        transferSearchData: toJsonValue(restQuoteData.transferSearchData),
+        passengerData: toJsonValue(restQuoteData.passengerData),
+        notes: restQuoteData.notes,
+        validUntil: restQuoteData.validUntil,
+      },
+    });
+
+    // 2. Créer tous les vols
+    const createdFlights = await Promise.all(
+      quotedFlights.map((flight) =>
+        tx.quotedFlight.create({
+          data: {
+            quoteId: quote.id,
+            tripFlightId: flight.tripFlightId,
+            flightData: flight.flightSnapshot as Prisma.JsonObject,
+            selectedSeats:
+              flight.passengerAssignments as unknown as Prisma.JsonArray,
+            price: flight.agreedPrice,
+            direction: flight.direction,
+            order: flight.order,
+          },
+        })
+      )
+    );
+
+    // 3. Créer tous les transferts
+    const createdTransfers = await Promise.all(
+      quotedTransfers.map((transfer) =>
+        tx.quotedTransfer.create({
+          data: {
+            quoteId: quote.id,
+            tripTransferId: transfer.tripTransferId,
+            transferData: transfer.transferSnapshot as Prisma.JsonObject,
+            direction: transfer.direction,
+            linkedFlightId: transfer.linkedFlightId,
+            price: transfer.agreedPrice,
+            order: transfer.order,
+          },
+        })
+      )
+    );
+
+    return {
+      ...quote,
+      quotedFlights: createdFlights,
+      quotedTransfers: createdTransfers,
+      quotedAccommodations: [],
+    } as QuoteWithProducts;
   });
 };
 
@@ -77,10 +195,10 @@ export const updateQuote = async (
       },
     },
     data: {
-      flightSearchData: (data.flightSearchData as Prisma.InputJsonValue) || undefined,
-      hotelSearchData: (data.hotelSearchData as Prisma.InputJsonValue) || undefined,
-      transferSearchData: (data.transferSearchData as Prisma.InputJsonValue) || undefined,
-      passengerData: (data.passengerData as unknown as Prisma.InputJsonValue) || undefined,
+      flightSearchData: toJsonValue(data.flightSearchData),
+      hotelSearchData: toJsonValue(data.hotelSearchData),
+      transferSearchData: toJsonValue(data.transferSearchData),
+      passengerData: toJsonValue(data.passengerData),
       notes: data.notes,
       validUntil: data.validUntil,
     },
@@ -310,7 +428,7 @@ export const addFlightToQuote = async (
       quoteId,
       tripFlightId: data.tripFlightId,
       flightData: data.flightSnapshot as Prisma.JsonObject,
-      selectedSeats: data.selectedSeats as Prisma.JsonObject,
+      selectedSeats: data.passengerAssignments as unknown as Prisma.JsonArray,
       price: data.agreedPrice,
       direction: data.direction,
       order: data.order,
@@ -340,7 +458,9 @@ export const updateQuotedFlight = async (
       },
     },
     data: {
-      selectedSeats: data.selectedSeats as Prisma.JsonObject,
+      selectedSeats: data.passengerAssignments
+        ? (data.passengerAssignments as unknown as Prisma.JsonArray)
+        : undefined,
       price: data.agreedPrice,
       order: data.order,
     },

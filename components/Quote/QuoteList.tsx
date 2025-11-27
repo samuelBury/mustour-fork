@@ -1,18 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { useReservationQuotes } from "@/hooks/useQuote";
+import { useReservationQuotes, useQuoteDetails } from "@/hooks/useQuote";
 import Button from "@/components/Button";
 import { QuoteStatus } from "@prisma/client";
+import type { QuotedFlight, QuotedTransfer, Prisma } from "@prisma/client";
+import type {
+  FlightSnapshot,
+  TransferSnapshot,
+  QuotePassengerAssignment,
+  QuoteWithProducts,
+} from "@/types/quote";
 import {
   FileText,
   Copy,
   Check,
   X,
-  Send,
   Trash2,
   ChevronDown,
   ChevronUp,
+  Plane,
+  Bus,
+  Loader2,
+  Mail,
+  Phone,
+  User,
 } from "lucide-react";
 
 interface QuoteListProps {
@@ -20,27 +32,366 @@ interface QuoteListProps {
 }
 
 const STATUS_CONFIG = {
-  DRAFT: {
-    label: "Brouillon",
-    color: "bg-gray-100 text-gray-800",
-  },
-  SENT: {
-    label: "Envoyé",
-    color: "bg-blue-100 text-blue-800",
-  },
-  ACCEPTED: {
-    label: "Accepté",
-    color: "bg-green-100 text-green-800",
-  },
-  REJECTED: {
-    label: "Rejeté",
-    color: "bg-red-100 text-red-800",
-  },
-  EXPIRED: {
-    label: "Expiré",
-    color: "bg-orange-100 text-orange-800",
-  },
+  DRAFT: { label: "Brouillon", color: "bg-gray-100 text-gray-800" },
+  SENT: { label: "Envoyé", color: "bg-blue-100 text-blue-800" },
+  ACCEPTED: { label: "Accepté", color: "bg-green-100 text-green-800" },
+  REJECTED: { label: "Rejeté", color: "bg-red-100 text-red-800" },
+  EXPIRED: { label: "Expiré", color: "bg-orange-100 text-orange-800" },
 };
+
+// ============================================
+// PARSING & FORMATTING FUNCTIONS
+// ============================================
+
+/**
+ * Parse les donnees JSON d'un vol en FlightSnapshot
+ * Valide les champs obligatoires avant de retourner l'objet
+ */
+const parseFlightData = (data: Prisma.JsonValue): FlightSnapshot | null => {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+
+  const obj = data as Record<string, unknown>;
+
+  // Validation des champs obligatoires pour un vol
+  if (!obj.departureDate || !obj.departureAirport) return null;
+
+  return obj as FlightSnapshot;
+};
+
+/**
+ * Parse les donnees JSON d'un transfert en TransferSnapshot
+ * Valide les champs obligatoires avant de retourner l'objet
+ */
+const parseTransferData = (data: Prisma.JsonValue): TransferSnapshot | null => {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+
+  const obj = data as Record<string, unknown>;
+
+  // Validation des champs obligatoires pour un transfert
+  if (!obj.departureCity || !obj.arrivalCity) return null;
+
+  return obj as TransferSnapshot;
+};
+
+/**
+ * Parse les donnees JSON des assignations de passagers
+ * Retourne un tableau vide si les donnees ne sont pas valides
+ * Note: Le double cast est necessaire car Prisma.JsonArray n'est pas directement
+ * compatible avec nos types metier
+ */
+const parsePassengerAssignments = (
+  data: Prisma.JsonValue
+): QuotePassengerAssignment[] => {
+  if (!data || !Array.isArray(data)) return [];
+  return data as unknown as QuotePassengerAssignment[];
+};
+
+const formatPrice = (price: number): string => {
+  return `${price.toFixed(0)}€`;
+};
+
+const formatShortDate = (dateStr: string): string => {
+  if (!dateStr) return "";
+  try {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+    });
+  } catch {
+    return dateStr;
+  }
+};
+
+// ============================================
+// COMPACT LINE COMPONENTS
+// ============================================
+
+const FlightLine = ({ flight }: { flight: QuotedFlight }) => {
+  const flightData = parseFlightData(flight.flightData);
+  const passengers = parsePassengerAssignments(flight.selectedSeats);
+
+  if (!flightData) return null;
+
+  return (
+    <div className="py-2">
+      <div className="flex items-center gap-2 text-sm">
+        <Plane className="w-4 h-4 text-blue-500 flex-shrink-0" />
+        <span className="font-medium">
+          {flightData.departureAirportName || flightData.departureAirport} →{" "}
+          {flightData.arrivalAirportName || flightData.arrivalAirport}
+        </span>
+        <span className="text-gray-500">
+          {formatShortDate(flightData.departureDate)}
+          {flightData.departureTime && ` ${flightData.departureTime}`}
+        </span>
+        <span className="ml-auto font-medium">{formatPrice(flight.price)}</span>
+      </div>
+      {passengers.length > 0 && (
+        <div className="ml-6 mt-1 text-xs text-gray-600 flex flex-wrap gap-x-3">
+          {passengers.map((p, i) => (
+            <span key={i}>
+              {p.firstName} {p.lastName} ({p.ageTypeLabel || p.passengerType}){" "}
+              {formatPrice(p.price)}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const TransferLine = ({ transfer }: { transfer: QuotedTransfer }) => {
+  const transferData = parseTransferData(transfer.transferData);
+
+  if (!transferData) return null;
+
+  return (
+    <div className="py-2 flex items-center gap-2 text-sm">
+      <Bus className="w-4 h-4 text-green-500 flex-shrink-0" />
+      <span className="font-medium">
+        {transferData.departureCity} → {transferData.arrivalCity}
+      </span>
+      <span className="text-gray-500">
+        {formatShortDate(transferData.departureDate)}
+        {transferData.departureTime && ` ${transferData.departureTime}`}
+      </span>
+      <span className="ml-auto font-medium">{formatPrice(transfer.price)}</span>
+    </div>
+  );
+};
+
+// ============================================
+// CLIENT & PASSENGERS INFO
+// ============================================
+
+const ClientInfo = ({ quote }: { quote: QuoteWithProducts }) => {
+  const client = quote.reservation.client || quote.reservation.temporaryClient;
+
+  if (!client) return null;
+
+  return (
+    <div className="flex items-center gap-4 text-sm text-gray-700 pb-3 border-b mb-3">
+      <div className="flex items-center gap-1.5">
+        <User className="w-4 h-4 text-gray-400" />
+        <span className="font-medium">
+          {client.firstName} {client.lastName}
+        </span>
+      </div>
+      {client.email && (
+        <div className="flex items-center gap-1.5">
+          <Mail className="w-4 h-4 text-gray-400" />
+          <span>{client.email}</span>
+        </div>
+      )}
+      {client.phone && (
+        <div className="flex items-center gap-1.5">
+          <Phone className="w-4 h-4 text-gray-400" />
+          <span>{client.phone}</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const PassengersSummary = ({ quote }: { quote: QuoteWithProducts }) => {
+  // Collecter tous les passagers uniques de tous les vols
+  const allPassengers = new Map<string, QuotePassengerAssignment>();
+
+  quote.quotedFlights.forEach((flight) => {
+    const passengers = parsePassengerAssignments(flight.selectedSeats);
+    passengers.forEach((p) => {
+      const key = `${p.passengerType}-${p.passengerIndex}`;
+      if (!allPassengers.has(key)) {
+        allPassengers.set(key, p);
+      }
+    });
+  });
+
+  if (allPassengers.size === 0) return null;
+
+  const adults = Array.from(allPassengers.values()).filter(
+    (p) => p.passengerType === "adult"
+  );
+  const children = Array.from(allPassengers.values()).filter(
+    (p) => p.passengerType === "child"
+  );
+  const babies = Array.from(allPassengers.values()).filter(
+    (p) => p.passengerType === "baby"
+  );
+
+  const formatPassengerList = (passengers: QuotePassengerAssignment[]) => {
+    return passengers
+      .map((p) => {
+        if (p.firstName && p.lastName) {
+          return `${p.firstName} ${p.lastName}`;
+        }
+        return null;
+      })
+      .filter(Boolean)
+      .join(", ");
+  };
+
+  const parts: string[] = [];
+  if (adults.length > 0) {
+    const names = formatPassengerList(adults);
+    parts.push(
+      `${adults.length} adulte${adults.length > 1 ? "s" : ""}${
+        names ? ` (${names})` : ""
+      }`
+    );
+  }
+  if (children.length > 0) {
+    const names = formatPassengerList(children);
+    parts.push(
+      `${children.length} enfant${children.length > 1 ? "s" : ""}${
+        names ? ` (${names})` : ""
+      }`
+    );
+  }
+  if (babies.length > 0) {
+    const names = formatPassengerList(babies);
+    parts.push(
+      `${babies.length} bébé${babies.length > 1 ? "s" : ""}${
+        names ? ` (${names})` : ""
+      }`
+    );
+  }
+
+  return (
+    <div className="text-sm text-gray-600 mb-3">
+      <span className="font-medium">Passagers:</span> {parts.join(", ")}
+    </div>
+  );
+};
+
+// ============================================
+// QUOTE DETAILS (COMPACT)
+// ============================================
+
+const QuoteDetailsSection = ({
+  quoteId,
+  notes,
+}: {
+  quoteId: string;
+  notes?: string | null;
+}) => {
+  const { quote, isLoading } = useQuoteDetails(quoteId);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-4 text-gray-500">
+        <Loader2 className="w-4 h-4 animate-spin mr-2" />
+        Chargement...
+      </div>
+    );
+  }
+
+  if (!quote) {
+    return (
+      <div className="text-gray-500 text-sm py-2">
+        Impossible de charger les détails
+      </div>
+    );
+  }
+
+  const flightsAller = quote.quotedFlights.filter(
+    (f) => f.direction === "aller"
+  );
+  const flightsRetour = quote.quotedFlights.filter(
+    (f) => f.direction === "retour"
+  );
+  const flightsOther = quote.quotedFlights.filter(
+    (f) => !f.direction || (f.direction !== "aller" && f.direction !== "retour")
+  );
+
+  const transfersAller = quote.quotedTransfers.filter(
+    (t) => t.direction === "aller"
+  );
+  const transfersRetour = quote.quotedTransfers.filter(
+    (t) => t.direction === "retour"
+  );
+  const transfersOther = quote.quotedTransfers.filter(
+    (t) => !t.direction || (t.direction !== "aller" && t.direction !== "retour")
+  );
+
+  const hasProducts =
+    quote.quotedFlights.length > 0 || quote.quotedTransfers.length > 0;
+
+  return (
+    <div className="space-y-2">
+      {/* Client Info */}
+      <ClientInfo quote={quote} />
+
+      {/* Passengers Summary */}
+      <PassengersSummary quote={quote} />
+
+      {/* ALLER */}
+      {(flightsAller.length > 0 || transfersAller.length > 0) && (
+        <div>
+          <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">
+            Aller
+          </div>
+          <div className="divide-y divide-gray-100">
+            {flightsAller.map((f) => (
+              <FlightLine key={f.id} flight={f} />
+            ))}
+            {transfersAller.map((t) => (
+              <TransferLine key={t.id} transfer={t} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* RETOUR */}
+      {(flightsRetour.length > 0 || transfersRetour.length > 0) && (
+        <div>
+          <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 mt-3">
+            Retour
+          </div>
+          <div className="divide-y divide-gray-100">
+            {flightsRetour.map((f) => (
+              <FlightLine key={f.id} flight={f} />
+            ))}
+            {transfersRetour.map((t) => (
+              <TransferLine key={t.id} transfer={t} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* AUTRES (sans direction) */}
+      {(flightsOther.length > 0 || transfersOther.length > 0) && (
+        <div className="divide-y divide-gray-100">
+          {flightsOther.map((f) => (
+            <FlightLine key={f.id} flight={f} />
+          ))}
+          {transfersOther.map((t) => (
+            <TransferLine key={t.id} transfer={t} />
+          ))}
+        </div>
+      )}
+
+      {/* Empty state */}
+      {!hasProducts && (
+        <div className="text-center py-3 text-gray-500 text-sm">
+          Ce devis ne contient pas encore de produits
+        </div>
+      )}
+
+      {/* Notes */}
+      {notes && (
+        <div className="pt-2 mt-2 border-t text-sm">
+          <span className="text-gray-500">Notes:</span> {notes}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ============================================
+// MAIN COMPONENT
+// ============================================
 
 export const QuoteList = ({ reservationId }: QuoteListProps) => {
   const {
@@ -60,27 +411,19 @@ export const QuoteList = ({ reservationId }: QuoteListProps) => {
   };
 
   const handleAcceptQuote = async (quoteId: string) => {
-    if (
-      window.confirm(
-        "Êtes-vous sûr de vouloir accepter ce devis ? Tous les autres devis seront rejetés."
-      )
-    ) {
+    if (window.confirm("Accepter ce devis ? Les autres seront rejetés.")) {
       await acceptQuote(quoteId);
     }
   };
 
   const handleRejectQuote = async (quoteId: string) => {
-    if (window.confirm("Êtes-vous sûr de vouloir rejeter ce devis ?")) {
+    if (window.confirm("Rejeter ce devis ?")) {
       await rejectQuote(quoteId);
     }
   };
 
   const handleDeleteQuote = async (quoteId: string) => {
-    if (
-      window.confirm(
-        "Êtes-vous sûr de vouloir supprimer ce devis ? Cette action est irréversible."
-      )
-    ) {
+    if (window.confirm("Supprimer ce devis ?")) {
       await deleteQuote(quoteId);
     }
   };
@@ -107,9 +450,6 @@ export const QuoteList = ({ reservationId }: QuoteListProps) => {
         <div className="text-center py-8 text-gray-500">
           <FileText className="w-12 h-12 mx-auto mb-3 text-gray-400" />
           <p>Aucun devis pour cette réservation</p>
-          <p className="text-sm mt-1">
-            Créez votre premier devis pour commencer
-          </p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -127,8 +467,9 @@ export const QuoteList = ({ reservationId }: QuoteListProps) => {
                 key={quote.id}
                 className="border rounded-lg p-4 hover:bg-gray-50 transition-colors"
               >
+                {/* Header */}
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4 flex-1">
+                  <div className="flex items-center gap-3 flex-1">
                     <button
                       type="button"
                       onClick={() => toggleExpand(quote.id)}
@@ -141,30 +482,20 @@ export const QuoteList = ({ reservationId }: QuoteListProps) => {
                       )}
                     </button>
 
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3">
-                        <h3 className="font-semibold text-lg">
-                          Devis #{quote.quoteNumber}
-                        </h3>
-                        <span
-                          className={`px-2 py-1 text-xs font-medium rounded ${statusConfig.color}`}
-                        >
-                          {statusConfig.label}
+                    <div className="flex items-center gap-3">
+                      <h3 className="font-semibold">
+                        Devis #{quote.quoteNumber}
+                      </h3>
+                      <span
+                        className={`px-2 py-0.5 text-xs font-medium rounded ${statusConfig.color}`}
+                      >
+                        {statusConfig.label}
+                      </span>
+                      {quote.totalPrice !== null && (
+                        <span className="font-semibold text-gray-700">
+                          {quote.totalPrice.toFixed(2)} {quote.currency}
                         </span>
-                      </div>
-                      <div className="flex items-center gap-4 mt-1 text-sm text-gray-600">
-                        <span>
-                          Créé le{" "}
-                          {new Date(quote.createdAt).toLocaleDateString(
-                            "fr-FR"
-                          )}
-                        </span>
-                        {quote.totalPrice !== null && (
-                          <span className="font-semibold">
-                            {quote.totalPrice.toFixed(2)} {quote.currency}
-                          </span>
-                        )}
-                      </div>
+                      )}
                     </div>
                   </div>
 
@@ -177,7 +508,6 @@ export const QuoteList = ({ reservationId }: QuoteListProps) => {
                       variant="outline"
                     >
                       <Copy className="w-4 h-4" />
-                      Dupliquer
                     </Button>
 
                     {canAccept && (
@@ -187,7 +517,6 @@ export const QuoteList = ({ reservationId }: QuoteListProps) => {
                         className="flex items-center gap-1 text-sm bg-green-600 hover:bg-green-700"
                       >
                         <Check className="w-4 h-4" />
-                        Accepter
                       </Button>
                     )}
 
@@ -199,7 +528,6 @@ export const QuoteList = ({ reservationId }: QuoteListProps) => {
                         variant="outline"
                       >
                         <X className="w-4 h-4" />
-                        Rejeter
                       </Button>
                     )}
 
@@ -211,34 +539,18 @@ export const QuoteList = ({ reservationId }: QuoteListProps) => {
                         variant="outline"
                       >
                         <Trash2 className="w-4 h-4" />
-                        Supprimer
                       </Button>
                     )}
                   </div>
                 </div>
 
+                {/* Expanded Content */}
                 {isExpanded && (
                   <div className="mt-4 pt-4 border-t">
-                    <div className="grid grid-cols-3 gap-4 text-sm">
-                      <div>
-                        <p className="text-gray-600 mb-1">Vols</p>
-                        <p className="font-semibold">0</p>
-                      </div>
-                      <div>
-                        <p className="text-gray-600 mb-1">Transferts</p>
-                        <p className="font-semibold">0</p>
-                      </div>
-                      <div>
-                        <p className="text-gray-600 mb-1">Hébergements</p>
-                        <p className="font-semibold">0</p>
-                      </div>
-                    </div>
-                    {quote.notes && (
-                      <div className="mt-3">
-                        <p className="text-gray-600 text-sm mb-1">Notes</p>
-                        <p className="text-sm">{quote.notes}</p>
-                      </div>
-                    )}
+                    <QuoteDetailsSection
+                      quoteId={quote.id}
+                      notes={quote.notes}
+                    />
                   </div>
                 )}
               </div>

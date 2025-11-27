@@ -47,8 +47,8 @@ export interface OrganigrammeRowProps {
  */
 export interface OrganigrammeTableProps {
   items: OrganigrammeItem[];
-  onReorderItems: (items: OrganigrammeItem[]) => void;
-  onRemoveItem: (section: string, id: string) => void;
+  onReorderItems?: (items: OrganigrammeItem[]) => void;
+  onRemoveItem?: (section: string, id: string) => void;
 
   // Custom row rendering
   renderRowActions?: (props: RowActionProps) => ReactNode;

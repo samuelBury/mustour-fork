@@ -1,4 +1,4 @@
-import { FlightSeatPrice } from "./flightSearch";
+import { FlightSeatPrice, FlightSearchResult } from "./flightSearch";
 
 // Constantes pour les labels de types de passagers
 export const PASSENGER_TYPE_LABELS = {
@@ -24,6 +24,8 @@ export interface FlightPassengerSelection {
   direction: "aller" | "retour";
   assignments: PassengerSeatAssignment[];
   totalPrice: number;
+  // Snapshot complet du vol (pour création du devis)
+  flightSnapshot?: FlightSearchResult;
   // Infos du vol pour affichage
   departureCity?: string;
   arrivalCity?: string;

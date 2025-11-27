@@ -111,6 +111,7 @@ export default function ReservationForm({
       await createQuote({
         passengerSelections,
         passengerData,
+        passengers,
       });
     }
   };

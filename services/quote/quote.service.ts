@@ -1,5 +1,6 @@
 import {
   createQuote,
+  createQuoteWithProducts,
   updateQuote,
   updateQuoteStatus,
   deleteQuote,
@@ -13,15 +14,118 @@ import {
   getNextQuoteNumber,
 } from "@/repository/quote/queries";
 import type {
-  CreateQuoteInput,
+  CreateQuoteWithSelectionsInput,
   UpdateQuoteInput,
   QuoteWithProducts,
+  QuotePassengerAssignment,
+  FlightSnapshot,
+  TransferSnapshot,
 } from "@/types/quote";
+import type {
+  PassengerInfo,
+  FlightPassengerSelection,
+} from "@/types/reservation/passengerSelection";
 import { QuoteStatus } from "@prisma/client";
 
 /**
  * Helpers internes du service
  */
+
+/**
+ * Convertit FlightSearchResult en FlightSnapshot pour stockage
+ */
+const buildFlightSnapshot = (
+  selection: FlightPassengerSelection
+): FlightSnapshot => {
+  const flight = selection.flightSnapshot;
+  if (!flight) {
+    // Fallback si pas de snapshot
+    return {
+      flightNumber: "",
+      airline: "",
+      departureAirport: selection.departureCity || "",
+      departureAirportName: selection.departureCity || "",
+      arrivalAirport: selection.arrivalCity || "",
+      arrivalAirportName: selection.arrivalCity || "",
+      departureDate: selection.departureDate || "",
+      departureTime: "",
+      arrivalDate: "",
+      arrivalTime: "",
+    };
+  }
+
+  return {
+    flightNumber: flight.transportNumber || "",
+    airline: flight.transportCompany || "",
+    departureAirport: flight.departureLocation || "",
+    departureAirportName: flight.departureCity || "",
+    arrivalAirport: flight.arrivalLocation || "",
+    arrivalAirportName: flight.arrivalCity || "",
+    departureDate: flight.departureDate?.toString() || "",
+    departureTime: flight.departureTime || "",
+    arrivalDate: flight.arrivalDate?.toString() || "",
+    arrivalTime: flight.arrivalTime || "",
+    availableSeats: flight.availableSeats,
+  };
+};
+
+/**
+ * Convertit FlightSearchResult en TransferSnapshot pour stockage
+ */
+const buildTransferSnapshot = (
+  selection: FlightPassengerSelection
+): TransferSnapshot => {
+  const flight = selection.flightSnapshot;
+  if (!flight) {
+    return {
+      vehicleType: "autocar",
+      capacity: 0,
+      departureCity: selection.departureCity || "",
+      arrivalCity: selection.arrivalCity || "",
+      departureDate: selection.departureDate || "",
+    };
+  }
+
+  return {
+    vehicleType: "autocar",
+    capacity: flight.availableSeats || 0,
+    departureCity: flight.departureCity || "",
+    arrivalCity: flight.arrivalCity || "",
+    departureDate: flight.departureDate?.toString() || "",
+    departureTime: flight.departureTime,
+    arrivalTime: flight.arrivalTime,
+  };
+};
+
+/**
+ * Enrichit les assignations de passagers avec leurs informations personnelles
+ */
+const enrichPassengerAssignments = (
+  selection: FlightPassengerSelection,
+  passengers: PassengerInfo[]
+): QuotePassengerAssignment[] => {
+  return selection.assignments.map((assignment) => {
+    // Trouver le passager correspondant
+    const passenger = passengers.find(
+      (p) =>
+        p.type === assignment.passengerType &&
+        p.index === assignment.passengerIndex
+    );
+
+    return {
+      passengerType: assignment.passengerType,
+      passengerIndex: assignment.passengerIndex,
+      firstName: passenger?.firstName,
+      lastName: passenger?.lastName,
+      age: passenger?.age,
+      seatClass: assignment.seatClass,
+      category: assignment.category,
+      ageTypeId: assignment.ageTypeId,
+      ageTypeLabel: assignment.ageTypeLabel,
+      price: assignment.price,
+    };
+  });
+};
 
 /**
  * Valide qu'un devis existe et est accessible par l'organisation
@@ -65,8 +169,11 @@ export const quoteService = {
   /**
    * Crée un nouveau devis pour une réservation
    * Génère automatiquement le numéro de devis et initialise les données
+   * Si passengerSelections est fourni, crée automatiquement les QuotedFlight/Transfer
    */
-  async createNewQuote(data: CreateQuoteInput): Promise<QuoteWithProducts> {
+  async createNewQuote(
+    data: CreateQuoteWithSelectionsInput
+  ): Promise<QuoteWithProducts> {
     // Validation métier : vérifier que la réservation n'a pas déjà un devis accepté
     const existingAcceptedQuote = await getAcceptedQuote(
       data.reservationId,
@@ -79,11 +186,61 @@ export const quoteService = {
       );
     }
 
-    // Créer le devis avec le statut DRAFT par défaut
-    const quote = await createQuote({
-      ...data,
-      status: data.status || "DRAFT",
+    const { passengerSelections, passengers, ...quoteData } = data;
+
+    // Si pas de sélections, créer un devis vide
+    if (
+      !passengerSelections ||
+      (passengerSelections.flights.length === 0 &&
+        passengerSelections.transfers.length === 0)
+    ) {
+      const quote = await createQuote({
+        ...quoteData,
+        status: quoteData.status || "DRAFT",
+      });
+      return fetchUpdatedQuote(quote.id, data.organizationId);
+    }
+
+    // Préparer les données des vols avec les assignations enrichies
+    const quotedFlightsData = passengerSelections.flights.map(
+      (selection, index) => ({
+        flightSnapshot: buildFlightSnapshot(selection),
+        passengerAssignments: enrichPassengerAssignments(
+          selection,
+          passengers || []
+        ),
+        agreedPrice: selection.totalPrice,
+        direction: selection.direction,
+        order: index,
+      })
+    );
+
+    // Préparer les données des transferts avec les assignations enrichies
+    const quotedTransfersData = passengerSelections.transfers.map(
+      (selection, index) => ({
+        transferSnapshot: buildTransferSnapshot(selection),
+        passengerAssignments: enrichPassengerAssignments(
+          selection,
+          passengers || []
+        ),
+        agreedPrice: selection.totalPrice,
+        direction: selection.direction,
+        order: index,
+      })
+    );
+
+    // Créer le devis avec les produits en une seule transaction
+    const quote = await createQuoteWithProducts({
+      quoteData: {
+        ...quoteData,
+        status: quoteData.status || "DRAFT",
+      },
+      quotedFlights: quotedFlightsData,
+      quotedTransfers: quotedTransfersData,
     });
+
+    // Recalculer le prix total
+    await calculateAndUpdateQuoteTotalPrice(quote.id, data.organizationId);
 
     // Récupérer le devis créé avec tous les produits
     return fetchUpdatedQuote(quote.id, data.organizationId);

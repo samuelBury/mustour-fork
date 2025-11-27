@@ -11,6 +11,10 @@ import type {
   AddRoomInput,
 } from "@/types/quote";
 import type { PassengerData } from "@/types/reservation";
+import type {
+  ReservationSelections,
+  PassengerInfo,
+} from "@/types/reservation/passengerSelection";
 
 // ============================================
 // GESTION DES DEVIS
@@ -18,6 +22,7 @@ import type { PassengerData } from "@/types/reservation";
 
 /**
  * Crée un nouveau devis pour une réservation
+ * Accepte passengerSelections pour créer automatiquement les QuotedFlight/Transfer
  */
 export const createQuoteAction = withAuth(
   async (
@@ -28,6 +33,8 @@ export const createQuoteAction = withAuth(
       hotelSearchData?: Record<string, unknown>;
       transferSearchData?: Record<string, unknown>;
       passengerData?: PassengerData;
+      passengerSelections?: ReservationSelections;
+      passengers?: PassengerInfo[];
       notes?: string;
       validUntil?: Date;
     }
