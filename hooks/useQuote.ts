@@ -13,6 +13,7 @@ import {
   deleteQuoteAction,
 } from "@/actions/quoteActions";
 import type { QuoteWithProducts } from "@/types/quote";
+import type { ReservationSelections } from "@/types/reservation/passengerSelection";
 import { isError, isSuccess } from "@/lib/actions/types";
 
 /**
@@ -50,6 +51,7 @@ export const useReservationQuotes = (reservationId: string) => {
       babies?: number;
       babiesAges?: number[];
     };
+    passengerSelections?: ReservationSelections;
     notes?: string;
     validUntil?: Date;
   }) => {

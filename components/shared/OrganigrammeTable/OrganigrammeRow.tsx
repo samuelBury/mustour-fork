@@ -23,30 +23,38 @@ export const OrganigrammeRow = ({
   renderPeriodCell,
   showLinkedTransfers = false,
   onToggleLinkedTransfers,
+  isSelected,
+  onRowClick,
 }: OrganigrammeRowProps) => {
   const type = getItemType(item);
   const isTemporary = item.isTemporary;
   const rowOpacity = isTemporary ? "opacity-50" : "";
 
-  // Determine if we should show the expansion toggle
-  const showExpansionToggle =
-    groupLength > 1 &&
-    isFirstOfGroup &&
-    (item.section !== "transfert" || groupHasTemporary);
+  // Variables intermediaires pour rendre la logique plus lisible
+  const isMultiItemGroup = groupLength > 1 && isFirstOfGroup;
+  const isTransferWithoutTemporary = item.section === "transfert" && !groupHasTemporary;
 
-  // Determine if we should show the group count
-  const showGroupCount =
-    (item.section === "transfert" &&
-      groupLength > 1 &&
-      isFirstOfGroup &&
-      !groupHasTemporary) ||
-    ((item.section !== "transfert" || groupHasTemporary) &&
-      !isExpanded &&
-      groupLength > 1 &&
-      isFirstOfGroup);
+  // Afficher le bouton d'expansion: groupes multi-items sauf les transferts sans temporaire
+  const showExpansionToggle = isMultiItemGroup && !isTransferWithoutTemporary;
+
+  // Afficher le compteur: groupes multi-items quand ils sont collapses
+  const isCollapsedGroup = !isExpanded || isTransferWithoutTemporary;
+  const showGroupCount = isMultiItemGroup && isCollapsedGroup;
+
+  const handleRowClick = (e: React.MouseEvent) => {
+    // Éviter de déclencher si clic sur un bouton/lien interne
+    if ((e.target as HTMLElement).closest('button, a')) return;
+    onRowClick?.();
+  };
+
+  const selectedStyles = isSelected ? "bg-blue-50 ring-1 ring-blue-300" : "";
+  const clickableStyles = onRowClick ? "cursor-pointer hover:bg-gray-50" : "";
 
   return (
-    <tr className={`${groupBg} ${rowOpacity}`}>
+    <tr
+      className={`${groupBg} ${rowOpacity} ${selectedStyles} ${clickableStyles}`}
+      onClick={onRowClick ? handleRowClick : undefined}
+    >
       {/* Colonne Ordre */}
       <td className="p-2 border">
         <div className="flex flex-col">

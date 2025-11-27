@@ -13,6 +13,11 @@ import {
   FlightSearchFormData,
 } from "@/types/reservation/flightSearch";
 import { PassengerData } from "@/types/reservation";
+import {
+  PassengerInfo,
+  FlightPassengerSelection,
+  ReservationSelections,
+} from "@/types/reservation/passengerSelection";
 import Button from "@/components/Button";
 import { FlightSearchResults } from "./FlightSearchResults";
 import { TripDataFromServer } from "@/lib/trip/helpers";
@@ -23,6 +28,12 @@ interface FlightSearchBlockProps {
   passengerData?: PassengerData;
   selectedTripId?: string;
   tripData?: TripDataFromServer;
+  passengers?: PassengerInfo[];
+  passengerSelections?: ReservationSelections;
+  onPassengerSelectionChange?: (
+    selection: FlightPassengerSelection,
+    type: "flight" | "transfer"
+  ) => void;
 }
 
 const FlightSearchBlock = ({
@@ -31,8 +42,10 @@ const FlightSearchBlock = ({
   passengerData,
   selectedTripId,
   tripData,
+  passengers,
+  passengerSelections,
+  onPassengerSelectionChange,
 }: FlightSearchBlockProps) => {
-  // Create a Set of added flight IDs for quick lookup
   const {
     register,
     errors,
@@ -253,6 +266,9 @@ const FlightSearchBlock = ({
             tripData={tripData}
             searchResults={searchResults}
             searchDirection="aller"
+            passengers={passengers}
+            selections={passengerSelections}
+            onSelectionChange={onPassengerSelectionChange}
           />
           {tripType === "ALLER_RETOUR" &&
             searchResults.data?.return &&
@@ -261,6 +277,9 @@ const FlightSearchBlock = ({
                 tripData={tripData}
                 searchResults={searchResults}
                 searchDirection="retour"
+                passengers={passengers}
+                selections={passengerSelections}
+                onSelectionChange={onPassengerSelectionChange}
               />
             )}
         </>

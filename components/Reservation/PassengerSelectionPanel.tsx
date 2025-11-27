@@ -1,0 +1,470 @@
+"use client";
+
+import React, { useState, useCallback, useMemo } from "react";
+import { X, User, Baby, XCircle } from "lucide-react";
+import { FlightSeatPrice } from "@/types/reservation/flightSearch";
+import {
+  PassengerInfo,
+  FlightPassengerSelection,
+  PassengerSeatAssignment,
+  SelectedPriceInfo,
+  isPassengerEligibleForPrice,
+} from "@/types/reservation/passengerSelection";
+import Checkbox from "@/components/Form/Checkbox";
+import Button from "@/components/Button";
+import { TableForm } from "@/components/Form/TableForm";
+import { Column } from "@/types";
+import { seatCategoryOptions } from "@/types/seatPurchase";
+
+interface PassengerSelectionPanelProps {
+  flightId: string;
+  direction: "aller" | "retour";
+  prices: FlightSeatPrice[];
+  passengers: PassengerInfo[];
+  currentSelection?: FlightPassengerSelection;
+  onSelectionChange: (selection: FlightPassengerSelection) => void;
+  onClose: () => void;
+  inline?: boolean;
+  // For cross-flight passenger tracking
+  passengersAssignedToOtherFlights?: Set<string>;
+}
+
+interface PriceRowData {
+  classCategory: string;
+  seatClass: string;
+  category: string;
+  pricesByAge: Record<
+    string,
+    { price: number | null; priceInfo: SelectedPriceInfo | null }
+  >;
+}
+
+interface AgeTypeInfo {
+  label: string;
+  minAge: number;
+  maxAge: number;
+  ageTypeId: string;
+}
+
+const getPassengerIcon = (type: "adult" | "child" | "baby") => {
+  switch (type) {
+    case "baby":
+      return <Baby size={16} className="text-purple-600" />;
+    case "child":
+      return <User size={16} className="text-blue-600" />;
+    default:
+      return <User size={16} className="text-gray-600" />;
+  }
+};
+
+export const PassengerSelectionPanel = ({
+  flightId,
+  direction,
+  prices,
+  passengers,
+  currentSelection,
+  onSelectionChange,
+  onClose,
+  inline = false,
+  passengersAssignedToOtherFlights = new Set(),
+}: PassengerSelectionPanelProps) => {
+  // Selected price state (the price cell that is currently active)
+  const [selectedPrice, setSelectedPrice] = useState<SelectedPriceInfo | null>(
+    null
+  );
+
+  // Passenger assignments: passengerKey -> price info
+  const [assignments, setAssignments] = useState<
+    Map<string, SelectedPriceInfo>
+  >(() => {
+    const map = new Map<string, SelectedPriceInfo>();
+    if (currentSelection) {
+      currentSelection.assignments.forEach((assignment) => {
+        const key = `${assignment.passengerType}-${assignment.passengerIndex}`;
+        const matchingPrice = prices.find(
+          (p) =>
+            p.seatClass === assignment.seatClass &&
+            p.category === assignment.category &&
+            p.ageTypeId === assignment.ageTypeId
+        );
+        if (matchingPrice) {
+          map.set(key, {
+            seatClass: assignment.seatClass,
+            category: assignment.category,
+            ageTypeId: assignment.ageTypeId,
+            ageTypeLabel: assignment.ageTypeLabel,
+            minAge: matchingPrice.minAge,
+            maxAge: matchingPrice.maxAge,
+            price: assignment.price,
+            key: `${assignment.seatClass}|${assignment.category}|${assignment.ageTypeId}`,
+          });
+        }
+      });
+    }
+    return map;
+  });
+
+  // Group prices by class-category
+  const pricesByClassAndCategory = useMemo(() => {
+    const grouped: Record<string, FlightSeatPrice[]> = {};
+    prices.forEach((price) => {
+      const key = `${price.seatClass}-${price.category}`;
+      if (!grouped[key]) {
+        grouped[key] = [];
+      }
+      grouped[key].push(price);
+    });
+    return grouped;
+  }, [prices]);
+
+  const classCategories = useMemo(
+    () => Object.keys(pricesByClassAndCategory),
+    [pricesByClassAndCategory]
+  );
+
+  // Extract unique age types
+  const ageTypes = useMemo((): AgeTypeInfo[] => {
+    const uniqueMap = new Map<string, AgeTypeInfo>();
+    prices.forEach((p) => {
+      if (!uniqueMap.has(p.ageTypeLabel)) {
+        uniqueMap.set(p.ageTypeLabel, {
+          label: p.ageTypeLabel,
+          minAge: p.minAge,
+          maxAge: p.maxAge,
+          ageTypeId: p.ageTypeId,
+        });
+      }
+    });
+    return Array.from(uniqueMap.values());
+  }, [prices]);
+
+  // Build table data with price info for each cell
+  const priceTableData = useMemo((): PriceRowData[] => {
+    return classCategories.map((classCategory) => {
+      const [seatClass, category] = classCategory.split("-");
+      const pricesForClass = pricesByClassAndCategory[classCategory];
+      const pricesByAge: Record<
+        string,
+        { price: number | null; priceInfo: SelectedPriceInfo | null }
+      > = {};
+
+      ageTypes.forEach((age) => {
+        const price = pricesForClass?.find((p) => p.ageTypeLabel === age.label);
+        if (price) {
+          pricesByAge[age.label] = {
+            price: price.basePrice,
+            priceInfo: {
+              seatClass: price.seatClass,
+              category: price.category,
+              ageTypeId: price.ageTypeId,
+              ageTypeLabel: price.ageTypeLabel,
+              minAge: price.minAge,
+              maxAge: price.maxAge,
+              price: price.basePrice,
+              key: `${price.seatClass}|${price.category}|${price.ageTypeId}`,
+            },
+          };
+        } else {
+          pricesByAge[age.label] = { price: null, priceInfo: null };
+        }
+      });
+
+      return {
+        classCategory,
+        seatClass,
+        category,
+        pricesByAge,
+      };
+    });
+  }, [classCategories, pricesByClassAndCategory, ageTypes]);
+
+  // Handle price cell click
+  const handlePriceClick = useCallback((priceInfo: SelectedPriceInfo) => {
+    setSelectedPrice((prev) =>
+      prev?.key === priceInfo.key ? null : priceInfo
+    );
+  }, []);
+
+  // Filter passengers: exclude those assigned to other flights
+  const availablePassengers = useMemo(() => {
+    return passengers.filter((passenger) => {
+      const key = `${passenger.type}-${passenger.index}`;
+      return !passengersAssignedToOtherFlights.has(key);
+    });
+  }, [passengers, passengersAssignedToOtherFlights]);
+
+  // Compute eligibility for each available passenger based on selected price
+  const passengerEligibilities = useMemo(() => {
+    const eligibilities = new Map<
+      string,
+      { isEligible: boolean; reason?: string }
+    >();
+
+    availablePassengers.forEach((passenger) => {
+      const key = `${passenger.type}-${passenger.index}`;
+
+      if (!selectedPrice) {
+        eligibilities.set(key, {
+          isEligible: false,
+          reason: "Sélectionnez un prix",
+        });
+        return;
+      }
+
+      const isEligible = isPassengerEligibleForPrice(passenger, selectedPrice);
+
+      if (!isEligible) {
+        eligibilities.set(key, {
+          isEligible: false,
+          reason: `Age non compatible (${selectedPrice.minAge}-${selectedPrice.maxAge} ans)`,
+        });
+      } else {
+        eligibilities.set(key, { isEligible: true });
+      }
+    });
+
+    return eligibilities;
+  }, [availablePassengers, selectedPrice]);
+
+  // Handle passenger checkbox toggle
+  const handlePassengerToggle = useCallback(
+    (passenger: PassengerInfo) => {
+      if (!selectedPrice) return;
+
+      const key = `${passenger.type}-${passenger.index}`;
+
+      setAssignments((prev) => {
+        const newMap = new Map(prev);
+
+        if (newMap.has(key) && newMap.get(key)?.key === selectedPrice.key) {
+          // Unassign if clicking same price
+          newMap.delete(key);
+        } else {
+          // Assign to selected price
+          newMap.set(key, selectedPrice);
+        }
+
+        return newMap;
+      });
+    },
+    [selectedPrice]
+  );
+
+  // Calculate total price
+  const totalPrice = useMemo(() => {
+    let total = 0;
+    assignments.forEach((priceInfo) => {
+      total += priceInfo.price;
+    });
+    return total;
+  }, [assignments]);
+
+  // Handle confirm
+  const handleConfirm = useCallback(() => {
+    const assignmentsList: PassengerSeatAssignment[] = [];
+
+    assignments.forEach((priceInfo, passengerKey) => {
+      const [type, indexStr] = passengerKey.split("-");
+      assignmentsList.push({
+        passengerType: type as "adult" | "child" | "baby",
+        passengerIndex: parseInt(indexStr, 10),
+        seatClass: priceInfo.seatClass,
+        category: priceInfo.category,
+        ageTypeId: priceInfo.ageTypeId,
+        ageTypeLabel: priceInfo.ageTypeLabel,
+        price: priceInfo.price,
+      });
+    });
+
+    const selection: FlightPassengerSelection = {
+      flightId,
+      direction,
+      assignments: assignmentsList,
+      totalPrice,
+    };
+
+    onSelectionChange(selection);
+    onClose();
+  }, [
+    flightId,
+    direction,
+    assignments,
+    totalPrice,
+    onSelectionChange,
+    onClose,
+  ]);
+
+  // Build columns for the price table
+  const priceColumns = useMemo((): Column<PriceRowData>[] => {
+    const columns: Column<PriceRowData>[] = [
+      {
+        key: "seatClass",
+        header: "Classe",
+        cell: (item) => (
+          <span className="font-medium capitalize">{item.seatClass}</span>
+        ),
+      },
+      {
+        key: "category",
+        header: "Catégorie",
+        cell: (item) => (
+          <span className="capitalize">
+            {seatCategoryOptions.find((c) => c.value === item.category)?.label}
+          </span>
+        ),
+      },
+    ];
+
+    ageTypes.forEach((age) => {
+      columns.push({
+        key: `age_${age.label}`,
+        header: `${age.label} (${age.minAge}-${age.maxAge})`,
+        cell: (item) => {
+          const priceData = item.pricesByAge[age.label];
+          if (!priceData.price || !priceData.priceInfo) {
+            return <span className="text-gray-400">-</span>;
+          }
+
+          const isSelected = selectedPrice?.key === priceData.priceInfo.key;
+
+          return (
+            <button
+              type="button"
+              onClick={() => handlePriceClick(priceData.priceInfo!)}
+              className={`px-3 py-1 rounded transition-all cursor-pointer ${
+                isSelected
+                  ? "bg-blue-500 text-white font-bold ring-2 ring-blue-300"
+                  : "hover:bg-blue-100"
+              }`}
+            >
+              {priceData.price}€
+            </button>
+          );
+        },
+      });
+    });
+
+    return columns;
+  }, [ageTypes, selectedPrice, handlePriceClick]);
+
+  const containerStyles = inline
+    ? "bg-blue-50"
+    : "bg-white border border-gray-200 rounded-lg shadow-lg p-4 mt-2";
+
+  return (
+    <div className={containerStyles}>
+      {!inline && (
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-sm font-semibold text-gray-800">
+            Selection des passagers
+          </h3>
+          <button
+            onClick={onClose}
+            className="p-1 hover:bg-gray-100 rounded"
+            type="button"
+          >
+            <X size={16} className="text-gray-500" />
+          </button>
+        </div>
+      )}
+
+      <div className="flex justify-between gap-10">
+        {/* Price Table */}
+        <div className="text-xl flex-1">
+          <TableForm<PriceRowData>
+            columns={priceColumns}
+            data={priceTableData}
+            onAdd={() => {}}
+            classNames={{
+              tableClassName: "w-full",
+              headerClassName: "border text-center",
+              rowClassName: "border-b hover:bg-gray-50",
+              cellClassName: "px-2 py-1",
+            }}
+          />
+          {selectedPrice && (
+            <div className="mt-2 text-sm text-blue-600">
+              Prix sélectionné: {selectedPrice.ageTypeLabel} -{" "}
+              {selectedPrice.seatClass} / {selectedPrice.category} (
+              {selectedPrice.price}€)
+            </div>
+          )}
+        </div>
+
+        {/* Passenger List with Checkboxes */}
+        <div className="text-xs space-y-2 min-w-[250px]">
+          <div className="text-sm font-medium text-gray-700 mb-3">
+            Passagers
+          </div>
+          {availablePassengers.length === 0 ? (
+            <div className="text-gray-500 italic">
+              Tous les passagers sont assignés à d&apos;autres vols
+            </div>
+          ) : (
+            availablePassengers.map((passenger) => {
+              const key = `${passenger.type}-${passenger.index}`;
+              const assignment = assignments.get(key);
+              const eligibility = passengerEligibilities.get(key);
+              const isChecked = !!assignment;
+              const isEligible = eligibility?.isEligible ?? false;
+              const isDisabled = !selectedPrice || !isEligible;
+
+              return (
+                <div
+                  key={key}
+                  className={`flex items-center gap-3 p-2 rounded ${
+                    isDisabled ? "opacity-50 bg-gray-50" : "hover:bg-gray-50"
+                  }`}
+                >
+                  <Checkbox
+                    checked={isChecked}
+                    disabled={isDisabled}
+                    onChange={() =>
+                      !isDisabled && handlePassengerToggle(passenger)
+                    }
+                    label=""
+                    className={{
+                      input: isDisabled
+                        ? "cursor-not-allowed"
+                        : "cursor-pointer",
+                    }}
+                  />
+                  <div className="flex items-center gap-2 flex-1">
+                    {getPassengerIcon(passenger.type)}
+                    <span className="text-sm">{passenger.label}</span>
+                    {passenger.age !== undefined && (
+                      <span className="text-xs text-gray-500">
+                        ({passenger.age}{" "}
+                        {passenger.type === "baby" ? "mois" : "ans"})
+                      </span>
+                    )}
+                  </div>
+                  {!isEligible && selectedPrice && (
+                    <span title={eligibility?.reason}>
+                      <XCircle size={14} className="text-red-400" />
+                    </span>
+                  )}
+                  {assignment && (
+                    <span className="text-xs text-blue-600 ml-auto">
+                      {assignment.price}€
+                    </span>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      <div className="border-t mt-4 pt-4 flex justify-between items-center">
+        <div className="text-sm">
+          <span className="text-gray-500">Total :</span>{" "}
+          <span className="font-semibold">{totalPrice}€</span>
+        </div>
+        <Button onClick={handleConfirm} type="button">
+          Confirmer
+        </Button>
+      </div>
+    </div>
+  );
+};

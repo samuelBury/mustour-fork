@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useReservation } from "@/hooks/useReservation";
 import { useReservationQuotes } from "@/hooks/useQuote";
 import { useTripSelector } from "@/hooks/trip/useTripSelector";
+import { usePassengerSelections } from "@/hooks/usePassengerSelections";
 import BlockTitle from "@/components/BlockTitle";
 import Button from "@/components/Button";
 import ClientForm from "@/components/Reservation/ClientForm";
@@ -16,6 +17,10 @@ import { Save, ArrowLeft, MapPin, Calendar, FileText } from "lucide-react";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
 import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
+import {
+  FlightPassengerSelection,
+  createPassengerInfoList,
+} from "@/types/reservation/passengerSelection";
 import { formatDate } from "@/utils/date";
 
 type ReservationWithRelations = Reservation & {
@@ -46,7 +51,9 @@ export default function ReservationForm({
 
   const handleCreateQuote = async () => {
     if (initialData?.id) {
-      await createQuote();
+      await createQuote({
+        passengerSelections,
+      });
     }
   };
 
@@ -84,6 +91,31 @@ export default function ReservationForm({
   const { tripData } = useTripSelector({
     tripId: selectedTripId || undefined,
   });
+
+  // Passenger selections state
+  const {
+    selections: passengerSelections,
+    updateFlightSelection,
+    updateTransferSelection,
+  } = usePassengerSelections();
+
+  // Create PassengerInfo list from passengerData
+  const passengers = useMemo(
+    () => createPassengerInfoList(passengerData),
+    [passengerData]
+  );
+
+  // Handle selection change from FlightSearchResults
+  const handlePassengerSelectionChange = useCallback(
+    (selection: FlightPassengerSelection, type: "flight" | "transfer") => {
+      if (type === "flight") {
+        updateFlightSelection(selection);
+      } else {
+        updateTransferSelection(selection);
+      }
+    },
+    [updateFlightSelection, updateTransferSelection]
+  );
 
   const formatDateRange = (startDate: Date, endDate: Date) => {
     const start = formatDate(new Date(startDate), "d MMMM");
@@ -146,6 +178,9 @@ export default function ReservationForm({
           passengerData={passengerData}
           selectedTripId={selectedTripId}
           tripData={tripData || undefined}
+          passengers={passengers}
+          passengerSelections={passengerSelections}
+          onPassengerSelectionChange={handlePassengerSelectionChange}
         />
 
         <HotelSearchBlock

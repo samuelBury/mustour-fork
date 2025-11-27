@@ -5,3 +5,4 @@ export interface ReservationFlightSearch extends FlightSearchFormData {
 }
 
 export * from "./flightSearch";
+export * from "./passengerSelection";

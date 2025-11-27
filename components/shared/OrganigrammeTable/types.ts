@@ -36,6 +36,10 @@ export interface OrganigrammeRowProps {
   // Linked transfers (optional)
   showLinkedTransfers?: boolean;
   onToggleLinkedTransfers?: (itemKey: string) => void;
+
+  // Row selection (optional)
+  isSelected?: boolean;
+  onRowClick?: () => void;
 }
 
 /**
@@ -63,6 +67,14 @@ export interface OrganigrammeTableProps {
 
   // Linked transfers rendering (optional)
   renderLinkedTransferRow?: (transfer: OrganigrammeItem) => ReactNode;
+
+  // Item selection (optional)
+  selectedItemId?: string;
+  onItemSelect?: (item: OrganigrammeItem) => void;
+  renderExpandedContent?: (item: OrganigrammeItem) => ReactNode;
+
+  // Confirmed items (for keeping confirmed items at top of their group)
+  confirmedItemIds?: string[];
 }
 
 /**

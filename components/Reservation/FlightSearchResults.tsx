@@ -4,185 +4,41 @@ import { useState, useMemo, useCallback } from "react";
 import { OrganigrammeTable } from "@/components/shared/OrganigrammeTable/OrganigrammeTable";
 import { RowActionProps } from "@/components/shared/OrganigrammeTable/types";
 import { ReservationRowActions } from "./ReservationRowActions";
+import { PassengerSelectionPanel } from "./PassengerSelectionPanel";
+import { FlightItemWithMeta, mergeAllItems } from "./flightSearchResultsUtils";
 import { OrganigrammeItem } from "@/types/trip";
+import { FlightSearchResponse } from "@/types/reservation/flightSearch";
 import {
-  FlightSearchResponse,
-  FlightSearchResult,
-  FlightSeatPrice,
-} from "@/types/reservation/flightSearch";
+  PassengerInfo,
+  FlightPassengerSelection,
+  ReservationSelections,
+} from "@/types/reservation/passengerSelection";
 import { TripDataFromServer } from "@/lib/trip/helpers";
 
 interface FlightSearchResultsProps {
   tripData?: TripDataFromServer;
   searchResults: FlightSearchResponse;
-
   searchDirection: "aller" | "retour";
+  passengers?: PassengerInfo[];
+  selections?: ReservationSelections;
+  onSelectionChange?: (
+    selection: FlightPassengerSelection,
+    type: "flight" | "transfer"
+  ) => void;
 }
-
-interface FlightItemWithMeta {
-  item: OrganigrammeItem;
-  isFromTrip: boolean;
-  isSearchResult: boolean;
-  searchDirection?: "aller" | "retour";
-  prices?: FlightSeatPrice[];
-  originalFlight?: FlightSearchResult;
-}
-
-const convertTripFlightsToOrganigramme = (
-  flights: TripDataFromServer["flights"]
-): FlightItemWithMeta[] => {
-  return flights.map((flight, idx) => ({
-    item: {
-      id: flight.id,
-      dbId: flight.dbId,
-      section: "transport" as const,
-      flightId: flight.flightId,
-      departureCity: flight.departureCity,
-      arrivalCity: flight.arrivalCity,
-      departureDate: flight.departureDate,
-      departureTime: flight.departureTime,
-      departureLocation: flight.departureLocation,
-      arrivalLocation: flight.arrivalLocation,
-      pax: flight.pax,
-      order: flight.order ?? idx,
-      direction: flight.direction,
-      linkedTransfersCount: flight.linkedTransfersCount,
-    },
-    isFromTrip: true,
-    isSearchResult: false,
-  }));
-};
-
-const convertTripTransfersToOrganigramme = (
-  transfers: TripDataFromServer["transfers"]
-): FlightItemWithMeta[] => {
-  return transfers.map((transfer, idx) => ({
-    item: {
-      id: transfer.id,
-      dbId: transfer.dbId,
-      section: "transfert" as const,
-      transfertId: transfer.transfertId,
-      departureCity: transfer.departureCity,
-      arrivalCity: transfer.arrivalCity,
-      departureDate: transfer.departureDate,
-      departureCountry: transfer.departureCountry,
-      arrivalCountry: transfer.arrivalCountry,
-      transportNumber: transfer.transportNumber,
-      pax: transfer.pax,
-      order: transfer.order ?? 100 + idx,
-      direction: transfer.direction,
-    },
-    isFromTrip: true,
-    isSearchResult: false,
-  }));
-};
-
-const convertTripAccommodationsToOrganigramme = (
-  accommodations: TripDataFromServer["accommodations"]
-): FlightItemWithMeta[] => {
-  return accommodations.map((accommodation, idx) => ({
-    item: {
-      id: accommodation.id,
-      dbId: accommodation.dbId,
-      section: "hebergement" as const,
-      hostingId: accommodation.hostingId,
-      accommodationId: accommodation.id,
-      title: accommodation.title,
-      address: accommodation.address,
-      city: accommodation.city,
-      country: accommodation.country,
-      pax: accommodation.pax,
-      order: accommodation.order ?? 200 + idx,
-      pricingPeriodId: accommodation.pricingPeriodId,
-      partialPricings: accommodation.partialPricings,
-    },
-    isFromTrip: true,
-    isSearchResult: false,
-  }));
-};
-
-const convertSearchResultsToOrganigramme = (
-  searchResults: FlightSearchResult[],
-  direction: "aller" | "retour",
-  startOrder: number
-): FlightItemWithMeta[] => {
-  return searchResults.map((flight, idx) => ({
-    item: {
-      id: `search-${flight.id}`,
-      section: "transport" as const,
-      flightId: flight.id,
-      departureCity: flight.departureCity,
-      arrivalCity: flight.arrivalCity,
-      departureDate: flight.departureDate.toString(),
-      departureTime: flight.departureTime,
-      departureLocation: flight.departureLocation,
-      arrivalLocation: flight.arrivalLocation,
-      pax: flight.availableSeats,
-      order: startOrder + idx,
-      direction: direction === "aller" ? { aller: true } : { retour: true },
-    },
-    isFromTrip: false,
-    isSearchResult: true,
-    searchDirection: direction,
-    prices: flight.prices,
-    originalFlight: flight,
-  }));
-};
-
-const mergeAllItems = (
-  tripData: TripDataFromServer | undefined,
-  searchResults: FlightSearchResult[],
-  searchDirection: "aller" | "retour"
-): FlightItemWithMeta[] => {
-  // Créer un Set des flightIds des résultats de recherche pour filtrer les doublons
-  const searchResultFlightIds = new Set(
-    searchResults.map((flight) => flight.id)
-  );
-
-  console.log("searchResultFlightIds", searchResultFlightIds);
-
-  console.log("tripData.flights", tripData?.flights);
-
-  // Filtrer les vols du trip pour exclure ceux présents dans les résultats de recherche
-  const tripFlights = tripData?.flights
-    ? convertTripFlightsToOrganigramme(
-        tripData.flights.filter(
-          (flight) => !searchResultFlightIds.has(flight.flightId)
-        )
-      )
-    : [];
-  const tripTransfers = tripData?.transfers
-    ? convertTripTransfersToOrganigramme(tripData.transfers)
-    : [];
-  const tripAccommodations = tripData?.accommodations
-    ? convertTripAccommodationsToOrganigramme(tripData.accommodations)
-    : [];
-
-  const searchItems = convertSearchResultsToOrganigramme(
-    searchResults,
-    searchDirection,
-    0
-  );
-
-  // Merge all items and sort by order
-  const allItems = [
-    ...tripFlights,
-    ...tripTransfers,
-    ...tripAccommodations,
-    ...searchItems,
-  ];
-
-  return allItems.sort((a, b) => (a.item.order ?? 0) - (b.item.order ?? 0));
-};
 
 export const FlightSearchResults = ({
   tripData,
   searchResults,
   searchDirection,
+  passengers,
+  selections,
+  onSelectionChange,
 }: FlightSearchResultsProps) => {
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
     {}
   );
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
 
   const toggleGroupExpansion = useCallback((type: string) => {
     setExpandedGroups((prev) => ({
@@ -219,19 +75,149 @@ export const FlightSearchResults = ({
     return map;
   }, [mergedItemsWithMeta]);
 
+  // Calculate IDs of items with confirmed selections (to keep them at top of their group)
+  const confirmedItemIds = useMemo(() => {
+    if (!selections) return [];
+
+    return selections.flights
+      .map((s) => {
+        // Find the item matching this selection
+        const item = mergedItemsWithMeta.find(
+          (m) =>
+            (m.item.flightId === s.flightId ||
+              m.item.id?.includes(s.flightId)) &&
+            ((m.item.direction?.aller && s.direction === "aller") ||
+              (m.item.direction?.retour && s.direction === "retour"))
+        );
+        return item ? `${item.item.section}-${item.item.id}` : null;
+      })
+      .filter((id): id is string => id !== null);
+  }, [selections, mergedItemsWithMeta]);
+
+  const getSelectionForItem = useCallback(
+    (item: OrganigrammeItem): FlightPassengerSelection | undefined => {
+      if (!selections) return undefined;
+
+      const direction =
+        item.direction?.aller === true
+          ? "aller"
+          : item.direction?.retour === true
+          ? "retour"
+          : searchDirection;
+
+      const flightId = item.flightId || item.transfertId || item.id || "";
+
+      if (item.section === "transfert") {
+        return selections.transfers.find(
+          (t) => t.flightId === flightId && t.direction === direction
+        );
+      }
+
+      return selections.flights.find(
+        (f) => f.flightId === flightId && f.direction === direction
+      );
+    },
+    [selections, searchDirection]
+  );
+
+  const handleSelectionChange = useCallback(
+    (item: OrganigrammeItem) => (selection: FlightPassengerSelection) => {
+      if (!onSelectionChange) return;
+      const type = item.section === "transfert" ? "transfer" : "flight";
+      onSelectionChange(selection, type);
+    },
+    [onSelectionChange]
+  );
+
+  const handleItemSelect = useCallback(
+    (item: OrganigrammeItem) => {
+      const meta = metaByItemId.get(item.id || "");
+
+      // Only allow selection for search results with prices
+      if (!meta?.prices?.length || meta.isFromTrip) return;
+
+      const key = `${item.section}-${item.id}`;
+
+      // Toggle: if already selected, deselect
+      if (selectedItemId === key) {
+        setSelectedItemId(null);
+        return;
+      }
+
+      setSelectedItemId(key);
+    },
+    [selectedItemId, metaByItemId]
+  );
+
+  // Compute passengers assigned to other flights for cross-flight tracking
+  const getPassengersAssignedToOtherFlights = useCallback(
+    (currentFlightId: string, direction: "aller" | "retour"): Set<string> => {
+      const assigned = new Set<string>();
+      if (!selections) return assigned;
+
+      selections.flights
+        .filter(
+          (f) => f.direction === direction && f.flightId !== currentFlightId
+        )
+        .forEach((flight) => {
+          flight.assignments.forEach((a) => {
+            assigned.add(`${a.passengerType}-${a.passengerIndex}`);
+          });
+        });
+
+      return assigned;
+    },
+    [selections]
+  );
+
+  const renderExpandedContent = useCallback(
+    (item: OrganigrammeItem) => {
+      const meta = metaByItemId.get(item.id || "");
+      if (!meta?.prices || !passengers) return null;
+
+      const flightId = item.flightId || item.transfertId || item.id || "";
+      const direction = item.direction?.aller ? "aller" : "retour";
+      const currentSelection = getSelectionForItem(item);
+      const passengersAssignedToOtherFlights =
+        getPassengersAssignedToOtherFlights(flightId, direction);
+
+      return (
+        <PassengerSelectionPanel
+          flightId={flightId}
+          direction={direction}
+          prices={meta.prices}
+          passengers={passengers}
+          currentSelection={currentSelection}
+          onSelectionChange={handleSelectionChange(item)}
+          onClose={() => setSelectedItemId(null)}
+          inline={true}
+          passengersAssignedToOtherFlights={passengersAssignedToOtherFlights}
+        />
+      );
+    },
+    [
+      metaByItemId,
+      passengers,
+      getSelectionForItem,
+      handleSelectionChange,
+      getPassengersAssignedToOtherFlights,
+    ]
+  );
+
   const renderRowActions = useCallback(
     ({ item }: RowActionProps) => {
       const meta = metaByItemId.get(item.id || "");
+      const currentSelection = getSelectionForItem(item);
 
       return (
         <ReservationRowActions
           item={item}
           isFromTrip={meta?.isFromTrip || false}
-          prices={meta?.prices}
+          currentSelection={currentSelection}
         />
       );
     },
-    [metaByItemId]
+    [metaByItemId, getSelectionForItem]
   );
 
   const noopReorder = useCallback(() => {}, []);
@@ -239,7 +225,7 @@ export const FlightSearchResults = ({
 
   if (itemsForTable.length === 0) {
     return (
-      <div className="p-4 text-center text-gray-500">Aucun résultat trouvé</div>
+      <div className="p-4 text-center text-gray-500">Aucun resultat trouve</div>
     );
   }
 
@@ -255,7 +241,11 @@ export const FlightSearchResults = ({
         renderRowActions={renderRowActions}
         expandedGroups={expandedGroups}
         onToggleExpansion={toggleGroupExpansion}
-        emptyMessage="Aucun résultat"
+        selectedItemId={selectedItemId || undefined}
+        onItemSelect={handleItemSelect}
+        renderExpandedContent={renderExpandedContent}
+        confirmedItemIds={confirmedItemIds}
+        emptyMessage="Aucun resultat"
       />
     </div>
   );

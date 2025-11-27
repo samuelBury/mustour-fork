@@ -1,22 +1,26 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
-import { Eye } from "lucide-react";
+import { Eye, Users, Check } from "lucide-react";
 import { OrganigrammeItem } from "@/types/trip";
-import { FlightSeatPrice } from "@/types/reservation/flightSearch";
 import { getEditUrl } from "@/components/shared/OrganigrammeTable/utils";
+import { FlightPassengerSelection } from "@/types/reservation/passengerSelection";
 
 interface ReservationRowActionsProps {
   item: OrganigrammeItem;
   isFromTrip: boolean;
-
-  prices?: FlightSeatPrice[];
+  currentSelection?: FlightPassengerSelection;
 }
 
 export const ReservationRowActions = ({
   item,
   isFromTrip,
-  prices,
+  currentSelection,
 }: ReservationRowActionsProps) => {
+  const hasSelection =
+    currentSelection && currentSelection.assignments.length > 0;
+
   if (isFromTrip) {
     return (
       <div className="flex items-center justify-center gap-2">
@@ -29,73 +33,21 @@ export const ReservationRowActions = ({
     );
   }
 
-  return (
-    <div className="flex flex-col items-center gap-2">
-      {prices && prices.length > 0 && <PriceMatrix prices={prices} />}
-    </div>
-  );
-};
+  if (hasSelection) {
+    return (
+      <div className="flex items-center gap-2">
+        <div className="relative">
+          <Users size={18} className="text-green-600" />
+          <span className="absolute -top-1 -right-1 bg-green-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center">
+            <Check size={10} />
+          </span>
+        </div>
+        <span className="text-xs font-medium text-green-600">
+          {currentSelection.totalPrice}€
+        </span>
+      </div>
+    );
+  }
 
-interface PriceMatrixProps {
-  prices: FlightSeatPrice[];
-}
-
-const PriceMatrix = ({ prices }: PriceMatrixProps) => {
-  const pricesByClassAndCategory = prices.reduce<
-    Record<string, FlightSeatPrice[]>
-  >((acc, price) => {
-    const key = `${price.seatClass}-${price.category}`;
-    if (!acc[key]) {
-      acc[key] = [];
-    }
-    acc[key].push(price);
-    return acc;
-  }, {});
-
-  const classCategories = Object.keys(pricesByClassAndCategory);
-
-  if (classCategories.length === 0) return null;
-
-  const ageTypes = [...new Set(prices.map((p) => p.ageTypeLabel))];
-
-  return (
-    <div className="text-xs">
-      <table className="border-collapse">
-        <thead>
-          <tr>
-            <th className="px-1 py-0.5 border text-left">Classe</th>
-            <th className="px-1 py-0.5 border text-left">Catégorie</th>
-            {ageTypes.map((age) => (
-              <th key={age} className="px-1 py-0.5 border">
-                {age}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {classCategories.map((classCategory) => {
-            const [seatClass, category] = classCategory.split("-");
-            return (
-              <tr key={classCategory}>
-                <td className="px-1 py-0.5 border font-medium capitalize">
-                  {seatClass}
-                </td>
-                <td className="px-1 py-0.5 border capitalize">{category}</td>
-                {ageTypes.map((age) => {
-                  const price = pricesByClassAndCategory[classCategory]?.find(
-                    (p) => p.ageTypeLabel === age
-                  );
-                  return (
-                    <td key={age} className="px-1 py-0.5 border text-right">
-                      {price ? `${price.basePrice}€` : "-"}
-                    </td>
-                  );
-                })}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
+  return null;
 };

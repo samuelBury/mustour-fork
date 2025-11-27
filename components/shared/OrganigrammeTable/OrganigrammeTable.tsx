@@ -16,6 +16,10 @@ export const OrganigrammeTable = ({
   onToggleLinkedTransfers,
   emptyMessage = "Aucun élément",
   renderLinkedTransferRow,
+  selectedItemId,
+  onItemSelect,
+  renderExpandedContent,
+  confirmedItemIds,
 }: OrganigrammeTableProps) => {
   const { orderedItems, grouped, handleMove } = useItemOrdering(
     items,
@@ -43,18 +47,44 @@ export const OrganigrammeTable = ({
       <OrganigrammeHeader />
       <tbody className="text-center">
         {groupKeys.map((groupType, groupIdx) => {
-          const isExpanded = expandedGroups[groupType] || false;
           const groupItems = grouped[groupType];
           const isTransferGroup = groupItems[0]?.section === "transfert";
           const hasTemporaryItem = groupItems.some((item) => item.isTemporary);
 
+          // Check if an item in this group is selected (panel open)
+          const selectedItemInGroup = selectedItemId
+            ? groupItems.find(
+                (item) => `${item.section}-${item.id}` === selectedItemId
+              )
+            : null;
+
+          // Find first confirmed item in this group (for ordering when panel is closed)
+          const confirmedItemInGroup = confirmedItemIds?.length
+            ? groupItems.find((item) =>
+                confirmedItemIds.includes(`${item.section}-${item.id}`)
+              )
+            : null;
+
+          // Priority: selected item first, then confirmed item
+          const priorityItem = selectedItemInGroup || confirmedItemInGroup;
+
+          // If there's a priority item, put it first in the group
+          const reorderedGroupItems = priorityItem
+            ? [priorityItem, ...groupItems.filter((i) => i !== priorityItem)]
+            : groupItems;
+
+          // Group is closed ONLY if an item is SELECTED (panel open), not just confirmed
+          const effectiveExpanded = selectedItemInGroup
+            ? false
+            : expandedGroups[groupType] || false;
+
           // Determine which items to display
           const displayItems =
             isTransferGroup && !hasTemporaryItem
-              ? [groupItems[0]]
-              : isExpanded
-              ? groupItems
-              : [groupItems[0]];
+              ? [reorderedGroupItems[0]]
+              : effectiveExpanded
+              ? reorderedGroupItems
+              : [reorderedGroupItems[0]];
 
           // Alternate background color for each group
           const groupBg = groupIdx % 2 === 0 ? "bg-white" : "bg-[#EBE7DB]";
@@ -63,12 +93,12 @@ export const OrganigrammeTable = ({
             <React.Fragment key={groupType}>
               {displayItems.map((item) => {
                 const idx = orderedItems.findIndex(
-                  (i) =>
-                    `${i.section}-${i.id}` === `${item.section}-${item.id}`
+                  (i) => `${i.section}-${i.id}` === `${item.section}-${item.id}`
                 );
                 const key = `${item.section}-${item.id}`;
                 const showLinkedTransfers =
                   expandedLinkedTransfers[key] || false;
+                const isSelected = key === selectedItemId;
 
                 return (
                   <React.Fragment key={key}>
@@ -77,7 +107,7 @@ export const OrganigrammeTable = ({
                       index={idx}
                       isFirst={idx === 0}
                       isLast={idx === orderedItems.length - 1}
-                      isExpanded={isExpanded}
+                      isExpanded={effectiveExpanded}
                       isFirstOfGroup={displayItems[0] === item}
                       groupLength={groupItems.length}
                       groupBg={groupBg}
@@ -89,7 +119,20 @@ export const OrganigrammeTable = ({
                       renderPeriodCell={renderPeriodCell}
                       showLinkedTransfers={showLinkedTransfers}
                       onToggleLinkedTransfers={onToggleLinkedTransfers}
+                      isSelected={isSelected}
+                      onRowClick={
+                        onItemSelect ? () => onItemSelect(item) : undefined
+                      }
                     />
+
+                    {/* Expanded content below selected item */}
+                    {isSelected && renderExpandedContent && (
+                      <tr className="bg-blue-50">
+                        <td colSpan={13} className="p-0">
+                          {renderExpandedContent(item)}
+                        </td>
+                      </tr>
+                    )}
 
                     {/* Linked transfers */}
                     {showLinkedTransfers &&
