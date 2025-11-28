@@ -356,6 +356,12 @@ export default function ItemSearchPanel({
   const buildQueryParams = () => {
     const params = new URLSearchParams();
 
+    // Ajouter le transportMode pour différencier vol/autocar (enum: FLIGHT, AUTOCAR)
+    if (type === "transport") {
+      const mode = selectedTransportType === "autocar" ? "AUTOCAR" : "FLIGHT";
+      params.append("transportMode", mode);
+    }
+
     // Ajouter le terme de recherche global s'il existe
     if (searchTerm.trim()) {
       params.append("q", searchTerm.trim());

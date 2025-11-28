@@ -36,7 +36,6 @@ export default function SelectedItemsList({
   } = useOrganigramme();
   const { watch } = useFormContext();
   const tripData = watch("trip");
-  const formData = watch();
 
   // Merge real items with temporary products
   // Use selectedItems from context (source of truth) instead of formData

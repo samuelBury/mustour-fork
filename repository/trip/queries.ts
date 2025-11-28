@@ -176,10 +176,7 @@ export async function getLinkedTransfers(tripId: string, tripFlightId: string) {
           transportAgencySeats: {
             where: {
               allocationType: "SALE",
-              OR: [
-                { quantityBase: { gt: 0 } },
-                { quantityMax: { gt: 0 } }
-              ],
+              OR: [{ quantityBase: { gt: 0 } }, { quantityMax: { gt: 0 } }],
             },
             include: {
               ageType: true,

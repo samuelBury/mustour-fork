@@ -105,6 +105,7 @@ export const useFlightSearch = ({
       }
 
       const responseData = await response.json();
+      console.log("responseData", responseData);
       setSearchResults(responseData);
     } catch (error) {
       console.error("Erreur lors de la recherche de vols:", error);

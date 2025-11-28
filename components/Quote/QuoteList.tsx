@@ -352,7 +352,7 @@ const QuoteDetailsSection = ({
               <FlightLine key={f.id} flight={f} />
             ))}
             <div className="ml-4">
-              <span className="text-gray-500">Transferts</span>
+              {<span className="text-gray-500">Transferts</span>}
               {transfersAller.map((t) => (
                 <TransferLine key={t.id} transfer={t} />
               ))}
