@@ -39,8 +39,11 @@ export default function SelectedItemsList({
   const formData = watch();
 
   // Merge real items with temporary products
+  // Use selectedItems from context (source of truth) instead of formData
   const { getAllItemsFlat } = useOrganigrammeWithTemporary({
-    ...formData,
+    flights: selectedItems.transport,
+    transfers: selectedItems.transfert,
+    accommodations: selectedItems.hebergement,
     temporaryProducts: tripData?.temporaryProducts,
   });
 
