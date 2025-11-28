@@ -143,20 +143,35 @@ const FlightLine = ({ flight }: { flight: QuotedFlight }) => {
 
 const TransferLine = ({ transfer }: { transfer: QuotedTransfer }) => {
   const transferData = parseTransferData(transfer.transferData);
+  const passengers = parsePassengerAssignments(transfer.selectedSeats);
 
   if (!transferData) return null;
 
   return (
-    <div className="py-2 flex items-center gap-2 text-sm">
-      <Bus className="w-4 h-4 text-green-500 flex-shrink-0" />
-      <span className="font-medium">
-        {transferData.departureCity} → {transferData.arrivalCity}
-      </span>
-      <span className="text-gray-500">
-        {formatShortDate(transferData.departureDate)}
-        {transferData.departureTime && ` ${transferData.departureTime}`}
-      </span>
-      <span className="ml-auto font-medium">{formatPrice(transfer.price)}</span>
+    <div className="py-2">
+      <div className="flex items-center gap-2 text-sm">
+        <Bus className="w-4 h-4 text-green-500 flex-shrink-0" />
+        <span className="font-medium">
+          {transferData.departureCity} → {transferData.arrivalCity}
+        </span>
+        <span className="text-gray-500">
+          {formatShortDate(transferData.departureDate)}
+          {transferData.departureTime && ` ${transferData.departureTime}`}
+        </span>
+        <span className="ml-auto font-medium">
+          {formatPrice(transfer.price)}
+        </span>
+      </div>
+      {passengers.length > 0 && (
+        <div className="ml-6 mt-1 text-xs text-gray-600 flex flex-wrap gap-x-3">
+          {passengers.map((p, i) => (
+            <span key={i}>
+              {p.firstName} {p.lastName} ({p.ageTypeLabel || p.passengerType}){" "}
+              {formatPrice(p.price)}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
@@ -336,9 +351,12 @@ const QuoteDetailsSection = ({
             {flightsAller.map((f) => (
               <FlightLine key={f.id} flight={f} />
             ))}
-            {transfersAller.map((t) => (
-              <TransferLine key={t.id} transfer={t} />
-            ))}
+            <div className="ml-4">
+              <span className="text-gray-500">Transferts</span>
+              {transfersAller.map((t) => (
+                <TransferLine key={t.id} transfer={t} />
+              ))}
+            </div>
           </div>
         </div>
       )}

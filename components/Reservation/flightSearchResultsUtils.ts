@@ -7,7 +7,7 @@
 
 import { OrganigrammeItem } from "@/types/trip";
 import { TripDataFromServer } from "@/lib/trip/helpers";
-import { FlightSearchResult, FlightSeatPrice } from "@/types/reservation/flightSearch";
+import { FlightSearchResult, FlightSeatPrice, LinkedTransfer } from "@/types/reservation/flightSearch";
 
 /**
  * Metadonnees associees a un item dans la table
@@ -20,6 +20,7 @@ export interface FlightItemWithMeta {
   searchDirection?: "aller" | "retour";
   prices?: FlightSeatPrice[];
   originalFlight?: FlightSearchResult;
+  linkedTransfers?: LinkedTransfer[];
 }
 
 /**
@@ -132,6 +133,7 @@ export const convertSearchResultsToOrganigramme = (
     searchDirection: direction,
     prices: flight.prices,
     originalFlight: flight,
+    linkedTransfers: flight.linkedTransfers,
   }));
 };
 

@@ -157,6 +157,9 @@ export const createQuoteWithProducts = async (
             quoteId: quote.id,
             tripTransferId: transfer.tripTransferId,
             transferData: transfer.transferSnapshot as Prisma.JsonObject,
+            selectedSeats: transfer.passengerAssignments
+              ? (JSON.parse(JSON.stringify(transfer.passengerAssignments)) as Prisma.InputJsonValue)
+              : Prisma.JsonNull,
             direction: transfer.direction,
             linkedFlightId: transfer.linkedFlightId,
             price: transfer.agreedPrice,
@@ -346,6 +349,7 @@ export const duplicateQuote = async (
             quoteId: newQuote.id,
             tripTransferId: transfer.tripTransferId,
             transferData: transfer.transferData as Prisma.JsonObject,
+            selectedSeats: transfer.selectedSeats,
             direction: transfer.direction,
             linkedFlightId: transfer.linkedFlightId,
             price: transfer.price,

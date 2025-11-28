@@ -101,6 +101,7 @@ model QuotedTransfer {
   // Détails de la sélection
   direction      String?  // "aller" ou "retour"
   linkedFlightId String?  // ID du QuotedFlight lié (si transfert lié à un vol)
+  selectedSeats  Json?    // Sièges sélectionnés par passager
   price          Float    // Prix snapshot
 
   // Métadonnées

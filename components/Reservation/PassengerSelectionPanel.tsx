@@ -36,6 +36,13 @@ interface PassengerSelectionPanelProps {
   departureDate?: string;
   // Snapshot complet du vol pour création du devis
   flightSnapshot?: FlightSearchResult;
+  // Pour cacher le bouton confirmer (utilisé quand un bouton unique gère plusieurs panels)
+  hideConfirmButton?: boolean;
+  // Callback pour notifier les changements d'assignation sans confirmer
+  onAssignmentsChange?: (
+    assignments: PassengerSeatAssignment[],
+    totalPrice: number
+  ) => void;
 }
 
 interface PriceRowData {
@@ -120,8 +127,10 @@ export const PassengerSelectionPanel = ({
   arrivalCity,
   departureDate,
   flightSnapshot,
+  hideConfirmButton = false,
+  onAssignmentsChange,
 }: PassengerSelectionPanelProps) => {
-  // Selected price state (the price cell that is currently active)
+  // État du prix sélectionné (la cellule de prix actuellement active)
   const [selectedPrice, setSelectedPrice] = useState<SelectedPriceInfo | null>(
     null
   );
@@ -253,31 +262,56 @@ export const PassengerSelectionPanel = ({
     return eligibilities;
   }, [availablePassengers, selectedPrice]);
 
-  // Handle passenger checkbox toggle
+  // Helper: convertit la Map des assignations en tableau
+  const convertAssignmentsMapToArray = useCallback(
+    (assignmentsMap: Map<string, SelectedPriceInfo>): PassengerSeatAssignment[] => {
+      const list: PassengerSeatAssignment[] = [];
+      assignmentsMap.forEach((priceInfo, passengerKey) => {
+        const [type, indexStr] = passengerKey.split("-");
+        list.push({
+          passengerType: type as "adult" | "child" | "baby",
+          passengerIndex: parseInt(indexStr, 10),
+          seatClass: priceInfo.seatClass,
+          category: priceInfo.category,
+          ageTypeId: priceInfo.ageTypeId,
+          ageTypeLabel: priceInfo.ageTypeLabel,
+          price: priceInfo.price,
+        });
+      });
+      return list;
+    },
+    []
+  );
+
+  // Gérer le toggle de la checkbox passager
   const handlePassengerToggle = useCallback(
     (passenger: PassengerInfo) => {
       if (!selectedPrice) return;
 
       const key = `${passenger.type}-${passenger.index}`;
 
-      setAssignments((prev) => {
-        const newMap = new Map(prev);
+      // 1. Calculer le nouvel état AVANT setAssignments
+      const newMap = new Map(assignments);
+      if (newMap.has(key) && newMap.get(key)?.key === selectedPrice.key) {
+        newMap.delete(key);
+      } else {
+        newMap.set(key, selectedPrice);
+      }
 
-        if (newMap.has(key) && newMap.get(key)?.key === selectedPrice.key) {
-          // Unassign if clicking same price
-          newMap.delete(key);
-        } else {
-          // Assign to selected price
-          newMap.set(key, selectedPrice);
-        }
+      // 2. Mettre à jour l'état
+      setAssignments(newMap);
 
-        return newMap;
-      });
+      // 3. Notifier le parent (dans le event handler, pas dans le setState callback)
+      if (onAssignmentsChange) {
+        const assignmentsList = convertAssignmentsMapToArray(newMap);
+        const newTotal = assignmentsList.reduce((sum, a) => sum + a.price, 0);
+        onAssignmentsChange(assignmentsList, newTotal);
+      }
     },
-    [selectedPrice]
+    [selectedPrice, assignments, onAssignmentsChange, convertAssignmentsMapToArray]
   );
 
-  // Calculate total price
+  // Calculer le prix total
   const totalPrice = useMemo(() => {
     let total = 0;
     assignments.forEach((priceInfo) => {
@@ -491,15 +525,17 @@ export const PassengerSelectionPanel = ({
         </div>
       </div>
 
-      <div className="border-t mt-4 pt-4 flex justify-between items-center">
-        <div className="text-sm">
-          <span className="text-gray-500">Total :</span>{" "}
-          <span className="font-semibold">{totalPrice}€</span>
+      {!hideConfirmButton && (
+        <div className="border-t mt-4 pt-4 flex justify-between items-center">
+          <div className="text-sm">
+            <span className="text-gray-500">Total :</span>{" "}
+            <span className="font-semibold">{totalPrice}€</span>
+          </div>
+          <Button onClick={handleConfirm} type="button">
+            Confirmer
+          </Button>
         </div>
-        <Button onClick={handleConfirm} type="button">
-          Confirmer
-        </Button>
-      </div>
+      )}
     </div>
   );
 };

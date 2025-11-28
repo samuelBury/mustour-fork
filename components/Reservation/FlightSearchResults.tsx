@@ -4,7 +4,7 @@ import { useState, useMemo, useCallback } from "react";
 import { OrganigrammeTable } from "@/components/shared/OrganigrammeTable/OrganigrammeTable";
 import { RowActionProps } from "@/components/shared/OrganigrammeTable/types";
 import { ReservationRowActions } from "./ReservationRowActions";
-import { PassengerSelectionPanel } from "./PassengerSelectionPanel";
+import { ExpandedFlightContent } from "./ExpandedFlightContent";
 import { FlightItemWithMeta, mergeAllItems } from "./flightSearchResultsUtils";
 import { OrganigrammeItem } from "@/types/trip";
 import { FlightSearchResponse } from "@/types/reservation/flightSearch";
@@ -120,15 +120,6 @@ export const FlightSearchResults = ({
     [selections, searchDirection]
   );
 
-  const handleSelectionChange = useCallback(
-    (item: OrganigrammeItem) => (selection: FlightPassengerSelection) => {
-      if (!onSelectionChange) return;
-      const type = item.section === "transfert" ? "transfer" : "flight";
-      onSelectionChange(selection, type);
-    },
-    [onSelectionChange]
-  );
-
   const handleItemSelect = useCallback(
     (item: OrganigrammeItem) => {
       const meta = metaByItemId.get(item.id || "");
@@ -170,6 +161,41 @@ export const FlightSearchResults = ({
     [selections]
   );
 
+  // Get transfer selection by transfer ID
+  const getTransferSelection = useCallback(
+    (
+      transferId: string,
+      direction: "aller" | "retour"
+    ): FlightPassengerSelection | undefined => {
+      if (!selections) return undefined;
+      return selections.transfers.find(
+        (t) => t.flightId === transferId && t.direction === direction
+      );
+    },
+    [selections]
+  );
+
+  // Gérer la confirmation de toutes les sélections (vol + transferts)
+  const handleConfirmAll = useCallback(
+    (
+      flightSelection: FlightPassengerSelection | null,
+      transferSelections: FlightPassengerSelection[]
+    ) => {
+      if (!onSelectionChange) return;
+
+      // Confirmer la sélection du vol
+      if (flightSelection) {
+        onSelectionChange(flightSelection, "flight");
+      }
+
+      // Confirmer les sélections des transferts
+      transferSelections.forEach((transferSelection) => {
+        onSelectionChange(transferSelection, "transfer");
+      });
+    },
+    [onSelectionChange]
+  );
+
   const renderExpandedContent = useCallback(
     (item: OrganigrammeItem) => {
       const meta = metaByItemId.get(item.id || "");
@@ -182,20 +208,23 @@ export const FlightSearchResults = ({
         getPassengersAssignedToOtherFlights(flightId, direction);
 
       return (
-        <PassengerSelectionPanel
-          flightId={flightId}
-          direction={direction}
+        <ExpandedFlightContent
+          flight={{
+            flightId,
+            direction,
+            departureCity: item.departureCity as string,
+            arrivalCity: item.arrivalCity as string,
+            departureDate: item.departureDate as string,
+          }}
           prices={meta.prices}
           passengers={passengers}
-          currentSelection={currentSelection}
-          onSelectionChange={handleSelectionChange(item)}
-          onClose={() => setSelectedItemId(null)}
-          inline={true}
+          currentFlightSelection={currentSelection}
           passengersAssignedToOtherFlights={passengersAssignedToOtherFlights}
-          departureCity={item.departureCity as string}
-          arrivalCity={item.arrivalCity as string}
-          departureDate={item.departureDate as string}
           flightSnapshot={meta.originalFlight}
+          linkedTransfers={meta.linkedTransfers || []}
+          getTransferSelection={getTransferSelection}
+          onConfirmAll={handleConfirmAll}
+          onClose={() => setSelectedItemId(null)}
         />
       );
     },
@@ -203,8 +232,9 @@ export const FlightSearchResults = ({
       metaByItemId,
       passengers,
       getSelectionForItem,
-      handleSelectionChange,
       getPassengersAssignedToOtherFlights,
+      getTransferSelection,
+      handleConfirmAll,
     ]
   );
 
