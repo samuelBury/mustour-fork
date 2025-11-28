@@ -8,7 +8,7 @@ import { useTripSelector } from "@/hooks/trip/useTripSelector";
 import { usePassengerSelections } from "@/hooks/usePassengerSelections";
 import BlockTitle from "@/components/BlockTitle";
 import Button from "@/components/Button";
-import ClientForm from "@/components/Reservation/ClientForm";
+import ClientForm from "@/components/Reservation/ClientForm/ClientForm";
 import FlightSearchBlock from "@/components/Reservation/FlightSearchBlock";
 import HotelSearchBlock from "@/components/Reservation/HotelSearchBlock";
 import SelectedHotelsList from "@/components/Reservation/SelectedHotelsList";

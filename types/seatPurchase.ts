@@ -111,14 +111,12 @@ export type SeatPurchaseItem = z.infer<typeof seatPurchaseItemSchema> & {
 };
 export type SeatPurchaseFormData = z.infer<typeof seatPurchaseFormSchema>;
 
-// Options pour les types de client
 export const clientTypeOptions = [
   { value: "adult", label: "Adulte" },
   { value: "child", label: "Enfant" },
   { value: "infant", label: "Bébé" },
 ];
 
-// Options pour les classes de siège
 export const seatClassOptions = [
   { value: "economy", label: "Économique" },
   { value: "business", label: "Business" },
@@ -126,9 +124,9 @@ export const seatClassOptions = [
   { value: "premium", label: "Premium" },
 ];
 
-// Options pour les catégories
 export const seatCategoryOptions = [
   { value: "all", label: "Tous" },
+  { value: "standard", label: "Standard" },
   { value: "economy", label: "Économique" },
   { value: "business", label: "Business" },
   { value: "firstClass", label: "Première Classe" },

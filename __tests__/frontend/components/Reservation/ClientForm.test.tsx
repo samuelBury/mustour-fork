@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useForm } from "react-hook-form";
-import ClientForm from "@/components/Reservation/ClientForm";
+import ClientForm from "@/components/Reservation/ClientForm/ClientForm";
 import { useClientSearch } from "@/hooks/useClientSearch";
 import { mockClient } from "@/__mocks__/reservation.fixtures";
 import { zodResolver } from "@hookform/resolvers/zod";

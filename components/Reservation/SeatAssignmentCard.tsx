@@ -7,6 +7,8 @@ import {
   TransformedAssignment,
   PassengerType,
 } from "@/types/reservation/passengerSelection";
+import { seatCategoryOptions } from "@/types/seatPurchase";
+import { formatCurrency } from "@/utils/format";
 
 type CardType = "flight" | "transfer";
 
@@ -66,16 +68,27 @@ const AssignmentRow = ({
 }: {
   assignment: TransformedAssignment;
 }) => (
-  <div className="flex justify-between items-center text-sm">
+  <div className="flex justify-between gap-6 items-center text-sm py-2 border-b border-gray-200 last:border-b-0">
     <div className="flex items-center gap-2">
       <PassengerIcon type={assignment.passengerType} />
       <span>{assignment.passengerLabel}</span>
     </div>
     <div className="flex items-center gap-4">
-      <span className="text-gray-500">
-        {assignment.seatClass} / {assignment.category}
+      <div className="border-l border-gray-300 pl-4">
+        <div className="text-xs text-gray-400">Classe</div>
+        <span className="text-gray-500">{assignment.seatClass}</span>
+      </div>
+      <div className="border-l border-gray-300 pl-4">
+        <div className="text-xs text-gray-400">Catégorie</div>
+        <span className="text-gray-500">
+          {seatCategoryOptions.find(
+            (category) => category.value === assignment.category
+          )?.label || assignment.category}
+        </span>
+      </div>
+      <span className="font-medium border-l border-gray-300 pl-4">
+        {formatCurrency(assignment.price)}
       </span>
-      <span className="font-medium">{assignment.price} EUR</span>
     </div>
   </div>
 );
@@ -92,9 +105,9 @@ export const SeatAssignmentCard = ({
   const cardStyle = CARD_STYLES[type];
 
   return (
-    <div className="border rounded p-3 bg-gray-50">
+    <div className="border rounded p-3 bg-gray-50 flex flex-col justify-between">
       {/* En-tête avec infos du trajet */}
-      <div className="flex justify-between items-center mb-2">
+      <div className="flex justify-between items-center mb-2 pb-2 border-b border-gray-300">
         <div className="flex items-center gap-2 flex-wrap">
           <TransportIcon type={type} direction={direction} />
 
@@ -113,14 +126,14 @@ export const SeatAssignmentCard = ({
 
           {/* Date de départ */}
           {flightInfo.departureDate && (
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-gray-500 border-l border-gray-300 pl-2 ml-2">
               {formatDate(new Date(flightInfo.departureDate), "d MMM yyyy")}
             </span>
           )}
 
           {/* Badge direction Aller/Retour */}
           <span
-            className={`px-2 py-0.5 rounded text-xs ${
+            className={`px-2 py-0.5 rounded text-xs ml-2 ${
               direction === "aller"
                 ? "bg-blue-100 text-blue-700"
                 : "bg-orange-100 text-orange-700"
@@ -129,19 +142,22 @@ export const SeatAssignmentCard = ({
             {direction === "aller" ? "Aller" : "Retour"}
           </span>
         </div>
-
-        {/* Prix total */}
-        <span className="font-semibold">{totalPrice} EUR</span>
       </div>
 
       {/* Liste des passagers assignés */}
-      <div className="space-y-1 pl-6">
+      <div className="pl-6 mb-3">
         {assignments.map((assignment, index) => (
           <AssignmentRow
             key={`${assignment.passengerType}-${assignment.passengerIndex}-${index}`}
             assignment={assignment}
           />
         ))}
+      </div>
+
+      {/* Prix total en bas */}
+      <div className="border-t pt-2 mt-2 flex justify-between items-center">
+        <span className="text-sm font-medium text-gray-700">Total</span>
+        <span className="font-semibold">{formatCurrency(totalPrice)}</span>
       </div>
     </div>
   );
