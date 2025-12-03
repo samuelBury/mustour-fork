@@ -155,6 +155,20 @@ export const removeFlightFromQuoteAction = withAuth(
 );
 
 /**
+ * Met à jour les notes d'un vol
+ */
+export const updateFlightNotesAction = withAuth(
+  async (organizationId: string, quotedFlightId: string, notes: string) => {
+    return productSelectionService.updateFlightNotes(
+      quotedFlightId,
+      notes,
+      organizationId
+    );
+  },
+  "Erreur lors de la mise à jour des notes du vol"
+);
+
+/**
  * Ajoute un transfert à un devis
  */
 export const addTransferToQuoteAction = withAuth(
@@ -177,6 +191,20 @@ export const removeTransferFromQuoteAction = withAuth(
     return null;
   },
   "Erreur lors de la suppression du transfert"
+);
+
+/**
+ * Met à jour les notes d'un transfert
+ */
+export const updateTransferNotesAction = withAuth(
+  async (organizationId: string, quotedTransferId: string, notes: string) => {
+    return productSelectionService.updateTransferNotes(
+      quotedTransferId,
+      notes,
+      organizationId
+    );
+  },
+  "Erreur lors de la mise à jour des notes du transfert"
 );
 
 /**

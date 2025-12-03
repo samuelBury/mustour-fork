@@ -2,9 +2,11 @@ import {
   addFlightToQuote,
   updateQuotedFlight,
   removeFlightFromQuote,
+  updateFlightNotes,
   addTransferToQuote,
   updateQuotedTransfer,
   removeTransferFromQuote,
+  updateTransferNotes,
   addAccommodationToQuote,
   updateQuotedAccommodation,
   removeAccommodationFromQuote,
@@ -99,6 +101,17 @@ export const productSelectionService = {
     await calculateAndUpdateQuoteTotalPrice(quoteId, organizationId);
   },
 
+  /**
+   * Met à jour les notes d'un vol
+   */
+  async updateFlightNotes(
+    quotedFlightId: string,
+    notes: string,
+    organizationId: string
+  ): Promise<QuotedFlight> {
+    return updateFlightNotes(quotedFlightId, notes, organizationId);
+  },
+
   // ============================================
   // TRANSFER MANAGEMENT
   // ============================================
@@ -174,6 +187,17 @@ export const productSelectionService = {
 
     // Recalculer le prix total
     await calculateAndUpdateQuoteTotalPrice(quoteId, organizationId);
+  },
+
+  /**
+   * Met à jour les notes d'un transfert
+   */
+  async updateTransferNotes(
+    quotedTransferId: string,
+    notes: string,
+    organizationId: string
+  ): Promise<QuotedTransfer> {
+    return updateTransferNotes(quotedTransferId, notes, organizationId);
   },
 
   // ============================================

@@ -30,6 +30,8 @@ export interface FlightPassengerSelection {
   departureCity?: string;
   arrivalCity?: string;
   departureDate?: string;
+  // Notes pour ce vol/transfert (avec passagers tagués)
+  notes?: string;
 }
 
 export interface ReservationSelections {

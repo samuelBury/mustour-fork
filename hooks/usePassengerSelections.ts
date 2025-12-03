@@ -188,6 +188,36 @@ export const usePassengerSelections = () => {
     [selections.flights]
   );
 
+  // Update notes for a flight selection
+  const updateFlightNotes = useCallback(
+    (flightId: string, direction: "aller" | "retour", notes: string) => {
+      setSelections((prev) => ({
+        ...prev,
+        flights: prev.flights.map((f) =>
+          f.flightId === flightId && f.direction === direction
+            ? { ...f, notes }
+            : f
+        ),
+      }));
+    },
+    []
+  );
+
+  // Update notes for a transfer selection
+  const updateTransferNotes = useCallback(
+    (transferId: string, direction: "aller" | "retour", notes: string) => {
+      setSelections((prev) => ({
+        ...prev,
+        transfers: prev.transfers.map((t) =>
+          t.flightId === transferId && t.direction === direction
+            ? { ...t, notes }
+            : t
+        ),
+      }));
+    },
+    []
+  );
+
   return {
     selections,
     setSelections,
@@ -204,6 +234,8 @@ export const usePassengerSelections = () => {
     isPassengerAssignedToOtherFlight,
     getAssignedPassengersForDirection,
     getPassengersAssignedToOtherFlights,
+    updateFlightNotes,
+    updateTransferNotes,
   };
 };
 

@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useReservationQuotes, useQuoteDetails } from "@/hooks/useQuote";
 import Button from "@/components/Button";
+import { ProductNoteEditor } from "@/components/Quote/ProductNoteEditor";
+import { useProductNotes } from "@/hooks/useProductNotes";
 import { QuoteStatus } from "@prisma/client";
 import type { QuotedFlight, QuotedTransfer, Prisma } from "@prisma/client";
 import type {
@@ -11,6 +13,7 @@ import type {
   QuotePassengerAssignment,
   QuoteWithProducts,
 } from "@/types/quote";
+import type { PassengerInfo } from "@/types/reservation/passengerSelection";
 import {
   FileText,
   Copy,
@@ -25,6 +28,7 @@ import {
   Mail,
   Phone,
   User,
+  StickyNote,
 } from "lucide-react";
 
 interface QuoteListProps {
@@ -107,9 +111,27 @@ const formatShortDate = (dateStr: string): string => {
 // COMPACT LINE COMPONENTS
 // ============================================
 
-const FlightLine = ({ flight }: { flight: QuotedFlight }) => {
+interface FlightLineProps {
+  flight: QuotedFlight;
+  allPassengers: PassengerInfo[];
+  onNotesUpdated?: () => void;
+}
+
+const FlightLine = ({
+  flight,
+  allPassengers,
+  onNotesUpdated,
+}: FlightLineProps) => {
+  const [showNoteEditor, setShowNoteEditor] = useState(false);
   const flightData = parseFlightData(flight.flightData);
   const passengers = parsePassengerAssignments(flight.selectedSeats);
+
+  const { updateNotes, isUpdating } = useProductNotes({
+    productId: flight.id,
+    productType: "flight",
+    initialNotes: flight.notes,
+    onSuccess: onNotesUpdated,
+  });
 
   if (!flightData) return null;
 
@@ -125,6 +147,15 @@ const FlightLine = ({ flight }: { flight: QuotedFlight }) => {
           {formatShortDate(flightData.departureDate)}
           {flightData.departureTime && ` ${flightData.departureTime}`}
         </span>
+        <Button
+          onClick={() => setShowNoteEditor(!showNoteEditor)}
+          variant="transparent"
+          size="sm"
+          icon={StickyNote}
+          className={`p-1 ${flight.notes ? "text-blue-600" : "text-gray-400"}`}
+          iconClassName="w-4 h-4"
+          title={flight.notes ? "Modifier la note" : "Ajouter une note"}
+        />
         <span className="ml-auto font-medium">{formatPrice(flight.price)}</span>
       </div>
       {passengers.length > 0 && (
@@ -137,13 +168,49 @@ const FlightLine = ({ flight }: { flight: QuotedFlight }) => {
           ))}
         </div>
       )}
+      {/* Note display when collapsed */}
+      {flight.notes && !showNoteEditor && (
+        <div className="ml-6 mt-1 text-xs text-gray-500 italic">
+          Note: {flight.notes}
+        </div>
+      )}
+      {/* Note editor */}
+      {showNoteEditor && (
+        <div className="ml-6 mt-2">
+          <ProductNoteEditor
+            notes={flight.notes || ""}
+            passengers={allPassengers}
+            onSave={updateNotes}
+            isLoading={isUpdating}
+            placeholder="Ajouter une note pour ce vol..."
+          />
+        </div>
+      )}
     </div>
   );
 };
 
-const TransferLine = ({ transfer }: { transfer: QuotedTransfer }) => {
+interface TransferLineProps {
+  transfer: QuotedTransfer;
+  allPassengers: PassengerInfo[];
+  onNotesUpdated?: () => void;
+}
+
+const TransferLine = ({
+  transfer,
+  allPassengers,
+  onNotesUpdated,
+}: TransferLineProps) => {
+  const [showNoteEditor, setShowNoteEditor] = useState(false);
   const transferData = parseTransferData(transfer.transferData);
   const passengers = parsePassengerAssignments(transfer.selectedSeats);
+
+  const { updateNotes, isUpdating } = useProductNotes({
+    productId: transfer.id,
+    productType: "transfer",
+    initialNotes: transfer.notes,
+    onSuccess: onNotesUpdated,
+  });
 
   if (!transferData) return null;
 
@@ -158,6 +225,17 @@ const TransferLine = ({ transfer }: { transfer: QuotedTransfer }) => {
           {formatShortDate(transferData.departureDate)}
           {transferData.departureTime && ` ${transferData.departureTime}`}
         </span>
+        <Button
+          onClick={() => setShowNoteEditor(!showNoteEditor)}
+          variant="transparent"
+          size="sm"
+          icon={StickyNote}
+          className={`p-1 ${
+            transfer.notes ? "text-blue-600" : "text-gray-400"
+          }`}
+          iconClassName="w-4 h-4"
+          title={transfer.notes ? "Modifier la note" : "Ajouter une note"}
+        />
         <span className="ml-auto font-medium">
           {formatPrice(transfer.price)}
         </span>
@@ -170,6 +248,24 @@ const TransferLine = ({ transfer }: { transfer: QuotedTransfer }) => {
               {formatPrice(p.price)}
             </span>
           ))}
+        </div>
+      )}
+      {/* Note display when collapsed */}
+      {transfer.notes && !showNoteEditor && (
+        <div className="ml-6 mt-1 text-xs text-gray-500 italic">
+          Note: {transfer.notes}
+        </div>
+      )}
+      {/* Note editor */}
+      {showNoteEditor && (
+        <div className="ml-6 mt-2">
+          <ProductNoteEditor
+            notes={transfer.notes || ""}
+            passengers={allPassengers}
+            onSave={updateNotes}
+            isLoading={isUpdating}
+            placeholder="Ajouter une note pour ce transfert..."
+          />
         </div>
       )}
     </div>
@@ -291,7 +387,12 @@ const QuoteDetailsSection = ({
   quoteId: string;
   notes?: string | null;
 }) => {
-  const { quote, isLoading } = useQuoteDetails(quoteId);
+  const { quote, isLoading, mutate } = useQuoteDetails(quoteId);
+
+  // Callback pour rafraichir les donnees apres modification des notes
+  const handleNotesUpdated = useCallback(() => {
+    mutate();
+  }, [mutate]);
 
   if (isLoading) {
     return (
@@ -309,6 +410,26 @@ const QuoteDetailsSection = ({
       </div>
     );
   }
+
+  // Extraire tous les passagers uniques pour les passer aux composants de notes
+  const allPassengersMap = new Map<string, PassengerInfo>();
+  quote.quotedFlights.forEach((flight) => {
+    const passengers = parsePassengerAssignments(flight.selectedSeats);
+    passengers.forEach((p) => {
+      const key = `${p.passengerType}-${p.passengerIndex}`;
+      if (!allPassengersMap.has(key)) {
+        allPassengersMap.set(key, {
+          type: p.passengerType,
+          index: p.passengerIndex,
+          label: `${p.passengerType} ${p.passengerIndex + 1}`,
+          firstName: p.firstName,
+          lastName: p.lastName,
+          age: p.age,
+        });
+      }
+    });
+  });
+  const allPassengers = Array.from(allPassengersMap.values());
 
   const flightsAller = quote.quotedFlights.filter(
     (f) => f.direction === "aller"
@@ -349,14 +470,26 @@ const QuoteDetailsSection = ({
           </div>
           <div className="divide-y divide-gray-100">
             {flightsAller.map((f) => (
-              <FlightLine key={f.id} flight={f} />
+              <FlightLine
+                key={f.id}
+                flight={f}
+                allPassengers={allPassengers}
+                onNotesUpdated={handleNotesUpdated}
+              />
             ))}
-            <div className="ml-4">
-              {<span className="text-gray-500">Transferts</span>}
-              {transfersAller.map((t) => (
-                <TransferLine key={t.id} transfer={t} />
-              ))}
-            </div>
+            {transfersAller.length > 0 && (
+              <div className="ml-4">
+                <span className="text-gray-500 text-xs">Transferts</span>
+                {transfersAller.map((t) => (
+                  <TransferLine
+                    key={t.id}
+                    transfer={t}
+                    allPassengers={allPassengers}
+                    onNotesUpdated={handleNotesUpdated}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -369,10 +502,20 @@ const QuoteDetailsSection = ({
           </div>
           <div className="divide-y divide-gray-100">
             {flightsRetour.map((f) => (
-              <FlightLine key={f.id} flight={f} />
+              <FlightLine
+                key={f.id}
+                flight={f}
+                allPassengers={allPassengers}
+                onNotesUpdated={handleNotesUpdated}
+              />
             ))}
             {transfersRetour.map((t) => (
-              <TransferLine key={t.id} transfer={t} />
+              <TransferLine
+                key={t.id}
+                transfer={t}
+                allPassengers={allPassengers}
+                onNotesUpdated={handleNotesUpdated}
+              />
             ))}
           </div>
         </div>
@@ -382,10 +525,20 @@ const QuoteDetailsSection = ({
       {(flightsOther.length > 0 || transfersOther.length > 0) && (
         <div className="divide-y divide-gray-100">
           {flightsOther.map((f) => (
-            <FlightLine key={f.id} flight={f} />
+            <FlightLine
+              key={f.id}
+              flight={f}
+              allPassengers={allPassengers}
+              onNotesUpdated={handleNotesUpdated}
+            />
           ))}
           {transfersOther.map((t) => (
-            <TransferLine key={t.id} transfer={t} />
+            <TransferLine
+              key={t.id}
+              transfer={t}
+              allPassengers={allPassengers}
+              onNotesUpdated={handleNotesUpdated}
+            />
           ))}
         </div>
       )}

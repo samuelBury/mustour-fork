@@ -14,6 +14,7 @@ import {
   PassengerSeatAssignment,
 } from "@/types/reservation/passengerSelection";
 import Button from "@/components/Button";
+import { ProductNoteEditor } from "@/components/Quote/ProductNoteEditor";
 
 // Helper: normalise la direction (ALLER/RETOUR -> aller/retour)
 const normalizeDirection = (direction: string): "aller" | "retour" =>
@@ -73,6 +74,14 @@ export const ExpandedFlightContent = ({
     Record<string, PendingSelection>
   >({});
 
+  // État pour les notes (vol et transferts)
+  const [flightNotes, setFlightNotes] = useState<string>(
+    currentFlightSelection?.notes || ""
+  );
+  const [transferNotes, setTransferNotes] = useState<Record<string, string>>(
+    {}
+  );
+
   // Filtrer les transferts avec prix
   const linkedTransfersWithPrices = linkedTransfers.filter(
     (transfer) => transfer.prices && transfer.prices.length > 0
@@ -121,6 +130,7 @@ export const ExpandedFlightContent = ({
             departureCity: flight.departureCity,
             arrivalCity: flight.arrivalCity,
             departureDate: flight.departureDate,
+            notes: flightNotes || undefined,
           }
         : null;
 
@@ -138,6 +148,7 @@ export const ExpandedFlightContent = ({
           departureCity: transfer.departureCity,
           arrivalCity: transfer.arrivalCity,
           departureDate: new Date(transfer.departureDate).toISOString(),
+          notes: transferNotes[transfer.id] || undefined,
         });
       }
     });
@@ -150,6 +161,8 @@ export const ExpandedFlightContent = ({
     linkedTransfersWithPrices,
     flight,
     flightSnapshot,
+    flightNotes,
+    transferNotes,
     onConfirmAll,
     onClose,
   ]);
@@ -174,6 +187,17 @@ export const ExpandedFlightContent = ({
         hideConfirmButton={true}
         onAssignmentsChange={handleFlightAssignmentsChange}
       />
+
+      {/* Notes pour le vol */}
+      <div className="w-fit">
+        <ProductNoteEditor
+          notes={flightNotes}
+          passengers={passengers}
+          onChange={setFlightNotes}
+          hideSaveButton={true}
+          placeholder="Ajouter une note pour ce vol..."
+        />
+      </div>
 
       {/* Section des transferts liés */}
       {linkedTransfersWithPrices.length > 0 && (
@@ -241,6 +265,26 @@ export const ExpandedFlightContent = ({
                       transfer.id
                     )}
                   />
+
+                  {/* Notes pour le transfert */}
+                  <div className="mt-3 w-fit">
+                    <ProductNoteEditor
+                      notes={
+                        transferNotes[transfer.id] ||
+                        transferSelection?.notes ||
+                        ""
+                      }
+                      passengers={passengers}
+                      onChange={(notes) => {
+                        setTransferNotes((prev) => ({
+                          ...prev,
+                          [transfer.id]: notes,
+                        }));
+                      }}
+                      hideSaveButton={true}
+                      placeholder="Ajouter une note pour ce transfert..."
+                    />
+                  </div>
                 </div>
               );
             })}

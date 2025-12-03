@@ -178,12 +178,14 @@ export interface AddFlightInput {
   agreedPrice: number;
   direction?: "aller" | "retour";
   order: number;
+  notes?: string;
 }
 
 export interface UpdateFlightInput {
   passengerAssignments?: QuotePassengerAssignment[];
   agreedPrice?: number;
   order?: number;
+  notes?: string;
 }
 
 // Transfer Management
@@ -195,12 +197,21 @@ export interface AddTransferInput {
   agreedPrice: number;
   direction?: "aller" | "retour";
   order: number;
+  notes?: string;
 }
 
 export interface UpdateTransferInput {
   passengerAssignments?: QuotePassengerAssignment[];
   agreedPrice?: number;
   order?: number;
+  notes?: string;
+}
+
+// Notes Management
+export interface UpdateProductNotesInput {
+  productId: string;
+  productType: "flight" | "transfer";
+  notes: string;
 }
 
 // Accommodation Management

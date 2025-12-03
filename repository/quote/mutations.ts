@@ -85,6 +85,7 @@ interface CreateQuoteWithProductsInput {
     direction?: "aller" | "retour";
     order: number;
     tripFlightId?: string;
+    notes?: string;
   }>;
   quotedTransfers: Array<{
     transferSnapshot: TransferSnapshot;
@@ -94,6 +95,7 @@ interface CreateQuoteWithProductsInput {
     order: number;
     tripTransferId?: string;
     linkedFlightId?: string;
+    notes?: string;
   }>;
 }
 
@@ -144,6 +146,7 @@ export const createQuoteWithProducts = async (
             price: flight.agreedPrice,
             direction: flight.direction,
             order: flight.order,
+            notes: flight.notes,
           },
         })
       )
@@ -164,6 +167,7 @@ export const createQuoteWithProducts = async (
             linkedFlightId: transfer.linkedFlightId,
             price: transfer.agreedPrice,
             order: transfer.order,
+            notes: transfer.notes,
           },
         })
       )
@@ -492,6 +496,33 @@ export const removeFlightFromQuote = async (
   });
 };
 
+/**
+ * Met à jour les notes d'un vol quoté
+ * @param quotedFlightId - ID du vol quoté
+ * @param notes - Nouvelles notes
+ * @param organizationId - ID de l'organisation
+ * @returns Le vol mis à jour
+ */
+export const updateFlightNotes = async (
+  quotedFlightId: string,
+  notes: string,
+  organizationId: string
+) => {
+  return db.quotedFlight.update({
+    where: {
+      id: quotedFlightId,
+      quote: {
+        reservation: {
+          organizationId,
+        },
+      },
+    },
+    data: {
+      notes,
+    },
+  });
+};
+
 // ============================================
 // C. GESTION DES TRANSFERTS
 // ============================================
@@ -568,6 +599,33 @@ export const removeTransferFromQuote = async (
           organizationId,
         },
       },
+    },
+  });
+};
+
+/**
+ * Met à jour les notes d'un transfert quoté
+ * @param quotedTransferId - ID du transfert quoté
+ * @param notes - Nouvelles notes
+ * @param organizationId - ID de l'organisation
+ * @returns Le transfert mis à jour
+ */
+export const updateTransferNotes = async (
+  quotedTransferId: string,
+  notes: string,
+  organizationId: string
+) => {
+  return db.quotedTransfer.update({
+    where: {
+      id: quotedTransferId,
+      quote: {
+        reservation: {
+          organizationId,
+        },
+      },
+    },
+    data: {
+      notes,
     },
   });
 };

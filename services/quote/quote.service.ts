@@ -212,6 +212,7 @@ export const quoteService = {
         agreedPrice: selection.totalPrice,
         direction: selection.direction,
         order: index,
+        notes: selection.notes,
       })
     );
 
@@ -226,6 +227,7 @@ export const quoteService = {
         agreedPrice: selection.totalPrice,
         direction: selection.direction,
         order: index,
+        notes: selection.notes,
       })
     );
 
