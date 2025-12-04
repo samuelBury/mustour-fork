@@ -46,6 +46,7 @@ export interface PassengerInfo {
   age?: number;
   firstName?: string;
   lastName?: string;
+  civility?: "Monsieur" | "Madame";
 }
 
 export interface PassengerSelectionPanelProps {
@@ -139,6 +140,7 @@ export interface PassengerDataInput {
     age?: number;
     firstName?: string;
     lastName?: string;
+    civility?: "Monsieur" | "Madame";
   }>;
 }
 
@@ -155,8 +157,10 @@ const getPassengerLabel = (
   type: "adult" | "child" | "baby",
   index: number,
   firstName?: string,
-  lastName?: string
+  lastName?: string,
+  civility?: "Monsieur" | "Madame"
 ): string => {
+  // Priority 1: Full name if available
   if (firstName && lastName) {
     return `${firstName} ${lastName}`;
   }
@@ -166,6 +170,11 @@ const getPassengerLabel = (
   if (lastName) {
     return lastName;
   }
+  // Priority 2: Civility if no name
+  if (civility) {
+    return civility === "Monsieur" ? "Mr" : "Mme";
+  }
+  // Fallback: Generic label
   const typeLabels = { adult: "Adulte", child: "Enfant", baby: "Bebe" };
   return `${typeLabels[type]} ${index + 1}`;
 };
@@ -193,11 +202,13 @@ export const createPassengerInfoList = (
           passenger.type,
           index,
           passenger.firstName,
-          passenger.lastName
+          passenger.lastName,
+          passenger.civility
         ),
         age: passenger.age,
         firstName: passenger.firstName,
         lastName: passenger.lastName,
+        civility: passenger.civility,
       };
     });
   }

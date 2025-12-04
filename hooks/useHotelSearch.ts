@@ -44,6 +44,7 @@ const convertToPassengersWithId = (
       age: passenger.age,
       firstName: passenger.firstName,
       lastName: passenger.lastName,
+      civility: passenger.civility,
     };
   });
 };

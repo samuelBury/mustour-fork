@@ -149,6 +149,7 @@ export const useReservation = ({
     age: p.age,
     firstName: p.firstName,
     lastName: p.lastName,
+    civility: p.civility,
   }));
   const passengerData: PassengerData = {
     passengers,

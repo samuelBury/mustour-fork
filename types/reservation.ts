@@ -10,6 +10,7 @@ export interface Passenger {
   age?: number; // Required for children/babies
   firstName?: string; // Optional
   lastName?: string; // Optional
+  civility?: "Monsieur" | "Madame"; // Optional
 }
 
 export interface PassengerData {
@@ -31,6 +32,7 @@ export const passengerSchema = z.object({
   age: z.number().min(0).optional(),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
+  civility: z.enum(["Monsieur", "Madame"]).optional(),
 });
 
 // New passenger data schema

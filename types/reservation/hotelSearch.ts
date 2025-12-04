@@ -207,6 +207,7 @@ export interface PassengerWithId {
   age?: number;
   firstName?: string;
   lastName?: string;
+  civility?: "Monsieur" | "Madame";
 }
 
 // Helper function to generate passenger ID
@@ -218,9 +219,15 @@ export const getPassengerLabel = (
   passenger: PassengerWithId,
   typeIndex: number
 ): string => {
+  // Priority 1: Full name if available
   if (passenger.firstName || passenger.lastName) {
     return `${passenger.firstName || ""} ${passenger.lastName || ""}`.trim();
   }
+  // Priority 2: Civility if no name
+  if (passenger.civility) {
+    return passenger.civility === "Monsieur" ? "Mr" : "Mme";
+  }
+  // Fallback: Generic label
   const typeLabels: Record<string, string> = {
     adult: "Adulte",
     child: "Enfant",

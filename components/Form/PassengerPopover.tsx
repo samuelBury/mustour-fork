@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Users, ChevronDown, Baby, User } from "lucide-react";
+import { Users, ChevronDown, Baby } from "lucide-react";
 import Input from "@/components/Form/Input";
 import LabelBlock from "@/components/Form/LabelBlock";
 import { useClickOutside } from "@/hooks/useClickOutside";
@@ -126,6 +126,12 @@ const PassengerPopover = ({
       updatePassenger(type, index, field, e.target.value || undefined);
     };
 
+  const handleCivilityChange =
+    (type: Passenger["type"], index: number) =>
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      updatePassenger(type, index, "civility", e.target.value || undefined);
+    };
+
   const getSummary = () => {
     const parts = [];
     if (adultsCount > 0)
@@ -146,7 +152,16 @@ const PassengerPopover = ({
     labelBgClass: string
   ) => (
     <div className={`${bgClass} p-2 rounded-md border mt-1`}>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-[auto_1fr_1fr] gap-2">
+        <select
+          value={passenger.civility || ""}
+          onChange={handleCivilityChange(type, index)}
+          className="w-[80px] px-2 py-1 border border-slate-300 rounded-md text-sm bg-white"
+        >
+          <option value="">Civilité</option>
+          <option value="Monsieur">Monsieur</option>
+          <option value="Madame">Madame</option>
+        </select>
         <LabelBlock
           label="Prénom"
           className={{
