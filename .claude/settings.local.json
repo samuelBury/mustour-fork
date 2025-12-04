@@ -11,7 +11,8 @@
       "Bash(xargs -I {} cp {} /tmp/company-mockup.png)",
       "Bash(mkdir:*)",
       "Bash(npx tsc:*)",
-      "Bash(yarn build:*)"
+      "Bash(yarn build:*)",
+      "Bash(grep:*)"
     ],
     "deny": [],
     "ask": []
