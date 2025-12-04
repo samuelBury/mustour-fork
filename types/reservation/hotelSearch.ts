@@ -193,3 +193,38 @@ export interface HotelSearchResponse {
   count?: number;
   error?: string;
 }
+
+// Room passenger assignment for manual selection
+export interface RoomPassengerAssignment {
+  roomType: string;
+  assignedPassengerIds: string[]; // IDs of passengers assigned to this room
+}
+
+// Passenger with unique ID for tracking assignments
+export interface PassengerWithId {
+  id: string; // Format: "adult-0", "child-1", "baby-0"
+  type: "adult" | "child" | "baby";
+  age?: number;
+  firstName?: string;
+  lastName?: string;
+}
+
+// Helper function to generate passenger ID
+export const getPassengerId = (type: string, index: number): string =>
+  `${type}-${index}`;
+
+// Helper function to get passenger display label
+export const getPassengerLabel = (
+  passenger: PassengerWithId,
+  typeIndex: number
+): string => {
+  if (passenger.firstName || passenger.lastName) {
+    return `${passenger.firstName || ""} ${passenger.lastName || ""}`.trim();
+  }
+  const typeLabels: Record<string, string> = {
+    adult: "Adulte",
+    child: "Enfant",
+    baby: "Bébé",
+  };
+  return `${typeLabels[passenger.type] || passenger.type} ${typeIndex + 1}`;
+};
