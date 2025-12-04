@@ -160,10 +160,18 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
                   value={controllerField.value || ""}
                   onChange={controllerField.onChange}
                   options={options}
-                  className={field.className?.select}
+                  className={
+                field.name === "country" || field.name === "nationality"
+                  ? `max-w-[65%] mr-1 ${field.className?.select || ""}`  
+                  : field.className?.select
+              }
+                  
+              
+
                 />
                 {(field.name === "country" || field.name === "nationality") &&
                   controllerField.value && (
+                    
                     <Flag country={controllerField.value} />
                   )}
               </>
