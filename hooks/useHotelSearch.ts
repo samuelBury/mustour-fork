@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -6,31 +6,107 @@ import {
   HotelRoomConfig,
   hotelSearchSchema,
   HotelSearchResponse,
+  RoomPassengerAssignment,
+  PassengerWithId,
+  getPassengerId,
 } from "@/types/reservation/hotelSearch";
+import { Passenger } from "@/types/reservation";
+
+// Default room configuration (outside hook to avoid recreation on each render)
+const DEFAULT_ROOM: HotelRoomConfig = {
+  roomType: "2-Standard",
+  adults: 1,
+  childrens: 0,
+  childrenAges: [],
+  babies: 0,
+  babiesAges: [],
+};
 
 interface UseHotelSearchProps {
   initialData?: HotelSearchFormData;
   onSearchDataChange?: (data: HotelSearchFormData) => void;
+  passengers?: Passenger[];
 }
+
+// Convert Passenger[] to PassengerWithId[] with unique IDs
+const convertToPassengersWithId = (
+  passengers: Passenger[]
+): PassengerWithId[] => {
+  const typeCounters: Record<string, number> = { adult: 0, child: 0, baby: 0 };
+
+  return passengers.map((passenger) => {
+    const typeIndex = typeCounters[passenger.type] || 0;
+    typeCounters[passenger.type] = typeIndex + 1;
+
+    return {
+      id: getPassengerId(passenger.type, typeIndex),
+      type: passenger.type,
+      age: passenger.age,
+      firstName: passenger.firstName,
+      lastName: passenger.lastName,
+    };
+  });
+};
+
+// Convert room assignments to HotelRoomConfig[] for API
+const buildRoomsFromAssignments = (
+  assignments: RoomPassengerAssignment[],
+  allPassengers: PassengerWithId[]
+): HotelRoomConfig[] => {
+  return assignments
+    .filter((assignment) => assignment.assignedPassengerIds.length > 0)
+    .map((assignment) => {
+      const assignedPassengers = allPassengers.filter((p) =>
+        assignment.assignedPassengerIds.includes(p.id)
+      );
+
+      const adults = assignedPassengers.filter((p) => p.type === "adult");
+      const children = assignedPassengers.filter((p) => p.type === "child");
+      const babies = assignedPassengers.filter((p) => p.type === "baby");
+
+      return {
+        roomType: assignment.roomType,
+        adults: adults.length,
+        childrens: children.length,
+        childrenAges: children.map((c) => c.age || 0),
+        babies: babies.length,
+        babiesAges: babies.map((b) => b.age || 0),
+      };
+    });
+};
 
 export const useHotelSearch = ({
   initialData,
   onSearchDataChange,
+  passengers = [],
 }: UseHotelSearchProps = {}) => {
   const [searchResults, setSearchResults] =
     useState<HotelSearchResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const defaultRoom: HotelRoomConfig = {
-    roomType: "2-Standard",
-    adults: 1,
-    childrens: 0,
-    childrenAges: [],
-    babies: 0,
-    babiesAges: [],
-  };
+
+  // Room assignments state (replaces direct rooms management)
+  const [roomAssignments, setRoomAssignments] = useState<
+    RoomPassengerAssignment[]
+  >([
+    {
+      roomType: "2-Standard",
+      assignedPassengerIds: [],
+    },
+  ]);
+
+  // Convert passengers to PassengerWithId
+  const passengersWithId = useMemo(
+    () => convertToPassengersWithId(passengers),
+    [passengers]
+  );
+
+  // Build rooms from assignments for form/API
+  const rooms = useMemo(
+    () => buildRoomsFromAssignments(roomAssignments, passengersWithId),
+    [roomAssignments, passengersWithId]
+  );
 
   const {
-    register,
     handleSubmit,
     watch,
     setValue,
@@ -41,9 +117,8 @@ export const useHotelSearch = ({
     defaultValues: initialData
       ? {
           ...initialData,
-          // Ensure at least one room exists
           rooms:
-            initialData.rooms.length > 0 ? initialData.rooms : [defaultRoom],
+            initialData.rooms.length > 0 ? initialData.rooms : [DEFAULT_ROOM],
         }
       : {
           hotelName: "",
@@ -52,7 +127,7 @@ export const useHotelSearch = ({
           city: "",
           checkInDate: "",
           checkOutDate: "",
-          rooms: [defaultRoom],
+          rooms: [DEFAULT_ROOM],
         },
   });
 
@@ -62,14 +137,21 @@ export const useHotelSearch = ({
   const city = watch("city");
   const checkInDate = watch("checkInDate");
   const checkOutDate = watch("checkOutDate");
-  const rooms = watch("rooms");
 
-  const notifyChange = () => {
+  const notifyChange = useCallback(() => {
     if (onSearchDataChange) {
       const currentData = getValues();
-      onSearchDataChange(currentData);
+      // Update rooms in the form data from assignments
+      const builtRooms = buildRoomsFromAssignments(
+        roomAssignments,
+        passengersWithId
+      );
+      onSearchDataChange({
+        ...currentData,
+        rooms: builtRooms.length > 0 ? builtRooms : [DEFAULT_ROOM],
+      });
     }
-  };
+  }, [onSearchDataChange, getValues, roomAssignments, passengersWithId]);
 
   const handleHotelNameChange = (value: string) => {
     setValue("hotelName", value, { shouldValidate: true });
@@ -94,7 +176,6 @@ export const useHotelSearch = ({
   const handleCheckInDateChange = (value: string) => {
     setValue("checkInDate", value, { shouldValidate: true });
 
-    // If check-out date is before check-in date, clear it
     const checkOut = getValues("checkOutDate");
     if (checkOut && new Date(checkOut) <= new Date(value)) {
       setValue("checkOutDate", "", { shouldValidate: false });
@@ -107,42 +188,46 @@ export const useHotelSearch = ({
     notifyChange();
   };
 
-  const handleRoomsChange = (newRooms: HotelRoomConfig[]) => {
-    // Ensure each room has valid age arrays
-    const validatedRooms = newRooms.map((room) => ({
-      ...room,
-      childrenAges: room.childrenAges.slice(0, room.childrens),
-      babiesAges: room.babiesAges.slice(0, room.babies),
-    }));
+  // Handle room assignments change
+  const handleAssignmentsChange = useCallback(
+    (newAssignments: RoomPassengerAssignment[]) => {
+      setRoomAssignments(newAssignments);
 
-    setValue("rooms", validatedRooms, { shouldValidate: true });
-    notifyChange();
-  };
+      // Update form rooms from assignments
+      const builtRooms = buildRoomsFromAssignments(
+        newAssignments,
+        passengersWithId
+      );
+      setValue("rooms", builtRooms.length > 0 ? builtRooms : [DEFAULT_ROOM], {
+        shouldValidate: true,
+      });
+
+      notifyChange();
+    },
+    [passengersWithId, setValue, notifyChange]
+  );
 
   const onSubmit = async (data: HotelSearchFormData) => {
     setIsLoading(true);
     try {
+      // Build rooms from current assignments
+      const builtRooms = buildRoomsFromAssignments(
+        roomAssignments,
+        passengersWithId
+      );
+
+      // If no rooms with passengers, use a default
+      const finalRooms = builtRooms.length > 0 ? builtRooms : [DEFAULT_ROOM];
+
       const response = await fetch("/api/reservation/hosting", {
         method: "POST",
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...data,
+          rooms: finalRooms,
+        }),
       });
       const responseData = await response.json();
       console.log("responseData", responseData);
-      // responseData.data?.forEach((hotel: any, hotelIndex: number) => {
-      //   console.log(`\n=== Hotel ${hotelIndex + 1}: ${hotel.title} ===`);
-      //   hotel.periods?.forEach((period: any, periodIndex: number) => {
-      //     console.log(`\n  Period ${periodIndex + 1}: ${period.periodName}`);
-      //     period.purchaseDates?.forEach(
-      //       (purchaseDate: any, pdIndex: number) => {
-      //         console.log(`\n    Purchase Date ${pdIndex + 1}:`);
-      //         console.log(
-      //           "    Best Combinations:",
-      //           JSON.stringify(purchaseDate.bestCombinations, null, 2)
-      //         );
-      //       }
-      //     );
-      //   });
-      // });
       setSearchResults(responseData);
     } catch (error) {
       console.error("Error searching hotels:", error);
@@ -152,32 +237,35 @@ export const useHotelSearch = ({
     }
   };
 
-  const getFormData = (): HotelSearchFormData => {
-    return getValues();
-  };
-
   return {
-    register,
-    handleSubmit: handleSubmit(onSubmit),
-    errors,
-    hotelName,
-    rating,
-    country,
-    city,
-    checkInDate,
-    checkOutDate,
-    rooms,
-    handleHotelNameChange,
-    handleRatingChange,
-    handleCountryChange,
-    handleCityChange,
-    handleCheckInDateChange,
-    handleCheckOutDateChange,
-    handleRoomsChange,
-    setValue,
-    getFormData,
-    notifyChange,
+    // Form state (grouped)
+    formValues: {
+      hotelName,
+      rating,
+      country,
+      city,
+      checkInDate,
+      checkOutDate,
+      rooms,
+    },
+    // Form handlers (grouped)
+    handlers: {
+      handleHotelNameChange,
+      handleRatingChange,
+      handleCountryChange,
+      handleCityChange,
+      handleCheckInDateChange,
+      handleCheckOutDateChange,
+      handleAssignmentsChange,
+    },
+    // Room state
+    roomAssignments,
+    passengersWithId,
+    // Search state
     searchResults,
     isLoading,
+    // Form utilities
+    handleSubmit: handleSubmit(onSubmit),
+    errors,
   };
 };

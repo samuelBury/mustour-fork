@@ -8,6 +8,7 @@ import RoomConfigPopover from "@/components/Form/RoomConfigPopover";
 import { useHotelSearch } from "@/hooks/useHotelSearch";
 import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
 import { HotelSelectionData } from "@/types/reservation/hotelSelection";
+import { Passenger } from "@/types/reservation";
 import Button from "@/components/Button";
 import HotelResults from "./HotelResults";
 
@@ -15,34 +16,33 @@ interface HotelSearchBlockProps {
   initialData?: HotelSearchFormData;
   onSearchDataChange?: (data: HotelSearchFormData) => void;
   onAddHotelSelection?: (selection: HotelSelectionData) => void;
+  passengers?: Passenger[];
 }
 
 const HotelSearchBlock = ({
   initialData,
   onSearchDataChange,
   onAddHotelSelection,
+  passengers = [],
 }: HotelSearchBlockProps) => {
   const {
-    register,
-    errors,
-    hotelName,
-    rating,
-    country,
-    city,
-    checkInDate,
-    checkOutDate,
-    rooms,
-    handleHotelNameChange,
-    handleRatingChange,
-    handleCountryChange,
-    handleCityChange,
-    handleCheckInDateChange,
-    handleCheckOutDateChange,
-    handleRoomsChange,
-    handleSubmit,
+    formValues: { hotelName, rating, country, city, checkInDate, checkOutDate },
+    handlers: {
+      handleHotelNameChange,
+      handleRatingChange,
+      handleCountryChange,
+      handleCityChange,
+      handleCheckInDateChange,
+      handleCheckOutDateChange,
+      handleAssignmentsChange,
+    },
+    roomAssignments,
+    passengersWithId,
     searchResults,
     isLoading,
-  } = useHotelSearch({ initialData, onSearchDataChange });
+    handleSubmit,
+    errors,
+  } = useHotelSearch({ initialData, onSearchDataChange, passengers });
   // Calculate minimum date for check-in (today)
   const today = new Date().toISOString().split("T")[0];
 
@@ -184,13 +184,11 @@ const HotelSearchBlock = ({
             </LabelBlock>
           </div>
 
-          {/* Dates - Check-in and Check-out */}
-          <div className="grid grid-cols-2 gap-2"></div>
-
           {/* Room Configuration */}
           <RoomConfigPopover
-            rooms={rooms}
-            onRoomsChange={handleRoomsChange}
+            passengers={passengersWithId}
+            roomAssignments={roomAssignments}
+            onAssignmentsChange={handleAssignmentsChange}
             errors={{
               rooms: errors.rooms?.message,
             }}

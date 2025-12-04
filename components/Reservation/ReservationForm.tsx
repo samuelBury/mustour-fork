@@ -180,6 +180,7 @@ export default function ReservationForm({
           initialData={hotelSearchData || undefined}
           onSearchDataChange={handleHotelSearchDataChange}
           onAddHotelSelection={handleAddHotelSelection}
+          passengers={passengersFromHook}
         />
 
         {hotelSelections.length > 0 && (
