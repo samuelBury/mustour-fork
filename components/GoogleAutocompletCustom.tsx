@@ -1,8 +1,9 @@
 "use client";
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState, useCallback } from "react";
 import { twMerge } from "tailwind-merge";
 import { AddressData } from "@/types/hosting";
 import Input from "@/components/Form/Input";
+
 interface GoogleAddressAutocompleteRefProps {
   onAddressSelected?: (address: AddressData) => void;
   className?: string;
@@ -24,11 +25,43 @@ const GoogleAddressAutocompleteRef = ({
 }: GoogleAddressAutocompleteRefProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
+  const [isGoogleReady, setIsGoogleReady] = useState(false);
 
-  const initAutocomplete = () => {
-    if (disabled || !onAddressSelected) return;
+  // Vérifier si Google Maps Places est prêt
+  useEffect(() => {
+    const checkGoogleMaps = () => {
+      if (
+        window.google &&
+        window.google.maps &&
+        window.google.maps.places?.Autocomplete
+      ) {
+        setIsGoogleReady(true);
+        return true;
+      }
+      return false;
+    };
 
-    if (window.google && inputRef.current) {
+    if (checkGoogleMaps()) return;
+
+    const interval = setInterval(() => {
+      if (checkGoogleMaps()) {
+        clearInterval(interval);
+      }
+    }, 100);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const initAutocomplete = useCallback(() => {
+    if (disabled || !onAddressSelected || !isGoogleReady || !inputRef.current) return;
+
+    // Cleanup avant de recréer
+    if (autocompleteRef.current) {
+      google.maps.event.clearInstanceListeners(autocompleteRef.current);
+      autocompleteRef.current = null;
+    }
+
+    try {
       autocompleteRef.current = new window.google.maps.places.Autocomplete(
         inputRef.current,
         {
@@ -57,7 +90,7 @@ const GoogleAddressAutocompleteRef = ({
         let route = "";
         let region = "";
 
-        place.address_components.forEach((component: any) => {
+        place.address_components.forEach((component: { types: string[]; long_name: string }) => {
           if (component.types.includes("postal_code")) {
             postalCode = component.long_name;
           }
@@ -98,12 +131,23 @@ const GoogleAddressAutocompleteRef = ({
           lng,
         });
       });
+    } catch (error) {
+      console.error("Erreur lors de l'initialisation de l'autocomplete:", error);
     }
-  };
+  }, [disabled, onAddressSelected, isGoogleReady, searchMode, selectedCountry]);
 
   useEffect(() => {
+    if (!isGoogleReady) return;
+
     initAutocomplete();
-  }, [selectedCountry, searchMode, onAddressSelected, disabled]);
+
+    return () => {
+      if (autocompleteRef.current) {
+        google.maps.event.clearInstanceListeners(autocompleteRef.current);
+        autocompleteRef.current = null;
+      }
+    };
+  }, [isGoogleReady, initAutocomplete]);
 
   return (
     <Input
