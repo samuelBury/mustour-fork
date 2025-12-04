@@ -24,7 +24,7 @@ const Select = ({
       {...props}
       style={style}
       className={twMerge(
-        "w-fit font-bold text-black h-full outline-none bg-lightBrown2",
+        "w-full font-bold text-black h-full outline-none bg-lightBrown2",
         className,
         disabled && "opacity-50 cursor-not-allowed"
       )}
