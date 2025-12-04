@@ -293,7 +293,7 @@ const EntityPersonalInformation = <
           )}
         </div>
 
-        <div className="flex-1 flex flex-col gap-4 min-w-[300px]">
+        <div className="flex-1 flex flex-col gap-4 ">
           {fields.showInfo && (
             <InfoBlock
               {...register(registerPrefix("info" as Path<TFormData>))}

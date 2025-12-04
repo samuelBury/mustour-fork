@@ -26,7 +26,7 @@ const InfoBlock: React.FC<InfoBlockProps> = ({ className, ...register }) => {
       <textarea
         {...register}
         className={twMerge(
-          "w-full bg-[#E4E4E4] min-h-[120px] min-w-[300px] lg:min-w-[400px] resize-none focus:outline-none flex-1",
+          "w-full bg-[#E4E4E4] min-h-[120px]   resize-none focus:outline-none flex-1",
           className?.textarea
         )}
       />
