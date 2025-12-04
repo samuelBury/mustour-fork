@@ -74,7 +74,6 @@ const EntityContactInformation = <TFormData extends FieldValues = FieldValues>({
             label={fields.addressLabel || "Adresse"}
             className={classNames}
           >
-            ouech
             <Input
               type="text"
               placeholder={fields.addressLabel || "Adresse"}
