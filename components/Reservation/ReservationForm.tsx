@@ -13,6 +13,7 @@ import FlightSearchBlock from "@/components/Reservation/FlightSearchBlock";
 import HotelSearchBlock from "@/components/Reservation/HotelSearchBlock";
 import SelectedHotelsList from "@/components/Reservation/SelectedHotelsList";
 import ReservationStatusSelector from "@/components/Reservation/ReservationStatusSelector";
+import TripPhotoHeader from "@/components/Reservation/TripPhotoHeader";
 import { Save, ArrowLeft, MapPin, Calendar, FileText } from "lucide-react";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
@@ -142,6 +143,13 @@ export default function ReservationForm({
           Retour
         </Button>
       </div>
+
+      {selectedTrip && (
+        <TripPhotoHeader
+          photo={selectedTrip.photo}
+          tripName={selectedTrip.name}
+        />
+      )}
 
       <form onSubmit={submitReservation}>
         <ReservationStatusSelector
