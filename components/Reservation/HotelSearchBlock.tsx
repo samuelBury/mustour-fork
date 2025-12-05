@@ -6,17 +6,21 @@ import LabelBlock from "@/components/Form/LabelBlock";
 import Input from "@/components/Form/Input";
 import RoomConfigPopover from "@/components/Form/RoomConfigPopover";
 import { useHotelSearch } from "@/hooks/useHotelSearch";
-import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
+import { HotelSearchFormData, ManualHotelSearchResult, ManualRoomSelection } from "@/types/reservation/hotelSearch";
 import { HotelSelectionData } from "@/types/reservation/hotelSelection";
 import { Passenger } from "@/types/reservation";
 import Button from "@/components/Button";
 import HotelResults from "./HotelResults";
+import ManualRoomSearchList from "./ManualRoomSearchList";
 
 interface HotelSearchBlockProps {
   initialData?: HotelSearchFormData;
   onSearchDataChange?: (data: HotelSearchFormData) => void;
   onAddHotelSelection?: (selection: HotelSelectionData) => void;
   passengers?: Passenger[];
+  onManualResultsChange?: (results: Map<number, ManualHotelSearchResult[]>, activeRoomIndex: number | null) => void;
+  manualSelections?: Map<number, ManualRoomSelection>;
+  onManualSelection?: (selection: ManualRoomSelection) => void;
 }
 
 const HotelSearchBlock = ({
@@ -24,6 +28,9 @@ const HotelSearchBlock = ({
   onSearchDataChange,
   onAddHotelSelection,
   passengers = [],
+  onManualResultsChange,
+  manualSelections,
+  onManualSelection,
 }: HotelSearchBlockProps) => {
   const {
     formValues: { hotelName, rating, country, city, checkInDate, checkOutDate },
@@ -40,6 +47,8 @@ const HotelSearchBlock = ({
     passengersWithId,
     searchResults,
     isLoading,
+    isManualMode,
+    handleToggleManualMode,
     handleSubmit,
     errors,
   } = useHotelSearch({ initialData, onSearchDataChange, passengers });
@@ -62,6 +71,40 @@ const HotelSearchBlock = ({
         defaultFolded={false}
       >
         <div className="space-y-4">
+          {/* Toggle Mode Manuel */}
+          <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+            <span className="text-sm font-medium text-slate-700">
+              Mode de recherche
+            </span>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <span
+                className={`text-sm ${
+                  !isManualMode ? "text-slate-800 font-medium" : "text-slate-500"
+                }`}
+              >
+                Auto
+              </span>
+              <div
+                className={`relative w-11 h-6 rounded-full transition-colors ${
+                  isManualMode ? "bg-green-500" : "bg-slate-300"
+                }`}
+                onClick={() => handleToggleManualMode(!isManualMode)}
+              >
+                <div
+                  className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                    isManualMode ? "translate-x-5" : "translate-x-0.5"
+                  }`}
+                />
+              </div>
+              <span
+                className={`text-sm ${
+                  isManualMode ? "text-slate-800 font-medium" : "text-slate-500"
+                }`}
+              >
+                Manuel
+              </span>
+            </label>
+          </div>
           {/* Hotel Name and Rating */}
           <div className="grid grid-cols-3 gap-2">
             <LabelBlock
@@ -193,14 +236,37 @@ const HotelSearchBlock = ({
               rooms: errors.rooms?.message,
             }}
           />
+
+          {/* Manual Mode: Room Search List */}
+          {isManualMode && (
+            <ManualRoomSearchList
+              roomAssignments={roomAssignments}
+              passengers={passengersWithId}
+              searchCriteria={{
+                hotelName,
+                rating,
+                city,
+                country,
+                checkInDate,
+                checkOutDate,
+              }}
+              onResultsChange={onManualResultsChange}
+              selections={manualSelections}
+              onSelection={onManualSelection}
+            />
+          )}
         </div>
-        <Button variant="primary" onClick={handleSubmit}>
-          Rechercher des hôtels
-        </Button>
+
+        {/* Auto Mode: Global Search Button */}
+        {!isManualMode && (
+          <Button variant="primary" onClick={handleSubmit}>
+            Rechercher des hotels
+          </Button>
+        )}
       </BlockTitle>
 
-      {/* Affichage des résultats de recherche */}
-      {searchResults && (
+      {/* Auto Mode: Results */}
+      {!isManualMode && searchResults && (
         <HotelResults
           results={searchResults}
           isLoading={isLoading}

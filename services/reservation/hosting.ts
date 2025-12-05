@@ -242,8 +242,6 @@ export function calculatePriceForGuests(
     allGuests.push({ age, ageUnit: "MONTHS", index: i, category: "baby" });
   }
 
-  console.log("guestDetails", allGuests);
-
   // Match each guest to an age type based on age ranges
   const guestsByAgeType = new Map<
     string,
@@ -256,41 +254,64 @@ export function calculatePriceForGuests(
     category: string;
   }> = [];
 
+  // Si 2- adultes, les enfants/bébés doivent utiliser outsideParentRoom
+  const shouldUseOutsideParentRoom = guestDetails.adults < 2;
+
   for (const guest of allGuests) {
     let matched = false;
 
-    for (const ageType of ageTypesWithPrices) {
-      // Convert ages to same unit for comparison
-      let guestAgeInUnit = guest.age;
-      if (ageType.ageUnit === "MONTHS" && guest.ageUnit === "YEARS") {
-        guestAgeInUnit = guest.age * 12; // Convert years to months
-      } else if (ageType.ageUnit === "YEARS" && guest.ageUnit === "MONTHS") {
-        guestAgeInUnit = guest.age / 12; // Convert months to years
-      }
+    // Si 2+ adultes et guest n'est pas un adulte, chercher d'abord outsideParentRoom
+    if (shouldUseOutsideParentRoom && guest.category !== "adult") {
+      for (const ageType of ageTypesWithPrices) {
+        // Ne considérer que les ageTypes avec outsideParentRoom = true
+        if (!ageType.outsideParentRoom) continue;
 
-      // Check if guest age falls within this age type's range
-      if (
-        guestAgeInUnit >= ageType.minAge &&
-        guestAgeInUnit <= ageType.maxAge
-      ) {
-        console.log(
-          `      ✅ Guest ${guest.category} (âge ${guest.age} ${guest.ageUnit}) → ${ageType.ageTypeName} (${ageType.minAge}-${ageType.maxAge} ${ageType.ageUnit})`
-        );
-
-        if (!guestsByAgeType.has(ageType.ageTypeId)) {
-          guestsByAgeType.set(ageType.ageTypeId, []);
+        // Convert ages to same unit for comparison
+        let guestAgeInUnit = guest.age;
+        if (ageType.ageUnit === "MONTHS" && guest.ageUnit === "YEARS") {
+          guestAgeInUnit = guest.age * 12;
+        } else if (ageType.ageUnit === "YEARS" && guest.ageUnit === "MONTHS") {
+          guestAgeInUnit = guest.age / 12;
         }
-        guestsByAgeType.get(ageType.ageTypeId)!.push(guest);
-        matched = true;
-        break; // Take first matching age type
+
+        if (
+          guestAgeInUnit >= ageType.minAge &&
+          guestAgeInUnit <= ageType.maxAge
+        ) {
+          if (!guestsByAgeType.has(ageType.ageTypeId)) {
+            guestsByAgeType.set(ageType.ageTypeId, []);
+          }
+          guestsByAgeType.get(ageType.ageTypeId)!.push(guest);
+          matched = true;
+          break;
+        }
       }
     }
 
+    // Si pas de match outsideParentRoom ou pas applicable, utiliser la logique normale
     if (!matched) {
-      console.log(
-        `      ⚠️ Aucun type d'âge trouvé pour guest ${guest.category} (âge ${guest.age} ${guest.ageUnit})`
-      );
-      unmatchedGuests.push(guest);
+      for (const ageType of ageTypesWithPrices) {
+        // Convert ages to same unit for comparison
+        let guestAgeInUnit = guest.age;
+        if (ageType.ageUnit === "MONTHS" && guest.ageUnit === "YEARS") {
+          guestAgeInUnit = guest.age * 12; // Convert years to months
+        } else if (ageType.ageUnit === "YEARS" && guest.ageUnit === "MONTHS") {
+          guestAgeInUnit = guest.age / 12; // Convert months to years
+        }
+
+        // Check if guest age falls within this age type's range
+        if (
+          guestAgeInUnit >= ageType.minAge &&
+          guestAgeInUnit <= ageType.maxAge
+        ) {
+          if (!guestsByAgeType.has(ageType.ageTypeId)) {
+            guestsByAgeType.set(ageType.ageTypeId, []);
+          }
+          guestsByAgeType.get(ageType.ageTypeId)!.push(guest);
+          matched = true;
+          break; // Take first matching age type
+        }
+      }
     }
   }
 
@@ -1226,9 +1247,7 @@ export const hotelSearchService = {
 
           if (period.RoomPrice && period.RoomPrice.length > 0) {
             console.log(
-              `\n📋 Prix généraux disponibles: ${
-                period.RoomPrice.length
-              } entrée(s)`
+              `\n📋 Prix généraux disponibles: ${period.RoomPrice.length} entrée(s)`
             );
 
             for (const generalPrice of period.RoomPrice) {
@@ -1257,7 +1276,9 @@ export const hotelSearchService = {
               );
             });
           } else {
-            console.log(`\n📋 Aucun prix général disponible pour cette période`);
+            console.log(
+              `\n📋 Aucun prix général disponible pour cette période`
+            );
           }
 
           // Collect all available rooms from all pricingDates
@@ -1297,9 +1318,9 @@ export const hotelSearchService = {
               if (dateSpecificPrices.length > 0) {
                 // Use date-specific prices
                 console.log(
-                  `    ✅ Prix spécifiques trouvés pour ${r.roomName} à la date ${
-                    pd.date.toISOString().split("T")[0]
-                  }`
+                  `    ✅ Prix spécifiques trouvés pour ${
+                    r.roomName
+                  } à la date ${pd.date.toISOString().split("T")[0]}`
                 );
                 for (const price of dateSpecificPrices) {
                   r.prices.push({

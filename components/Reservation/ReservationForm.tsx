@@ -11,13 +11,14 @@ import Button from "@/components/Button";
 import ClientForm from "@/components/Reservation/ClientForm/ClientForm";
 import FlightSearchBlock from "@/components/Reservation/FlightSearchBlock";
 import HotelSearchBlock from "@/components/Reservation/HotelSearchBlock";
+import ManualRoomResults from "@/components/Reservation/ManualRoomResults";
 import SelectedHotelsList from "@/components/Reservation/SelectedHotelsList";
 import ReservationStatusSelector from "@/components/Reservation/ReservationStatusSelector";
 import TripPhotoHeader from "@/components/Reservation/TripPhotoHeader";
 import { Save, ArrowLeft, MapPin, Calendar, FileText } from "lucide-react";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
-import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
+import { HotelSearchFormData, ManualHotelSearchResult, ManualRoomSelection, ManualRoomAvailability } from "@/types/reservation/hotelSearch";
 import {
   FlightPassengerSelection,
   createPassengerInfoList,
@@ -45,6 +46,11 @@ export default function ReservationForm({
   const [selectedTripId, setSelectedTripId] = useState<string>(
     initialData?.tripId || initialTrip?.id || ""
   );
+
+  // Manual room search state
+  const [manualSearchResults, setManualSearchResults] = useState<Map<number, ManualHotelSearchResult[]>>(new Map());
+  const [activeManualRoomIndex, setActiveManualRoomIndex] = useState<number | null>(null);
+  const [manualSelections, setManualSelections] = useState<Map<number, ManualRoomSelection>>(new Map());
 
   const { createQuote, isCreating } = useReservationQuotes(
     initialData?.id || ""
@@ -105,6 +111,41 @@ export default function ReservationForm({
       }
     },
     [updateFlightSelection, updateTransferSelection]
+  );
+
+  // Handle manual room search results
+  const handleManualResultsChange = useCallback(
+    (results: Map<number, ManualHotelSearchResult[]>, activeRoomIndex: number | null) => {
+      setManualSearchResults(results);
+      setActiveManualRoomIndex(activeRoomIndex);
+    },
+    []
+  );
+
+  // Handle manual room selection
+  const handleManualSelection = useCallback((selection: ManualRoomSelection) => {
+    setManualSelections((prev) => {
+      const newSelections = new Map(prev);
+      newSelections.set(selection.roomIndex, selection);
+      return newSelections;
+    });
+  }, []);
+
+  // Handle room selection from ManualRoomResults
+  const handleManualRoomSelect = useCallback(
+    (hotelId: string, hotelTitle: string, room: ManualRoomAvailability) => {
+      if (activeManualRoomIndex !== null && hotelSearchData) {
+        handleManualSelection({
+          roomIndex: activeManualRoomIndex,
+          hotelId,
+          hotelTitle,
+          room,
+          checkInDate: hotelSearchData.checkInDate || "",
+          checkOutDate: hotelSearchData.checkOutDate || "",
+        });
+      }
+    },
+    [activeManualRoomIndex, hotelSearchData, handleManualSelection]
   );
 
   const handleCreateQuote = async () => {
@@ -189,7 +230,23 @@ export default function ReservationForm({
           onSearchDataChange={handleHotelSearchDataChange}
           onAddHotelSelection={handleAddHotelSelection}
           passengers={passengersFromHook}
+          onManualResultsChange={handleManualResultsChange}
+          manualSelections={manualSelections}
+          onManualSelection={handleManualSelection}
         />
+
+        {/* Manual room search results displayed outside HotelSearchBlock */}
+        {activeManualRoomIndex !== null && manualSearchResults.get(activeManualRoomIndex) && (
+          <div className="mt-4 p-4 border border-slate-200 rounded-lg bg-white">
+            <div className="text-sm font-medium text-slate-700 mb-3">
+              Resultats pour la chambre {activeManualRoomIndex + 1}
+            </div>
+            <ManualRoomResults
+              results={manualSearchResults.get(activeManualRoomIndex) || []}
+              onSelect={handleManualRoomSelect}
+            />
+          </div>
+        )}
 
         {hotelSelections.length > 0 && (
           <SelectedHotelsList

@@ -3,7 +3,7 @@ import { z } from "zod";
 // Zod schemas for validation
 export const hotelRoomConfigSchema = z.object({
   roomType: z.string().min(1, "Type de chambre requis"),
-  adults: z.number().min(1, "Au moins 1 adulte par chambre"),
+  adults: z.number(),
   childrens: z.number().min(0),
   childrenAges: z.array(z.number().min(0).max(18)),
   babies: z.number().min(0),
@@ -37,6 +37,35 @@ export const hotelSearchSchema = hotelSearchBaseSchema.refine(
 
 // Schema for API validation (includes organizationId added by the route)
 export const hotelSearchCriteriaSchema = hotelSearchBaseSchema
+  .extend({
+    organizationId: z.string().min(1, "Organization ID requis"),
+  })
+  .refine(
+    (data) => {
+      if (data.checkInDate && data.checkOutDate) {
+        return new Date(data.checkOutDate) > new Date(data.checkInDate);
+      }
+      return true;
+    },
+    {
+      message: "La date de départ doit être après la date d'arrivée",
+      path: ["checkOutDate"],
+    }
+  );
+
+// Schema for manual room search (single room)
+const manualRoomSearchBaseSchema = z.object({
+  hotelName: z.string().optional(),
+  rating: z.number().min(0).max(5).optional(),
+  city: z.string().optional(),
+  country: z.string().optional(),
+  checkInDate: z.string().min(1, "Date d'arrivée requise"),
+  checkOutDate: z.string().min(1, "Date de départ requise"),
+  room: hotelRoomConfigSchema, // Une seule chambre
+});
+
+// Schema for manual room search API validation
+export const manualRoomSearchCriteriaSchema = manualRoomSearchBaseSchema
   .extend({
     organizationId: z.string().min(1, "Organization ID requis"),
   })
@@ -235,3 +264,72 @@ export const getPassengerLabel = (
   };
   return `${typeLabels[passenger.type] || passenger.type} ${typeIndex + 1}`;
 };
+
+// ============================================
+// Types pour la recherche manuelle de chambres
+// ============================================
+
+// Critères pour recherche manuelle d'une seule chambre
+export interface ManualRoomSearchCriteria {
+  organizationId: string;
+  hotelName?: string;
+  rating?: number;
+  city?: string;
+  country?: string;
+  checkInDate: string;
+  checkOutDate: string;
+  room: HotelRoomConfig; // Une seule chambre
+}
+
+// Prix par type d'âge pour l'affichage détaillé
+export interface AgeTypePriceDetail {
+  ageTypeId: string;
+  ageTypeName: string;
+  minAge: number;
+  maxAge: number;
+  ageUnit: string;
+  pricePerNight: number;
+  totalPrice: number;
+  position: number;
+}
+
+// Résultat d'une chambre disponible avec prix par type d'âge
+export interface ManualRoomAvailability {
+  roomId: string;
+  roomName: string;
+  capacity: number;
+  quantity: number;
+  totalPrice: number;
+  totalNights: number;
+  pricesByAgeType: AgeTypePriceDetail[];
+  nightlyBreakdown?: NightlyPriceBreakdown[];
+}
+
+// Résultat de recherche manuelle pour un hôtel
+export interface ManualHotelSearchResult {
+  id: string;
+  title: string;
+  address?: string;
+  city?: string;
+  country?: string;
+  stars?: number;
+  photo?: string | null;
+  availableRooms: ManualRoomAvailability[];
+}
+
+// Sélection manuelle d'une chambre
+export interface ManualRoomSelection {
+  roomIndex: number; // Index de la chambre dans roomAssignments
+  hotelId: string;
+  hotelTitle: string;
+  room: ManualRoomAvailability;
+  checkInDate: string;
+  checkOutDate: string;
+}
+
+// Response API pour recherche manuelle
+export interface ManualRoomSearchResponse {
+  success: boolean;
+  data?: ManualHotelSearchResult[];
+  error?: string;
+}

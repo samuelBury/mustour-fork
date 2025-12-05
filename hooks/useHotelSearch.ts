@@ -84,6 +84,7 @@ export const useHotelSearch = ({
   const [searchResults, setSearchResults] =
     useState<HotelSearchResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isManualMode, setIsManualMode] = useState(false);
 
   // Room assignments state (replaces direct rooms management)
   const [roomAssignments, setRoomAssignments] = useState<
@@ -238,6 +239,12 @@ export const useHotelSearch = ({
     }
   };
 
+  const handleToggleManualMode = useCallback((value: boolean) => {
+    setIsManualMode(value);
+    // Reset search results when switching modes
+    setSearchResults(null);
+  }, []);
+
   return {
     // Form state (grouped)
     formValues: {
@@ -265,6 +272,9 @@ export const useHotelSearch = ({
     // Search state
     searchResults,
     isLoading,
+    // Manual mode
+    isManualMode,
+    handleToggleManualMode,
     // Form utilities
     handleSubmit: handleSubmit(onSubmit),
     errors,
