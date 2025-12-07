@@ -12,7 +12,8 @@
       "Bash(mkdir:*)",
       "Bash(npx tsc:*)",
       "Bash(yarn build:*)",
-      "Bash(grep:*)"
+      "Bash(grep:*)",
+      "Bash(cat:*)"
     ],
     "deny": [],
     "ask": []
