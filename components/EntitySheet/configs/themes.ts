@@ -54,7 +54,7 @@ export const ENTITY_THEMES: Record<EntityType, EntityTheme> = {
       companyInfo: "bg-[#0F2E3B]", // Bleu foncé pour infos société
       linkedClients: "bg-[#d8d7c3]", // Beige pour clients liés
       linkedEmployees: "bg-[#d8d7c3]", // Beige pour employés liés
-      responsible: "bg-[#d8d7c3]", // Beige pour le responsable
+      responsible: "bg-[#d8d7c3] text-[#0F2E3B]", // Beige pour le responsable
       contact: "bg-emerald-600", // Vert émeraude pour coordonnées
       commercial: "bg-emerald-600", // Vert émeraude pour suivi commercial
     },
@@ -72,7 +72,7 @@ export const ENTITY_THEMES: Record<EntityType, EntityTheme> = {
     sectionLabels: {
       supplierInfo: "bg-[#0F2E3B]", // Bleu foncé pour infos fournisseur
       linkedEmployees: "bg-[#d8d7c3]", // Beige pour employés liés
-      responsible: "bg-[#d8d7c3]", // Beige pour le responsable
+      responsible: "bg-[#d8d7c3] text-[#0F2E3B]", // Beige pour le responsable
       contact: "bg-violet-600", // Violet pour coordonnées
       commercial: "bg-violet-600", // Violet pour suivi commercial
     },
