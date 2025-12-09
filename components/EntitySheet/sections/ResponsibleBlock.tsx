@@ -56,7 +56,9 @@ export function ResponsibleBlock<
   // Récupérer les valeurs du responsable avec le bon typage
   const responsiblePath = "responsible" as Path<TFormData>;
   const watchedData = watch(responsiblePath);
-  const responsibleData = watchedData as ResponsibleEmployeeFormData | undefined;
+  const responsibleData = watchedData as
+    | ResponsibleEmployeeFormData
+    | undefined;
 
   // État pour la photo du responsable (initialisé avec la valeur existante)
   const [responsiblePhoto, setResponsiblePhoto] = useState<
@@ -114,8 +116,6 @@ export function ResponsibleBlock<
           errors={errors}
           register={register}
           values={responsibleValues}
-          prefix="responsible"
-          watch={watch}
           control={control}
           config={fieldConfig}
         />

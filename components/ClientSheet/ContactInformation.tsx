@@ -29,14 +29,7 @@ interface ContactInformationProps {
 const ContactInformation = (props: ContactInformationProps) => {
   const clientConfig = getEntityFieldConfig("client");
 
-  return (
-    <EntityContactInformation
-      {...props}
-      config={clientConfig}
-      prefix={props.prefix as string | undefined}
-      watch={props.watch}
-    />
-  );
+  return <EntityContactInformation {...props} config={clientConfig} />;
 };
 
 export default ContactInformation;

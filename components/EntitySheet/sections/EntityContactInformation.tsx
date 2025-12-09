@@ -33,7 +33,6 @@ interface EntityContactInformationProps<
   values: TFormData;
   prefix?: string;
   index?: number;
-  watch: UseFormWatch<TFormData>;
   control: Control<TFormData>;
   config: EntityFieldConfig;
 }
@@ -48,7 +47,6 @@ const EntityContactInformation = <TFormData extends FieldValues = FieldValues>({
   errors,
   prefix,
   index,
-  watch,
   control,
   config,
 }: EntityContactInformationProps<TFormData>) => {
