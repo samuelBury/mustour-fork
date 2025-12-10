@@ -223,16 +223,16 @@ export const BedRow = ({
 };
 
 export type TimeSelectProps = {
-  register: UseFormRegister<RoomTypeFormData>;
   errors: FieldErrors<RoomTypeFormData>;
   startName: string;
   endName: string;
+  control: Control<RoomTypeFormData>;
 };
 
 export const TimeSelector = ({
-  register,
   errors,
   startName,
+  control,
   endName,
 }: TimeSelectProps) => (
   <LabelBlock
@@ -247,22 +247,36 @@ export const TimeSelector = ({
         errors[endName as keyof RoomTypeFormData]?.message) as string
     }
   >
-    <Select
-      className="bg-white w-full text-center p-2 border border-slate-200"
-      {...register(startName as keyof RoomTypeFormData)}
-      options={hoursOptions.map((hour) => ({
-        label: hour,
-        value: hour,
-      }))}
+    <Controller
+      control={control}
+      name={startName as keyof RoomTypeFormData}
+      render={({ field }) => (
+        <Select
+          className="bg-white w-full text-center p-2 border border-slate-200"
+          value={field.value as string}
+          onChange={(e) => field.onChange(e.target.value)}
+          options={hoursOptions.map((hour) => ({
+            label: hour,
+            value: hour,
+          }))}
+        />
+      )}
     />
     <span className="text-black-500 text-center">à</span>
-    <Select
-      className="bg-white w-full text-center p-2 border border-slate-200"
-      {...register(endName as keyof RoomTypeFormData)}
-      options={minutesOptions.map((minute) => ({
-        label: minute,
-        value: minute,
-      }))}
+    <Controller
+      control={control}
+      name={endName as keyof RoomTypeFormData}
+      render={({ field }) => (
+        <Select
+          className="bg-white w-full text-center p-2 border border-slate-200"
+          value={field.value as string}
+          onChange={(e) => field.onChange(e.target.value)}
+          options={minutesOptions.map((minute) => ({
+            label: minute,
+            value: minute,
+          }))}
+        />
+      )}
     />
   </LabelBlock>
 );

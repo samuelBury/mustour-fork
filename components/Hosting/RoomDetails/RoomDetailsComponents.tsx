@@ -155,8 +155,8 @@ export const RoomDetailsForm = ({
 
           <div className="col-span-4">
             <TimeSelector
-              register={register}
               errors={errors}
+              control={control}
               startName="cleaningTimeStart"
               endName="cleaningTimeEnd"
             />
