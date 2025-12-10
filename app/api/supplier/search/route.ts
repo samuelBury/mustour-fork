@@ -7,22 +7,35 @@ const handler = async (req: NextRequest): Promise<NextResponse> => {
   const { user } = await validateSession();
   const searchParams = req.nextUrl.searchParams;
   const query = searchParams.get("q") || "";
+  const category = searchParams.get("category");
 
-  if (!query || query.length < 2) {
+  // Si pas de query et pas de category, retourner vide
+  if ((!query || query.length < 2) && !category) {
     return NextResponse.json([]);
   }
 
+  // Construire le filtre WHERE
+  const whereClause: Parameters<typeof db.supplier.findMany>[0]["where"] = {
+    organizationId: user.organizationId,
+  };
+
+  // Filtre strict par catégorie si fourni
+  if (category) {
+    whereClause.category = category;
+  }
+
+  // Filtre de recherche textuelle si query fourni
+  if (query && query.length >= 2) {
+    whereClause.OR = [
+      { name: { contains: query, mode: "insensitive" } },
+      { siret: { contains: query, mode: "insensitive" } },
+      { email: { contains: query, mode: "insensitive" } },
+      { city: { contains: query, mode: "insensitive" } },
+    ];
+  }
+
   const suppliers = await db.supplier.findMany({
-    where: {
-      organizationId: user.organizationId,
-      OR: [
-        { name: { contains: query, mode: "insensitive" } },
-        { siret: { contains: query, mode: "insensitive" } },
-        { email: { contains: query, mode: "insensitive" } },
-        { city: { contains: query, mode: "insensitive" } },
-        { category: { contains: query, mode: "insensitive" } },
-      ],
-    },
+    where: whereClause,
     select: {
       id: true,
       reference: true,

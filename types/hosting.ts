@@ -219,7 +219,7 @@ export const hostingSchema = z.object({
   fax: z.string().optional(),
   website: z.string().optional(),
   stars: z.string(),
-  company: z.string().optional(),
+  supplierId: z.string().optional(),
   contact: z.string().optional().nullable(),
   contactName: z.string().optional().nullable(),
   responsible: z.string().optional().nullable(),

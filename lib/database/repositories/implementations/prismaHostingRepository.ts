@@ -224,6 +224,11 @@ export class PrismaHostingRepository implements HostingRepository {
       sanitized.hostingType = sanitized.hostingType as unknown as any;
     }
 
+    // Convert empty string supplierId to null to avoid foreign key error
+    if (sanitized.supplierId === "") {
+      sanitized.supplierId = null;
+    }
+
     return sanitized;
   }
 }

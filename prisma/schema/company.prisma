@@ -101,6 +101,7 @@ model Supplier {
   secondaryAddresses  SecondaryAddress[]    // Adresses secondaires
   commercialActions   CommercialAction[]    // Actions commerciales
   commercialFollowUp  CommercialFollowUp[]  // Suivi commercial
+  hostings            Hosting[]             // Hébergements liés à ce fournisseur
 
   // Indexes pour la performance
   @@index([organizationId])

@@ -12,6 +12,7 @@ import {
   User,
 } from "lucide-react";
 import Select from "@/components/Form/Select";
+import useSWR from "swr";
 import {
   Control,
   Controller,
@@ -32,6 +33,8 @@ import {
 import GoogleAutocompletCustom from "@/components/GoogleAutocompletCustom";
 import Input from "@/components/Form/Input";
 import { currencyOptions } from "@/app/constants/currencies";
+import { fetcher } from "@/utils/request";
+
 const formColor = "bg-secondary after:bg-secondary";
 
 type GlobalInfoProps = {
@@ -50,6 +53,20 @@ const GlobalInfo = ({
   control,
 }: GlobalInfoProps) => {
   const { setLatitude, setLongitude } = useHostingContext();
+
+  // Fetch suppliers avec catégorie "tour_operateur"
+  const { data: suppliersData } = useSWR(
+    "/api/supplier/search?category=tour_operateur",
+    fetcher
+  );
+
+  const supplierOptions = [
+    { label: "Sélectionner un fournisseur", value: "" },
+    ...(suppliersData || []).map((supplier: { id: string; name: string }) => ({
+      label: supplier.name,
+      value: supplier.id,
+    })),
+  ];
 
   const handleAddressSelectedEstablishment = (address: AddressData) => {
     setValue("address", address.streetAddress, { shouldValidate: true });
@@ -129,16 +146,22 @@ const GlobalInfo = ({
           className={{
             label: formColor,
             containerOuter: "w-full max-w-none",
+            content: "bg-[#e4e4e4]",
           }}
-          label="Société"
-          error={errors.company?.message}
+          label="Tour Opérateur"
+          error={errors.supplierId?.message}
           icon={BriefcaseBusiness}
         >
-          <Input
-            {...register("company")}
-            type="text"
-            className="w-full p-2 outline-none"
-            placeholder="MUST TRAVEL"
+          <Controller
+            name="supplierId"
+            control={control}
+            render={({ field }) => (
+              <Select
+                {...field}
+                options={supplierOptions}
+                className="w-full p-2 outline-none"
+              />
+            )}
           />
         </LabelBlock>
       </div>
@@ -391,7 +414,7 @@ const GlobalInfo = ({
           />
         </LabelBlock>
       </div>
-       <div className="col-span-4">
+      <div className="col-span-4">
         <LabelBlock
           className={{
             label: formColor,

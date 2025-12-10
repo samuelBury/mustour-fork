@@ -10,7 +10,8 @@ model Hosting {
   phone2             String?
   fax                String?
   website            String?
-  company            String?
+  supplierId         String?
+  supplier           Supplier?            @relation(fields: [supplierId], references: [id])
   contact            String?
   responsible        String?
   exchangeRate       String?

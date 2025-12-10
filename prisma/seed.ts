@@ -611,7 +611,6 @@ async function main() {
         email: "reservations@burjalarab.com",
         phone1: "+971 4 301 7777",
         website: "https://www.jumeirah.com/en/stay/dubai/burj-al-arab-jumeirah",
-        company: "Jumeirah Group",
         contact: "Reception",
         typeOfPlace: "Hotel",
         hostingType: "HOTEL",
