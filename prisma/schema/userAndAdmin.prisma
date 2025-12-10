@@ -45,23 +45,24 @@ model UserFeature {
 }
 
 model Organization {
-  id                 String               @id @default(uuid())
-  name               String
-  ageTypes           AgeType[]
-  AgeTypeCombination AgeTypeCombination[]
-  Autocar            Autocar[]
-  AutocarAgency      AutocarAgency[]
-  flights            Flight[]
-  flightAgencies     FlightAgency[]
-  hostings           Hosting[]
-  settings           Settings[]
-  Trip               Trip[]
-  users              User[]
-  clients            Client[]
-  companies          Company[]
-  suppliers          Supplier[]
-  employees          Employee[]
-  Reservation        Reservation[]
+  id                   String               @id @default(uuid())
+  name                 String
+  ageTypes             AgeType[]
+  AgeTypeCombination   AgeTypeCombination[]
+  Autocar              Autocar[]
+  AutocarAgency        AutocarAgency[]
+  flights              Flight[]
+  flightAgencies       FlightAgency[]
+  hostings             Hosting[]
+  settings             Settings[]
+  Trip                 Trip[]
+  users                User[]
+  clients              Client[]
+  companies            Company[]
+  suppliers            Supplier[]
+  employees            Employee[]
+  Reservation          Reservation[]
+  supplierCategories   SupplierCategory[]
 }
 
 model Settings {

@@ -192,6 +192,11 @@ export const menuItems = [
         role: ["ADMIN"],
       },
       {
+        childtitle: "Catégories fournisseurs",
+        childlink: "supplier-categories",
+        role: ["ADMIN"],
+      },
+      {
         childtitle: "Vol",
         // icon: "heroicons-outline:map",
         childlink: "flight",

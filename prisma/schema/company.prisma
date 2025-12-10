@@ -110,6 +110,22 @@ model Supplier {
 }
 
 // ===============================================
+// MODÈLE SUPPLIER CATEGORY (Catégorie de fournisseur)
+// ===============================================
+model SupplierCategory {
+  id             String       @id @default(uuid())
+  label          String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, label])
+  @@index([organizationId])
+  @@map("supplier_categories")
+}
+
+// ===============================================
 // MODÈLE EMPLOYEE (Collaborateur/Employé)
 // ===============================================
 model Employee {

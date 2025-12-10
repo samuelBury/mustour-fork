@@ -1,10 +1,7 @@
 import { EntitySheetConfig } from "./types";
 import { SECTION_IDS } from "../constants";
 // Import des schémas depuis types/supplier.ts
-import {
-  supplierSchema as baseSupplierSchema,
-  responsibleEmployeeSchema
-} from "@/types/supplier";
+import { supplierSchema as baseSupplierSchema } from "@/types/supplier";
 import { employeeSchema as baseEmployeeSchema } from "@/types/company";
 import { z } from "zod";
 import { ENTITY_THEMES } from "./themes";
@@ -52,6 +49,7 @@ export const supplierConfig: EntitySheetConfig = {
             { label: "Sélectionner", value: "" },
             { label: "Compagnie aérienne", value: "compagnie_aerienne" },
             { label: "Hôtel", value: "hotel" },
+            { label: "Tour opérateur", value: "tour_operateur" },
             { label: "Autre", value: "autre" },
           ],
         },

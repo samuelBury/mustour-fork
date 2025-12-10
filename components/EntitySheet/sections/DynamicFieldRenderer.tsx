@@ -15,6 +15,9 @@ import { FieldConfig } from "../configs/types";
 import { nationalities } from "@/app/constants/country";
 import Flag from "@/components/Flag";
 import Rating from "@/components/Form/Rating";
+import useSWR from "swr";
+
+const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
 interface DynamicFieldRendererProps<
   TFormData extends FieldValues = FieldValues
@@ -76,6 +79,12 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
     prefix && index !== undefined
       ? `${prefix}.${index}.${field.name}`
       : field.name;
+
+  // Fetch des catégories fournisseurs depuis la base
+  const { data: supplierCategoriesData } = useSWR(
+    field.name === "category" ? "/api/admin/supplier-categories" : null,
+    fetcher
+  );
 
   // Récupération de l'erreur pour ce champ
   const getFieldError = () => {
@@ -141,6 +150,23 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
         }));
       }
 
+      // Gestion spéciale pour les catégories fournisseurs (merge hardcodé + base)
+      if (field.name === "category" && supplierCategoriesData?.categories) {
+        const hardcodedOptions = field.options || [];
+        const dbOptions = supplierCategoriesData.categories as Array<{
+          label: string;
+          value: string;
+        }>;
+
+        // Fusionner en évitant les doublons (basé sur value)
+        const existingValues = new Set(hardcodedOptions.map((o) => o.value));
+        const mergedOptions = [
+          ...hardcodedOptions,
+          ...dbOptions.filter((o) => !existingValues.has(o.value)),
+        ];
+        options = mergedOptions;
+      }
+
       return (
         <LabelBlock
           label={field.label}
@@ -161,17 +187,13 @@ const DynamicFieldRenderer = <TFormData extends FieldValues = FieldValues>({
                   onChange={controllerField.onChange}
                   options={options}
                   className={
-                field.name === "country" || field.name === "nationality"
-                  ? `max-w-[65%] mr-1 ${field.className?.select || ""}`  
-                  : field.className?.select
-              }
-                  
-              
-
+                    field.name === "country" || field.name === "nationality"
+                      ? `max-w-[65%] mr-1 ${field.className?.select || ""}`
+                      : field.className?.select
+                  }
                 />
                 {(field.name === "country" || field.name === "nationality") &&
                   controllerField.value && (
-                    
                     <Flag country={controllerField.value} />
                   )}
               </>
