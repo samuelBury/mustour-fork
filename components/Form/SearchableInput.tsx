@@ -6,8 +6,8 @@ import { Control, Controller } from "react-hook-form";
 import LabelBlock from "@/components/Form/LabelBlock";
 import Input from "@/components/Form/Input";
 import Button from "@/components/Button";
-import { Client } from "@prisma/client";
 import { ExtendedTemporaryClientData } from "@/types/reservation";
+import { ClientWithLinkedClients } from "@/hooks/useClientSearch";
 
 export type SearchField = "firstName" | "lastName" | "email" | "phone";
 
@@ -17,8 +17,8 @@ export interface SearchableInputProps {
   error?: string;
   searchField: SearchField;
   onSearch: (value: string, field: SearchField) => void;
-  searchResults: Client[];
-  onSelectClient: (client: Client) => void;
+  searchResults: ClientWithLinkedClients[];
+  onSelectClient: (client: ClientWithLinkedClients) => void;
   showResults: boolean;
   activeField: string | null;
   control: Control<ExtendedTemporaryClientData>;
@@ -92,7 +92,7 @@ const SearchableInput = forwardRef<HTMLInputElement, SearchableInputProps>(
                   className="absolute z-50 left-0 right-0 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto"
                   style={{ top: "calc(100% + 4px)" }}
                 >
-                  {searchResults.map((client: Client) => (
+                  {searchResults.map((client) => (
                     <div
                       key={client.id}
                       className="px-4 py-2 hover:bg-gray-100 cursor-pointer"

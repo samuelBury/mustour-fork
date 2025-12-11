@@ -6,7 +6,7 @@ import {
   getTripByIdWithDetails,
 } from "@/repository/trip/queries";
 import { Prisma, ReservationStatus } from "@prisma/client";
-import { ReservationFormData, PassengerData } from "@/types/reservation";
+import { ReservationFormData, Passenger } from "@/types/reservation";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
 import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
 
@@ -22,7 +22,7 @@ export const reservationService = {
     };
     flightSearchData?: Partial<FlightSearchFormData>;
     hotelSearchData?: Partial<HotelSearchFormData>;
-    passengerData?: PassengerData;
+    passengers?: Passenger[];
     status?: "REQUEST" | "QUOTE";
     organizationId: string;
   }) {
@@ -67,9 +67,6 @@ export const reservationService = {
       hotelSearchData: data.hotelSearchData
         ? (data.hotelSearchData as unknown as Prisma.InputJsonValue)
         : undefined,
-      passengerData: data.passengerData
-        ? (data.passengerData as unknown as Prisma.InputJsonValue)
-        : undefined,
     };
 
     if (data.clientId) {
@@ -80,7 +77,25 @@ export const reservationService = {
     }
 
     // Create reservation without automatic trip items
-    return reservationMutations.createReservation(reservationData);
+    const reservation = await reservationMutations.createReservation(
+      reservationData
+    );
+
+    // Sync passengers to ReservationPassenger table
+    if (data.passengers && data.passengers.length > 0) {
+      await reservationMutations.syncReservationPassengers(
+        reservation.id,
+        data.passengers.map((p) => ({
+          clientId: p.linkedClientId,
+          firstName: p.linkedClientId ? undefined : p.firstName,
+          lastName: p.linkedClientId ? undefined : p.lastName,
+          age: p.age,
+          civility: p.civility,
+        }))
+      );
+    }
+
+    return reservation;
   },
 
   async searchClients(organizationId: string, search: string) {
@@ -195,9 +210,6 @@ export const reservationService = {
       hotelSearchData: data.hotelSearchData
         ? (data.hotelSearchData as unknown as Prisma.InputJsonValue)
         : undefined,
-      passengerData: data.passengerData
-        ? (data.passengerData as unknown as Prisma.InputJsonValue)
-        : undefined,
       status:
         data.status === "QUOTE"
           ? ReservationStatus.QUOTE
@@ -212,10 +224,26 @@ export const reservationService = {
       updateData.client = { disconnect: true };
     }
 
-    return reservationMutations.updateReservation(
+    const reservation = await reservationMutations.updateReservation(
       id,
       data.organizationId,
       updateData
     );
+
+    // Sync passengers to ReservationPassenger table
+    if (data.passengers) {
+      await reservationMutations.syncReservationPassengers(
+        id,
+        data.passengers.map((p) => ({
+          clientId: p.linkedClientId,
+          firstName: p.linkedClientId ? undefined : p.firstName,
+          lastName: p.linkedClientId ? undefined : p.lastName,
+          age: p.age,
+          civility: p.civility,
+        }))
+      );
+    }
+
+    return reservation;
   },
 };

@@ -93,7 +93,7 @@ describe("createReservation Action", () => {
 
     expect(result).toEqual({
       success: false,
-      error: "Erreur lors de la création de la réservation",
+      error: "Un client doit être sélectionné ou créé",
     });
 
     expect(reservationService.createReservation).not.toHaveBeenCalled();

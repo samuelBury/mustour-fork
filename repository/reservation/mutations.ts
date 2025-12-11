@@ -76,3 +76,70 @@ export const updateTemporaryClient = async (
     data,
   });
 };
+
+export const syncReservationPassengers = async (
+  reservationId: string,
+  passengers: Array<{
+    clientId?: string;
+    firstName?: string;
+    lastName?: string;
+    age?: number;
+    civility?: string;
+  }>
+) => {
+  // Récupérer les passagers existants
+  const existing = await db.reservationPassenger.findMany({
+    where: { reservationId },
+  });
+
+  // Identifier par clientId (pour linked) ou par firstName+lastName (pour temporaires)
+  const existingByKey = new Map(
+    existing.map((p) => [
+      p.clientId || `${p.firstName}-${p.lastName}`,
+      p,
+    ])
+  );
+
+  const newPassengersKeys = new Set(
+    passengers.map((p) => p.clientId || `${p.firstName}-${p.lastName}`)
+  );
+
+  // Supprimer ceux qui ne sont plus dans la liste
+  const toDelete = existing.filter(
+    (p) => !newPassengersKeys.has(p.clientId || `${p.firstName}-${p.lastName}`)
+  );
+  if (toDelete.length > 0) {
+    await db.reservationPassenger.deleteMany({
+      where: { id: { in: toDelete.map((p) => p.id) } },
+    });
+  }
+
+  // Ajouter les nouveaux
+  const toCreate = passengers.filter(
+    (p) => !existingByKey.has(p.clientId || `${p.firstName}-${p.lastName}`)
+  );
+  if (toCreate.length > 0) {
+    await db.reservationPassenger.createMany({
+      data: toCreate.map((p) => ({
+        reservationId,
+        clientId: p.clientId,
+        firstName: p.clientId ? undefined : p.firstName,
+        lastName: p.clientId ? undefined : p.lastName,
+        age: p.age,
+        civility: p.civility,
+      })),
+    });
+  }
+
+  // Mettre à jour les existants si nécessaire (age, civility)
+  for (const p of passengers) {
+    const key = p.clientId || `${p.firstName}-${p.lastName}`;
+    const existingP = existingByKey.get(key);
+    if (existingP && (existingP.age !== p.age || existingP.civility !== p.civility)) {
+      await db.reservationPassenger.update({
+        where: { id: existingP.id },
+        data: { age: p.age, civility: p.civility },
+      });
+    }
+  }
+};

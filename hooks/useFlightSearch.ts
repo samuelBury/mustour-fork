@@ -7,35 +7,39 @@ import {
   FlightSearchResponse,
   TripType,
 } from "@/types/reservation/flightSearch";
-import { PassengerData, getPassengerCounts } from "@/types/reservation";
+import { Passenger } from "@/types/reservation";
 import { toast } from "@/components/ui/use-toast";
 
 interface UseFlightSearchProps {
   initialData?: FlightSearchFormData;
   onSearchDataChange?: (data: FlightSearchFormData) => void;
-  passengerData?: PassengerData;
+  passengers?: Passenger[];
   tripId?: string;
 }
 
 export const useFlightSearch = ({
   initialData,
   onSearchDataChange,
-  passengerData,
+  passengers,
   tripId,
 }: UseFlightSearchProps = {}) => {
   const [searchResults, setSearchResults] =
     useState<FlightSearchResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Derive passenger counts from global passengerData
-  const passengerCounts = getPassengerCounts(passengerData || null);
+  // Derive passenger counts from passengers array
+  const passengerCounts = {
+    adults: passengers?.filter((p) => p.type === "adult").length ?? 0,
+    childrens: passengers?.filter((p) => p.type === "child").length ?? 0,
+    babies: passengers?.filter((p) => p.type === "baby").length ?? 0,
+  };
   const childrenAgesFromData =
-    passengerData?.passengers
-      .filter((p) => p.type === "child")
+    passengers
+      ?.filter((p) => p.type === "child")
       .map((p) => p.age ?? 0) ?? [];
   const babiesAgesFromData =
-    passengerData?.passengers
-      .filter((p) => p.type === "baby")
+    passengers
+      ?.filter((p) => p.type === "baby")
       .map((p) => p.age ?? 0) ?? [];
 
   const {
@@ -83,7 +87,7 @@ export const useFlightSearch = ({
   const onSubmit = async (data: FlightSearchFormData) => {
     setIsLoading(true);
     try {
-      // Use passenger counts from global passengerData instead of form state
+      // Use passenger counts from global passengers instead of form state
       const requestBody = {
         ...data,
         adults: passengerCounts.adults || 1,

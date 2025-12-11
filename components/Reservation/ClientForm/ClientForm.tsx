@@ -5,12 +5,13 @@ import LabelBlock from "@/components/Form/LabelBlock";
 import Select from "@/components/Form/Select";
 import Input from "@/components/Form/Input";
 import RatingSimple from "@/components/Form/RatingSimple";
-import PassengerPopover from "@/components/Form/PassengerPopover";
+import PassengerSelector from "@/components/Reservation/PassengerSelector/PassengerSelector";
 import SearchableInput, {
   SearchField,
 } from "@/components/Form/SearchableInput";
 import Flag from "@/components/Flag";
 import { ageByDate } from "@/utils/date";
+import { getPassengerTypeFromAge } from "@/utils/passenger";
 import { nationalities } from "@/app/constants/country";
 import {
   Control,
@@ -21,8 +22,11 @@ import {
   UseFormSetValue,
 } from "react-hook-form";
 import { ExtendedTemporaryClientData, Passenger } from "@/types/reservation";
-import { useClientSearch } from "@/hooks/useClientSearch";
-import { Client } from "@prisma/client";
+import {
+  useClientSearch,
+  ClientWithLinkedClients,
+} from "@/hooks/useClientSearch";
+import { useLinkedClients } from "@/hooks/useLinkedClients";
 import {
   ReservationSelections,
   PassengerInfo,
@@ -55,6 +59,8 @@ interface ClientFormProps {
   onPassengersChange?: (passengers: Passenger[]) => void;
   passengerSelections?: ReservationSelections;
   passengerInfoList?: PassengerInfo[];
+  onClientSelect?: (clientId: string | null) => void;
+  selectedClientId?: string | null;
 }
 
 const ClientForm = ({
@@ -65,16 +71,22 @@ const ClientForm = ({
   setValue,
   companies = [],
   visibleFields = {},
-  passengers = [{ type: "adult" as const }],
+  passengers = [],
   onPassengersChange = () => {},
   passengerSelections,
   passengerInfoList = [],
+  onClientSelect,
+  selectedClientId = null,
 }: ClientFormProps) => {
   const birthDate = watch("birthDate");
   const nationality = watch("nationality");
   const age = birthDate ? ageByDate(birthDate) : null;
   const [showResults, setShowResults] = useState(false);
   const [activeField, setActiveField] = useState<string | null>(null);
+
+  // Fetch linked clients via SWR when a client is selected
+  const { linkedClients, isLoading: isLoadingLinkedClients } =
+    useLinkedClients(selectedClientId);
 
   // Valeurs par défaut pour les champs visibles
   const fields = {
@@ -93,7 +105,7 @@ const ClientForm = ({
   };
 
   const { searchResults, triggerSearch, selectClient } = useClientSearch({
-    onClientSelect: (client: Client) => {
+    onClientSelect: (client: ClientWithLinkedClients) => {
       const setOptions = {
         shouldValidate: true,
         shouldDirty: true,
@@ -119,6 +131,31 @@ const ClientForm = ({
       setValue("rating", client.rating || 0, setOptions);
       setValue("company", client.companyId || "", setOptions);
 
+      // Notify parent of client selection (for clientId in reservation)
+      onClientSelect?.(client.id);
+
+      // Add client as first passenger if not already present
+      const isAlreadyPassenger = passengers.some(
+        (p) => p.linkedClientId === client.id
+      );
+
+      if (!isAlreadyPassenger) {
+        const clientAge = client.birthDate
+          ? ageByDate(client.birthDate)
+          : undefined;
+        const newPassenger: Passenger = {
+          type: getPassengerTypeFromAge(clientAge),
+          age: clientAge,
+          firstName: client.firstName || "",
+          lastName: client.lastName || "",
+          civility: client.civility as "Monsieur" | "Madame" | undefined,
+          linkedClientId: client.id,
+        };
+
+        // Add as first passenger
+        onPassengersChange([newPassenger, ...passengers]);
+      }
+
       setShowResults(false);
       setActiveField(null);
     },
@@ -135,13 +172,14 @@ const ClientForm = ({
   };
 
   // Calcul du récapitulatif des places via le hook dédié
-  const seatSummaryData = useSeatSummary(passengerSelections, passengerInfoList);
+  const seatSummaryData = useSeatSummary(
+    passengerSelections,
+    passengerInfoList
+  );
 
   return (
     <div className="flex flex-col gap-6 w-full">
-      {/* Section principale : Nom, Prénom, Email sur la même ligne + Téléphone en dessous de Nom */}
       <div className="grid grid-cols-3 gap-4">
-        {/* Colonne Nom + Téléphone */}
         <div className="flex flex-col gap-4">
           {fields.lastName && (
             <SearchableInput
@@ -176,25 +214,29 @@ const ClientForm = ({
             />
           )}
         </div>
-
-        {/* Colonne Prénom */}
-        {fields.firstName && (
-          <SearchableInput
-            label="Prénom"
-            placeholder="Prénom"
-            error={errors.firstName?.message}
-            searchField="firstName"
-            onSearch={handleSearch}
-            searchResults={searchResults}
-            onSelectClient={selectClient}
-            showResults={showResults}
-            activeField={activeField}
-            control={control}
-            name="firstName"
-            style={{ textTransform: "capitalize" }}
+        <div className="flex flex-col gap-4">
+          {fields.firstName && (
+            <SearchableInput
+              label="Prénom"
+              placeholder="Prénom"
+              error={errors.firstName?.message}
+              searchField="firstName"
+              onSearch={handleSearch}
+              searchResults={searchResults}
+              onSelectClient={selectClient}
+              showResults={showResults}
+              activeField={activeField}
+              control={control}
+              name="firstName"
+              style={{ textTransform: "capitalize" }}
+            />
+          )}
+          <PassengerSelector
+            linkedClients={linkedClients}
+            passengers={passengers}
+            onPassengersChange={onPassengersChange}
           />
-        )}
-
+        </div>
         {/* Colonne Email */}
         {fields.email && (
           <SearchableInput
@@ -212,17 +254,6 @@ const ClientForm = ({
             type="email"
           />
         )}
-      </div>
-
-      {/* Section Passagers */}
-      <div className="w-full">
-        <PassengerPopover
-          passengers={passengers}
-          onPassengersChange={onPassengersChange}
-          errors={{
-            passengers: errors.passengers?.message,
-          }}
-        />
       </div>
 
       {/* Section Récapitulatif des places */}

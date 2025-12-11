@@ -10,10 +10,7 @@ import { updateReservation } from "@/actions/updateReservation";
 import {
   ExtendedTemporaryClientSchema,
   ExtendedTemporaryClientData,
-  PassengerData,
   Passenger,
-  migratePassengerData,
-  LegacyPassengerData,
 } from "@/types/reservation";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
 import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
@@ -26,13 +23,20 @@ import {
   Reservation,
   Client,
   TemporaryClient,
-  Prisma,
+  ReservationPassenger,
 } from "@prisma/client";
+import { ageByDate } from "@/utils/date";
+import { getPassengerTypeFromAge } from "@/utils/passenger";
+
+type ReservationPassengerWithClient = ReservationPassenger & {
+  client: Client | null;
+};
 
 type ReservationWithRelations = Reservation & {
   trip: Trip;
   client: Client | null;
   temporaryClient: TemporaryClient | null;
+  passengers?: ReservationPassengerWithClient[];
 };
 
 interface UseReservationProps {
@@ -86,6 +90,11 @@ export const useReservation = ({
     initialData?.status === "QUOTE" ? "QUOTE" : "REQUEST"
   );
 
+  // Track selected client ID (from existing client search)
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(
+    initialData?.clientId || null
+  );
+
   const {
     control,
     register,
@@ -101,22 +110,56 @@ export const useReservation = ({
       const defaultClient: (Client | TemporaryClient) | null =
         initialData?.client || initialData?.temporaryClient;
 
-      // Migrate passenger data from legacy format if needed
+      // Load passengers from ReservationPassenger table
       const initialPassengers: Passenger[] = (() => {
-        if (
-          initialData?.passengerData &&
-          typeof initialData.passengerData === "object" &&
-          initialData.passengerData !== null
-        ) {
-          const migrated = migratePassengerData(
-            initialData.passengerData as unknown as
-              | LegacyPassengerData
-              | PassengerData
-          );
-          return migrated?.passengers || [{ type: "adult" }];
+        if (initialData?.passengers && initialData.passengers.length > 0) {
+          return initialData.passengers.map((rp) => {
+            const clientAge = rp.client?.birthDate
+              ? ageByDate(rp.client.birthDate)
+              : undefined;
+            const age = rp.age ?? clientAge;
+            return {
+              type: getPassengerTypeFromAge(age),
+              age,
+              firstName: rp.client?.firstName || rp.firstName || "",
+              lastName: rp.client?.lastName || rp.lastName || "",
+              civility: (rp.client?.civility || rp.civility) as
+                | "Monsieur"
+                | "Madame"
+                | undefined,
+              linkedClientId: rp.clientId || undefined,
+            };
+          });
         }
-        return [{ type: "adult" }];
+        return [];
       })();
+
+      // Add primary client as first passenger if not already present
+      const primaryClientId = initialData?.clientId;
+      const clientAlreadyInPassengers = initialPassengers.some(
+        (p) => p.linkedClientId === primaryClientId
+      );
+
+      if (
+        defaultClient &&
+        "id" in defaultClient &&
+        primaryClientId &&
+        !clientAlreadyInPassengers
+      ) {
+        const client = defaultClient as Client;
+        const clientAge = client.birthDate
+          ? ageByDate(client.birthDate)
+          : undefined;
+
+        initialPassengers.unshift({
+          type: getPassengerTypeFromAge(clientAge),
+          age: clientAge,
+          firstName: client.firstName || "",
+          lastName: client.lastName || "",
+          civility: client.civility as "Monsieur" | "Madame" | undefined,
+          linkedClientId: client.id,
+        });
+      }
 
       return {
         civility: (defaultClient as Client)?.civility || "",
@@ -140,7 +183,7 @@ export const useReservation = ({
     })(),
   });
 
-  // Get passenger data from form state (must be after useForm declaration)
+  // Get passengers from form state (must be after useForm declaration)
   const watchedPassengers = watch("passengers");
   const passengers: Passenger[] = (
     watchedPassengers ?? [{ type: "adult" as const }]
@@ -150,10 +193,8 @@ export const useReservation = ({
     firstName: p.firstName,
     lastName: p.lastName,
     civility: p.civility,
+    linkedClientId: p.linkedClientId,
   }));
-  const passengerData: PassengerData = {
-    passengers,
-  };
 
   const handleFlightSearchDataChange = (data: FlightSearchFormData) => {
     setFlightSearchData(data);
@@ -188,22 +229,31 @@ export const useReservation = ({
     setStatus(newStatus);
   };
 
+  const handleClientSelect = (clientId: string | null) => {
+    setSelectedClientId(clientId);
+  };
+
   const submitReservation = handleSubmit(
     async (data) => {
       // This callback is only called if validation passes
       try {
+        // If a client with existing ID is selected, use clientId
+        // Otherwise, create a temporary client
         const formData = {
           tripId: initialTrip?.id || initialData?.tripId || null,
-          temporaryClient: {
-            firstName: data.firstName,
-            lastName: data.lastName || "Non renseigné",
-            email: data.email,
-            phone: data.phone,
-          },
+          clientId: selectedClientId || undefined,
+          temporaryClient: selectedClientId
+            ? undefined
+            : {
+                firstName: data.firstName,
+                lastName: data.lastName || "Non renseigne",
+                email: data.email,
+                phone: data.phone,
+              },
           flightSearchData: flightSearchData || undefined,
           hotelSearchData: hotelSearchData || undefined,
           hotelSelections: hotelSelections.length > 0 ? hotelSelections : [],
-          passengerData,
+          passengers,
           status,
         };
 
@@ -262,10 +312,11 @@ export const useReservation = ({
     handleAddHotelSelection,
     handleRemoveHotelSelection,
     isLoadingHotelSelections,
-    passengerData,
     passengers,
     handlePassengersChange,
     status,
     handleStatusChange,
+    selectedClientId,
+    handleClientSelect,
   };
 };

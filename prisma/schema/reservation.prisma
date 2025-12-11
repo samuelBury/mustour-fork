@@ -16,7 +16,6 @@ model Reservation {
   totalPrice         Float?
   flightSearchData   Json? // Critères de recherche de vol
   hotelSearchData    Json? // Critères de recherche d'hôtel
-  passengerData      Json? // Données des passagers (adultes/enfants/bébés)
   organizationId     String
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
@@ -28,6 +27,24 @@ model Reservation {
 
   // Système de devis - contient tous les produits sélectionnés
   quotes          Quote[]  // Liste des devis pour cette réservation
+  passengers      ReservationPassenger[] // Passagers de la réservation
+}
+
+model ReservationPassenger {
+  id            String      @id @default(uuid())
+  reservationId String
+  clientId      String?     // Client avec fiche (infos récupérées via relation)
+  // Pour passagers temporaires sans fiche client:
+  firstName     String?
+  lastName      String?
+  age           Int?        // Age au moment de la réservation
+  civility      String?
+  createdAt     DateTime    @default(now())
+
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  client        Client?     @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  @@map("reservation_passengers")
 }
 
 model TemporaryClient {

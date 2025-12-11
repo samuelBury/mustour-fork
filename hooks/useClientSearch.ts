@@ -2,12 +2,18 @@
 
 import { useState, useCallback } from "react";
 import useSWR from "swr";
-import { Client } from "@prisma/client";
+import { Client, PayerLink } from "@prisma/client";
 
 type SearchField = "firstName" | "lastName" | "email" | "phone" | "all";
 
+export type LinkedClientWithClient = PayerLink & { client: Client };
+
+export type ClientWithLinkedClients = Client & {
+  paying_for: LinkedClientWithClient[];
+};
+
 interface UseClientSearchProps {
-  onClientSelect?: (client: Client) => void;
+  onClientSelect?: (client: ClientWithLinkedClients) => void;
 }
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
@@ -46,7 +52,7 @@ export const useClientSearch = ({ onClientSelect }: UseClientSearchProps) => {
   }, []);
 
   const selectClient = useCallback(
-    (client: Client) => {
+    (client: ClientWithLinkedClients) => {
       if (onClientSelect) {
         onClientSelect(client);
       }

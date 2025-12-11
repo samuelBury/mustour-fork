@@ -119,6 +119,7 @@ model Client {
   secondaryAddresses SecondaryAddress[]
   companyClients     CompanyClient[]      // Relation many-to-many avec Company
   Reservation        Reservation[]
+  reservationPassengers ReservationPassenger[] // Passager dans des réservations
 
   @@unique([firstName, lastName, address, postalCode, city, country])
   @@map("clients")

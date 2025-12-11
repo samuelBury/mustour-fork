@@ -10,7 +10,6 @@ import type {
   AddAccommodationInput,
   AddRoomInput,
 } from "@/types/quote";
-import type { PassengerData } from "@/types/reservation";
 import type {
   ReservationSelections,
   PassengerInfo,
@@ -32,7 +31,6 @@ export const createQuoteAction = withAuth(
       flightSearchData?: Record<string, unknown>;
       hotelSearchData?: Record<string, unknown>;
       transferSearchData?: Record<string, unknown>;
-      passengerData?: PassengerData;
       passengerSelections?: ReservationSelections;
       passengers?: PassengerInfo[];
       notes?: string;

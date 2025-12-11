@@ -111,6 +111,7 @@ export const mockExtendedReservation = {
   flights: [],
   accommodations: [],
   transfers: [],
+  passengers: [], // Passengers are managed via ReservationPassenger table
 };
 
 export const mockExtendedReservationWithTempClient = {
@@ -121,4 +122,5 @@ export const mockExtendedReservationWithTempClient = {
   flights: [],
   accommodations: [],
   transfers: [],
+  passengers: [], // Passengers are managed via ReservationPassenger table
 };

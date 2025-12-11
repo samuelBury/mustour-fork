@@ -1,6 +1,21 @@
 import { db } from "@/lib/database/db";
 import { Prisma } from "@prisma/client";
 
+export const getLinkedClients = async (clientId: string) => {
+  return db.payerLink.findMany({
+    where: {
+      payerId: clientId,
+      isActive: true,
+    },
+    include: {
+      client: true,
+    },
+    orderBy: {
+      client: { lastName: "asc" },
+    },
+  });
+};
+
 export const searchClients = async (
   organizationId: string,
   search: string,
@@ -26,7 +41,12 @@ export const searchClients = async (
 
   return db.client.findMany({
     where: whereCondition,
-    take: 10,
+    include: {
+      paying_for: {
+        where: { isActive: true },
+        include: { client: true },
+      },
+    },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
   });
 };

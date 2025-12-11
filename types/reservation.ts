@@ -2,7 +2,10 @@ import { z } from "zod";
 import { flightSearchSchema } from "./reservation/flightSearch";
 import { hotelSearchSchema } from "./reservation/hotelSearch";
 import { hotelSelectionSchema } from "./reservation/hotelSelection";
-import { FlightSearchResult, FlightSeatPrice } from "./reservation/flightSearch";
+import {
+  FlightSearchResult,
+  FlightSeatPrice,
+} from "./reservation/flightSearch";
 
 // New passenger structure with optional names
 export interface Passenger {
@@ -11,6 +14,7 @@ export interface Passenger {
   firstName?: string; // Optional
   lastName?: string; // Optional
   civility?: "Monsieur" | "Madame"; // Optional
+  linkedClientId?: string; // Reference to linked client if added from linked clients
 }
 
 export interface PassengerData {
@@ -33,11 +37,12 @@ export const passengerSchema = z.object({
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   civility: z.enum(["Monsieur", "Madame"]).optional(),
+  linkedClientId: z.string().optional(),
 });
 
 // New passenger data schema
 export const passengerDataSchema = z.object({
-  passengers: z.array(passengerSchema).min(1, "Au moins 1 passager est requis"),
+  passengers: z.array(passengerSchema).optional(),
 });
 
 // Legacy schema for validation during migration
@@ -136,11 +141,11 @@ export const ReservationFormSchema = z.object({
       email: z.string().email("Email invalide").optional().or(z.literal("")),
       phone: z.string().optional(),
     })
-    .default({ firstName: "", lastName: "", email: "", phone: "" }),
+    .optional(),
   flightSearchData: flightSearchSchema.optional(),
   hotelSearchData: hotelSearchSchema.optional(),
-  hotelSelections: z.array(hotelSelectionSchema).optional(), // Pluriel + array pour multidestination
-  passengerData: passengerDataSchema.optional(),
+  hotelSelections: z.array(hotelSelectionSchema).optional(),
+  passengers: z.array(passengerSchema).optional(),
   status: z.enum(["REQUEST", "QUOTE"]).default("REQUEST"),
 });
 

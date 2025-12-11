@@ -11,6 +11,11 @@ export const getReservationById = async (
       trip: true,
       client: true,
       temporaryClient: true,
+      passengers: {
+        include: {
+          client: true,
+        },
+      },
     },
   });
 };
@@ -32,6 +37,11 @@ export const getReservations = async (
       trip: true,
       client: true,
       temporaryClient: true,
+      passengers: {
+        include: {
+          client: true,
+        },
+      },
     },
     orderBy: { createdAt: "desc" },
   });

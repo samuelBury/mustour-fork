@@ -73,11 +73,12 @@ export default function ReservationForm({
     hotelSelections,
     handleAddHotelSelection,
     handleRemoveHotelSelection,
-    passengerData,
     passengers: passengersFromHook,
     handlePassengersChange,
     status,
     handleStatusChange,
+    selectedClientId,
+    handleClientSelect,
   } = useReservation({
     initialData,
     initialTrip,
@@ -95,10 +96,10 @@ export default function ReservationForm({
     updateTransferSelection,
   } = usePassengerSelections();
 
-  // Create PassengerInfo list from passengerData
+  // Create PassengerInfo list from passengers
   const passengers = useMemo(
-    () => createPassengerInfoList(passengerData),
-    [passengerData]
+    () => createPassengerInfoList({ passengers: passengersFromHook }),
+    [passengersFromHook]
   );
 
   // Handle selection change from FlightSearchResults
@@ -152,7 +153,6 @@ export default function ReservationForm({
     if (initialData?.id) {
       await createQuote({
         passengerSelections,
-        passengerData,
         passengers,
       });
     }
@@ -210,6 +210,8 @@ export default function ReservationForm({
               onPassengersChange={handlePassengersChange}
               passengerSelections={passengerSelections}
               passengerInfoList={passengers}
+              onClientSelect={handleClientSelect}
+              selectedClientId={selectedClientId}
             />
           </div>
         </ReservationStatusSelector>
@@ -217,10 +219,10 @@ export default function ReservationForm({
         <FlightSearchBlock
           initialData={flightSearchData || undefined}
           onSearchDataChange={handleFlightSearchDataChange}
-          passengerData={passengerData}
+          passengers={passengersFromHook}
           selectedTripId={selectedTripId}
           tripData={tripData || undefined}
-          passengers={passengers}
+          passengerInfoList={passengers}
           passengerSelections={passengerSelections}
           onPassengerSelectionChange={handlePassengerSelectionChange}
         />

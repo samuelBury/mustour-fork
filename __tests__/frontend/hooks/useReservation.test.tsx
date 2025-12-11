@@ -122,6 +122,7 @@ describe("useReservation Hook", () => {
 
       expect(createReservation).toHaveBeenCalledWith({
         tripId: "trip-123",
+        clientId: undefined,
         temporaryClient: {
           firstName: "John",
           lastName: "Doe",
@@ -131,9 +132,7 @@ describe("useReservation Hook", () => {
         flightSearchData: undefined,
         hotelSearchData: undefined,
         hotelSelections: [],
-        passengerData: {
-          passengers: [{ type: "adult" }],
-        },
+        passengers: [], // Empty for new reservation with temporary client (no linkedClientId)
         status: "REQUEST",
       });
 
@@ -166,14 +165,21 @@ describe("useReservation Hook", () => {
         await result.current.submitReservation(mockExtendedReservation.tripId);
       });
 
+      // When a clientId exists, it uses clientId instead of temporaryClient
+      // The client is also automatically added as passenger
       expect(updateReservation).toHaveBeenCalledWith(
         mockExtendedReservation.id,
         expect.objectContaining({
           tripId: mockExtendedReservation.tripId,
-          temporaryClient: expect.objectContaining({
-            firstName: "Updated",
-            email: "updated@example.com",
-          }),
+          clientId: mockExtendedReservation.clientId,
+          temporaryClient: undefined,
+          passengers: expect.arrayContaining([
+            expect.objectContaining({
+              linkedClientId: mockExtendedReservation.clientId,
+              firstName: mockClient.firstName,
+              lastName: mockClient.lastName,
+            }),
+          ]),
         })
       );
 

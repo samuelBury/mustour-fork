@@ -48,6 +48,11 @@ describe("Reservation Repository - Queries", () => {
           trip: true,
           client: true,
           temporaryClient: true,
+          passengers: {
+            include: {
+              client: true,
+            },
+          },
         },
       });
     });
@@ -118,6 +123,11 @@ describe("Reservation Repository - Queries", () => {
           trip: true,
           client: true,
           temporaryClient: true,
+          passengers: {
+            include: {
+              client: true,
+            },
+          },
         },
         orderBy: {
           createdAt: "desc",
@@ -153,6 +163,11 @@ describe("Reservation Repository - Queries", () => {
           trip: true,
           client: true,
           temporaryClient: true,
+          passengers: {
+            include: {
+              client: true,
+            },
+          },
         },
         orderBy: {
           createdAt: "desc",
@@ -184,6 +199,11 @@ describe("Reservation Repository - Queries", () => {
           trip: true,
           client: true,
           temporaryClient: true,
+          passengers: {
+            include: {
+              client: true,
+            },
+          },
         },
         orderBy: {
           createdAt: "desc",
@@ -212,6 +232,11 @@ describe("Reservation Repository - Queries", () => {
           trip: true,
           client: true,
           temporaryClient: true,
+          passengers: {
+            include: {
+              client: true,
+            },
+          },
         },
         orderBy: {
           createdAt: "desc",

@@ -11,7 +11,7 @@ import {
   TripType,
   FlightSearchFormData,
 } from "@/types/reservation/flightSearch";
-import { PassengerData } from "@/types/reservation";
+import { Passenger } from "@/types/reservation";
 import {
   PassengerInfo,
   FlightPassengerSelection,
@@ -24,10 +24,10 @@ import { TripDataFromServer } from "@/lib/trip/helpers";
 interface FlightSearchBlockProps {
   initialData?: FlightSearchFormData;
   onSearchDataChange?: (data: FlightSearchFormData) => void;
-  passengerData?: PassengerData;
+  passengers?: Passenger[];
   selectedTripId?: string;
   tripData?: TripDataFromServer;
-  passengers?: PassengerInfo[];
+  passengerInfoList?: PassengerInfo[];
   passengerSelections?: ReservationSelections;
   onPassengerSelectionChange?: (
     selection: FlightPassengerSelection,
@@ -38,10 +38,10 @@ interface FlightSearchBlockProps {
 const FlightSearchBlock = ({
   initialData,
   onSearchDataChange,
-  passengerData,
+  passengers,
   selectedTripId,
   tripData,
-  passengers,
+  passengerInfoList,
   passengerSelections,
   onPassengerSelectionChange,
 }: FlightSearchBlockProps) => {
@@ -57,7 +57,7 @@ const FlightSearchBlock = ({
   } = useFlightSearch({
     initialData,
     onSearchDataChange,
-    passengerData,
+    passengers,
     tripId: selectedTripId,
   });
 
@@ -237,7 +237,7 @@ const FlightSearchBlock = ({
             tripData={tripData}
             searchResults={searchResults}
             searchDirection="aller"
-            passengers={passengers}
+            passengers={passengerInfoList}
             selections={passengerSelections}
             onSelectionChange={onPassengerSelectionChange}
           />
@@ -248,7 +248,7 @@ const FlightSearchBlock = ({
                 tripData={tripData}
                 searchResults={searchResults}
                 searchDirection="retour"
-                passengers={passengers}
+                passengers={passengerInfoList}
                 selections={passengerSelections}
                 onSelectionChange={onPassengerSelectionChange}
               />

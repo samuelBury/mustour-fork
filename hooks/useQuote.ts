@@ -17,7 +17,6 @@ import type {
   ReservationSelections,
   PassengerInfo,
 } from "@/types/reservation/passengerSelection";
-import type { PassengerData } from "@/types/reservation";
 import type { ActionResponse } from "@/lib/actions/types";
 import { isError, isSuccess } from "@/lib/actions/types";
 
@@ -85,7 +84,6 @@ export const useReservationQuotes = (reservationId: string) => {
     flightSearchData?: Record<string, unknown>;
     hotelSearchData?: Record<string, unknown>;
     transferSearchData?: Record<string, unknown>;
-    passengerData?: PassengerData;
     passengerSelections?: ReservationSelections;
     passengers?: PassengerInfo[];
     notes?: string;
