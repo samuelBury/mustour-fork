@@ -127,7 +127,8 @@ export const useReservation = ({
                 | "Monsieur"
                 | "Madame"
                 | undefined,
-              linkedClientId: rp.clientId || undefined,
+              linkedClientId: rp.clientId || "",
+              isLinkedClient: rp.isLinkedClient ?? undefined,
             };
           });
         }
@@ -156,7 +157,6 @@ export const useReservation = ({
           age: clientAge,
           firstName: client.firstName || "",
           lastName: client.lastName || "",
-          civility: client.civility as "Monsieur" | "Madame" | undefined,
           linkedClientId: client.id,
         });
       }
@@ -192,7 +192,6 @@ export const useReservation = ({
     age: p.age,
     firstName: p.firstName,
     lastName: p.lastName,
-    civility: p.civility,
     linkedClientId: p.linkedClientId,
   }));
 
@@ -287,9 +286,10 @@ export const useReservation = ({
         });
       }
     },
-    () => {
+    (errors) => {
       // Scroll to top when validation fails
       window.scrollTo({ top: 0, behavior: "smooth" });
+      console.log("errors reservation", errors);
     }
   );
 

@@ -31,15 +31,16 @@ model Reservation {
 }
 
 model ReservationPassenger {
-  id            String      @id @default(uuid())
-  reservationId String
-  clientId      String?     // Client avec fiche (infos récupérées via relation)
+  id             String      @id @default(uuid())
+  reservationId  String
+  clientId       String?     // Client avec fiche (infos récupérées via relation)
   // Pour passagers temporaires sans fiche client:
-  firstName     String?
-  lastName      String?
-  age           Int?        // Age au moment de la réservation
-  civility      String?
-  createdAt     DateTime    @default(now())
+  firstName      String?
+  lastName       String?
+  age            Int?        // Age au moment de la réservation
+  civility       String?
+  isLinkedClient Boolean?    // true = client lié/principal, false = client trouvé via recherche, null = passager temporaire
+  createdAt      DateTime    @default(now())
 
   reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
   client        Client?     @relation(fields: [clientId], references: [id], onDelete: SetNull)

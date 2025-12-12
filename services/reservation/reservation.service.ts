@@ -90,7 +90,7 @@ export const reservationService = {
           firstName: p.linkedClientId ? undefined : p.firstName,
           lastName: p.linkedClientId ? undefined : p.lastName,
           age: p.age,
-          civility: p.civility,
+          isLinkedClient: p.isLinkedClient,
         }))
       );
     }
@@ -239,7 +239,7 @@ export const reservationService = {
           firstName: p.linkedClientId ? undefined : p.firstName,
           lastName: p.linkedClientId ? undefined : p.lastName,
           age: p.age,
-          civility: p.civility,
+          isLinkedClient: p.isLinkedClient,
         }))
       );
     }

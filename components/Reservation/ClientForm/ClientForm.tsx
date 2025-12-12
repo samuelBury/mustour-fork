@@ -158,8 +158,8 @@ const ClientForm = ({
         age: clientAge,
         firstName: client.firstName || "",
         lastName: client.lastName || "",
-        civility: client.civility as "Monsieur" | "Madame" | undefined,
         linkedClientId: client.id,
+        isLinkedClient: true, // Client principal
       });
 
       client.paying_for?.forEach((linkedClient) => {
@@ -170,8 +170,8 @@ const ClientForm = ({
           age: lcAge,
           firstName: lc.firstName || "",
           lastName: lc.lastName || "",
-          civility: lc.civility as "Monsieur" | "Madame" | undefined,
           linkedClientId: lc.id,
+          isLinkedClient: true, // Client lié
         });
       });
 

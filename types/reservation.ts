@@ -7,21 +7,20 @@ import {
   FlightSeatPrice,
 } from "./reservation/flightSearch";
 
-// New passenger structure with optional names
 export interface Passenger {
   type: "adult" | "child" | "baby";
-  age?: number; // Required for children/babies
-  firstName?: string; // Optional
-  lastName?: string; // Optional
-  civility?: "Monsieur" | "Madame"; // Optional
-  linkedClientId?: string; // Reference to linked client if added from linked clients
+  age?: number;
+  firstName?: string;
+  lastName?: string;
+  linkedClientId?: string;
+  isLinkedClient?: boolean;
+  civility?: "Monsieur" | "Madame";
 }
 
 export interface PassengerData {
   passengers: Passenger[];
 }
 
-// Legacy format for backwards compatibility
 export interface LegacyPassengerData {
   adults: number;
   childrens: number;
@@ -30,7 +29,6 @@ export interface LegacyPassengerData {
   babiesAges: number[];
 }
 
-// Zod schema for individual passenger
 export const passengerSchema = z.object({
   type: z.enum(["adult", "child", "baby"]),
   age: z.number().min(0).optional(),
@@ -38,9 +36,9 @@ export const passengerSchema = z.object({
   lastName: z.string().optional(),
   civility: z.enum(["Monsieur", "Madame"]).optional(),
   linkedClientId: z.string().optional(),
+  isLinkedClient: z.boolean().optional(),
 });
 
-// New passenger data schema
 export const passengerDataSchema = z.object({
   passengers: z.array(passengerSchema).optional(),
 });

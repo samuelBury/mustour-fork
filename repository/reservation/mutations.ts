@@ -85,6 +85,7 @@ export const syncReservationPassengers = async (
     lastName?: string;
     age?: number;
     civility?: string;
+    isLinkedClient?: boolean;
   }>
 ) => {
   // Récupérer les passagers existants
@@ -127,18 +128,19 @@ export const syncReservationPassengers = async (
         lastName: p.clientId ? undefined : p.lastName,
         age: p.age,
         civility: p.civility,
+        isLinkedClient: p.isLinkedClient,
       })),
     });
   }
 
-  // Mettre à jour les existants si nécessaire (age, civility)
+  // Mettre à jour les existants si nécessaire (age, civility, isLinkedClient)
   for (const p of passengers) {
     const key = p.clientId || `${p.firstName}-${p.lastName}`;
     const existingP = existingByKey.get(key);
-    if (existingP && (existingP.age !== p.age || existingP.civility !== p.civility)) {
+    if (existingP && (existingP.age !== p.age || existingP.civility !== p.civility || existingP.isLinkedClient !== p.isLinkedClient)) {
       await db.reservationPassenger.update({
         where: { id: existingP.id },
-        data: { age: p.age, civility: p.civility },
+        data: { age: p.age, civility: p.civility, isLinkedClient: p.isLinkedClient },
       });
     }
   }

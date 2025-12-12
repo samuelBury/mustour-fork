@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useMemo } from "react";
-import { Users, ChevronDown } from "lucide-react";
+import { Users, ChevronDown, Search, Plus, Folder } from "lucide-react";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { Passenger } from "@/types/reservation";
 import { ageByDate } from "@/utils/date";
@@ -10,6 +10,11 @@ import { Client, PayerLink } from "@prisma/client";
 import Checkbox from "@/components/Form/Checkbox";
 import DeleteIcon from "@/components/icons/DeleteIcon";
 import NewFolderIcon from "@/components/icons/NewFolderIcon";
+import AddPassengerForm from "./AddPassengerForm";
+import {
+  useClientSearch,
+  ClientWithLinkedClients,
+} from "@/hooks/useClientSearch";
 
 type LinkedClientWithClient = PayerLink & { client: Client };
 
@@ -48,6 +53,26 @@ const getPassengerTypeLabel = (type: "adult" | "child" | "baby"): string => {
   }
 };
 
+const getPassengerBadge = (
+  passenger: Passenger,
+  primaryClientId?: string | null
+): "principal" | "externe" | "temporaire" | null => {
+  // Client principal
+  if (passenger.linkedClientId === primaryClientId) {
+    return "principal";
+  }
+  // Passager temporaire (sans fiche client)
+  if (!passenger.linkedClientId) {
+    return "temporaire";
+  }
+  // Client externe (trouvé via recherche, pas lié)
+  if (!passenger.isLinkedClient) {
+    return "externe";
+  }
+  // Client lié (pas de badge)
+  return null;
+};
+
 const PassengerSelector = ({
   linkedClients,
   passengers,
@@ -57,16 +82,21 @@ const PassengerSelector = ({
 }: PassengerSelectorProps) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isAddingClients, setIsAddingClients] = useState(false);
+  const [isSearchingClients, setIsSearchingClients] = useState(false);
   const [selectedClientIds, setSelectedClientIds] = useState<Set<string>>(
     new Set()
   );
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Hook de recherche de clients
+  const { searchResults, triggerSearch, isLoading } = useClientSearch({});
 
   useClickOutside(
     dropdownRef,
     () => {
       setIsDropdownOpen(false);
       setIsAddingClients(false);
+      setIsSearchingClients(false);
       setSelectedClientIds(new Set());
     },
     isDropdownOpen
@@ -135,6 +165,64 @@ const PassengerSelector = ({
     addedLinkedClientIds,
   ]);
 
+  // IDs des clients liés (pour les exclure de la recherche)
+  const linkedClientIds = useMemo(
+    () => new Set(linkedClients.map((lc) => lc.client.id)),
+    [linkedClients]
+  );
+
+  // Filtrer les résultats de recherche (exclure client principal, clients liés, passagers existants)
+  const filteredSearchResults = useMemo(() => {
+    return searchResults.filter(
+      (client: ClientWithLinkedClients) =>
+        client.id !== primaryClientId &&
+        !linkedClientIds.has(client.id) &&
+        !addedLinkedClientIds.has(client.id)
+    );
+  }, [searchResults, primaryClientId, linkedClientIds, addedLinkedClientIds]);
+
+  // Ajouter un client externe (trouvé via recherche)
+  const handleAddFromSearch = useCallback(
+    (client: ClientWithLinkedClients) => {
+      const age = client.birthDate ? ageByDate(client.birthDate) : undefined;
+      const type = getPassengerTypeFromAge(age);
+
+      const newPassenger: Passenger = {
+        type,
+        age: type !== "adult" ? age : undefined,
+        firstName: client.firstName,
+        lastName: client.lastName,
+        linkedClientId: client.id,
+        isLinkedClient: false, // Client externe (non lié)
+      };
+
+      onPassengersChange([...passengers, newPassenger]);
+      setIsSearchingClients(false);
+    },
+    [passengers, onPassengersChange]
+  );
+
+  // Ajouter un passager temporaire (sans fiche client)
+  const handleAddTemporary = useCallback(
+    (data: { firstName: string; lastName: string; birthDate?: string }) => {
+      const age = data.birthDate ? ageByDate(data.birthDate) : undefined;
+      const type = getPassengerTypeFromAge(age);
+
+      const newPassenger: Passenger = {
+        type,
+        age,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        // Pas de linkedClientId = passager temporaire
+        // Pas de isLinkedClient = undefined pour temporaire
+      };
+
+      onPassengersChange([...passengers, newPassenger]);
+      setIsSearchingClients(false);
+    },
+    [passengers, onPassengersChange]
+  );
+
   const handleToggleClient = useCallback((clientId: string) => {
     setSelectedClientIds((prev) => {
       const next = new Set(prev);
@@ -161,8 +249,8 @@ const PassengerSelector = ({
           age: type !== "adult" ? age : undefined,
           firstName: client.firstName,
           lastName: client.lastName,
-          civility: client.civility as "Monsieur" | "Madame" | undefined,
           linkedClientId: client.id,
+          isLinkedClient: true, // Client lié ou principal
         });
       }
     });
@@ -210,6 +298,18 @@ const PassengerSelector = ({
           </span>
         </button>
         <div className="flex items-center gap-2">
+          {/* Search other clients button */}
+          <button
+            type="button"
+            onClick={() => {
+              setIsDropdownOpen(true);
+              setIsSearchingClients(true);
+            }}
+            className="p-1 hover:bg-slate-100 rounded transition-colors"
+            title="Rechercher un autre client"
+          >
+            <Plus className="w-4 h-4 text-slate-600" />
+          </button>
           {/* Add from linked clients button */}
           <button
             type="button"
@@ -220,7 +320,7 @@ const PassengerSelector = ({
             className="p-1 hover:bg-slate-100 rounded transition-colors"
             title="Ajouter depuis clients lies"
           >
-            <NewFolderIcon size="sm" />
+            <Folder className="w-4 h-4 text-slate-600" />
           </button>
           <button
             type="button"
@@ -239,7 +339,17 @@ const PassengerSelector = ({
       {/* Dropdown content */}
       {isDropdownOpen && (
         <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-50">
-          {isAddingClients ? (
+          {isSearchingClients ? (
+            // Search/Add passenger form view
+            <AddPassengerForm
+              onAddFromSearch={handleAddFromSearch}
+              onAddTemporary={handleAddTemporary}
+              onCancel={() => setIsSearchingClients(false)}
+              filteredSearchResults={filteredSearchResults}
+              triggerSearch={triggerSearch}
+              isLoading={isLoading}
+            />
+          ) : isAddingClients ? (
             // Adding linked clients view
             <>
               <div className="p-3 border-b border-slate-100">
@@ -272,7 +382,7 @@ const PassengerSelector = ({
                   })
                 ) : (
                   <p className="text-sm text-slate-500 p-2 text-center">
-                    {linkedClients.length === 0 && !primaryClientId
+                    {linkedClients.length === 0
                       ? "Aucun client lie"
                       : "Tous les clients ont ete ajoutes"}
                   </p>
@@ -305,32 +415,45 @@ const PassengerSelector = ({
             <>
               {hasPassengers ? (
                 <div className="max-h-60 overflow-y-auto">
-                  {passengers.map((passenger, index) => (
-                    <div
-                      key={passenger.linkedClientId ?? `passenger-${index}`}
-                      className="flex items-center justify-between px-4 py-2 hover:bg-slate-50 border-b border-slate-100 last:border-b-0"
-                    >
-                      <span className="text-sm text-slate-700 flex items-center gap-2">
-                        {getPassengerLabel(passenger)}
-                        {passenger.linkedClientId === primaryClientId && (
-                          <span className="px-1.5 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 rounded">
-                            Principal
-                          </span>
-                        )}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRemovePassenger(index);
-                        }}
-                        className="p-1 hover:bg-red-50 rounded transition-colors"
-                        title="Supprimer"
+                  {passengers.map((passenger, index) => {
+                    const badge = getPassengerBadge(passenger, primaryClientId);
+                    return (
+                      <div
+                        key={passenger.linkedClientId ?? `passenger-${index}`}
+                        className="flex items-center justify-between px-4 py-2 hover:bg-slate-50 border-b border-slate-100 last:border-b-0"
                       >
-                        <DeleteIcon size="sm" />
-                      </button>
-                    </div>
-                  ))}
+                        <span className="text-sm text-slate-700 flex items-center gap-2">
+                          {getPassengerLabel(passenger)}
+                          {badge === "principal" && (
+                            <span className="px-1.5 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 rounded">
+                              Principal
+                            </span>
+                          )}
+                          {badge === "externe" && (
+                            <span className="px-1.5 py-0.5 text-xs font-medium bg-blue-100 text-blue-700 rounded">
+                              Externe
+                            </span>
+                          )}
+                          {badge === "temporaire" && (
+                            <span className="px-1.5 py-0.5 text-xs font-medium bg-slate-200 text-slate-600 rounded">
+                              Temporaire
+                            </span>
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRemovePassenger(index);
+                          }}
+                          className="p-1 hover:bg-red-50 rounded transition-colors"
+                          title="Supprimer"
+                        >
+                          <DeleteIcon size="sm" />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="p-4 text-center">
