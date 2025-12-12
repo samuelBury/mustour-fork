@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useMemo } from "react";
 import { Users, ChevronDown } from "lucide-react";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { Passenger } from "@/types/reservation";
 import { ageByDate } from "@/utils/date";
+import { getPassengerTypeFromAge } from "@/utils/passenger";
 import { Client, PayerLink } from "@prisma/client";
 import Checkbox from "@/components/Form/Checkbox";
 import DeleteIcon from "@/components/icons/DeleteIcon";
@@ -12,20 +13,28 @@ import NewFolderIcon from "@/components/icons/NewFolderIcon";
 
 type LinkedClientWithClient = PayerLink & { client: Client };
 
+interface PrimaryClientData {
+  firstName: string;
+  lastName: string;
+  birthDate?: string | null;
+  civility?: string | null;
+}
+
 interface PassengerSelectorProps {
   linkedClients: LinkedClientWithClient[];
   passengers: Passenger[];
   onPassengersChange: (passengers: Passenger[]) => void;
+  primaryClientId?: string | null;
+  primaryClientData?: PrimaryClientData | null;
 }
 
-const getPassengerType = (
-  birthDate: Date | string | null
-): "adult" | "child" | "baby" => {
-  if (!birthDate) return "adult";
-  const age = ageByDate(birthDate);
-  if (age < 2) return "baby";
-  if (age < 18) return "child";
-  return "adult";
+type AvailableClient = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  birthDate: Date | string | null;
+  civility: string | null;
+  isPrimaryClient: boolean;
 };
 
 const getPassengerTypeLabel = (type: "adult" | "child" | "baby"): string => {
@@ -43,6 +52,8 @@ const PassengerSelector = ({
   linkedClients,
   passengers,
   onPassengersChange,
+  primaryClientId,
+  primaryClientData,
 }: PassengerSelectorProps) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isAddingClients, setIsAddingClients] = useState(false);
@@ -62,16 +73,67 @@ const PassengerSelector = ({
   );
 
   // Get IDs of linked clients already added as passengers
-  const addedLinkedClientIds = new Set(
-    passengers
-      .filter((p) => p.linkedClientId)
-      .map((p) => p.linkedClientId as string)
+  const addedLinkedClientIds = useMemo(
+    () =>
+      new Set(
+        passengers
+          .filter((p) => p.linkedClientId)
+          .map((p) => p.linkedClientId as string)
+      ),
+    [passengers]
   );
 
-  // Available linked clients (not yet added as passengers)
-  const availableLinkedClients = linkedClients.filter(
-    (lc) => !addedLinkedClientIds.has(lc.client.id)
-  );
+  // Check if primary client is in passengers
+  const primaryClientInPassengers = primaryClientId
+    ? addedLinkedClientIds.has(primaryClientId)
+    : false;
+
+  // Check if primary client is in linkedClients (to avoid duplicates)
+  const primaryClientInLinkedClients = primaryClientId
+    ? linkedClients.some((lc) => lc.client.id === primaryClientId)
+    : false;
+
+  const availableClients = useMemo(() => {
+    const clients: AvailableClient[] = [];
+
+    if (
+      primaryClientId &&
+      primaryClientData &&
+      !primaryClientInPassengers &&
+      !primaryClientInLinkedClients
+    ) {
+      clients.push({
+        id: primaryClientId,
+        firstName: primaryClientData.firstName,
+        lastName: primaryClientData.lastName,
+        birthDate: primaryClientData.birthDate || null,
+        civility: primaryClientData.civility || null,
+        isPrimaryClient: true,
+      });
+    }
+
+    linkedClients
+      .filter((lc) => !addedLinkedClientIds.has(lc.client.id))
+      .forEach((lc) => {
+        clients.push({
+          id: lc.client.id,
+          firstName: lc.client.firstName,
+          lastName: lc.client.lastName,
+          birthDate: lc.client.birthDate,
+          civility: lc.client.civility,
+          isPrimaryClient: lc.client.id === primaryClientId,
+        });
+      });
+
+    return clients;
+  }, [
+    primaryClientId,
+    primaryClientData,
+    primaryClientInPassengers,
+    primaryClientInLinkedClients,
+    linkedClients,
+    addedLinkedClientIds,
+  ]);
 
   const handleToggleClient = useCallback((clientId: string) => {
     setSelectedClientIds((prev) => {
@@ -89,13 +151,10 @@ const PassengerSelector = ({
     const newPassengers: Passenger[] = [];
 
     selectedClientIds.forEach((clientId) => {
-      const linkedClient = linkedClients.find(
-        (lc) => lc.client.id === clientId
-      );
-      if (linkedClient) {
-        const client = linkedClient.client;
-        const type = getPassengerType(client.birthDate);
+      const client = availableClients.find((c) => c.id === clientId);
+      if (client) {
         const age = client.birthDate ? ageByDate(client.birthDate) : undefined;
+        const type = getPassengerTypeFromAge(age);
 
         newPassengers.push({
           type,
@@ -111,7 +170,7 @@ const PassengerSelector = ({
     onPassengersChange([...passengers, ...newPassengers]);
     setSelectedClientIds(new Set());
     setIsAddingClients(false);
-  }, [selectedClientIds, linkedClients, passengers, onPassengersChange]);
+  }, [selectedClientIds, availableClients, passengers, onPassengersChange]);
 
   const handleRemovePassenger = useCallback(
     (index: number) => {
@@ -134,10 +193,10 @@ const PassengerSelector = ({
   };
 
   const hasPassengers = passengers.length > 0;
-  const hasAvailableClients = availableLinkedClients.length > 0;
+  const hasAvailableClients = availableClients.length > 0;
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative h-fit" ref={dropdownRef}>
       {/* Main dropdown header */}
       <div className="flex items-center justify-between px-4 py-2 border border-slate-300 rounded-md bg-white">
         <button
@@ -190,14 +249,13 @@ const PassengerSelector = ({
               </div>
               <div className="max-h-60 overflow-y-auto p-2">
                 {hasAvailableClients ? (
-                  availableLinkedClients.map((linkedClient) => {
-                    const client = linkedClient.client;
+                  availableClients.map((client) => {
                     const age = client.birthDate
                       ? ageByDate(client.birthDate)
                       : null;
                     const label = `${client.firstName} ${client.lastName}${
                       age !== null ? ` (${age} ans)` : ""
-                    }`;
+                    }${client.isPrimaryClient ? " - Principal" : ""}`;
 
                     return (
                       <div
@@ -214,9 +272,9 @@ const PassengerSelector = ({
                   })
                 ) : (
                   <p className="text-sm text-slate-500 p-2 text-center">
-                    {linkedClients.length === 0
+                    {linkedClients.length === 0 && !primaryClientId
                       ? "Aucun client lie"
-                      : "Tous les clients lies ont ete ajoutes"}
+                      : "Tous les clients ont ete ajoutes"}
                   </p>
                 )}
               </div>
@@ -252,8 +310,13 @@ const PassengerSelector = ({
                       key={passenger.linkedClientId ?? `passenger-${index}`}
                       className="flex items-center justify-between px-4 py-2 hover:bg-slate-50 border-b border-slate-100 last:border-b-0"
                     >
-                      <span className="text-sm text-slate-700">
+                      <span className="text-sm text-slate-700 flex items-center gap-2">
                         {getPassengerLabel(passenger)}
+                        {passenger.linkedClientId === primaryClientId && (
+                          <span className="px-1.5 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 rounded">
+                            Principal
+                          </span>
+                        )}
                       </span>
                       <button
                         type="button"

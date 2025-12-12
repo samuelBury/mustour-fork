@@ -52,8 +52,14 @@ const SearchableInput = forwardRef<HTMLInputElement, SearchableInputProps>(
         control={control}
         render={({ field }) => (
           <div className="relative">
-            <LabelBlock label={label} error={error}>
-              <div className="flex items-center">
+            <LabelBlock
+              className={{
+                containerOuter: "max-w-none",
+              }}
+              label={label}
+              error={error}
+            >
+              <div className="flex w-full items-center">
                 <Input
                   type={type}
                   placeholder={placeholder}

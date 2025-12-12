@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import LabelBlock from "@/components/Form/LabelBlock";
 import Select from "@/components/Form/Select";
 import Input from "@/components/Form/Input";
@@ -84,9 +84,23 @@ const ClientForm = ({
   const [showResults, setShowResults] = useState(false);
   const [activeField, setActiveField] = useState<string | null>(null);
 
-  // Fetch linked clients via SWR when a client is selected
-  const { linkedClients, isLoading: isLoadingLinkedClients } =
-    useLinkedClients(selectedClientId);
+  // Fetch linked clients via SWR when a client is selected (for PassengerSelector dropdown)
+  const { linkedClients } = useLinkedClients(selectedClientId);
+
+  // Get form values for primary client data (to pass to PassengerSelector)
+  const formFirstName = watch("firstName");
+  const formLastName = watch("lastName");
+  const formBirthDate = watch("birthDate");
+  const formCivility = watch("civility");
+
+  const primaryClientData = selectedClientId
+    ? {
+        firstName: formFirstName || "",
+        lastName: formLastName || "",
+        birthDate: formBirthDate,
+        civility: formCivility,
+      }
+    : null;
 
   // Valeurs par défaut pour les champs visibles
   const fields = {
@@ -104,8 +118,8 @@ const ClientForm = ({
     company: visibleFields.company ?? false,
   };
 
-  const { searchResults, triggerSearch, selectClient } = useClientSearch({
-    onClientSelect: (client: ClientWithLinkedClients) => {
+  const handleClientSelection = useCallback(
+    (client: ClientWithLinkedClients) => {
       const setOptions = {
         shouldValidate: true,
         shouldDirty: true,
@@ -131,34 +145,45 @@ const ClientForm = ({
       setValue("rating", client.rating || 0, setOptions);
       setValue("company", client.companyId || "", setOptions);
 
-      // Notify parent of client selection (for clientId in reservation)
       onClientSelect?.(client.id);
 
-      // Add client as first passenger if not already present
-      const isAlreadyPassenger = passengers.some(
-        (p) => p.linkedClientId === client.id
-      );
+      const manualPassengers = passengers.filter((p) => !p.linkedClientId);
+      const newPassengers: Passenger[] = [];
 
-      if (!isAlreadyPassenger) {
-        const clientAge = client.birthDate
-          ? ageByDate(client.birthDate)
-          : undefined;
-        const newPassenger: Passenger = {
-          type: getPassengerTypeFromAge(clientAge),
-          age: clientAge,
-          firstName: client.firstName || "",
-          lastName: client.lastName || "",
-          civility: client.civility as "Monsieur" | "Madame" | undefined,
-          linkedClientId: client.id,
-        };
+      const clientAge = client.birthDate
+        ? ageByDate(client.birthDate)
+        : undefined;
+      newPassengers.push({
+        type: getPassengerTypeFromAge(clientAge),
+        age: clientAge,
+        firstName: client.firstName || "",
+        lastName: client.lastName || "",
+        civility: client.civility as "Monsieur" | "Madame" | undefined,
+        linkedClientId: client.id,
+      });
 
-        // Add as first passenger
-        onPassengersChange([newPassenger, ...passengers]);
-      }
+      client.paying_for?.forEach((linkedClient) => {
+        const lc = linkedClient.client;
+        const lcAge = lc.birthDate ? ageByDate(lc.birthDate) : undefined;
+        newPassengers.push({
+          type: getPassengerTypeFromAge(lcAge),
+          age: lcAge,
+          firstName: lc.firstName || "",
+          lastName: lc.lastName || "",
+          civility: lc.civility as "Monsieur" | "Madame" | undefined,
+          linkedClientId: lc.id,
+        });
+      });
 
+      onPassengersChange([...newPassengers, ...manualPassengers]);
       setShowResults(false);
       setActiveField(null);
     },
+    [setValue, onClientSelect, passengers, onPassengersChange]
+  );
+
+  const { searchResults, triggerSearch, selectClient } = useClientSearch({
+    onClientSelect: handleClientSelection,
   });
 
   const handleSearch = (value: string, field: SearchField) => {
@@ -231,29 +256,30 @@ const ClientForm = ({
               style={{ textTransform: "capitalize" }}
             />
           )}
-          <PassengerSelector
-            linkedClients={linkedClients}
-            passengers={passengers}
-            onPassengersChange={onPassengersChange}
-          />
+          {fields.email && (
+            <SearchableInput
+              label="Email"
+              placeholder="email@exemple.com"
+              error={errors.email?.message}
+              searchField="email"
+              onSearch={handleSearch}
+              searchResults={searchResults}
+              onSelectClient={selectClient}
+              showResults={showResults}
+              activeField={activeField}
+              control={control}
+              name="email"
+              type="email"
+            />
+          )}
         </div>
-        {/* Colonne Email */}
-        {fields.email && (
-          <SearchableInput
-            label="Email"
-            placeholder="email@exemple.com"
-            error={errors.email?.message}
-            searchField="email"
-            onSearch={handleSearch}
-            searchResults={searchResults}
-            onSelectClient={selectClient}
-            showResults={showResults}
-            activeField={activeField}
-            control={control}
-            name="email"
-            type="email"
-          />
-        )}
+        <PassengerSelector
+          linkedClients={linkedClients}
+          passengers={passengers}
+          onPassengersChange={onPassengersChange}
+          primaryClientId={selectedClientId}
+          primaryClientData={primaryClientData}
+        />
       </div>
 
       {/* Section Récapitulatif des places */}
