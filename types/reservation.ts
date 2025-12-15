@@ -8,10 +8,12 @@ import {
 } from "./reservation/flightSearch";
 
 export interface Passenger {
+  id?: string; // ID de ReservationPassenger si déjà enregistré en BDD
   type: "adult" | "child" | "baby";
   age?: number;
   firstName?: string;
   lastName?: string;
+  birthDate?: string;
   linkedClientId?: string;
   isLinkedClient?: boolean;
   civility?: "Monsieur" | "Madame";
@@ -30,13 +32,15 @@ export interface LegacyPassengerData {
 }
 
 export const passengerSchema = z.object({
+  id: z.string().optional(),
   type: z.enum(["adult", "child", "baby"]),
   age: z.number().min(0).optional(),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
-  civility: z.enum(["Monsieur", "Madame"]).optional(),
+  birthDate: z.string().optional(),
   linkedClientId: z.string().optional(),
   isLinkedClient: z.boolean().optional(),
+  civility: z.enum(["Monsieur", "Madame"]).optional(),
 });
 
 export const passengerDataSchema = z.object({

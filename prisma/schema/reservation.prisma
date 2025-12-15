@@ -28,6 +28,8 @@ model Reservation {
   // Système de devis - contient tous les produits sélectionnés
   quotes          Quote[]  // Liste des devis pour cette réservation
   passengers      ReservationPassenger[] // Passagers de la réservation
+
+  @@index([organizationId])
 }
 
 model ReservationPassenger {
@@ -38,6 +40,7 @@ model ReservationPassenger {
   firstName      String?
   lastName       String?
   age            Int?        // Age au moment de la réservation
+  birthDate      DateTime?   // Date de naissance pour passagers temporaires
   civility       String?
   isLinkedClient Boolean?    // true = client lié/principal, false = client trouvé via recherche, null = passager temporaire
   createdAt      DateTime    @default(now())

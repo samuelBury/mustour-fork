@@ -166,20 +166,14 @@ describe("useReservation Hook", () => {
       });
 
       // When a clientId exists, it uses clientId instead of temporaryClient
-      // The client is also automatically added as passenger
+      // Passengers are only those explicitly in ReservationPassenger table
       expect(updateReservation).toHaveBeenCalledWith(
         mockExtendedReservation.id,
         expect.objectContaining({
           tripId: mockExtendedReservation.tripId,
           clientId: mockExtendedReservation.clientId,
           temporaryClient: undefined,
-          passengers: expect.arrayContaining([
-            expect.objectContaining({
-              linkedClientId: mockExtendedReservation.clientId,
-              firstName: mockClient.firstName,
-              lastName: mockClient.lastName,
-            }),
-          ]),
+          passengers: [],
         })
       );
 

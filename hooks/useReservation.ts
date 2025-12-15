@@ -27,6 +27,7 @@ import {
 } from "@prisma/client";
 import { ageByDate } from "@/utils/date";
 import { getPassengerTypeFromAge } from "@/utils/passenger";
+import { parseJsonData } from "@/utils/format";
 
 type ReservationPassengerWithClient = ReservationPassenger & {
   client: Client | null;
@@ -52,30 +53,14 @@ export const useReservation = ({
   const isNewReservation = !initialData?.id;
 
   const [flightSearchData, setFlightSearchData] =
-    useState<FlightSearchFormData | null>(() => {
-      if (
-        initialData?.flightSearchData &&
-        typeof initialData.flightSearchData === "object" &&
-        initialData.flightSearchData !== null &&
-        !Array.isArray(initialData.flightSearchData)
-      ) {
-        return initialData.flightSearchData as unknown as FlightSearchFormData;
-      }
-      return null;
-    });
+    useState<FlightSearchFormData | null>(() =>
+      parseJsonData<FlightSearchFormData>(initialData?.flightSearchData)
+    );
 
   const [hotelSearchData, setHotelSearchData] =
-    useState<HotelSearchFormData | null>(() => {
-      if (
-        initialData?.hotelSearchData &&
-        typeof initialData.hotelSearchData === "object" &&
-        initialData.hotelSearchData !== null &&
-        !Array.isArray(initialData.hotelSearchData)
-      ) {
-        return initialData.hotelSearchData as unknown as HotelSearchFormData;
-      }
-      return null;
-    });
+    useState<HotelSearchFormData | null>(() =>
+      parseJsonData<HotelSearchFormData>(initialData?.hotelSearchData)
+    );
 
   // Hotel selections state - temporarily using local state only
   // TODO: Will be replaced by Quote system
@@ -118,11 +103,20 @@ export const useReservation = ({
               ? ageByDate(rp.client.birthDate)
               : undefined;
             const age = rp.age ?? clientAge;
+            // Pour les clients liés, utiliser la date du client
+            // Pour les passagers temporaires, utiliser la date stockée dans rp.birthDate
+            const passengerBirthDate = rp.client?.birthDate
+              ? new Date(rp.client.birthDate).toISOString().split("T")[0]
+              : rp.birthDate
+              ? new Date(rp.birthDate).toISOString().split("T")[0]
+              : undefined;
             return {
+              id: rp.id, // ID du ReservationPassenger pour savoir si déjà enregistré
               type: getPassengerTypeFromAge(age),
               age,
               firstName: rp.client?.firstName || rp.firstName || "",
               lastName: rp.client?.lastName || rp.lastName || "",
+              birthDate: passengerBirthDate,
               civility: (rp.client?.civility || rp.civility) as
                 | "Monsieur"
                 | "Madame"
@@ -134,32 +128,6 @@ export const useReservation = ({
         }
         return [];
       })();
-
-      // Add primary client as first passenger if not already present
-      const primaryClientId = initialData?.clientId;
-      const clientAlreadyInPassengers = initialPassengers.some(
-        (p) => p.linkedClientId === primaryClientId
-      );
-
-      if (
-        defaultClient &&
-        "id" in defaultClient &&
-        primaryClientId &&
-        !clientAlreadyInPassengers
-      ) {
-        const client = defaultClient as Client;
-        const clientAge = client.birthDate
-          ? ageByDate(client.birthDate)
-          : undefined;
-
-        initialPassengers.unshift({
-          type: getPassengerTypeFromAge(clientAge),
-          age: clientAge,
-          firstName: client.firstName || "",
-          lastName: client.lastName || "",
-          linkedClientId: client.id,
-        });
-      }
 
       return {
         civility: (defaultClient as Client)?.civility || "",
@@ -188,11 +156,14 @@ export const useReservation = ({
   const passengers: Passenger[] = (
     watchedPassengers ?? [{ type: "adult" as const }]
   ).map((p) => ({
+    id: p.id,
     type: p.type ?? ("adult" as const),
     age: p.age,
     firstName: p.firstName,
     lastName: p.lastName,
+    birthDate: p.birthDate,
     linkedClientId: p.linkedClientId,
+    isLinkedClient: p.isLinkedClient,
   }));
 
   const handleFlightSearchDataChange = (data: FlightSearchFormData) => {
@@ -277,8 +248,7 @@ export const useReservation = ({
             variant: "destructive",
           });
         }
-      } catch (error) {
-        console.error("Error in reservation submission", error);
+      } catch {
         toast({
           title: "Erreur",
           description: "Une erreur inattendue est survenue",
@@ -286,10 +256,9 @@ export const useReservation = ({
         });
       }
     },
-    (errors) => {
+    () => {
       // Scroll to top when validation fails
       window.scrollTo({ top: 0, behavior: "smooth" });
-      console.log("errors reservation", errors);
     }
   );
 

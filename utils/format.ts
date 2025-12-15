@@ -9,3 +9,10 @@ export const formatCurrency = (amount: number) => {
     currency: "EUR",
   }).format(amount);
 };
+
+export const parseJsonData = <T>(data: unknown): T | null => {
+  if (data && typeof data === "object" && !Array.isArray(data)) {
+    return data as T;
+  }
+  return null;
+};

@@ -1,0 +1,419 @@
+"use client";
+
+import { useState, useCallback, useMemo } from "react";
+import { Folder } from "lucide-react";
+import { Passenger } from "@/types/reservation";
+import {
+  useClientSearch,
+  ClientWithLinkedClients,
+} from "@/hooks/useClientSearch";
+import { ageByDate } from "@/utils/date";
+import { getPassengerTypeFromAge } from "@/utils/passenger";
+import { Client, PayerLink } from "@prisma/client";
+import PassengerCounterDropdown from "./PassengerCounterDropdown";
+import PassengerTableRow from "./PassengerTableRow";
+import LinkedClientsModal from "./LinkedClientsModal";
+
+type LinkedClientWithClient = PayerLink & { client: Client };
+type PassengerType = "adult" | "child" | "baby";
+type SearchField = "firstName" | "lastName" | "birthDate";
+
+interface PrimaryClientData {
+  firstName: string;
+  lastName: string;
+  birthDate?: string | null;
+  civility?: string | null;
+}
+
+interface TypeMismatchError {
+  index: number;
+  passengerType: string;
+  calculatedType: string;
+}
+
+interface PassengerTableProps {
+  linkedClients: LinkedClientWithClient[];
+  passengers: Passenger[];
+  onPassengersChange: (passengers: Passenger[]) => void;
+  primaryClientId?: string | null;
+  primaryClientData?: PrimaryClientData | null;
+}
+
+const TYPE_LABELS: Record<string, string> = {
+  adult: "Adulte",
+  child: "Enfant",
+  baby: "Bébé",
+};
+
+const PassengerTable = ({
+  linkedClients,
+  passengers,
+  onPassengersChange,
+  primaryClientId,
+  primaryClientData,
+}: PassengerTableProps) => {
+  // Search state
+  const [activeSearchField, setActiveSearchField] =
+    useState<SearchField | null>(null);
+  const [activeRowIndex, setActiveRowIndex] = useState<number | null>(null);
+
+  // Focus state (géré depuis les lignes)
+  const [focusedRowIndex, setFocusedRowIndex] = useState<number | null>(null);
+  const [focusedField, setFocusedField] = useState<SearchField | null>(null);
+
+  // Modal state
+  const [isLinkedModalOpen, setIsLinkedModalOpen] = useState(false);
+
+  // Client search hook
+  const { searchResults, triggerSearch } = useClientSearch({});
+
+  // Calculer les erreurs de type pour tous les passagers
+  const typeMismatchErrors = useMemo((): TypeMismatchError[] => {
+    const errors: TypeMismatchError[] = [];
+    passengers.forEach((passenger, index) => {
+      if (passenger.birthDate) {
+        const age = ageByDate(passenger.birthDate);
+        const calculatedType = getPassengerTypeFromAge(age);
+        if (calculatedType !== passenger.type) {
+          errors.push({
+            index,
+            passengerType: TYPE_LABELS[passenger.type],
+            calculatedType: TYPE_LABELS[calculatedType],
+          });
+        }
+      }
+    });
+    return errors;
+  }, [passengers]);
+
+  // Calculate type indices for labels (e.g., "Adulte 1", "Adulte 2")
+  const typeIndices = useMemo(() => {
+    const indices: number[] = [];
+    const counts: Record<PassengerType, number> = {
+      adult: 0,
+      child: 0,
+      baby: 0,
+    };
+
+    passengers.forEach((p) => {
+      indices.push(counts[p.type]);
+      counts[p.type]++;
+    });
+
+    return indices;
+  }, [passengers]);
+
+  // Get IDs of already added passengers
+  const addedClientIds = useMemo(
+    () =>
+      new Set(
+        passengers
+          .filter((p) => p.linkedClientId)
+          .map((p) => p.linkedClientId as string)
+      ),
+    [passengers]
+  );
+
+  // Get IDs of clients linked to the principal (to exclude from search)
+  const linkedClientIds = useMemo(
+    () => new Set(linkedClients.map((lc) => lc.client.id)),
+    [linkedClients]
+  );
+
+  // Filter search results (exclude already added AND linked clients)
+  // Linked clients should be added via the folder button, not via search
+  const filteredSearchResults = useMemo(() => {
+    return searchResults.filter(
+      (client: ClientWithLinkedClients) =>
+        !addedClientIds.has(client.id) &&
+        !linkedClientIds.has(client.id) &&
+        client.id !== primaryClientId
+    );
+  }, [searchResults, addedClientIds, linkedClientIds, primaryClientId]);
+
+  // Handle focus change from rows
+  const handleFocusChange = useCallback(
+    (rowIndex: number | null, field: SearchField | null) => {
+      setFocusedRowIndex(rowIndex);
+      setFocusedField(field);
+    },
+    []
+  );
+
+  // Handle add passenger (from counter dropdown)
+  const handleAddPassenger = useCallback(
+    (type: PassengerType) => {
+      const newPassenger: Passenger = { type };
+      onPassengersChange([...passengers, newPassenger]);
+    },
+    [passengers, onPassengersChange]
+  );
+
+  // Handle remove last passenger of type (from counter dropdown)
+  const handleRemoveLastPassenger = useCallback(
+    (type: PassengerType) => {
+      let lastIndex = -1;
+      for (let i = passengers.length - 1; i >= 0; i--) {
+        if (passengers[i].type === type) {
+          lastIndex = i;
+          break;
+        }
+      }
+      if (lastIndex !== -1) {
+        const updated = passengers.filter((_, i) => i !== lastIndex);
+        onPassengersChange(updated);
+      }
+    },
+    [passengers, onPassengersChange]
+  );
+
+  // Handle update passenger
+  const handleUpdatePassenger = useCallback(
+    (index: number, updates: Partial<Passenger>) => {
+      const updated = [...passengers];
+      updated[index] = { ...updated[index], ...updates };
+      onPassengersChange(updated);
+    },
+    [passengers, onPassengersChange]
+  );
+
+  // Handle delete passenger
+  const handleDeletePassenger = useCallback(
+    (index: number) => {
+      const updated = passengers.filter((_, i) => i !== index);
+      onPassengersChange(updated);
+    },
+    [passengers, onPassengersChange]
+  );
+
+  // Handle search
+  const handleSearch = useCallback(
+    (query: string, field: SearchField, rowIndex: number) => {
+      setActiveSearchField(field);
+      setActiveRowIndex(rowIndex);
+      const searchField = field === "birthDate" ? "firstName" : field;
+      triggerSearch(query, searchField);
+    },
+    [triggerSearch]
+  );
+
+  // Handle select client from search results
+  const handleSelectClient = useCallback(
+    (client: ClientWithLinkedClients, rowIndex: number) => {
+      const clientAge = client.birthDate
+        ? ageByDate(client.birthDate)
+        : undefined;
+
+      const updatedPassenger: Passenger = {
+        ...passengers[rowIndex],
+        firstName: client.firstName || "",
+        lastName: client.lastName || "",
+        age: clientAge,
+        birthDate: client.birthDate
+          ? new Date(client.birthDate).toISOString().split("T")[0]
+          : undefined,
+        linkedClientId: client.id,
+        isLinkedClient: false,
+      };
+
+      const updated = [...passengers];
+      updated[rowIndex] = updatedPassenger;
+      onPassengersChange(updated);
+
+      setActiveSearchField(null);
+      setActiveRowIndex(null);
+    },
+    [passengers, onPassengersChange]
+  );
+
+  // Handle add linked clients
+  const handleAddLinkedClients = useCallback(
+    (clientIds: string[]) => {
+      const newPassengers: Passenger[] = [];
+
+      const availableClients: Array<{
+        id: string;
+        firstName: string;
+        lastName: string;
+        birthDate: Date | string | null;
+        civility: string | null;
+        nationality: string | null;
+      }> = [];
+
+      const primaryClientInLinkedClients = linkedClients.some(
+        (lc) => lc.client.id === primaryClientId
+      );
+
+      if (
+        primaryClientId &&
+        primaryClientData &&
+        !addedClientIds.has(primaryClientId) &&
+        !primaryClientInLinkedClients
+      ) {
+        availableClients.push({
+          id: primaryClientId,
+          firstName: primaryClientData.firstName,
+          lastName: primaryClientData.lastName,
+          birthDate: primaryClientData.birthDate || null,
+          civility: primaryClientData.civility || null,
+          nationality: null,
+        });
+      }
+
+      linkedClients.forEach((lc) => {
+        if (!addedClientIds.has(lc.client.id)) {
+          availableClients.push({
+            id: lc.client.id,
+            firstName: lc.client.firstName,
+            lastName: lc.client.lastName,
+            birthDate: lc.client.birthDate,
+            civility: lc.client.civility,
+            nationality: lc.client.nationality,
+          });
+        }
+      });
+
+      clientIds.forEach((clientId) => {
+        const client = availableClients.find((c) => c.id === clientId);
+        if (client) {
+          const age = client.birthDate
+            ? ageByDate(client.birthDate)
+            : undefined;
+          const type = getPassengerTypeFromAge(age);
+
+          newPassengers.push({
+            type,
+            age,
+            firstName: client.firstName || "",
+            lastName: client.lastName || "",
+            birthDate: client.birthDate
+              ? new Date(client.birthDate).toISOString().split("T")[0]
+              : undefined,
+            civility: client.civility as "Monsieur" | "Madame" | undefined,
+            linkedClientId: client.id,
+            isLinkedClient: true,
+          });
+        }
+      });
+
+      onPassengersChange([...passengers, ...newPassengers]);
+    },
+    [
+      passengers,
+      onPassengersChange,
+      linkedClients,
+      primaryClientId,
+      primaryClientData,
+      addedClientIds,
+    ]
+  );
+
+  return (
+    <div className="w-full">
+      {/* Erreurs de type au-dessus du tableau */}
+      {typeMismatchErrors.length > 0 && (
+        <div className="mb-3 w-fit p-3 bg-red-50 border border-red-200 rounded-lg">
+          <p className="text-sm font-medium text-red-800 mb-1">
+            Attention - Incohérence de type:
+          </p>
+          {typeMismatchErrors.map((error) => (
+            <p key={error.index} className="text-sm text-red-700">
+              Passager {error.index + 1}: La date de naissance correspond à un{" "}
+              <strong>{error.calculatedType}</strong>, mais le type sélectionné
+              est <strong>{error.passengerType}</strong>
+            </p>
+          ))}
+        </div>
+      )}
+
+      {/* Passengers table */}
+      <div className="border border-slate-200 rounded-lg">
+        <table className="w-fit border-collapse border border-slate-300">
+          <thead className="bg-primary text-white">
+            <tr>
+              <th className="px-3 py-2 flex justify-between items-center text-left text-sm font-medium border border-slate-300">
+                Passager
+                <Folder
+                  onClick={() => setIsLinkedModalOpen(true)}
+                  className="w-4 h-4 cursor-pointer"
+                />
+                <PassengerCounterDropdown
+                  passengers={passengers}
+                  onAddPassenger={handleAddPassenger}
+                  onRemoveLastPassenger={handleRemoveLastPassenger}
+                />
+              </th>
+              <th className="px-3 py-2 text-center text-sm font-medium w-16 border border-slate-300">
+                Age
+              </th>
+              <th className="px-3 py-2 text-left text-sm font-medium border border-slate-300">
+                Date de naissance
+              </th>
+              <th className="px-3 py-2 text-left text-sm font-medium border border-slate-300">
+                Nom
+              </th>
+              <th className="px-3 py-2 text-left text-sm font-medium border border-slate-300">
+                Prénom
+              </th>
+              <th className="px-3 py-2 text-center text-sm font-medium w-20 border border-slate-300">
+                Supprimer
+              </th>
+            </tr>
+          </thead>
+          <tbody className="bg-[#FFFDD0]">
+            {passengers.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={6}
+                  className="px-4 py-8 text-center text-slate-500 border border-slate-300"
+                >
+                  Aucun passager. Utilisez le bouton + pour ajouter des
+                  passagers.
+                </td>
+              </tr>
+            ) : (
+              passengers.map((passenger, index) => {
+                return (
+                  <PassengerTableRow
+                    key={
+                      passenger.linkedClientId
+                        ? passenger.linkedClientId
+                        : `passenger-${index}`
+                    }
+                    passenger={passenger}
+                    index={index}
+                    typeIndex={typeIndices[index]}
+                    onUpdate={handleUpdatePassenger}
+                    onDelete={handleDeletePassenger}
+                    onSearch={handleSearch}
+                    searchResults={filteredSearchResults}
+                    activeSearchField={activeSearchField}
+                    activeRowIndex={activeRowIndex}
+                    onSelectClient={handleSelectClient}
+                    primaryClientId={primaryClientId}
+                    onFocusChange={handleFocusChange}
+                    focusedRowIndex={focusedRowIndex}
+                    focusedField={focusedField}
+                  />
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Linked clients modal */}
+      <LinkedClientsModal
+        isOpen={isLinkedModalOpen}
+        onClose={() => setIsLinkedModalOpen(false)}
+        linkedClients={linkedClients}
+        addedClientIds={addedClientIds}
+        primaryClientId={primaryClientId}
+        primaryClientData={primaryClientData}
+        onAddClients={handleAddLinkedClients}
+      />
+    </div>
+  );
+};
+
+export default PassengerTable;

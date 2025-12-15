@@ -10,6 +10,19 @@ import { ReservationFormData, Passenger } from "@/types/reservation";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
 import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
 
+/**
+ * Transform passenger data for database storage
+ */
+const transformPassengerForDB = (p: Passenger) => ({
+  clientId: p.linkedClientId || undefined,
+  firstName: p.linkedClientId ? undefined : p.firstName,
+  lastName: p.linkedClientId ? undefined : p.lastName,
+  age: p.age,
+  birthDate:
+    p.linkedClientId || !p.birthDate ? undefined : new Date(p.birthDate),
+  isLinkedClient: p.isLinkedClient,
+});
+
 export const reservationService = {
   async createReservation(data: {
     tripId?: string;
@@ -85,13 +98,7 @@ export const reservationService = {
     if (data.passengers && data.passengers.length > 0) {
       await reservationMutations.syncReservationPassengers(
         reservation.id,
-        data.passengers.map((p) => ({
-          clientId: p.linkedClientId,
-          firstName: p.linkedClientId ? undefined : p.firstName,
-          lastName: p.linkedClientId ? undefined : p.lastName,
-          age: p.age,
-          isLinkedClient: p.isLinkedClient,
-        }))
+        data.passengers.map(transformPassengerForDB)
       );
     }
 
@@ -234,13 +241,7 @@ export const reservationService = {
     if (data.passengers) {
       await reservationMutations.syncReservationPassengers(
         id,
-        data.passengers.map((p) => ({
-          clientId: p.linkedClientId,
-          firstName: p.linkedClientId ? undefined : p.firstName,
-          lastName: p.linkedClientId ? undefined : p.lastName,
-          age: p.age,
-          isLinkedClient: p.isLinkedClient,
-        }))
+        data.passengers.map(transformPassengerForDB)
       );
     }
 

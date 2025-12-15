@@ -41,6 +41,8 @@ export const useXxx = (params): UseXxxReturn => {
 };
 ```
 
+utilise au maximum les composants deja existant, notament les composants qui se trouvent dans le dossier Form pour les formulaires, le composant Button dans components/Button
+
 ---
 
 ### Patterns

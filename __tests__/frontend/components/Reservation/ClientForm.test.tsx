@@ -70,6 +70,23 @@ jest.mock("@/components/Flag", () => ({
   default: ({ country }: any) => <span>Flag: {country}</span>,
 }));
 
+jest.mock("@/components/Reservation/PassengerTable/PassengerTable", () => ({
+  __esModule: true,
+  default: () => <div data-testid="passenger-table">PassengerTable Mock</div>,
+}));
+
+jest.mock("@/hooks/useLinkedClients", () => ({
+  useLinkedClients: () => ({ linkedClients: [] }),
+}));
+
+jest.mock("@/hooks/useSeatSummary", () => ({
+  useSeatSummary: () => null,
+}));
+
+jest.mock("@/components/Reservation/ClientForm/FlightSummary", () => ({
+  FlightSummary: () => null,
+}));
+
 describe("ClientForm Component", () => {
   const TestWrapper = ({
     companies = [],

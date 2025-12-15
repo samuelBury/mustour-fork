@@ -5,7 +5,8 @@ import LabelBlock from "@/components/Form/LabelBlock";
 import Select from "@/components/Form/Select";
 import Input from "@/components/Form/Input";
 import RatingSimple from "@/components/Form/RatingSimple";
-import PassengerSelector from "@/components/Reservation/PassengerSelector/PassengerSelector";
+import Button from "@/components/Button";
+import PassengerTable from "@/components/Reservation/PassengerTable/PassengerTable";
 import SearchableInput, {
   SearchField,
 } from "@/components/Form/SearchableInput";
@@ -120,30 +121,28 @@ const ClientForm = ({
 
   const handleClientSelection = useCallback(
     (client: ClientWithLinkedClients) => {
-      const setOptions = {
-        shouldValidate: true,
-        shouldDirty: true,
-        shouldTouch: true,
-      };
-
-      setValue("firstName", client.firstName || "", setOptions);
-      setValue("lastName", client.lastName || "", setOptions);
-      setValue("email", client.email || "", setOptions);
-      setValue("phone", client.phone || "", setOptions);
-      setValue("civility", client.civility || "", setOptions);
-      setValue(
-        "birthDate",
-        client.birthDate
+      // Populate form fields from selected client
+      const formData = {
+        firstName: client.firstName || "",
+        lastName: client.lastName || "",
+        email: client.email || "",
+        phone: client.phone || "",
+        civility: client.civility || "",
+        birthDate: client.birthDate
           ? new Date(client.birthDate).toISOString().split("T")[0]
           : "",
-        setOptions
-      );
-      setValue("birthPlace", client.birthPlace || "", setOptions);
-      setValue("nationality", client.nationality || "", setOptions);
-      setValue("profession", client.profession || "", setOptions);
-      setValue("info", client.info || "", setOptions);
-      setValue("rating", client.rating || 0, setOptions);
-      setValue("company", client.companyId || "", setOptions);
+        birthPlace: client.birthPlace || "",
+        nationality: client.nationality || "",
+        profession: client.profession || "",
+        info: client.info || "",
+        rating: client.rating || 0,
+        company: client.companyId || "",
+      };
+
+      const setOptions = { shouldValidate: true, shouldDirty: true, shouldTouch: true };
+      Object.entries(formData).forEach(([key, value]) => {
+        setValue(key as keyof ExtendedTemporaryClientData, value, setOptions);
+      });
 
       onClientSelect?.(client.id);
 
@@ -273,13 +272,47 @@ const ClientForm = ({
             />
           )}
         </div>
-        <PassengerSelector
-          linkedClients={linkedClients}
-          passengers={passengers}
-          onPassengersChange={onPassengersChange}
-          primaryClientId={selectedClientId}
-          primaryClientData={primaryClientData}
-        />
+        <div className="col-span-3">
+          <PassengerTable
+            linkedClients={linkedClients}
+            passengers={passengers.sort((a, b) => {
+              // 1. Client principal (linkedClientId === selectedClientId)
+              const aIsPrimary =
+                a.linkedClientId === selectedClientId && selectedClientId;
+              const bIsPrimary =
+                b.linkedClientId === selectedClientId && selectedClientId;
+              if (aIsPrimary && !bIsPrimary) return -1;
+              if (!aIsPrimary && bIsPrimary) return 1;
+
+              // 2. Clients liés (linkedClientId existe et isLinkedClient !== false)
+              const aIsLinked =
+                a.linkedClientId && a.isLinkedClient !== false && !aIsPrimary;
+              const bIsLinked =
+                b.linkedClientId && b.isLinkedClient !== false && !bIsPrimary;
+              if (aIsLinked && !bIsLinked) return -1;
+              if (!aIsLinked && bIsLinked) return 1;
+
+              // 3. Clients externes (linkedClientId existe et isLinkedClient === false)
+              const aIsExternal =
+                a.linkedClientId && a.isLinkedClient === false;
+              const bIsExternal =
+                b.linkedClientId && b.isLinkedClient === false;
+              if (aIsExternal && !bIsExternal) return -1;
+              if (!aIsExternal && bIsExternal) return 1;
+
+              // 4. Clients temporaires (pas de linkedClientId)
+              return 0;
+            })}
+            onPassengersChange={onPassengersChange}
+            primaryClientId={selectedClientId}
+            primaryClientData={primaryClientData}
+          />
+          <div className="mt-4 flex justify-end">
+            <Button type="submit" variant="primary">
+              Valider
+            </Button>
+          </div>
+        </div>
       </div>
 
       {/* Section Récapitulatif des places */}
