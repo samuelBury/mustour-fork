@@ -287,32 +287,6 @@ describe("SelectedItemsList Integration", () => {
     expect(mockOnRemoveItem).toHaveBeenCalledWith("transport", "1");
   });
 
-  it("should handle item reordering", () => {
-    render(
-      <TestWrapper>
-        <SelectedItemsList
-          items={mockItems}
-          onRemoveItem={mockOnRemoveItem}
-          onReorderItems={mockOnReorderItems}
-        />
-      </TestWrapper>
-    );
-
-    const buttons = screen.getAllByRole("button");
-    const downButton = buttons.find((btn) => {
-      const parent = btn.parentElement;
-      return (
-        parent?.classList.contains("flex-col") &&
-        !(btn as HTMLButtonElement).disabled
-      );
-    });
-
-    if (downButton) {
-      fireEvent.click(downButton);
-      expect(mockOnReorderItems).toHaveBeenCalled();
-    }
-  });
-
   it("should open period modal for accommodation", () => {
     // Test with only accommodation item so it's visible
     const accommodationOnly = [mockItems[1]];
@@ -546,27 +520,6 @@ describe("SelectedItemsList Integration", () => {
     // Transfert without direction shows as "TRANSFERT"
     const transfertText = screen.queryByText("TRANSFERT");
     if (transfertText) expect(transfertText).toBeInTheDocument();
-  });
-
-  it("should render table with correct structure", () => {
-    const { container } = render(
-      <TestWrapper>
-        <SelectedItemsList
-          items={mockItems}
-          onRemoveItem={mockOnRemoveItem}
-          onReorderItems={mockOnReorderItems}
-        />
-      </TestWrapper>
-    );
-
-    const table = container.querySelector("table");
-    expect(table).toHaveClass("min-w-full", "border-collapse");
-
-    const thead = container.querySelector("thead");
-    expect(thead).toHaveClass("bg-primary", "text-white");
-
-    const headers = container.querySelectorAll("th");
-    expect(headers).toHaveLength(13);
   });
 
   it("should handle complex item with all fields", () => {

@@ -15,6 +15,7 @@ import ManualRoomResults from "@/components/Reservation/ManualRoomResults";
 import SelectedHotelsList from "@/components/Reservation/SelectedHotelsList";
 import ReservationStatusSelector from "@/components/Reservation/ReservationStatusSelector";
 import TripPhotoHeader from "@/components/Reservation/TripPhotoHeader";
+import { ReservationOrganigramme } from "@/components/Reservation/ReservationOrganigramme";
 import { Save, ArrowLeft, MapPin, Calendar, FileText } from "lucide-react";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
@@ -215,6 +216,9 @@ export default function ReservationForm({
             />
           </div>
         </ReservationStatusSelector>
+
+        {/* Trip Organigramme - displays trip items with filter bar */}
+        <ReservationOrganigramme tripData={tripData} />
 
         <FlightSearchBlock
           initialData={flightSearchData || undefined}

@@ -1,7 +1,6 @@
 export const OrganigrammeHeader = () => (
   <thead className="bg-primary text-white">
     <tr>
-      <th className="p-2 border">Ordre</th>
       <th className="p-2 border w-24">Type</th>
       <th className="p-2 border w-32">Date</th>
       <th className="p-2 border">Catégories</th>

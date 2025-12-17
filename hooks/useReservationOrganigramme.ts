@@ -1,0 +1,49 @@
+import { useState, useMemo, useCallback } from "react";
+import { useOrganigrammeWithTemporary } from "@/hooks/organigram/useOrganigrammeWithTemporary";
+import { OrganigrammeItem, OrganigrammeSection } from "@/types/trip";
+import { TripDataFromServer } from "@/lib/trip/helpers";
+
+interface UseReservationOrganigrammeReturn {
+  items: OrganigrammeItem[];
+  activeFilter: OrganigrammeSection | null;
+  handleFilterChange: (filter: OrganigrammeSection | null) => void;
+}
+
+export const useReservationOrganigramme = (
+  tripData: TripDataFromServer | null | undefined
+): UseReservationOrganigrammeReturn => {
+  const [activeFilter, setActiveFilter] = useState<OrganigrammeSection | null>(
+    null
+  );
+
+  const { getAllItemsFlat } = useOrganigrammeWithTemporary(tripData);
+
+  // Sort items: filtered type first, then others
+  // IMPORTANT: Assign new order values so OrganigrammeTable respects our sorting
+  const items = useMemo(() => {
+    const allItems = getAllItemsFlat();
+    if (!activeFilter) return allItems;
+
+    const filtered = allItems.filter((item) => item.section === activeFilter);
+    const others = allItems.filter((item) => item.section !== activeFilter);
+
+    // Assign new order values to respect filter sorting
+    return [...filtered, ...others].map((item, index) => ({
+      ...item,
+      order: index,
+    }));
+  }, [getAllItemsFlat, activeFilter]);
+
+  const handleFilterChange = useCallback(
+    (filter: OrganigrammeSection | null) => {
+      setActiveFilter(filter);
+    },
+    []
+  );
+
+  return {
+    items,
+    activeFilter,
+    handleFilterChange,
+  };
+};
