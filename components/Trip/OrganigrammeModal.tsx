@@ -224,10 +224,22 @@ export default function OrganigrammeModal({
           type={currentSection}
           selectedItems={selectedItems[currentSection]}
           onAddItem={(item) => {
+            // Pour les transferts, mapper correctement les IDs
+            // L'API retourne un Flight avec son id, mais pour TripTransfer on a besoin de:
+            // - transfertId: l'ID du Flight
+            // - id: undefined (nouveau transfert) ou l'ID du TripTransfer (transfert existant)
+            const baseItem = currentSection === "transfert"
+              ? {
+                  ...item,
+                  transfertId: item.transfertId || item.id, // Si transfertId n'existe pas, utiliser id (cas d'un nouveau transfert depuis la recherche)
+                  id: item.dbId || undefined, // Utiliser dbId si disponible (transfert existant), sinon undefined (nouveau transfert)
+                }
+              : item;
+
             // Si linkedItemId est fourni, ajouter cette information à l'élément
             const enrichedItem = linkedItemId
               ? {
-                  ...item,
+                  ...baseItem,
                   linkedItemId,
                   linkedItemType,
                   linkedItemSection,
@@ -245,7 +257,7 @@ export default function OrganigrammeModal({
                   },
                 }
               : {
-                  ...item,
+                  ...baseItem,
                   // Ajouter la direction pour les transports et transferts
                   ...(showDirectionControls && { direction }),
                 };

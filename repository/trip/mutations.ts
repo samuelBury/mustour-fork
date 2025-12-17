@@ -260,11 +260,18 @@ export async function createOrUpdateTripTransfers({
   }
 
   for (const transfer of transfers) {
+    // Vérification de sécurité : transfertId doit exister
+    if (!transfer.transfertId) {
+      throw new Error(
+        `Transfer missing transfertId. Transfer data: ${JSON.stringify(transfer)}`
+      );
+    }
+
     if (transfer.dbId && existingTransferIds.includes(transfer.dbId)) {
       await client.tripTransfer.update({
         where: { id: transfer.dbId },
         data: {
-          transfertId: transfer.id,
+          transfertId: transfer.transfertId,
           linkedFlightId: transfer.linkedFlightId || null,
           direction: direction(transfer.direction),
           order: transfer.order || 0,
@@ -273,7 +280,7 @@ export async function createOrUpdateTripTransfers({
     } else {
       await client.tripTransfer.create({
         data: {
-          transfertId: transfer.id,
+          transfertId: transfer.transfertId,
           tripId: id,
           linkedFlightId: transfer.linkedFlightId || null,
           direction: direction(transfer.direction),
