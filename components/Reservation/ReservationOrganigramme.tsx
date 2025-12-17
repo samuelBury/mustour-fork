@@ -16,8 +16,13 @@ interface ReservationOrganigrammeProps {
 export const ReservationOrganigramme = ({
   tripData,
 }: ReservationOrganigrammeProps) => {
-  const { items, activeFilter, handleFilterChange } =
-    useReservationOrganigramme(tripData);
+  const {
+    items,
+    activeFilter,
+    handleFilterChange,
+    expandedGroups,
+    toggleGroupExpansion,
+  } = useReservationOrganigramme(tripData);
 
   return (
     <BlockTitle
@@ -37,6 +42,8 @@ export const ReservationOrganigramme = ({
             <Eye size={16} className="text-blue-600" />
           </Link>
         )}
+        expandedGroups={expandedGroups}
+        onToggleExpansion={toggleGroupExpansion}
         emptyMessage="Aucun élément dans ce voyage"
       />
     </BlockTitle>

@@ -7,6 +7,8 @@ interface UseReservationOrganigrammeReturn {
   items: OrganigrammeItem[];
   activeFilter: OrganigrammeSection | null;
   handleFilterChange: (filter: OrganigrammeSection | null) => void;
+  expandedGroups: Record<string, boolean>;
+  toggleGroupExpansion: (groupType: string) => void;
 }
 
 export const useReservationOrganigramme = (
@@ -14,6 +16,9 @@ export const useReservationOrganigramme = (
 ): UseReservationOrganigrammeReturn => {
   const [activeFilter, setActiveFilter] = useState<OrganigrammeSection | null>(
     null
+  );
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
+    {}
   );
 
   const { getAllItemsFlat } = useOrganigrammeWithTemporary(tripData);
@@ -41,9 +46,18 @@ export const useReservationOrganigramme = (
     []
   );
 
+  const toggleGroupExpansion = useCallback((groupType: string) => {
+    setExpandedGroups((prev) => ({
+      ...prev,
+      [groupType]: !prev[groupType],
+    }));
+  }, []);
+
   return {
     items,
     activeFilter,
     handleFilterChange,
+    expandedGroups,
+    toggleGroupExpansion,
   };
 };
