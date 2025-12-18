@@ -203,16 +203,36 @@ export const ReservationOrganigramme = ({
     ? "aller"
     : "retour";
 
-  // Pour l'identification: utiliser id (TripTransfer ID) pour les transferts, flightId pour les vols
+  // Pour l'identification: utiliser transfertId (Flight ID) pour les transferts, flightId pour les vols
   const selectedItemId = selectedItem
     ? selectedItem.section === "transfert"
-      ? selectedItem.id || selectedItem.dbId || ""
+      ? selectedItem.transfertId || selectedItem.id || selectedItem.dbId || ""
       : selectedItem.flightId || ""
     : "";
 
   const currentSelection = selectedItem
     ? getSelectionForItem(selectedItem)
     : undefined;
+
+  // Compute existing transfer selections for linked transfers
+  const existingTransferSelections = useMemo((): Record<
+    string,
+    FlightPassengerSelection
+  > => {
+    if (!selections || !linkedTransfersForModal) return {};
+
+    const result: Record<string, FlightPassengerSelection> = {};
+    linkedTransfersForModal.forEach((transfer) => {
+      const direction = transfer.direction === "ALLER" ? "aller" : "retour";
+      const existing = selections.transfers.find(
+        (t) => t.flightId === transfer.id && t.direction === direction
+      );
+      if (existing) {
+        result[transfer.id] = existing;
+      }
+    });
+    return result;
+  }, [selections, linkedTransfersForModal]);
 
   const passengersAssignedToOtherItems = selectedItem
     ? getPassengersAssignedToOtherItems(
@@ -221,12 +241,6 @@ export const ReservationOrganigramme = ({
         selectedItem.section as "transport" | "transfert"
       )
     : new Set<string>();
-
-  console.log(
-    "passengersAssignedToOtherItems",
-    passengersAssignedToOtherItems,
-    selectedItem
-  );
 
   // Modal title
   const modalTitle = selectedItem
@@ -287,6 +301,7 @@ export const ReservationOrganigramme = ({
             passengersAssignedToOtherItems={passengersAssignedToOtherItems}
             linkedTransfers={linkedTransfersForModal}
             itemType={selectedItem.section as "transport" | "transfert"}
+            existingTransferSelections={existingTransferSelections}
             onConfirmAll={handleConfirmAll}
             onClose={handleCloseModal}
           />

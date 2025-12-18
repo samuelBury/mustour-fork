@@ -24,6 +24,7 @@ const normalizeDirection = (direction: string): "aller" | "retour" =>
 interface PendingSelection {
   assignments: PassengerSeatAssignment[];
   totalPrice: number;
+  notes?: string;
 }
 
 // Contexte du vol (props groupées)
@@ -44,6 +45,7 @@ export interface ExpandedFlightContentProps {
   flightSnapshot?: FlightSearchResult;
   linkedTransfers: LinkedTransfer[];
   itemType: "transport" | "transfert";
+  existingTransferSelections?: Record<string, FlightPassengerSelection>;
   onConfirmAll: (
     flightSelection: FlightPassengerSelection | null,
     transferSelections: FlightPassengerSelection[]
@@ -61,47 +63,71 @@ export const ExpandedFlightContent = ({
   flightSnapshot,
   linkedTransfers,
   itemType,
+  existingTransferSelections,
   onConfirmAll,
   onClose,
 }: ExpandedFlightContentProps) => {
-  // État pour les sélections en attente
+  // État pour la sélection du vol (inclut notes)
   const [pendingFlightSelection, setPendingFlightSelection] =
-    useState<PendingSelection | null>(null);
+    useState<PendingSelection | null>(() =>
+      currentFlightSelection
+        ? {
+            assignments: currentFlightSelection.assignments,
+            totalPrice: currentFlightSelection.totalPrice,
+            notes: currentFlightSelection.notes,
+          }
+        : null
+    );
+
+  // État pour les sélections des transferts (inclut notes)
   const [pendingTransferSelections, setPendingTransferSelections] = useState<
     Record<string, PendingSelection>
-  >({});
-
-  // État pour les notes (vol et transferts)
-  const [flightNotes, setFlightNotes] = useState<string>(
-    currentFlightSelection?.notes || ""
-  );
-  const [transferNotes, setTransferNotes] = useState<Record<string, string>>(
-    {}
-  );
+  >(() => {
+    const initial: Record<string, PendingSelection> = {};
+    if (existingTransferSelections) {
+      Object.entries(existingTransferSelections).forEach(([id, selection]) => {
+        initial[id] = {
+          assignments: selection.assignments,
+          totalPrice: selection.totalPrice,
+          notes: selection.notes,
+        };
+      });
+    }
+    return initial;
+  });
 
   // Filtrer les transferts avec prix
   const linkedTransfersWithPrices = linkedTransfers.filter(
     (transfer) => transfer.prices && transfer.prices.length > 0
   );
 
-  // Gérer les changements d'assignation du vol
+  // Gérer les changements d'assignation du vol (préserve les notes)
   const handleFlightAssignmentsChange = useCallback(
     (assignments: PassengerSeatAssignment[], totalPrice: number) => {
-      setPendingFlightSelection({ assignments, totalPrice });
+      setPendingFlightSelection((prev) => ({
+        assignments,
+        totalPrice,
+        notes: prev?.notes ?? currentFlightSelection?.notes,
+      }));
     },
-    []
+    [currentFlightSelection?.notes]
   );
 
-  // Gérer les changements d'assignation d'un transfert
-  const handleTransferAssignmentsChange = useCallback(
-    (transferId: string) =>
-      (assignments: PassengerSeatAssignment[], totalPrice: number) => {
-        setPendingTransferSelections((prev) => ({
-          ...prev,
-          [transferId]: { assignments, totalPrice },
-        }));
-      },
-    []
+  // Gérer les changements de notes du vol
+  const handleNotesChange = useCallback(
+    (notes: string) => {
+      setPendingFlightSelection((prev) => {
+        if (prev) {
+          return { ...prev, notes };
+        }
+        return {
+          assignments: currentFlightSelection?.assignments || [],
+          totalPrice: currentFlightSelection?.totalPrice || 0,
+          notes,
+        };
+      });
+    },
+    [currentFlightSelection]
   );
 
   // Calculer le total
@@ -127,7 +153,7 @@ export const ExpandedFlightContent = ({
             departureCity: flight.departureCity,
             arrivalCity: flight.arrivalCity,
             departureDate: flight.departureDate,
-            notes: flightNotes || undefined,
+            notes: pendingFlightSelection.notes || undefined,
           }
         : null;
 
@@ -138,14 +164,14 @@ export const ExpandedFlightContent = ({
       if (pending && pending.assignments.length > 0) {
         const transferDirection = normalizeDirection(transfer.direction);
         linkedTransferSelections.push({
-          flightId: transfer.id,
+          flightId: transfer.transfertId,
           direction: transferDirection,
           assignments: pending.assignments,
           totalPrice: pending.totalPrice,
           departureCity: transfer.departureCity,
           arrivalCity: transfer.arrivalCity,
           departureDate: new Date(transfer.departureDate).toISOString(),
-          notes: transferNotes[transfer.id] || undefined,
+          notes: pending.notes || undefined,
         });
       }
     });
@@ -169,8 +195,6 @@ export const ExpandedFlightContent = ({
     linkedTransfersWithPrices,
     flight,
     flightSnapshot,
-    flightNotes,
-    transferNotes,
     itemType,
     onConfirmAll,
     onClose,
@@ -200,9 +224,11 @@ export const ExpandedFlightContent = ({
       {/* Notes pour le vol */}
       <div className="w-fit">
         <ProductNoteEditor
-          notes={flightNotes}
+          notes={
+            pendingFlightSelection?.notes ?? currentFlightSelection?.notes ?? ""
+          }
           passengers={passengers}
-          onChange={setFlightNotes}
+          onChange={handleNotesChange}
           hideSaveButton={true}
           placeholder="Ajouter une note pour ce vol..."
         />
