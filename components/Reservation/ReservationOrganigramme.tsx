@@ -113,7 +113,6 @@ export const ReservationOrganigramme = ({
       // Choisir la bonne liste selon le type d'item
       const selectionsList =
         itemType === "transport" ? selections.flights : selections.transfers;
-
       selectionsList
         .filter(
           (s) => s.direction === direction && s.flightId !== currentItemId
@@ -223,6 +222,12 @@ export const ReservationOrganigramme = ({
       )
     : new Set<string>();
 
+  console.log(
+    "passengersAssignedToOtherItems",
+    passengersAssignedToOtherItems,
+    selectedItem
+  );
+
   // Modal title
   const modalTitle = selectedItem
     ? `${selectedItem.departureCity} → ${selectedItem.arrivalCity}`
@@ -279,8 +284,9 @@ export const ReservationOrganigramme = ({
             prices={selectedItemPrices}
             passengers={passengers}
             currentFlightSelection={currentSelection}
-            passengersAssignedToOtherFlights={passengersAssignedToOtherItems}
+            passengersAssignedToOtherItems={passengersAssignedToOtherItems}
             linkedTransfers={linkedTransfersForModal}
+            itemType={selectedItem.section as "transport" | "transfert"}
             onConfirmAll={handleConfirmAll}
             onClose={handleCloseModal}
           />

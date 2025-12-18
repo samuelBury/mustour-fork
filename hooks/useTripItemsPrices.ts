@@ -41,13 +41,8 @@ export const useTripItemsPrices = ({ tripData }: UseTripItemsPricesOptions) => {
   });
 
   const getPricesForItem = (itemId: string): FlightSeatPrice[] => {
-    console.log("🔍 getPricesForItem appelé avec itemId:", itemId);
-    console.log("📊 Prix trouvés:", pricesByItemId?.[itemId] || []);
     return pricesByItemId?.[itemId] || [];
   };
-
-  console.log("💰 pricesByItemId complet:", pricesByItemId);
-  console.log("🎫 IDs recherchés:", allIds);
 
   return {
     pricesByItemId: pricesByItemId || {},

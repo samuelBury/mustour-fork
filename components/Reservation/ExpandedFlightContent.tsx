@@ -40,9 +40,10 @@ export interface ExpandedFlightContentProps {
   prices: FlightSeatPrice[];
   passengers: PassengerInfo[];
   currentFlightSelection?: FlightPassengerSelection;
-  passengersAssignedToOtherFlights: Set<string>;
+  passengersAssignedToOtherItems: Set<string>;
   flightSnapshot?: FlightSearchResult;
   linkedTransfers: LinkedTransfer[];
+  itemType: "transport" | "transfert";
   onConfirmAll: (
     flightSelection: FlightPassengerSelection | null,
     transferSelections: FlightPassengerSelection[]
@@ -56,9 +57,10 @@ export const ExpandedFlightContent = ({
   prices,
   passengers,
   currentFlightSelection,
-  passengersAssignedToOtherFlights,
+  passengersAssignedToOtherItems,
   flightSnapshot,
   linkedTransfers,
+  itemType,
   onConfirmAll,
   onClose,
 }: ExpandedFlightContentProps) => {
@@ -113,8 +115,8 @@ export const ExpandedFlightContent = ({
 
   // Confirmer toutes les sélections
   const handleConfirmAll = useCallback(() => {
-    // Créer la sélection du vol
-    const flightSelection: FlightPassengerSelection | null =
+    // Créer la sélection principale (vol ou transfert selon itemType)
+    const mainSelection: FlightPassengerSelection | null =
       pendingFlightSelection && pendingFlightSelection.assignments.length > 0
         ? {
             flightId: flight.flightId,
@@ -129,13 +131,13 @@ export const ExpandedFlightContent = ({
           }
         : null;
 
-    // Créer les sélections des transferts
-    const transferSelections: FlightPassengerSelection[] = [];
+    // Créer les sélections des transferts liés
+    const linkedTransferSelections: FlightPassengerSelection[] = [];
     linkedTransfersWithPrices.forEach((transfer) => {
       const pending = pendingTransferSelections[transfer.id];
       if (pending && pending.assignments.length > 0) {
         const transferDirection = normalizeDirection(transfer.direction);
-        transferSelections.push({
+        linkedTransferSelections.push({
           flightId: transfer.id,
           direction: transferDirection,
           assignments: pending.assignments,
@@ -148,7 +150,18 @@ export const ExpandedFlightContent = ({
       }
     });
 
-    onConfirmAll(flightSelection, transferSelections);
+    // Router selon le type d'item
+    if (itemType === "transfert") {
+      // L'item principal est un transfert
+      const allTransferSelections = mainSelection
+        ? [mainSelection, ...linkedTransferSelections]
+        : linkedTransferSelections;
+      onConfirmAll(null, allTransferSelections);
+    } else {
+      // L'item principal est un vol
+      onConfirmAll(mainSelection, linkedTransferSelections);
+    }
+
     onClose();
   }, [
     pendingFlightSelection,
@@ -158,6 +171,7 @@ export const ExpandedFlightContent = ({
     flightSnapshot,
     flightNotes,
     transferNotes,
+    itemType,
     onConfirmAll,
     onClose,
   ]);
@@ -174,7 +188,7 @@ export const ExpandedFlightContent = ({
         onSelectionChange={() => {}}
         onClose={() => {}}
         inline={true}
-        passengersAssignedToOtherFlights={passengersAssignedToOtherFlights}
+        passengersAssignedToOtherItems={passengersAssignedToOtherItems}
         departureCity={flight.departureCity}
         arrivalCity={flight.arrivalCity}
         departureDate={flight.departureDate}

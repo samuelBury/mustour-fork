@@ -29,7 +29,7 @@ interface PassengerSelectionPanelProps {
   onClose: () => void;
   inline?: boolean;
   // For cross-flight passenger tracking
-  passengersAssignedToOtherFlights?: Set<string>;
+  passengersAssignedToOtherItems?: Set<string>;
   // Flight info for display in summary
   departureCity?: string;
   arrivalCity?: string;
@@ -122,7 +122,7 @@ export const PassengerSelectionPanel = ({
   onSelectionChange,
   onClose,
   inline = false,
-  passengersAssignedToOtherFlights = new Set(),
+  passengersAssignedToOtherItems = new Set(),
   departureCity,
   arrivalCity,
   departureDate,
@@ -225,9 +225,9 @@ export const PassengerSelectionPanel = ({
   const availablePassengers = useMemo(() => {
     return passengers.filter((passenger) => {
       const key = `${passenger.type}-${passenger.index}`;
-      return !passengersAssignedToOtherFlights.has(key);
+      return !passengersAssignedToOtherItems.has(key);
     });
-  }, [passengers, passengersAssignedToOtherFlights]);
+  }, [passengers, passengersAssignedToOtherItems]);
 
   // Compute eligibility for each available passenger based on selected price
   const passengerEligibilities = useMemo(() => {
@@ -264,7 +264,9 @@ export const PassengerSelectionPanel = ({
 
   // Helper: convertit la Map des assignations en tableau
   const convertAssignmentsMapToArray = useCallback(
-    (assignmentsMap: Map<string, SelectedPriceInfo>): PassengerSeatAssignment[] => {
+    (
+      assignmentsMap: Map<string, SelectedPriceInfo>
+    ): PassengerSeatAssignment[] => {
       const list: PassengerSeatAssignment[] = [];
       assignmentsMap.forEach((priceInfo, passengerKey) => {
         const [type, indexStr] = passengerKey.split("-");
@@ -308,7 +310,12 @@ export const PassengerSelectionPanel = ({
         onAssignmentsChange(assignmentsList, newTotal);
       }
     },
-    [selectedPrice, assignments, onAssignmentsChange, convertAssignmentsMapToArray]
+    [
+      selectedPrice,
+      assignments,
+      onAssignmentsChange,
+      convertAssignmentsMapToArray,
+    ]
   );
 
   // Calculer le prix total

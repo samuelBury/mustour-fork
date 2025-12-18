@@ -205,9 +205,10 @@ export const FlightSearchResults = ({
           prices={meta.prices}
           passengers={passengers}
           currentFlightSelection={currentSelection}
-          passengersAssignedToOtherFlights={passengersAssignedToOtherFlights}
+          passengersAssignedToOtherItems={passengersAssignedToOtherFlights}
           flightSnapshot={meta.originalFlight}
           linkedTransfers={meta.linkedTransfers || []}
+          itemType="transport"
           onConfirmAll={handleConfirmAll}
           onClose={() => setSelectedItemId(null)}
         />
