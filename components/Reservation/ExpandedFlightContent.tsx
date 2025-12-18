@@ -1,12 +1,10 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
-import { Bus } from "lucide-react";
+import { useState, useCallback } from "react";
 import { PassengerSelectionPanel } from "./PassengerSelectionPanel";
 import {
   FlightSeatPrice,
   FlightSearchResult,
-  LinkedTransfer,
 } from "@/types/reservation/flightSearch";
 import {
   PassengerInfo,
@@ -15,10 +13,6 @@ import {
 } from "@/types/reservation/passengerSelection";
 import Button from "@/components/Button";
 import { ProductNoteEditor } from "@/components/Quote/ProductNoteEditor";
-
-// Helper: normalise la direction (ALLER/RETOUR -> aller/retour)
-const normalizeDirection = (direction: string): "aller" | "retour" =>
-  direction === "ALLER" ? "aller" : "retour";
 
 // Types pour les sélections en attente
 interface PendingSelection {
@@ -43,13 +37,7 @@ export interface ExpandedFlightContentProps {
   currentFlightSelection?: FlightPassengerSelection;
   passengersAssignedToOtherItems: Set<string>;
   flightSnapshot?: FlightSearchResult;
-  linkedTransfers: LinkedTransfer[];
-  itemType: "transport" | "transfert";
-  existingTransferSelections?: Record<string, FlightPassengerSelection>;
-  onConfirmAll: (
-    flightSelection: FlightPassengerSelection | null,
-    transferSelections: FlightPassengerSelection[]
-  ) => void;
+  onConfirm: (selection: FlightPassengerSelection | null) => void;
   onClose: () => void;
 }
 
@@ -61,14 +49,11 @@ export const ExpandedFlightContent = ({
   currentFlightSelection,
   passengersAssignedToOtherItems,
   flightSnapshot,
-  linkedTransfers,
-  itemType,
-  existingTransferSelections,
-  onConfirmAll,
+  onConfirm,
   onClose,
 }: ExpandedFlightContentProps) => {
-  // État pour la sélection du vol (inclut notes)
-  const [pendingFlightSelection, setPendingFlightSelection] =
+  // État pour la sélection (inclut notes)
+  const [pendingSelection, setPendingSelection] =
     useState<PendingSelection | null>(() =>
       currentFlightSelection
         ? {
@@ -79,32 +64,10 @@ export const ExpandedFlightContent = ({
         : null
     );
 
-  // État pour les sélections des transferts (inclut notes)
-  const [pendingTransferSelections, setPendingTransferSelections] = useState<
-    Record<string, PendingSelection>
-  >(() => {
-    const initial: Record<string, PendingSelection> = {};
-    if (existingTransferSelections) {
-      Object.entries(existingTransferSelections).forEach(([id, selection]) => {
-        initial[id] = {
-          assignments: selection.assignments,
-          totalPrice: selection.totalPrice,
-          notes: selection.notes,
-        };
-      });
-    }
-    return initial;
-  });
-
-  // Filtrer les transferts avec prix
-  const linkedTransfersWithPrices = linkedTransfers.filter(
-    (transfer) => transfer.prices && transfer.prices.length > 0
-  );
-
-  // Gérer les changements d'assignation du vol (préserve les notes)
-  const handleFlightAssignmentsChange = useCallback(
+  // Gérer les changements d'assignation (préserve les notes)
+  const handleAssignmentsChange = useCallback(
     (assignments: PassengerSeatAssignment[], totalPrice: number) => {
-      setPendingFlightSelection((prev) => ({
+      setPendingSelection((prev) => ({
         assignments,
         totalPrice,
         notes: prev?.notes ?? currentFlightSelection?.notes,
@@ -113,10 +76,10 @@ export const ExpandedFlightContent = ({
     [currentFlightSelection?.notes]
   );
 
-  // Gérer les changements de notes du vol
+  // Gérer les changements de notes
   const handleNotesChange = useCallback(
     (notes: string) => {
-      setPendingFlightSelection((prev) => {
+      setPendingSelection((prev) => {
         if (prev) {
           return { ...prev, notes };
         }
@@ -130,79 +93,30 @@ export const ExpandedFlightContent = ({
     [currentFlightSelection]
   );
 
-  // Calculer le total
-  const totalPrice = useMemo(() => {
-    let total = pendingFlightSelection?.totalPrice || 0;
-    Object.values(pendingTransferSelections).forEach((selection) => {
-      total += selection.totalPrice;
-    });
-    return total;
-  }, [pendingFlightSelection, pendingTransferSelections]);
-
-  // Confirmer toutes les sélections
-  const handleConfirmAll = useCallback(() => {
-    // Créer la sélection principale (vol ou transfert selon itemType)
-    const mainSelection: FlightPassengerSelection | null =
-      pendingFlightSelection && pendingFlightSelection.assignments.length > 0
+  // Confirmer la sélection
+  const handleConfirm = useCallback(() => {
+    const selection: FlightPassengerSelection | null =
+      pendingSelection && pendingSelection.assignments.length > 0
         ? {
             flightId: flight.flightId,
             direction: flight.direction,
-            assignments: pendingFlightSelection.assignments,
-            totalPrice: pendingFlightSelection.totalPrice,
+            assignments: pendingSelection.assignments,
+            totalPrice: pendingSelection.totalPrice,
             flightSnapshot,
             departureCity: flight.departureCity,
             arrivalCity: flight.arrivalCity,
             departureDate: flight.departureDate,
-            notes: pendingFlightSelection.notes || undefined,
+            notes: pendingSelection.notes || undefined,
           }
         : null;
 
-    // Créer les sélections des transferts liés
-    const linkedTransferSelections: FlightPassengerSelection[] = [];
-    linkedTransfersWithPrices.forEach((transfer) => {
-      const pending = pendingTransferSelections[transfer.id];
-      if (pending && pending.assignments.length > 0) {
-        const transferDirection = normalizeDirection(transfer.direction);
-        linkedTransferSelections.push({
-          flightId: transfer.transfertId,
-          direction: transferDirection,
-          assignments: pending.assignments,
-          totalPrice: pending.totalPrice,
-          departureCity: transfer.departureCity,
-          arrivalCity: transfer.arrivalCity,
-          departureDate: new Date(transfer.departureDate).toISOString(),
-          notes: pending.notes || undefined,
-        });
-      }
-    });
-
-    // Router selon le type d'item
-    if (itemType === "transfert") {
-      // L'item principal est un transfert
-      const allTransferSelections = mainSelection
-        ? [mainSelection, ...linkedTransferSelections]
-        : linkedTransferSelections;
-      onConfirmAll(null, allTransferSelections);
-    } else {
-      // L'item principal est un vol
-      onConfirmAll(mainSelection, linkedTransferSelections);
-    }
-
+    onConfirm(selection);
     onClose();
-  }, [
-    pendingFlightSelection,
-    pendingTransferSelections,
-    linkedTransfersWithPrices,
-    flight,
-    flightSnapshot,
-    itemType,
-    onConfirmAll,
-    onClose,
-  ]);
+  }, [pendingSelection, flight, flightSnapshot, onConfirm, onClose]);
 
   return (
     <div className="space-y-4">
-      {/* Panel de sélection du vol */}
+      {/* Panel de sélection */}
       <PassengerSelectionPanel
         flightId={flight.flightId}
         direction={flight.direction}
@@ -218,29 +132,27 @@ export const ExpandedFlightContent = ({
         departureDate={flight.departureDate}
         flightSnapshot={flightSnapshot}
         hideConfirmButton={true}
-        onAssignmentsChange={handleFlightAssignmentsChange}
+        onAssignmentsChange={handleAssignmentsChange}
       />
 
-      {/* Notes pour le vol */}
+      {/* Notes */}
       <div className="w-fit">
         <ProductNoteEditor
-          notes={
-            pendingFlightSelection?.notes ?? currentFlightSelection?.notes ?? ""
-          }
+          notes={pendingSelection?.notes ?? currentFlightSelection?.notes ?? ""}
           passengers={passengers}
           onChange={handleNotesChange}
           hideSaveButton={true}
-          placeholder="Ajouter une note pour ce vol..."
+          placeholder="Ajouter une note..."
         />
       </div>
 
-      {/* Bouton unique de confirmation */}
+      {/* Bouton de confirmation */}
       <div className="border-t border-gray-200 pt-4 flex justify-between items-center">
         <div className="text-sm">
           <span className="text-gray-500">Total :</span>{" "}
-          <span className="font-semibold">{totalPrice}€</span>
+          <span className="font-semibold">{pendingSelection?.totalPrice || 0}€</span>
         </div>
-        <Button onClick={handleConfirmAll} type="button">
+        <Button onClick={handleConfirm} type="button">
           Confirmer
         </Button>
       </div>

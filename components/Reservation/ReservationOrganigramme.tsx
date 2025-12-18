@@ -15,7 +15,6 @@ import {
   FlightPassengerSelection,
   ReservationSelections,
 } from "@/types/reservation/passengerSelection";
-import { LinkedTransfer } from "@/types/reservation/flightSearch";
 import { Eye, Map } from "lucide-react";
 import { getEditUrl } from "@/components/shared/OrganigrammeTable/utils";
 import Link from "next/link";
@@ -128,66 +127,17 @@ export const ReservationOrganigramme = ({
     [selections]
   );
 
-  // Handle confirm all selections
-  const handleConfirmAll = useCallback(
-    (
-      flightSelection: FlightPassengerSelection | null,
-      transferSelections: FlightPassengerSelection[]
-    ) => {
-      if (!onSelectionChange) return;
+  // Handle confirm selection
+  const handleConfirm = useCallback(
+    (selection: FlightPassengerSelection | null) => {
+      if (!onSelectionChange || !selection || !selectedItem) return;
 
-      if (flightSelection) {
-        onSelectionChange(flightSelection, "flight");
-      }
-
-      transferSelections.forEach((transferSelection) => {
-        onSelectionChange(transferSelection, "transfer");
-      });
-
+      const type = selectedItem.section === "transfert" ? "transfer" : "flight";
+      onSelectionChange(selection, type);
       handleCloseModal();
     },
-    [onSelectionChange, handleCloseModal]
+    [onSelectionChange, selectedItem, handleCloseModal]
   );
-
-  // Get linked transfers for selected item
-  const linkedTransfersForModal = useMemo((): LinkedTransfer[] => {
-    if (!selectedItem || selectedItem.section !== "transfert") return [];
-
-    const tripFlight = tripData?.flights?.find(
-      (f) => f.flightId === selectedItem.flightId
-    );
-    if (!tripFlight?.linkedTransfers) return [];
-
-    return tripFlight.linkedTransfers.map((transfer) => {
-      const transferPrices = getPricesForItem(transfer.transfertId);
-      // Determine direction from the formatted direction object
-      const directionValue = transfer.direction?.aller
-        ? "ALLER"
-        : transfer.direction?.retour
-        ? "RETOUR"
-        : "ALLER";
-
-      return {
-        id: transfer.id || transfer.dbId,
-        transfertId: transfer.transfertId,
-        direction: directionValue as "ALLER" | "RETOUR",
-        departureCity: transfer.departureCity || "",
-        arrivalCity: transfer.arrivalCity || "",
-        departureDate: new Date(transfer.departureDate || ""),
-        departureTime: transfer.flight?.departureTime || "",
-        arrivalDate: transfer.arrivalDate
-          ? new Date(transfer.arrivalDate)
-          : null,
-        arrivalTime: transfer.flight?.arrivalTime || null,
-        transportCompany: transfer.flight?.transportCompany || "",
-        transportNumber: transfer.transportNumber || null,
-        driverName: transfer.flight?.driverName || null,
-        driverPhone: transfer.flight?.driverPhone || null,
-        availableSeats: 0,
-        prices: transferPrices,
-      };
-    });
-  }, [selectedItem, tripData?.flights, getPricesForItem]);
 
   // Prepare modal data
   // Pour les prix: utiliser transfertId (Flight ID) pour les transferts, flightId pour les vols
@@ -213,26 +163,6 @@ export const ReservationOrganigramme = ({
   const currentSelection = selectedItem
     ? getSelectionForItem(selectedItem)
     : undefined;
-
-  // Compute existing transfer selections for linked transfers
-  const existingTransferSelections = useMemo((): Record<
-    string,
-    FlightPassengerSelection
-  > => {
-    if (!selections || !linkedTransfersForModal) return {};
-
-    const result: Record<string, FlightPassengerSelection> = {};
-    linkedTransfersForModal.forEach((transfer) => {
-      const direction = transfer.direction === "ALLER" ? "aller" : "retour";
-      const existing = selections.transfers.find(
-        (t) => t.flightId === transfer.id && t.direction === direction
-      );
-      if (existing) {
-        result[transfer.id] = existing;
-      }
-    });
-    return result;
-  }, [selections, linkedTransfersForModal]);
 
   const passengersAssignedToOtherItems = selectedItem
     ? getPassengersAssignedToOtherItems(
@@ -299,10 +229,7 @@ export const ReservationOrganigramme = ({
             passengers={passengers}
             currentFlightSelection={currentSelection}
             passengersAssignedToOtherItems={passengersAssignedToOtherItems}
-            linkedTransfers={linkedTransfersForModal}
-            itemType={selectedItem.section as "transport" | "transfert"}
-            existingTransferSelections={existingTransferSelections}
-            onConfirmAll={handleConfirmAll}
+            onConfirm={handleConfirm}
             onClose={handleCloseModal}
           />
         </Modal>

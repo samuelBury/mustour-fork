@@ -161,23 +161,11 @@ export const FlightSearchResults = ({
     [selections]
   );
 
-  // Gérer la confirmation de toutes les sélections (vol + transferts)
-  const handleConfirmAll = useCallback(
-    (
-      flightSelection: FlightPassengerSelection | null,
-      transferSelections: FlightPassengerSelection[]
-    ) => {
-      if (!onSelectionChange) return;
-
-      // Confirmer la sélection du vol
-      if (flightSelection) {
-        onSelectionChange(flightSelection, "flight");
-      }
-
-      // Confirmer les sélections des transferts
-      transferSelections.forEach((transferSelection) => {
-        onSelectionChange(transferSelection, "transfer");
-      });
+  // Gérer la confirmation de la sélection
+  const handleConfirm = useCallback(
+    (selection: FlightPassengerSelection | null) => {
+      if (!onSelectionChange || !selection) return;
+      onSelectionChange(selection, "flight");
     },
     [onSelectionChange]
   );
@@ -207,9 +195,7 @@ export const FlightSearchResults = ({
           currentFlightSelection={currentSelection}
           passengersAssignedToOtherItems={passengersAssignedToOtherFlights}
           flightSnapshot={meta.originalFlight}
-          linkedTransfers={meta.linkedTransfers || []}
-          itemType="transport"
-          onConfirmAll={handleConfirmAll}
+          onConfirm={handleConfirm}
           onClose={() => setSelectedItemId(null)}
         />
       );
@@ -219,7 +205,7 @@ export const FlightSearchResults = ({
       passengers,
       getSelectionForItem,
       getPassengersAssignedToOtherFlights,
-      handleConfirmAll,
+      handleConfirm,
     ]
   );
 
