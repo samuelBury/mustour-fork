@@ -43,10 +43,6 @@ export interface ExpandedFlightContentProps {
   passengersAssignedToOtherFlights: Set<string>;
   flightSnapshot?: FlightSearchResult;
   linkedTransfers: LinkedTransfer[];
-  getTransferSelection: (
-    transferId: string,
-    direction: "aller" | "retour"
-  ) => FlightPassengerSelection | undefined;
   onConfirmAll: (
     flightSelection: FlightPassengerSelection | null,
     transferSelections: FlightPassengerSelection[]
@@ -63,7 +59,6 @@ export const ExpandedFlightContent = ({
   passengersAssignedToOtherFlights,
   flightSnapshot,
   linkedTransfers,
-  getTransferSelection,
   onConfirmAll,
   onClose,
 }: ExpandedFlightContentProps) => {
@@ -198,99 +193,6 @@ export const ExpandedFlightContent = ({
           placeholder="Ajouter une note pour ce vol..."
         />
       </div>
-
-      {/* Section des transferts liés */}
-      {linkedTransfersWithPrices.length > 0 && (
-        <div className="border-t border-gray-200 pt-4">
-          <div className="text-sm font-medium text-gray-600 mb-3 flex items-center gap-2">
-            <Bus className="w-4 h-4" />
-            Transferts liés (facultatif)
-          </div>
-
-          <div className="space-y-4">
-            {linkedTransfersWithPrices.map((transfer) => {
-              const transferDirection = normalizeDirection(transfer.direction);
-              const transferSelection = getTransferSelection(
-                transfer.id,
-                transferDirection
-              );
-              const pendingTransfer = pendingTransferSelections[transfer.id];
-
-              return (
-                <div
-                  key={transfer.id}
-                  className="bg-gray-50 rounded-lg p-3 border border-gray-200"
-                >
-                  {/* En-tête du transfert */}
-                  <div className="flex items-center gap-2 mb-3 text-sm text-gray-700">
-                    <Bus className="w-4 h-4 text-orange-500" />
-                    <span className="font-medium">
-                      {transfer.departureCity} → {transfer.arrivalCity}
-                    </span>
-                    <span className="text-gray-500">
-                      {new Date(transfer.departureDate).toLocaleDateString(
-                        "fr-FR"
-                      )}
-                    </span>
-                    {transfer.departureTime && (
-                      <span className="text-gray-500">
-                        {transfer.departureTime}
-                      </span>
-                    )}
-                    {pendingTransfer && pendingTransfer.totalPrice > 0 && (
-                      <span className="ml-auto text-green-600 font-medium">
-                        {pendingTransfer.totalPrice}€
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Panel de sélection du transfert */}
-                  <PassengerSelectionPanel
-                    flightId={transfer.id}
-                    direction={transferDirection}
-                    prices={transfer.prices as FlightSeatPrice[]}
-                    passengers={passengers}
-                    currentSelection={transferSelection}
-                    onSelectionChange={() => {}}
-                    onClose={() => {}}
-                    inline={true}
-                    passengersAssignedToOtherFlights={new Set()}
-                    departureCity={transfer.departureCity}
-                    arrivalCity={transfer.arrivalCity}
-                    departureDate={new Date(
-                      transfer.departureDate
-                    ).toISOString()}
-                    hideConfirmButton={true}
-                    onAssignmentsChange={handleTransferAssignmentsChange(
-                      transfer.id
-                    )}
-                  />
-
-                  {/* Notes pour le transfert */}
-                  <div className="mt-3 w-fit">
-                    <ProductNoteEditor
-                      notes={
-                        transferNotes[transfer.id] ||
-                        transferSelection?.notes ||
-                        ""
-                      }
-                      passengers={passengers}
-                      onChange={(notes) => {
-                        setTransferNotes((prev) => ({
-                          ...prev,
-                          [transfer.id]: notes,
-                        }));
-                      }}
-                      hideSaveButton={true}
-                      placeholder="Ajouter une note pour ce transfert..."
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {/* Bouton unique de confirmation */}
       <div className="border-t border-gray-200 pt-4 flex justify-between items-center">

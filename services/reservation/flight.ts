@@ -3,6 +3,7 @@ import * as tripQueries from "@/repository/trip/queries";
 import {
   FlightSearchCriteria,
   FlightSearchResult,
+  FlightSeatPrice,
   LinkedTransfer,
 } from "@/types/reservation/flightSearch";
 
@@ -237,6 +238,50 @@ export const flightSearchService = {
     return formattedFlights.filter(
       (flight) => flight.availableSeats >= totalPassengers
     );
+  },
+
+  async getPricesByIds(
+    ids: string[],
+    organizationId: string
+  ): Promise<Record<string, FlightSeatPrice[]>> {
+    if (ids.length === 0) return {};
+
+    const flights = await flightQueries.getFlightsWithPricesByIds(
+      ids,
+      organizationId
+    );
+
+    const pricesByFlightId: Record<string, FlightSeatPrice[]> = {};
+
+    flights.forEach((flight) => {
+      const saleSeats = flight.transportAgencySeats;
+      const pricesMap = new Map<string, FlightSeatPrice>();
+
+      saleSeats.forEach((seat) => {
+        const key = `${seat.ageTypeId || "all"}-${seat.seatClass || ""}-${seat.category || "standard"}`;
+
+        if (!pricesMap.has(key)) {
+          pricesMap.set(key, {
+            ageTypeId: seat.ageTypeId || "",
+            ageTypeLabel: seat.ageType?.label || "Tous âges",
+            minAge: seat.ageType?.minAge || 0,
+            maxAge: seat.ageType?.maxAge || 999,
+            ageUnit: seat.ageType?.ageUnit || "YEARS",
+            basePrice: seat.basePrice || 0,
+            tax: seat.tax || 0,
+            sellingPrice: seat.sellingPrice || 0,
+            quantityAvailable:
+              (seat.quantityBase || 0) + (seat.quantityMax || 0),
+            seatClass: seat.seatClass || "",
+            category: seat.category || "standard",
+          });
+        }
+      });
+
+      pricesByFlightId[flight.id] = Array.from(pricesMap.values());
+    });
+
+    return pricesByFlightId;
   },
 };
 

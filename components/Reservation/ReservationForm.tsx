@@ -218,7 +218,12 @@ export default function ReservationForm({
         </ReservationStatusSelector>
 
         {/* Trip Organigramme - displays trip items with filter bar */}
-        <ReservationOrganigramme tripData={tripData} />
+        <ReservationOrganigramme
+          tripData={tripData}
+          passengers={passengers}
+          selections={passengerSelections}
+          onSelectionChange={handlePassengerSelectionChange}
+        />
 
         <FlightSearchBlock
           initialData={flightSearchData || undefined}

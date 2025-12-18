@@ -221,3 +221,29 @@ export const searchAvailableFlights = async ({
 
   return flights;
 };
+
+export const getFlightsWithPricesByIds = async (
+  ids: string[],
+  organizationId: string
+) => {
+  if (ids.length === 0) return [];
+
+  const flights = await db.flight.findMany({
+    where: {
+      id: { in: ids },
+      organizationId,
+    },
+    include: {
+      transportAgencySeats: {
+        where: {
+          allocationType: "SALE",
+        },
+        include: {
+          ageType: true,
+        },
+      },
+    },
+  });
+
+  return flights;
+};

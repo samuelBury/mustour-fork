@@ -161,20 +161,6 @@ export const FlightSearchResults = ({
     [selections]
   );
 
-  // Get transfer selection by transfer ID
-  const getTransferSelection = useCallback(
-    (
-      transferId: string,
-      direction: "aller" | "retour"
-    ): FlightPassengerSelection | undefined => {
-      if (!selections) return undefined;
-      return selections.transfers.find(
-        (t) => t.flightId === transferId && t.direction === direction
-      );
-    },
-    [selections]
-  );
-
   // Gérer la confirmation de toutes les sélections (vol + transferts)
   const handleConfirmAll = useCallback(
     (
@@ -222,7 +208,6 @@ export const FlightSearchResults = ({
           passengersAssignedToOtherFlights={passengersAssignedToOtherFlights}
           flightSnapshot={meta.originalFlight}
           linkedTransfers={meta.linkedTransfers || []}
-          getTransferSelection={getTransferSelection}
           onConfirmAll={handleConfirmAll}
           onClose={() => setSelectedItemId(null)}
         />
@@ -233,7 +218,6 @@ export const FlightSearchResults = ({
       passengers,
       getSelectionForItem,
       getPassengersAssignedToOtherFlights,
-      getTransferSelection,
       handleConfirmAll,
     ]
   );
