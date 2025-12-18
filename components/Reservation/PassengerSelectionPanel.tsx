@@ -18,6 +18,8 @@ import Button from "@/components/Button";
 import { TableForm } from "@/components/Form/TableForm";
 import { Column } from "@/types";
 import { seatCategoryOptions } from "@/types/seatPurchase";
+import { AgeTypeFilter } from "./AgeTypeFilter";
+import { PriceCell } from "./PriceCell";
 
 interface PassengerSelectionPanelProps {
   flightId: string;
@@ -135,15 +137,29 @@ export const PassengerSelectionPanel = ({
     null
   );
 
+  // État des filtres par ageTypeId (premier adulte sélectionné par défaut)
+  const [selectedAgeTypeIds, setSelectedAgeTypeIds] = useState<string[]>(() => {
+    const adultePrice = prices.find((p) => p.baseType === "adulte");
+    if (adultePrice) {
+      return [adultePrice.ageTypeId];
+    }
+    return prices.length > 0 ? [prices[0].ageTypeId] : [];
+  });
+
   // Passenger assignments: passengerKey -> price info
   const [assignments, setAssignments] = useState<
     Map<string, SelectedPriceInfo>
   >(() => buildInitialAssignments(currentSelection, prices));
 
+  // Filtrer les prix par ageTypeIds sélectionnés
+  const filteredPrices = useMemo(() => {
+    return prices.filter((p) => selectedAgeTypeIds.includes(p.ageTypeId));
+  }, [prices, selectedAgeTypeIds]);
+
   // Group prices by class-category
   const pricesByClassAndCategory = useMemo(() => {
     const grouped: Record<string, FlightSeatPrice[]> = {};
-    prices.forEach((price) => {
+    filteredPrices.forEach((price) => {
       const key = `${price.seatClass}-${price.category}`;
       if (!grouped[key]) {
         grouped[key] = [];
@@ -151,19 +167,20 @@ export const PassengerSelectionPanel = ({
       grouped[key].push(price);
     });
     return grouped;
-  }, [prices]);
+  }, [filteredPrices]);
 
   const classCategories = useMemo(
     () => Object.keys(pricesByClassAndCategory),
     [pricesByClassAndCategory]
   );
 
-  // Extract unique age types
+  // Extract unique age types from filtered prices (using ageTypeId as unique key)
   const ageTypes = useMemo((): AgeTypeInfo[] => {
     const uniqueMap = new Map<string, AgeTypeInfo>();
-    prices.forEach((p) => {
-      if (!uniqueMap.has(p.ageTypeLabel)) {
-        uniqueMap.set(p.ageTypeLabel, {
+    filteredPrices.forEach((p) => {
+      // Use ageTypeId as key to handle same labels with different age ranges
+      if (!uniqueMap.has(p.ageTypeId)) {
+        uniqueMap.set(p.ageTypeId, {
           label: p.ageTypeLabel,
           minAge: p.minAge,
           maxAge: p.maxAge,
@@ -172,9 +189,9 @@ export const PassengerSelectionPanel = ({
       }
     });
     return Array.from(uniqueMap.values());
-  }, [prices]);
+  }, [filteredPrices]);
 
-  // Build table data with price info for each cell
+  // Build table data with price info for each cell (using ageTypeId as key)
   const priceTableData = useMemo((): PriceRowData[] => {
     return classCategories.map((classCategory) => {
       const [seatClass, category] = classCategory.split("-");
@@ -185,9 +202,10 @@ export const PassengerSelectionPanel = ({
       > = {};
 
       ageTypes.forEach((age) => {
-        const price = pricesForClass?.find((p) => p.ageTypeLabel === age.label);
+        // Use ageTypeId to find the correct price (handles same labels with different ranges)
+        const price = pricesForClass?.find((p) => p.ageTypeId === age.ageTypeId);
         if (price) {
-          pricesByAge[age.label] = {
+          pricesByAge[age.ageTypeId] = {
             price: price.basePrice,
             priceInfo: {
               seatClass: price.seatClass,
@@ -201,7 +219,7 @@ export const PassengerSelectionPanel = ({
             },
           };
         } else {
-          pricesByAge[age.label] = { price: null, priceInfo: null };
+          pricesByAge[age.ageTypeId] = { price: null, priceInfo: null };
         }
       });
 
@@ -393,28 +411,23 @@ export const PassengerSelectionPanel = ({
 
     ageTypes.forEach((age) => {
       columns.push({
-        key: `age_${age.label}`,
+        key: `age_${age.ageTypeId}`,
         header: `${age.label} (${age.minAge}-${age.maxAge})`,
         cell: (item) => {
-          const priceData = item.pricesByAge[age.label];
-          if (!priceData.price || !priceData.priceInfo) {
+          // Use ageTypeId to access the correct price data
+          const priceData = item.pricesByAge[age.ageTypeId];
+          if (!priceData?.price || !priceData.priceInfo) {
             return <span className="text-gray-400">-</span>;
           }
 
           const isSelected = selectedPrice?.key === priceData.priceInfo.key;
 
           return (
-            <button
-              type="button"
+            <PriceCell
+              price={priceData.price}
+              isSelected={isSelected}
               onClick={() => handlePriceClick(priceData.priceInfo!)}
-              className={`px-3 py-1 rounded transition-all cursor-pointer ${
-                isSelected
-                  ? "bg-blue-500 text-white font-bold ring-2 ring-blue-300"
-                  : "hover:bg-blue-100"
-              }`}
-            >
-              {priceData.price}€
-            </button>
+            />
           );
         },
       });
@@ -443,6 +456,13 @@ export const PassengerSelectionPanel = ({
           </button>
         </div>
       )}
+
+      {/* Filtres par type d'âge */}
+      <AgeTypeFilter
+        prices={prices}
+        selectedAgeTypeIds={selectedAgeTypeIds}
+        onFilterChange={setSelectedAgeTypeIds}
+      />
 
       <div className="flex justify-between gap-10">
         {/* Price Table */}

@@ -105,6 +105,7 @@ export const flightSearchService = {
             pricesMap.set(key, {
               ageTypeId: seat.ageTypeId || "",
               ageTypeLabel: seat.ageType?.label || "Tous âges",
+              baseType: seat.ageType?.baseType || "autre",
               minAge: seat.ageType?.minAge || 0,
               maxAge: seat.ageType?.maxAge || 999,
               ageUnit: seat.ageType?.ageUnit || "YEARS",
@@ -167,6 +168,7 @@ export const flightSearchService = {
                     pricesMap.set(key, {
                       ageTypeId: seat.ageTypeId || "",
                       ageTypeLabel: seat.ageType?.label || "Tous âges",
+                      baseType: seat.ageType?.baseType || "autre",
                       minAge: seat.ageType?.minAge || 0,
                       maxAge: seat.ageType?.maxAge || 999,
                       ageUnit: seat.ageType?.ageUnit || "YEARS",
@@ -264,6 +266,7 @@ export const flightSearchService = {
           pricesMap.set(key, {
             ageTypeId: seat.ageTypeId || "",
             ageTypeLabel: seat.ageType?.label || "Tous âges",
+            baseType: seat.ageType?.baseType || "autre",
             minAge: seat.ageType?.minAge || 0,
             maxAge: seat.ageType?.maxAge || 999,
             ageUnit: seat.ageType?.ageUnit || "YEARS",

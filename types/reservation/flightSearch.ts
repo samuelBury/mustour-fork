@@ -139,6 +139,7 @@ export interface FlightSearchCriteria extends FlightSearchFormData {
 export interface FlightSeatPrice {
   ageTypeId: string;
   ageTypeLabel: string;
+  baseType: string;
   minAge: number;
   maxAge: number;
   ageUnit: string;
@@ -154,6 +155,7 @@ export interface FlightSeatPrice {
 export interface TransferSeatPrice {
   ageTypeId: string;
   ageTypeLabel: string;
+  baseType: string;
   minAge: number;
   maxAge: number;
   ageUnit: string;
