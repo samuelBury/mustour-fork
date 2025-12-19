@@ -298,13 +298,7 @@ export default function ReservationForm({
               />
             )}
 
-            {activeTab === "vols" && (
-              <FlightSearchForm
-                onSearch={(data) => {
-                  console.log("Flight search data:", data);
-                }}
-              />
-            )}
+            {activeTab === "vols" && <FlightSearchForm />}
 
             {activeTab === "hotels" && (
               <div className="bg-white rounded-lg p-8 text-center">

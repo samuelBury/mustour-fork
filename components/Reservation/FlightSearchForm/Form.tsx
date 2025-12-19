@@ -17,10 +17,6 @@ import {
 } from "./types";
 import { DeleteIcon } from "@/components/icons";
 
-interface FlightSearchFormProps {
-  onSearch?: (data: FlightSearchFormData) => void;
-}
-
 const TRIP_TYPE_OPTIONS: { id: TripType; label: string }[] = [
   { id: "ONE_WAY", label: "Aller simple" },
   { id: "RETURN_TRIP", label: "Aller-retour" },
@@ -35,7 +31,7 @@ const createEmptyLeg = (): FlightLeg => ({
   arrivalAirport: "",
 });
 
-export const Form = ({ onSearch }: FlightSearchFormProps) => {
+export const Form = () => {
   const { register, control, handleSubmit, watch, setValue, getValues } =
     useForm<FlightSearchFormData>({
       resolver: zodResolver(flightSearchFormSchema),
@@ -97,7 +93,7 @@ export const Form = ({ onSearch }: FlightSearchFormProps) => {
   }, [getValues, append]);
 
   const onSubmit = (data: FlightSearchFormData) => {
-    onSearch?.(data);
+    console.log("Flight search data:", data);
   };
 
   return (
