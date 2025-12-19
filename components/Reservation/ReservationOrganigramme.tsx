@@ -42,6 +42,7 @@ export const ReservationOrganigramme = ({
     expandedGroups,
     toggleGroupExpansion,
     closeAllGroups,
+    reorderTransfersForFlight,
   } = useReservationOrganigramme(tripData);
 
   const { getPricesForItem, isLoading: isLoadingPrices } = useTripItemsPrices({
@@ -135,12 +136,23 @@ export const ReservationOrganigramme = ({
 
       // Fermer tous les dropdowns
       closeAllGroups();
+      console.log("closeAllGroups", selectedItem);
+      // Réordonner les transferts si c'est un vol
+      if (selectedItem.section === "transport") {
+        reorderTransfersForFlight(selection.flightId, selection.direction);
+      }
 
       const type = selectedItem.section === "transfert" ? "transfer" : "flight";
       onSelectionChange(selection, type);
       handleCloseModal();
     },
-    [onSelectionChange, selectedItem, handleCloseModal, closeAllGroups]
+    [
+      onSelectionChange,
+      selectedItem,
+      handleCloseModal,
+      closeAllGroups,
+      reorderTransfersForFlight,
+    ]
   );
 
   // Prepare modal data

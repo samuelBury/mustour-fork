@@ -10,6 +10,10 @@ interface UseReservationOrganigrammeReturn {
   expandedGroups: Record<string, boolean>;
   toggleGroupExpansion: (groupType: string) => void;
   closeAllGroups: () => void;
+  reorderTransfersForFlight: (
+    flightId: string,
+    direction: "aller" | "retour"
+  ) => void;
 }
 
 export const useReservationOrganigramme = (
@@ -21,12 +25,18 @@ export const useReservationOrganigramme = (
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
     {}
   );
+  const [manualReorderedItems, setManualReorderedItems] = useState<
+    OrganigrammeItem[] | null
+  >(null);
 
   const { getAllItemsFlat } = useOrganigrammeWithTemporary(tripData);
 
   // Sort items: filtered type first, then others
   // IMPORTANT: Assign new order values so OrganigrammeTable respects our sorting
   const items = useMemo(() => {
+    // Si un réordonnancement manuel est défini, l'utiliser
+    if (manualReorderedItems) return manualReorderedItems;
+
     const allItems = getAllItemsFlat();
     if (!activeFilter) return allItems;
 
@@ -38,7 +48,7 @@ export const useReservationOrganigramme = (
       ...item,
       order: index,
     }));
-  }, [getAllItemsFlat, activeFilter]);
+  }, [getAllItemsFlat, activeFilter, manualReorderedItems]);
 
   const handleFilterChange = useCallback(
     (filter: OrganigrammeSection | null) => {
@@ -58,6 +68,48 @@ export const useReservationOrganigramme = (
     setExpandedGroups({});
   }, []);
 
+  // Réordonner les items pour placer les transferts liés juste après les vols de même direction
+  const reorderTransfersForFlight = useCallback(
+    (flightId: string, direction: "aller" | "retour") => {
+      const allItems = getAllItemsFlat();
+
+      // Trouver les transferts liés à ce vol
+      const linkedTransferIds = allItems
+        .filter((item) => {
+          return item.flightId === flightId;
+        })
+        .map((item) => {
+          return item.linkedTransfers?.map((transfer) => transfer.transfertId);
+        });
+
+      if (linkedTransferIds.length === 0) return;
+
+      // Séparer: vols même direction, transferts liés, reste
+      const flightsSameDir = allItems.filter(
+        (item) => item.section === "transport" && item.direction?.[direction]
+      );
+
+      const linkedTransfers = allItems.filter((item) =>
+        linkedTransferIds.flat().includes(item.transfertId)
+      );
+
+      const otherItems = allItems.filter(
+        (item) =>
+          !flightsSameDir.includes(item) && !linkedTransfers.includes(item)
+      );
+
+      // Nouvel ordre: vols même direction, puis transferts liés, puis le reste
+      const newOrder = [
+        ...flightsSameDir,
+        ...linkedTransfers,
+        ...otherItems,
+      ].map((item, index) => ({ ...item, order: index }));
+
+      setManualReorderedItems(newOrder);
+    },
+    [getAllItemsFlat]
+  );
+
   return {
     items,
     activeFilter,
@@ -65,5 +117,6 @@ export const useReservationOrganigramme = (
     expandedGroups,
     toggleGroupExpansion,
     closeAllGroups,
+    reorderTransfersForFlight,
   };
 };
