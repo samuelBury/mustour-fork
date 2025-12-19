@@ -9,6 +9,7 @@ interface UseReservationOrganigrammeReturn {
   handleFilterChange: (filter: OrganigrammeSection | null) => void;
   expandedGroups: Record<string, boolean>;
   toggleGroupExpansion: (groupType: string) => void;
+  closeAllGroups: () => void;
 }
 
 export const useReservationOrganigramme = (
@@ -53,11 +54,16 @@ export const useReservationOrganigramme = (
     }));
   }, []);
 
+  const closeAllGroups = useCallback(() => {
+    setExpandedGroups({});
+  }, []);
+
   return {
     items,
     activeFilter,
     handleFilterChange,
     expandedGroups,
     toggleGroupExpansion,
+    closeAllGroups,
   };
 };

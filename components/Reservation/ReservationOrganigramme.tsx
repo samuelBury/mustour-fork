@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback } from "react";
 import BlockTitle from "@/components/BlockTitle";
 import { OrganigrammeTable } from "@/components/shared/OrganigrammeTable/OrganigrammeTable";
 import { OrganigrammeFilterBar } from "./OrganigrammeFilterBar";
@@ -41,6 +41,7 @@ export const ReservationOrganigramme = ({
     handleFilterChange,
     expandedGroups,
     toggleGroupExpansion,
+    closeAllGroups,
   } = useReservationOrganigramme(tripData);
 
   const { getPricesForItem, isLoading: isLoadingPrices } = useTripItemsPrices({
@@ -132,11 +133,14 @@ export const ReservationOrganigramme = ({
     (selection: FlightPassengerSelection | null) => {
       if (!onSelectionChange || !selection || !selectedItem) return;
 
+      // Fermer tous les dropdowns
+      closeAllGroups();
+
       const type = selectedItem.section === "transfert" ? "transfer" : "flight";
       onSelectionChange(selection, type);
       handleCloseModal();
     },
-    [onSelectionChange, selectedItem, handleCloseModal]
+    [onSelectionChange, selectedItem, handleCloseModal, closeAllGroups]
   );
 
   // Prepare modal data
