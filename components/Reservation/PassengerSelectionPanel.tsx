@@ -468,12 +468,8 @@ export const PassengerSelectionPanel = ({
     return columns;
   }, [ageTypes, selectedPrice, handlePriceClick]);
 
-  const containerStyles = inline
-    ? "bg-blue-50"
-    : "bg-white border border-gray-200 rounded-lg shadow-lg p-4 mt-2";
-
   return (
-    <div className={containerStyles}>
+    <div className="bg-blue-50 border border-gray-200 rounded-lg shadow-lg p-4 mt-2">
       {!inline && (
         <div className="flex justify-between items-center mb-4">
           <h3 className="text-sm font-semibold text-gray-800">

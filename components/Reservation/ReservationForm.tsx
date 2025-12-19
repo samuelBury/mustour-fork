@@ -16,10 +16,26 @@ import SelectedHotelsList from "@/components/Reservation/SelectedHotelsList";
 import ReservationStatusSelector from "@/components/Reservation/ReservationStatusSelector";
 import TripPhotoHeader from "@/components/Reservation/TripPhotoHeader";
 import { ReservationOrganigramme } from "@/components/Reservation/ReservationOrganigramme";
-import { Save, ArrowLeft, MapPin, Calendar, FileText } from "lucide-react";
+import FlightSearchForm from "@/components/Reservation/FlightSearchForm/Form";
+import {
+  Save,
+  ArrowLeft,
+  MapPin,
+  Calendar,
+  FileText,
+  List,
+  Plane,
+  Building2,
+  MoreHorizontal,
+} from "lucide-react";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
-import { HotelSearchFormData, ManualHotelSearchResult, ManualRoomSelection, ManualRoomAvailability } from "@/types/reservation/hotelSearch";
+import {
+  HotelSearchFormData,
+  ManualHotelSearchResult,
+  ManualRoomSelection,
+  ManualRoomAvailability,
+} from "@/types/reservation/hotelSearch";
 import {
   FlightPassengerSelection,
   createPassengerInfoList,
@@ -39,6 +55,21 @@ interface ReservationFormProps {
   initialTrip?: Trip | null;
 }
 
+type ReservationTab = "prestations" | "vols" | "hotels" | "autres";
+
+interface TabOption {
+  id: ReservationTab;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const TAB_OPTIONS: TabOption[] = [
+  { id: "prestations", label: "Prestations", icon: List },
+  { id: "vols", label: "Vols", icon: Plane },
+  { id: "hotels", label: "Hôtels", icon: Building2 },
+  { id: "autres", label: "Autres", icon: MoreHorizontal },
+];
+
 export default function ReservationForm({
   initialData,
   initialTrip,
@@ -47,11 +78,18 @@ export default function ReservationForm({
   const [selectedTripId, setSelectedTripId] = useState<string>(
     initialData?.tripId || initialTrip?.id || ""
   );
+  const [activeTab, setActiveTab] = useState<ReservationTab>("prestations");
 
   // Manual room search state
-  const [manualSearchResults, setManualSearchResults] = useState<Map<number, ManualHotelSearchResult[]>>(new Map());
-  const [activeManualRoomIndex, setActiveManualRoomIndex] = useState<number | null>(null);
-  const [manualSelections, setManualSelections] = useState<Map<number, ManualRoomSelection>>(new Map());
+  const [manualSearchResults, setManualSearchResults] = useState<
+    Map<number, ManualHotelSearchResult[]>
+  >(new Map());
+  const [activeManualRoomIndex, setActiveManualRoomIndex] = useState<
+    number | null
+  >(null);
+  const [manualSelections, setManualSelections] = useState<
+    Map<number, ManualRoomSelection>
+  >(new Map());
 
   const { createQuote, isCreating } = useReservationQuotes(
     initialData?.id || ""
@@ -115,9 +153,17 @@ export default function ReservationForm({
     [updateFlightSelection, updateTransferSelection]
   );
 
+  // Handle tab change
+  const handleTabChange = useCallback((tab: ReservationTab) => {
+    setActiveTab(tab);
+  }, []);
+
   // Handle manual room search results
   const handleManualResultsChange = useCallback(
-    (results: Map<number, ManualHotelSearchResult[]>, activeRoomIndex: number | null) => {
+    (
+      results: Map<number, ManualHotelSearchResult[]>,
+      activeRoomIndex: number | null
+    ) => {
       setManualSearchResults(results);
       setActiveManualRoomIndex(activeRoomIndex);
     },
@@ -125,13 +171,16 @@ export default function ReservationForm({
   );
 
   // Handle manual room selection
-  const handleManualSelection = useCallback((selection: ManualRoomSelection) => {
-    setManualSelections((prev) => {
-      const newSelections = new Map(prev);
-      newSelections.set(selection.roomIndex, selection);
-      return newSelections;
-    });
-  }, []);
+  const handleManualSelection = useCallback(
+    (selection: ManualRoomSelection) => {
+      setManualSelections((prev) => {
+        const newSelections = new Map(prev);
+        newSelections.set(selection.roomIndex, selection);
+        return newSelections;
+      });
+    },
+    []
+  );
 
   // Handle room selection from ManualRoomResults
   const handleManualRoomSelect = useCallback(
@@ -217,13 +266,72 @@ export default function ReservationForm({
           </div>
         </ReservationStatusSelector>
 
-        {/* Trip Organigramme - displays trip items with filter bar */}
-        <ReservationOrganigramme
-          tripData={tripData}
-          passengers={passengers}
-          selections={passengerSelections}
-          onSelectionChange={handlePassengerSelectionChange}
-        />
+        {/* Tab System - Mockup Design */}
+        <div className="mt-6">
+          {/* Main Tabs */}
+          <div className="flex gap-3 mb-4">
+            {TAB_OPTIONS.map(({ id, label, icon: Icon }) => (
+              <Button
+                key={id}
+                variant="transparent"
+                onClick={() => handleTabChange(id)}
+                className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-all ${
+                  activeTab === id
+                    ? "bg-[#2C4A64] text-white"
+                    : "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50"
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                {label}
+              </Button>
+            ))}
+          </div>
+
+          {/* Tab Content */}
+          <div className="bg-gray-50 rounded-lg border border-gray-200 p-6">
+            {activeTab === "prestations" && (
+              <ReservationOrganigramme
+                tripData={tripData}
+                passengers={passengers}
+                selections={passengerSelections}
+                onSelectionChange={handlePassengerSelectionChange}
+              />
+            )}
+
+            {activeTab === "vols" && (
+              <FlightSearchForm
+                onSearch={(data) => {
+                  console.log("Flight search data:", data);
+                }}
+              />
+            )}
+
+            {activeTab === "hotels" && (
+              <div className="bg-white rounded-lg p-8 text-center">
+                <Building2 className="w-16 h-16 mx-auto text-gray-300 mb-4" />
+                <h3 className="text-lg font-medium text-gray-700 mb-2">
+                  Recherche d'hôtels
+                </h3>
+                <p className="text-sm text-gray-500">
+                  Le formulaire de recherche d'hôtels sera disponible
+                  prochainement.
+                </p>
+              </div>
+            )}
+
+            {activeTab === "autres" && (
+              <div className="bg-white rounded-lg p-8 text-center">
+                <MoreHorizontal className="w-16 h-16 mx-auto text-gray-300 mb-4" />
+                <h3 className="text-lg font-medium text-gray-700 mb-2">
+                  Autres prestations
+                </h3>
+                <p className="text-sm text-gray-500">
+                  Les autres prestations seront disponibles prochainement.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
 
         <FlightSearchBlock
           initialData={flightSearchData || undefined}
@@ -247,17 +355,18 @@ export default function ReservationForm({
         />
 
         {/* Manual room search results displayed outside HotelSearchBlock */}
-        {activeManualRoomIndex !== null && manualSearchResults.get(activeManualRoomIndex) && (
-          <div className="mt-4 p-4 border border-slate-200 rounded-lg bg-white">
-            <div className="text-sm font-medium text-slate-700 mb-3">
-              Resultats pour la chambre {activeManualRoomIndex + 1}
+        {activeManualRoomIndex !== null &&
+          manualSearchResults.get(activeManualRoomIndex) && (
+            <div className="mt-4 p-4 border border-slate-200 rounded-lg bg-white">
+              <div className="text-sm font-medium text-slate-700 mb-3">
+                Resultats pour la chambre {activeManualRoomIndex + 1}
+              </div>
+              <ManualRoomResults
+                results={manualSearchResults.get(activeManualRoomIndex) || []}
+                onSelect={handleManualRoomSelect}
+              />
             </div>
-            <ManualRoomResults
-              results={manualSearchResults.get(activeManualRoomIndex) || []}
-              onSelect={handleManualRoomSelect}
-            />
-          </div>
-        )}
+          )}
 
         {hotelSelections.length > 0 && (
           <SelectedHotelsList
