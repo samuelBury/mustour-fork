@@ -55,6 +55,7 @@ interface PriceRowData {
     string,
     { price: number | null; priceInfo: SelectedPriceInfo | null }
   >;
+  quantityAvailable: number;
 }
 
 interface AgeTypeInfo {
@@ -201,9 +202,17 @@ export const PassengerSelectionPanel = ({
         { price: number | null; priceInfo: SelectedPriceInfo | null }
       > = {};
 
+      // Get quantityAvailable from the first available price for this class/category
+      const firstPrice = pricesForClass?.find(
+        (p) => p.quantityAvailable !== undefined
+      );
+      const quantityAvailable = firstPrice?.quantityAvailable ?? 0;
+
       ageTypes.forEach((age) => {
         // Use ageTypeId to find the correct price (handles same labels with different ranges)
-        const price = pricesForClass?.find((p) => p.ageTypeId === age.ageTypeId);
+        const price = pricesForClass?.find(
+          (p) => p.ageTypeId === age.ageTypeId
+        );
         if (price) {
           pricesByAge[age.ageTypeId] = {
             price: price.basePrice,
@@ -228,6 +237,7 @@ export const PassengerSelectionPanel = ({
         seatClass,
         category,
         pricesByAge,
+        quantityAvailable,
       };
     });
   }, [classCategories, pricesByClassAndCategory, ageTypes]);
@@ -431,6 +441,28 @@ export const PassengerSelectionPanel = ({
           );
         },
       });
+    });
+
+    columns.push({
+      key: "totalPlace",
+      header: "NB Total",
+      cell: (item) => (
+        <span className="text-gray-600">{item.quantityAvailable}</span>
+      ),
+    });
+
+    columns.push({
+      key: "disponible",
+      header: "Disponible",
+      cell: (item) => (
+        <span className="text-green-600">{item.quantityAvailable}</span>
+      ),
+    });
+
+    columns.push({
+      key: "option",
+      header: "Option",
+      cell: (item) => <span className="text-orange-600">0</span>,
     });
 
     return columns;
