@@ -122,6 +122,8 @@ export const searchAvailableFlights = async ({
   arrivalCity,
   departureDate,
   direction,
+  departureAirport,
+  arrivalAirport,
 }: {
   organizationId: string;
   tripId?: string;
@@ -129,6 +131,8 @@ export const searchAvailableFlights = async ({
   arrivalCity?: string;
   departureDate?: string;
   direction?: "ALLER" | "RETOUR";
+  departureAirport?: string;
+  arrivalAirport?: string;
 }) => {
   const whereConditions: Prisma.FlightWhereInput = {
     organizationId,
@@ -173,6 +177,20 @@ export const searchAvailableFlights = async ({
     whereConditions.departureDate = {
       gte: startOfDay, // >= début du jour
       lte: endOfDay, // <= fin du jour
+    };
+  }
+
+  if (departureAirport) {
+    whereConditions.departureLocation = {
+      contains: departureAirport,
+      mode: "insensitive",
+    };
+  }
+
+  if (arrivalAirport) {
+    whereConditions.arrivalLocation = {
+      contains: arrivalAirport,
+      mode: "insensitive",
     };
   }
 

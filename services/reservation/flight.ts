@@ -6,6 +6,7 @@ import {
   FlightSeatPrice,
   LinkedTransfer,
 } from "@/types/reservation/flightSearch";
+import { LegSearchCriteria } from "@/components/Reservation/FlightSearchForm/types";
 
 export const flightSearchService = {
   async searchAvailableFlights(criteria: FlightSearchCriteria): Promise<{
@@ -99,7 +100,9 @@ export const flightSearchService = {
         const pricesMap = new Map();
 
         saleSeats.forEach((seat) => {
-          const key = `${seat.ageTypeId || "all"}-${seat.seatClass || ""}-${seat.category || "standard"}`;
+          const key = `${seat.ageTypeId || "all"}-${seat.seatClass || ""}-${
+            seat.category || "standard"
+          }`;
 
           if (!pricesMap.has(key)) {
             pricesMap.set(key, {
@@ -162,7 +165,9 @@ export const flightSearchService = {
                 // Build prices map by age type, seat class and category
                 const pricesMap = new Map();
                 saleSeats.forEach((seat) => {
-                  const key = `${seat.ageTypeId || "all"}-${seat.seatClass || ""}-${seat.category || "standard"}`;
+                  const key = `${seat.ageTypeId || "all"}-${
+                    seat.seatClass || ""
+                  }-${seat.category || "standard"}`;
 
                   if (!pricesMap.has(key)) {
                     pricesMap.set(key, {
@@ -260,7 +265,9 @@ export const flightSearchService = {
       const pricesMap = new Map<string, FlightSeatPrice>();
 
       saleSeats.forEach((seat) => {
-        const key = `${seat.ageTypeId || "all"}-${seat.seatClass || ""}-${seat.category || "standard"}`;
+        const key = `${seat.ageTypeId || "all"}-${seat.seatClass || ""}-${
+          seat.category || "standard"
+        }`;
 
         if (!pricesMap.has(key)) {
           pricesMap.set(key, {
@@ -285,6 +292,35 @@ export const flightSearchService = {
     });
 
     return pricesByFlightId;
+  },
+
+  async searchFlightLeg(
+    criteria: LegSearchCriteria
+  ): Promise<FlightSearchResult[]> {
+    const {
+      departureCity,
+      arrivalCity,
+      departureDate,
+      organizationId,
+      direction,
+      departureAirport,
+      arrivalAirport,
+    } = criteria;
+
+    const flights = await flightQueries.searchAvailableFlights({
+      organizationId,
+      departureCity,
+      arrivalCity,
+      departureDate,
+      departureAirport,
+      arrivalAirport,
+      direction: direction === "aller" ? "ALLER" : "RETOUR",
+    });
+
+    // Format results with minimum 1 passenger (show all available flights)
+    const results = await this.formatFlightResults(flights, 1);
+
+    return results;
   },
 };
 

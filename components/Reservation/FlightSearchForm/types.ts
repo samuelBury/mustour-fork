@@ -1,6 +1,28 @@
 import { z } from "zod";
+import { FlightSearchResult } from "@/types/reservation/flightSearch";
 
 export type TripType = "ONE_WAY" | "RETURN_TRIP" | "MULTI_DESTINATION";
+
+// Critères de recherche par leg
+export interface LegSearchCriteria {
+  departureCity: string;
+  arrivalCity: string;
+  departureDate: string;
+  seatClass: string;
+  organizationId: string;
+  direction: "aller" | "retour";
+  departureAirport: string;
+  arrivalAirport: string;
+}
+
+// État complet de la recherche multi-leg
+export interface MultiLegSearchState {
+  currentLegIndex: number;
+  legResults: FlightSearchResult[][];
+  isSearching: boolean;
+  error: string | null;
+  totalLegs: number;
+}
 
 export interface FlightLeg {
   departureDate: string;

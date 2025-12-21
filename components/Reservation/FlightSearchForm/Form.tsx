@@ -16,6 +16,8 @@ import {
   FlightLeg,
 } from "./types";
 import { DeleteIcon } from "@/components/icons";
+import { useMultiLegFlightSearch } from "@/hooks/useMultiLegFlightSearch";
+import { FlightSearchFormResults } from "./FlightSearchFormResults";
 
 const TRIP_TYPE_OPTIONS: { id: TripType; label: string }[] = [
   { id: "ONE_WAY", label: "Aller simple" },
@@ -51,6 +53,20 @@ export const Form = () => {
   });
 
   const tripType = watch("tripType");
+  const formData = watch();
+
+  // Hook de recherche multi-leg
+  const {
+    state: searchState,
+    currentLegDefinition,
+    searchCurrentLeg,
+    resetSearch,
+    canSearchNextLeg,
+    goToNextLeg,
+    goToPreviousLeg,
+    hasNextLeg,
+    hasPreviousLeg,
+  } = useMultiLegFlightSearch({ formData });
 
   // Gérer le changement de type de voyage
   const handleTripTypeChange = useCallback(
@@ -59,6 +75,8 @@ export const Form = () => {
       const firstLeg = currentLegs[0] || createEmptyLeg();
 
       setValue("tripType", newTripType);
+      // Réinitialiser la recherche quand le type de voyage change
+      resetSearch();
 
       if (newTripType === "ONE_WAY" || newTripType === "RETURN_TRIP") {
         // Une seule ligne pour aller simple et aller-retour
@@ -76,7 +94,7 @@ export const Form = () => {
         }
       }
     },
-    [getValues, setValue, replace]
+    [getValues, setValue, replace, resetSearch]
   );
 
   // Ajouter une ligne (multi-destination)
@@ -92,8 +110,10 @@ export const Form = () => {
     });
   }, [getValues, append]);
 
-  const onSubmit = (data: FlightSearchFormData) => {
-    console.log("Flight search data:", data);
+  const onSubmit = async () => {
+    if (canSearchNextLeg) {
+      await searchCurrentLeg();
+    }
   };
 
   return (
@@ -252,11 +272,22 @@ export const Form = () => {
       <div className="mt-6">
         <Button
           onClick={handleSubmit(onSubmit)}
-          className="bg-sky-400 hover:bg-sky-500 text-white px-8 py-2 rounded-lg"
+          disabled={!canSearchNextLeg || searchState.isSearching}
+          className="bg-sky-400 hover:bg-sky-500 text-white px-8 py-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Rechercher
+          {searchState.isSearching ? "Recherche..." : "Rechercher"}
         </Button>
       </div>
+
+      {/* Search Results */}
+      <FlightSearchFormResults
+        state={searchState}
+        currentLegDefinition={currentLegDefinition}
+        onNext={goToNextLeg}
+        onPrevious={goToPreviousLeg}
+        hasNext={hasNextLeg}
+        hasPrevious={hasPreviousLeg}
+      />
     </>
   );
 };
