@@ -35,6 +35,14 @@ export const ReservationOrganigramme = ({
   selections,
   onSelectionChange,
 }: ReservationOrganigrammeProps) => {
+  // ========================================
+  // Données de l'organigramme
+  // ========================================
+
+  /**
+   * Hook qui gère l'affichage et le filtrage des items du voyage
+   * (vols, transferts, hébergements du tripData)
+   */
   const {
     items,
     activeFilter,
@@ -45,49 +53,88 @@ export const ReservationOrganigramme = ({
     reorderTransfersForFlight,
   } = useReservationOrganigramme(tripData);
 
+  /**
+   * Hook qui récupère les prix pour chaque vol/transfert du voyage
+   * Note: Différent de LegResultsTable qui a les prices directement
+   */
   const { getPricesForItem, isLoading: isLoadingPrices } = useTripItemsPrices({
     tripData,
   });
 
-  // Modal state
+  // ========================================
+  // État de la modal
+  // ========================================
+
+  /** Item (vol/transfert) actuellement sélectionné */
   const [selectedItem, setSelectedItem] = useState<OrganigrammeItem | null>(
     null
   );
+
+  /** État d'ouverture de la modal */
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Handle item click - only for transport/transfert items with prices
+  // ========================================
+  // Handler: Clic sur un item
+  // ========================================
+
+  /**
+   * Appelé quand l'utilisateur clique sur un vol/transfert
+   *
+   * Vérifie:
+   * - Que c'est bien un transport ou transfert (pas hébergement)
+   * - Que l'item a des prix disponibles
+   */
   const handleItemClick = useCallback(
     (item: OrganigrammeItem) => {
+      // Ignorer les items qui ne sont pas transport/transfert
       if (item.section !== "transport" && item.section !== "transfert") {
         return;
       }
 
+      // Récupérer l'ID et les prix
       const itemId = item.flightId || item.transfertId || "";
       const prices = getPricesForItem(itemId);
 
+      // Ne rien faire s'il n'y a pas de prix
       if (prices.length === 0) {
         return;
       }
 
+      // Ouvrir la modal
       setSelectedItem(item);
       setIsModalOpen(true);
     },
     [getPricesForItem]
   );
 
+  // ========================================
+  // Handler: Fermeture de la modal
+  // ========================================
+
   const handleCloseModal = useCallback(() => {
     setIsModalOpen(false);
     setSelectedItem(null);
   }, []);
 
-  // Get selection for an item
+  // ========================================
+  // Récupérer la sélection actuelle pour un item
+  // ========================================
+
+  /**
+   * Retrouve la sélection existante pour un vol/transfert donné
+   *
+   * Permet de pré-cocher les passagers si l'utilisateur modifie
+   * une sélection existante
+   */
   const getSelectionForItem = useCallback(
     (item: OrganigrammeItem): FlightPassengerSelection | undefined => {
       if (!selections) return undefined;
 
+      // Déterminer la direction depuis l'item
       const direction = item.direction?.aller ? "aller" : "retour";
       const flightId = item.flightId || item.transfertId || item.id || "";
 
+      // Chercher dans la bonne liste (flights ou transfers)
       if (item.section === "transfert") {
         return selections.transfers.find(
           (t) => t.flightId === flightId && t.direction === direction
@@ -101,7 +148,17 @@ export const ReservationOrganigramme = ({
     [selections]
   );
 
-  // Get passengers assigned to other items of same type (flights or transfers)
+  // ========================================
+  // Calculer les passagers déjà assignés ailleurs
+  // ========================================
+
+  /**
+   * Retourne un Set des passagers déjà assignés à d'autres vols/transferts
+   * dans la même direction
+   *
+   * Empêche qu'un passager soit sur 2 vols en même temps
+   * Format: "adult-0", "child-1" (type-index)
+   */
   const getPassengersAssignedToOtherItems = useCallback(
     (
       currentItemId: string,
@@ -111,9 +168,11 @@ export const ReservationOrganigramme = ({
       const assigned = new Set<string>();
       if (!selections) return assigned;
 
-      // Choisir la bonne liste selon le type d'item
+      // Choisir flights ou transfers selon le type
       const selectionsList =
         itemType === "transport" ? selections.flights : selections.transfers;
+
+      // Parcourir les sélections SAUF celle de l'item actuel
       selectionsList
         .filter(
           (s) => s.direction === direction && s.flightId !== currentItemId
@@ -129,21 +188,37 @@ export const ReservationOrganigramme = ({
     [selections]
   );
 
-  // Handle confirm selection
+  // ========================================
+  // Handler: Confirmation de la sélection
+  // ========================================
+
+  /**
+   * Appelé quand l'utilisateur clique "Confirmer" dans la modal
+   *
+   * Actions:
+   * 1. Ferme tous les groupes expandés
+   * 2. Réordonne les transferts si c'est un vol (pour garder l'ordre chronologique)
+   * 3. Envoie la sélection au parent
+   * 4. Ferme la modal
+   */
   const handleConfirm = useCallback(
     (selection: FlightPassengerSelection | null) => {
       if (!onSelectionChange || !selection || !selectedItem) return;
 
-      // Fermer tous les dropdowns
+      // Fermer tous les dropdowns pour nettoyer l'UI
       closeAllGroups();
-      console.log("closeAllGroups", selectedItem);
-      // Réordonner les transferts si c'est un vol
+
+      // Si c'est un vol, réordonner les transferts associés
+      // pour maintenir l'ordre chronologique dans l'organigramme
       if (selectedItem.section === "transport") {
         reorderTransfersForFlight(selection.flightId, selection.direction);
       }
 
+      // Déterminer le type (flight ou transfer) et envoyer au parent
       const type = selectedItem.section === "transfert" ? "transfer" : "flight";
       onSelectionChange(selection, type);
+
+      // Fermer la modal
       handleCloseModal();
     },
     [
@@ -155,8 +230,14 @@ export const ReservationOrganigramme = ({
     ]
   );
 
-  // Prepare modal data
-  // Pour les prix: utiliser transfertId (Flight ID) pour les transferts, flightId pour les vols
+  // ========================================
+  // Préparation des données pour la modal
+  // ========================================
+
+  /**
+   * Récupère les prix pour l'item sélectionné
+   * Note: transfertId contient le Flight ID pour les transferts
+   */
   const selectedItemPrices = selectedItem
     ? getPricesForItem(
         selectedItem.section === "transfert"
@@ -165,21 +246,24 @@ export const ReservationOrganigramme = ({
       )
     : [];
 
+  /** Détermine la direction (aller/retour) depuis l'item */
   const selectedItemDirection = selectedItem?.direction?.aller
     ? "aller"
     : "retour";
 
-  // Pour l'identification: utiliser transfertId (Flight ID) pour les transferts, flightId pour les vols
+  /** Extrait l'ID du vol/transfert pour identifier la sélection */
   const selectedItemId = selectedItem
     ? selectedItem.section === "transfert"
       ? selectedItem.transfertId || selectedItem.id || selectedItem.dbId || ""
       : selectedItem.flightId || ""
     : "";
 
+  /** Récupère la sélection existante si l'utilisateur modifie */
   const currentSelection = selectedItem
     ? getSelectionForItem(selectedItem)
     : undefined;
 
+  /** Calcule les passagers déjà assignés ailleurs (pour les griser) */
   const passengersAssignedToOtherItems = selectedItem
     ? getPassengersAssignedToOtherItems(
         selectedItemId,
@@ -188,7 +272,7 @@ export const ReservationOrganigramme = ({
       )
     : new Set<string>();
 
-  // Modal title
+  /** Titre de la modal */
   const modalTitle = selectedItem
     ? `${selectedItem.departureCity} → ${selectedItem.arrivalCity}`
     : "";

@@ -298,7 +298,13 @@ export default function ReservationForm({
               />
             )}
 
-            {activeTab === "vols" && <FlightSearchForm />}
+            {activeTab === "vols" && (
+              <FlightSearchForm
+                passengers={passengers}
+                passengerSelections={passengerSelections}
+                onPassengerSelectionChange={handlePassengerSelectionChange}
+              />
+            )}
 
             {activeTab === "hotels" && (
               <div className="bg-white rounded-lg p-8 text-center">

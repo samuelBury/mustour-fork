@@ -1,6 +1,11 @@
 import { MultiLegSearchState } from "./types";
 import { LegResultsTable } from "./LegResultsTable";
 import { AlertCircle } from "lucide-react";
+import {
+  PassengerInfo,
+  FlightPassengerSelection,
+  ReservationSelections,
+} from "@/types/reservation/passengerSelection";
 
 interface LegDefinition {
   departureCity: string;
@@ -17,6 +22,12 @@ interface FlightSearchFormResultsProps {
   onPrevious: () => void;
   hasNext: boolean;
   hasPrevious: boolean;
+  passengers?: PassengerInfo[];
+  passengerSelections?: ReservationSelections;
+  onPassengerSelectionChange?: (
+    selection: FlightPassengerSelection,
+    type: "flight" | "transfer"
+  ) => void;
 }
 
 export const FlightSearchFormResults = ({
@@ -26,6 +37,9 @@ export const FlightSearchFormResults = ({
   onPrevious,
   hasNext,
   hasPrevious,
+  passengers,
+  passengerSelections,
+  onPassengerSelectionChange,
 }: FlightSearchFormResultsProps) => {
   const currentResults = state.legResults[state.currentLegIndex] || [];
   const hasSearched = state.legResults.length > 0;
@@ -56,6 +70,9 @@ export const FlightSearchFormResults = ({
           onPrevious={onPrevious}
           hasNext={hasNext}
           hasPrevious={hasPrevious}
+          passengers={passengers}
+          passengerSelections={passengerSelections}
+          onPassengerSelectionChange={onPassengerSelectionChange}
         />
       )}
     </div>

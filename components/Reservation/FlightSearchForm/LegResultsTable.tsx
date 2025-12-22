@@ -1,11 +1,21 @@
 import { useMemo } from "react";
 import { OrganigrammeTable } from "@/components/shared/OrganigrammeTable/OrganigrammeTable";
-import { convertSearchResultsToOrganigramme } from "@/components/Reservation/flightSearchResultsUtils";
+import {
+  convertSearchResultsToOrganigramme,
+  FlightItemWithMeta,
+} from "@/components/Reservation/flightSearchResultsUtils";
 import { FlightSearchResult } from "@/types/reservation/flightSearch";
-import { OrganigrammeItem } from "@/types/trip";
 import { Loader2, ChevronLeft, ChevronRight } from "lucide-react";
-import { getItemType } from "@/components/shared/OrganigrammeTable/utils";
 import Button from "@/components/Button";
+import { Modal } from "@/components/ui/Modal";
+import { ExpandedFlightContent } from "@/components/Reservation/ExpandedFlightContent";
+import {
+  PassengerInfo,
+  FlightPassengerSelection,
+  ReservationSelections,
+} from "@/types/reservation/passengerSelection";
+import { useFlightSelectionModal } from "@/hooks/reservation/useFlightSelectionModal";
+import { createFlightContextFromMeta, getAllGroupsExpanded } from "./helpers";
 
 interface LegDefinition {
   departureCity: string;
@@ -25,6 +35,12 @@ interface LegResultsTableProps {
   onPrevious: () => void;
   hasNext: boolean;
   hasPrevious: boolean;
+  passengers?: PassengerInfo[];
+  passengerSelections?: ReservationSelections;
+  onPassengerSelectionChange?: (
+    selection: FlightPassengerSelection,
+    type: "flight" | "transfer"
+  ) => void;
 }
 
 export const LegResultsTable = ({
@@ -37,25 +53,75 @@ export const LegResultsTable = ({
   onPrevious,
   hasNext,
   hasPrevious,
+  passengers,
+  passengerSelections,
+  onPassengerSelectionChange,
 }: LegResultsTableProps) => {
-  const items: OrganigrammeItem[] = useMemo(() => {
-    const converted = convertSearchResultsToOrganigramme(
+  // ========================================
+  // Transformation des données
+  // ========================================
+
+  /**
+   * Convertit les résultats de recherche en format affichable
+   * Garde FlightItemWithMeta pour accéder aux prices et originalFlight
+   */
+  const itemsWithMeta: FlightItemWithMeta[] = useMemo(() => {
+    return convertSearchResultsToOrganigramme(
       results,
       legDefinition.direction,
       0
     );
-    return converted.map((c) => c.item);
   }, [results, legDefinition.direction]);
 
-  // Ouvrir tous les groupes par défaut pour afficher tous les vols
-  const expandedGroups = useMemo(() => {
-    const groups: Record<string, boolean> = {};
-    items.forEach((item) => {
-      const type = getItemType(item);
-      groups[type] = true;
-    });
-    return groups;
-  }, [items]);
+  /**
+   * Extrait les items pour affichage dans OrganigrammeTable
+   * Simple dérivation - pas besoin de useMemo
+   */
+  const items = itemsWithMeta.map((m) => m.item);
+
+  /**
+   * Configuration des groupes: tous ouverts par défaut
+   * pour afficher tous les vols directement
+   */
+  const expandedGroups = getAllGroupsExpanded(items);
+
+  // ========================================
+  // Gestion de la modal de sélection
+  // ========================================
+
+  /**
+   * Hook qui gère toute la logique de sélection des passagers:
+   * - État de la modal (ouvert/fermé)
+   * - Item sélectionné
+   * - Passagers déjà assignés ailleurs
+   * - Handlers de clic, fermeture, confirmation
+   */
+  const {
+    selectedItem: selectedFlightMeta,
+    isModalOpen,
+    handleItemClick,
+    handleCloseModal,
+    handleConfirm,
+    passengersAssignedToOtherItems: passengersAssignedToOtherFlights,
+    currentSelection: currentFlightSelection,
+  } = useFlightSelectionModal<FlightItemWithMeta>({
+    items: itemsWithMeta,
+    // Retrouver un item par son ID cliqué
+    findItemById: (items, clickedId) =>
+      items.find((m) => m.item.id === clickedId),
+    // Vérifier qu'un item a des prix disponibles
+    hasValidPrices: (item) => !!item.prices && item.prices.length > 0,
+    // Extraire l'ID du vol depuis le FlightItemWithMeta
+    getItemId: (item) => item.originalFlight?.id || "",
+    direction: legDefinition.direction,
+    passengerSelections,
+    onSelectionChange: onPassengerSelectionChange,
+    selectionType: "flight",
+  });
+
+  // ========================================
+  // États de chargement et vide
+  // ========================================
 
   if (isSearching) {
     return (
@@ -77,8 +143,13 @@ export const LegResultsTable = ({
     );
   }
 
+  // ========================================
+  // Rendu principal
+  // ========================================
+
   return (
     <div>
+      {/* En-tête avec l'étape et le nombre de résultats */}
       <div className="mb-4 flex items-center justify-between">
         <h3 className="font-medium text-gray-700">
           {legDefinition.label}: {legDefinition.departureCity} →{" "}
@@ -90,7 +161,7 @@ export const LegResultsTable = ({
         </span>
       </div>
 
-      {/* Navigation entre les étapes */}
+      {/* Navigation entre les étapes (aller-retour ou multi-destination) */}
       {totalLegs > 1 && (
         <div className="flex justify-between items-center mb-4 p-3 bg-gray-50 rounded-lg">
           <Button
@@ -117,14 +188,46 @@ export const LegResultsTable = ({
         </div>
       )}
 
+      {/* Tableau des vols */}
       <div className="border rounded-lg overflow-hidden">
         <OrganigrammeTable
           items={items}
+          onItemSelect={
+            // Activer le clic SEULEMENT s'il y a des passagers
+            passengers && passengers.length > 0
+              ? (item) => handleItemClick(item.id)
+              : undefined
+          }
           renderRowActions={({ item }) => <></>}
           expandedGroups={expandedGroups}
           emptyMessage="Aucun vol trouvé"
         />
       </div>
+
+      {/* Modal de sélection des passagers */}
+      {selectedFlightMeta && selectedFlightMeta.prices && (
+        <Modal
+          isOpen={isModalOpen}
+          onClose={handleCloseModal}
+          title={`${selectedFlightMeta.item.departureCity} → ${selectedFlightMeta.item.arrivalCity}`}
+          classNames={{ content: "max-w-6xl" }}
+        >
+          <ExpandedFlightContent
+            // Utiliser la fonction helper pour créer l'objet flight
+            flight={createFlightContextFromMeta(
+              selectedFlightMeta,
+              legDefinition.direction
+            )}
+            prices={selectedFlightMeta.prices}
+            passengers={passengers}
+            currentFlightSelection={currentFlightSelection}
+            passengersAssignedToOtherItems={passengersAssignedToOtherFlights}
+            flightSnapshot={selectedFlightMeta.originalFlight}
+            onConfirm={handleConfirm}
+            onClose={handleCloseModal}
+          />
+        </Modal>
+      )}
     </div>
   );
 };

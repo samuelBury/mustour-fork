@@ -18,6 +18,11 @@ import {
 import { DeleteIcon } from "@/components/icons";
 import { useMultiLegFlightSearch } from "@/hooks/useMultiLegFlightSearch";
 import { FlightSearchFormResults } from "./FlightSearchFormResults";
+import {
+  PassengerInfo,
+  FlightPassengerSelection,
+  ReservationSelections,
+} from "@/types/reservation/passengerSelection";
 
 const TRIP_TYPE_OPTIONS: { id: TripType; label: string }[] = [
   { id: "ONE_WAY", label: "Aller simple" },
@@ -33,7 +38,20 @@ const createEmptyLeg = (): FlightLeg => ({
   arrivalAirport: "",
 });
 
-export const Form = () => {
+interface FlightSearchFormProps {
+  passengers?: PassengerInfo[];
+  passengerSelections?: ReservationSelections;
+  onPassengerSelectionChange?: (
+    selection: FlightPassengerSelection,
+    type: "flight" | "transfer"
+  ) => void;
+}
+
+export const Form = ({
+  passengers,
+  passengerSelections,
+  onPassengerSelectionChange,
+}: FlightSearchFormProps) => {
   const { register, control, handleSubmit, watch, setValue, getValues } =
     useForm<FlightSearchFormData>({
       resolver: zodResolver(flightSearchFormSchema),
@@ -287,6 +305,9 @@ export const Form = () => {
         onPrevious={goToPreviousLeg}
         hasNext={hasNextLeg}
         hasPrevious={hasPreviousLeg}
+        passengers={passengers}
+        passengerSelections={passengerSelections}
+        onPassengerSelectionChange={onPassengerSelectionChange}
       />
     </>
   );
