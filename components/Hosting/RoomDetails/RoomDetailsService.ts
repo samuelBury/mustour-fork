@@ -193,6 +193,15 @@ export const roomTypeOptions = {
     { label: "Balcon", value: "balcony" },
   ],
 
+  viewOptions: [
+    { value: "", label: "Veuillez sélectionner une vue" },
+    { value: "mer", label: "Mer" },
+    { value: "jardin", label: "Jardin" },
+    { value: "piscine", label: "Piscine" },
+    { value: "montagne", label: "Montagne" },
+    { value: "ville", label: "Ville" },
+  ],
+
   // options: [
   //   { label: "Balcon", value: "balcony" },
   //   { label: "terasse", value: "terasse" },

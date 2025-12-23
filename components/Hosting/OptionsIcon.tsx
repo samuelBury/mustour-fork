@@ -8,6 +8,10 @@ import {
   Bath,
   WavesLadder,
   Building,
+  UtensilsCrossed,
+  PawPrint,
+  Accessibility,
+  Lock,
 } from "lucide-react";
 import { Icon } from "@iconify/react";
 
@@ -51,6 +55,14 @@ const getOptionIcon = (value: string) => {
       return <Building {...iconProps} />;
     case "babyBed":
       return <Icon icon="mdi:baby-room-outline" width="26" height="26" />;
+    case "coffre-fort":
+      return <Lock {...iconProps} />;
+    case "restaurant":
+      return <UtensilsCrossed {...iconProps} />;
+    case "animaux":
+      return <PawPrint {...iconProps} />;
+    case "pmr":
+      return <Accessibility {...iconProps} />;
     default:
       return null;
   }

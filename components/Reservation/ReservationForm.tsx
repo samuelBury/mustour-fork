@@ -17,6 +17,7 @@ import ReservationStatusSelector from "@/components/Reservation/ReservationStatu
 import TripPhotoHeader from "@/components/Reservation/TripPhotoHeader";
 import { ReservationOrganigramme } from "@/components/Reservation/ReservationOrganigramme";
 import FlightSearchForm from "@/components/Reservation/FlightSearchForm/Form";
+import HotelSearchForm from "@/components/Reservation/HotelSearchForm";
 import {
   Save,
   ArrowLeft,
@@ -307,16 +308,7 @@ export default function ReservationForm({
             )}
 
             {activeTab === "hotels" && (
-              <div className="bg-white rounded-lg p-8 text-center">
-                <Building2 className="w-16 h-16 mx-auto text-gray-300 mb-4" />
-                <h3 className="text-lg font-medium text-gray-700 mb-2">
-                  Recherche d'hôtels
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Le formulaire de recherche d'hôtels sera disponible
-                  prochainement.
-                </p>
-              </div>
+              <HotelSearchForm passengers={passengers} />
             )}
 
             {activeTab === "autres" && (

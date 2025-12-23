@@ -11,6 +11,7 @@ import { BedRow } from "./RoomDetailsUtils";
 import RowsManager from "@/components/RowsManager";
 import { useHostingContext } from "@/contexts/hostingContext";
 import Select from "@/components/Form/Select";
+import { roomTypeOptions } from "./RoomDetailsService";
 
 interface RoomSectionFormProps {
   register: UseFormRegister<RoomTypeFormData>;
@@ -50,14 +51,6 @@ export const RoomSectionForm = ({
 
   const bedTypeOptions = settings?.bedTypes || [];
   const extraBedTypeOptions = settings?.extraBedTypes || [];
-  const viewOptions = [
-    { value: "", label: "Veuillez sélectionner une vue" },
-    { value: "mer", label: "Mer" },
-    { value: "jardin", label: "Jardin" },
-    { value: "piscine", label: "Piscine" },
-    { value: "montagne", label: "Montagne" },
-    { value: "ville", label: "Ville" },
-  ];
 
   return (
     <div className="space-y-4">
@@ -70,7 +63,7 @@ export const RoomSectionForm = ({
           name={`sections.${sectionIndex}.view`}
           render={({ field }) => (
             <Select
-              options={viewOptions}
+              options={roomTypeOptions.viewOptions}
               value={field.value}
               onChange={field.onChange}
               className="w-full bg-white"
