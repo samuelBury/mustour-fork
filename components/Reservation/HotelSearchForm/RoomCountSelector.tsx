@@ -54,6 +54,7 @@ const RoomCountSelector = ({
           disabled={count >= max}
           className="p-2 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
           aria-label="Augmenter le nombre de chambres"
+          data-testid="increment-room-count"
         >
           <Plus className="w-4 h-4" />
         </Button>

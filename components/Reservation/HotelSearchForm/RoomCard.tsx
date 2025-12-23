@@ -48,6 +48,7 @@ const RoomCard = ({
           ? "border-emerald-500 ring-2 ring-emerald-200"
           : "border-gray-300"
       )}
+      data-testid={`room-card-${room.index}`}
     >
       {/* Header */}
       <h4 className="font-semibold text-gray-800 mb-3 text-center border-b pb-2">
@@ -115,6 +116,7 @@ const RoomCard = ({
       <Button
         onClick={onAddClick}
         className="w-full bg-emerald-500 hover:bg-emerald-600 text-white py-2 rounded-lg"
+        data-testid={`room-add-button-${room.index}`}
       >
         Ajouter
       </Button>

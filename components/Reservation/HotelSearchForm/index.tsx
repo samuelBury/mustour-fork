@@ -97,6 +97,7 @@ const HotelSearchForm = ({ passengers = [] }: HotelSearchFormProps) => {
               value={checkInDate}
               onChange={(e) => setCheckInDate(e.target.value)}
               className="w-full h-12 border border-gray-200 rounded-lg shadow-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all px-4"
+              data-testid="check-in-date"
             />
           </div>
 
@@ -109,6 +110,7 @@ const HotelSearchForm = ({ passengers = [] }: HotelSearchFormProps) => {
               value={checkOutDate}
               onChange={(e) => setCheckOutDate(e.target.value)}
               className="w-full h-12 border border-gray-200 rounded-lg shadow-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all px-4"
+              data-testid="check-out-date"
             />
           </div>
 
@@ -122,6 +124,7 @@ const HotelSearchForm = ({ passengers = [] }: HotelSearchFormProps) => {
               onChange={(e) => setLocation(e.target.value)}
               placeholder="Localisation"
               className="w-full h-12 border border-gray-200 rounded-lg shadow-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all placeholder:text-gray-400 px-4"
+              data-testid="location-input"
             />
           </div>
 
@@ -136,6 +139,7 @@ const HotelSearchForm = ({ passengers = [] }: HotelSearchFormProps) => {
               }
               options={starsSelectOptions}
               className="w-full h-12 border border-gray-200 rounded-lg shadow-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all px-4"
+              data-testid="stars-select"
             />
           </div>
 
@@ -159,6 +163,7 @@ const HotelSearchForm = ({ passengers = [] }: HotelSearchFormProps) => {
                 checked={selectedRoomIndices.includes(room.index)}
                 onChange={() => toggleRoomSelection(room.index)}
                 label={`Chambre ${room.index + 1}`}
+                data-testid={`room-checkbox-${room.index}`}
               />
             ))}
           </div>
@@ -209,6 +214,7 @@ const HotelSearchForm = ({ passengers = [] }: HotelSearchFormProps) => {
               onClick={applyFilterToSelectedRooms}
               disabled={selectedRoomIndices.length === 0}
               className="bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-2 rounded-lg disabled:opacity-50 shadow-md hover:shadow-lg transition-all"
+              data-testid="apply-filters-button"
             >
               Appliquer les filtres
             </Button>

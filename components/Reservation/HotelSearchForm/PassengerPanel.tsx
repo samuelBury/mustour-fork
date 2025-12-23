@@ -31,13 +31,13 @@ const PassengerPanel = ({
   };
 
   return (
-    <div className="border rounded-lg p-4 bg-white min-w-[200px]">
+    <div className="border rounded-lg p-4 bg-white min-w-[200px]" data-testid="passenger-panel">
       <h4 className="font-semibold text-gray-800 mb-3 text-center border-b pb-2">
         Liste des passagers
       </h4>
 
       {passengers.length === 0 ? (
-        <p className="text-gray-400 text-sm text-center italic">
+        <p className="text-gray-400 text-sm text-center italic" data-testid="no-passengers">
           Aucun passager
         </p>
       ) : (
@@ -61,6 +61,7 @@ const PassengerPanel = ({
                     ? "bg-gray-100 border border-gray-300 text-gray-500"
                     : "bg-white border border-gray-200 hover:bg-gray-50"
                 )}
+                data-testid={`passenger-${passengerId}`}
               >
                 <User className="w-4 h-4 flex-shrink-0" />
                 <span className="flex-1 truncate">
