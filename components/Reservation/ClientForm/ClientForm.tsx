@@ -139,7 +139,11 @@ const ClientForm = ({
         company: client.companyId || "",
       };
 
-      const setOptions = { shouldValidate: true, shouldDirty: true, shouldTouch: true };
+      const setOptions = {
+        shouldValidate: true,
+        shouldDirty: true,
+        shouldTouch: true,
+      };
       Object.entries(formData).forEach(([key, value]) => {
         setValue(key as keyof ExtendedTemporaryClientData, value, setOptions);
       });
@@ -307,11 +311,6 @@ const ClientForm = ({
             primaryClientId={selectedClientId}
             primaryClientData={primaryClientData}
           />
-          <div className="mt-4 flex justify-end">
-            <Button type="submit" variant="primary">
-              Valider
-            </Button>
-          </div>
         </div>
       </div>
 

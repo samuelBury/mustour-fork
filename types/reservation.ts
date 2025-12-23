@@ -40,7 +40,7 @@ export const passengerSchema = z.object({
   birthDate: z.string().optional(),
   linkedClientId: z.string().optional(),
   isLinkedClient: z.boolean().optional(),
-  civility: z.enum(["Monsieur", "Madame"]).optional(),
+  civility: z.enum(["Monsieur", "Madame"]).nullable().optional(),
 });
 
 export const passengerDataSchema = z.object({
