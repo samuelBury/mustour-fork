@@ -16,7 +16,7 @@ export interface Passenger {
   birthDate?: string;
   linkedClientId?: string;
   isLinkedClient?: boolean;
-  civility?: "Monsieur" | "Madame";
+  civility?: "Monsieur" | "Madame" | undefined | null;
 }
 
 export interface PassengerData {

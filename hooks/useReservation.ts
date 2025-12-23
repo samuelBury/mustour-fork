@@ -256,7 +256,8 @@ export const useReservation = ({
         });
       }
     },
-    () => {
+    (error) => {
+      console.error("Error submitting reservation", error);
       // Scroll to top when validation fails
       window.scrollTo({ top: 0, behavior: "smooth" });
     }

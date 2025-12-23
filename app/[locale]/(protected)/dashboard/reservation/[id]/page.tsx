@@ -48,7 +48,6 @@ export default async function ReservationDetailPage({ params }: PageProps) {
     <div className="space-y-6">
       <ReservationActions reservationId={reservation.id} />
       <ReservationForm initialData={typedReservation} />
-      <QuoteList reservationId={reservation.id} />
     </div>
   );
 }
