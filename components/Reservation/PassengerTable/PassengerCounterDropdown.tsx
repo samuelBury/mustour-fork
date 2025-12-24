@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useMemo } from "react";
-import { Plus, Minus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { Passenger } from "@/types/reservation";
 import Button from "@/components/Button";
@@ -53,7 +53,7 @@ const PassengerCounterDropdown = ({
 
   return (
     <>
-      <div className="relative z-50" ref={dropdownRef}>
+      <div className={`relative ${isOpen ? "z-50" : ""}`} ref={dropdownRef}>
         <Plus
           onClick={() => setIsOpen(!isOpen)}
           className="w-4 h-4 cursor-pointer bg-green-500 text-white rounded-full p-1"
