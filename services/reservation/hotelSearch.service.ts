@@ -31,6 +31,7 @@ export interface RoomPrice {
   ageUnit: string;
   pricePerNight: number;
   position: number;
+  outsideParentRoom: boolean;
 }
 
 export interface RoomWithPrices {
@@ -514,6 +515,7 @@ function extractPricesFromSubPeriod(
       ageUnit: rp.ageType?.ageUnit ?? "YEARS",
       pricePerNight: rp.sellingPrice ?? 0,
       position: rp.position ?? 0,
+      outsideParentRoom: rp.ageType?.outsideParentRoom ?? false,
     })
   );
 }
@@ -588,10 +590,11 @@ function getPricesForNightWithBase(
   period: HotelQueryResult["pricingPeriods"][number],
   roomTypeId: string
 ): Map<string, RoomPrice> {
-  // 1. Commencer avec les prix de base
+  // 1. Commencer avec les prix de base (clé composite: ageTypeId_position)
   const nightPrices = new Map<string, RoomPrice>();
   for (const price of basePrices) {
-    nightPrices.set(price.ageTypeId, price);
+    const key = `${price.ageTypeId}_${price.position}`;
+    nightPrices.set(key, price);
   }
 
   // 2. Chercher si une sous-période s'applique à cette nuit
@@ -624,16 +627,18 @@ function mergePeriodAndSubPeriodPrices(
   const subPeriodPrices = extractPricesFromSubPeriod(subPeriod, roomTypeId);
 
   for (const subPrice of subPeriodPrices) {
-    // Écraser le prix de la période avec celui de la sous-période
+    // Écraser le prix de base avec celui de la sous-période (clé composite)
     // (seulement si le prix de la sous-période est > 0)
     if (subPrice.pricePerNight > 0) {
-      basePrices.set(subPrice.ageTypeId, subPrice);
+      const key = `${subPrice.ageTypeId}_${subPrice.position}`;
+      basePrices.set(key, subPrice);
     }
   }
 }
 
 /**
  * Accumule les prix d'une nuit dans le Map global.
+ * Utilise une clé composite (ageTypeId_position) pour supporter plusieurs positions par ageType.
  *
  * @param accumulator - Map d'accumulation (modifié en place)
  * @param nightPrices - Prix de la nuit à ajouter
@@ -645,9 +650,9 @@ function accumulatePrices(
   >,
   nightPrices: Map<string, RoomPrice>
 ): void {
-  for (const [ageTypeId, price] of nightPrices) {
-    if (!accumulator.has(ageTypeId)) {
-      accumulator.set(ageTypeId, {
+  for (const [key, price] of nightPrices) {
+    if (!accumulator.has(key)) {
+      accumulator.set(key, {
         prices: [],
         info: {
           ageTypeId: price.ageTypeId,
@@ -656,10 +661,16 @@ function accumulatePrices(
           maxAge: price.maxAge,
           ageUnit: price.ageUnit,
           position: price.position,
+          outsideParentRoom: price.outsideParentRoom,
         },
       });
     }
-    accumulator.get(ageTypeId)!.prices.push(price.pricePerNight);
+    // Ajoute le prix de cette nuit au tableau des prix pour cet ageType/position
+    // Le ! est sûr car on vient de créer l'entrée si elle n'existait pas
+    const entry = accumulator.get(key);
+    if (entry) {
+      entry.prices.push(price.pricePerNight);
+    }
   }
 }
 
@@ -714,6 +725,7 @@ function extractPricesFromPricingDate(
       ageUnit: rp.ageType?.ageUnit ?? "YEARS",
       pricePerNight: rp.sellingPrice ?? 0,
       position: rp.position ?? 0,
+      outsideParentRoom: rp.ageType?.outsideParentRoom ?? false,
     }));
 }
 
@@ -733,6 +745,7 @@ function extractPricesFromPeriod(
       ageUnit: rp.ageType?.ageUnit ?? "YEARS",
       pricePerNight: rp.sellingPrice ?? 0,
       position: rp.position ?? 0,
+      outsideParentRoom: rp.ageType?.outsideParentRoom ?? false,
     })
   );
 }
