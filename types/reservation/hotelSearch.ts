@@ -64,6 +64,34 @@ const manualRoomSearchBaseSchema = z.object({
   room: hotelRoomConfigSchema, // Une seule chambre
 });
 
+// Schema for simple hotel search (no room config, filtering done frontend)
+const simpleHotelSearchBaseSchema = z.object({
+  hotelName: z.string().optional(),
+  rating: z.number().min(0).max(5).optional(),
+  city: z.string().optional(),
+  country: z.string().optional(),
+  checkInDate: z.string().min(1, "Date d'arrivée requise"),
+  checkOutDate: z.string().min(1, "Date de départ requise"),
+});
+
+// Schema for simple hotel search API validation
+export const simpleHotelSearchCriteriaSchema = simpleHotelSearchBaseSchema
+  .extend({
+    organizationId: z.string().min(1, "Organization ID requis"),
+  })
+  .refine(
+    (data) => {
+      if (data.checkInDate && data.checkOutDate) {
+        return new Date(data.checkOutDate) > new Date(data.checkInDate);
+      }
+      return true;
+    },
+    {
+      message: "La date de départ doit être après la date d'arrivée",
+      path: ["checkOutDate"],
+    }
+  );
+
 // Schema for manual room search API validation
 export const manualRoomSearchCriteriaSchema = manualRoomSearchBaseSchema
   .extend({
@@ -293,16 +321,42 @@ export interface AgeTypePriceDetail {
   position: number;
 }
 
-// Résultat d'une chambre disponible avec prix par type d'âge
+/**
+ * Représente une option d'équipement d'une chambre (WiFi, TV, etc.)
+ */
+export interface RoomEquipmentOption {
+  code: string;
+  label: string;
+}
+
+/**
+ * Résultat d'une chambre disponible avec prix par type d'âge.
+ * Inclut les informations nécessaires pour le filtrage et l'affichage.
+ */
 export interface ManualRoomAvailability {
+  // Identifiant et nom de la chambre
   roomId: string;
   roomName: string;
+
+  // Capacités
   capacity: number;
   quantity: number;
+
+  // Prix calculés
   totalPrice: number;
   totalNights: number;
   pricesByAgeType: AgeTypePriceDetail[];
   nightlyBreakdown?: NightlyPriceBreakdown[];
+
+  // Informations pour le filtrage (ajoutées pour la sélection par étapes)
+  type?: string; // Type de chambre (Suite, Chambre, Appartement, etc.)
+  size?: number; // Surface en m²
+  adults?: number; // Capacité max adultes
+  children?: number; // Capacité max enfants
+  infants?: number; // Capacité max bébés
+  photo?: string; // URL de la photo
+  view?: string; // Vue de la chambre (Mer, Jardin, etc.) - provient de sections[0].view
+  equipmentOptions?: RoomEquipmentOption[]; // Équipements (WiFi, TV, Climatisation, etc.)
 }
 
 // Résultat de recherche manuelle pour un hôtel
@@ -333,3 +387,15 @@ export interface ManualRoomSearchResponse {
   data?: ManualHotelSearchResult[];
   error?: string;
 }
+
+// =============================================================================
+// Types pour la nouvelle recherche simplifiée (hotelSearch.service.ts)
+// =============================================================================
+
+// Re-export des types du nouveau service pour la cohérence
+export type {
+  HotelSearchParams,
+  RoomPrice,
+  RoomWithPrices,
+  HotelWithRooms,
+} from "@/services/reservation/hotelSearch.service";

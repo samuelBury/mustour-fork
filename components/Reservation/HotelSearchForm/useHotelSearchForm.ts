@@ -74,8 +74,10 @@ export const useHotelSearchForm = ({
     useForm<HotelSearchFormData>({
       resolver: zodResolver(hotelSearchFormSchema),
       defaultValues: {
-        checkInDate: "",
-        checkOutDate: "",
+        checkInDate: new Date().toISOString().split("T")[0],
+        checkOutDate: new Date(Date.now() + 7 * 86400000)
+          .toISOString()
+          .split("T")[0],
         location: "",
         stars: null,
         rooms: Array.from({ length: initialRoomCount }, (_, i) =>
@@ -206,9 +208,9 @@ export const useHotelSearchForm = ({
 
   // Passenger assignment
   const togglePassengerSelection = useCallback((passengerId: string) => {
-    setSelectedPassengerIds(prev => {
+    setSelectedPassengerIds((prev) => {
       if (prev.includes(passengerId)) {
-        return prev.filter(id => id !== passengerId);
+        return prev.filter((id) => id !== passengerId);
       }
       return [...prev, passengerId];
     });
@@ -231,7 +233,10 @@ export const useHotelSearchForm = ({
         if (room.index === roomIndex) {
           return {
             ...room,
-            assignedPassengerIds: [...filteredPassengers, ...selectedPassengerIds],
+            assignedPassengerIds: [
+              ...filteredPassengers,
+              ...selectedPassengerIds,
+            ],
           };
         }
 

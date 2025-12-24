@@ -13,7 +13,8 @@
       "Bash(npx tsc:*)",
       "Bash(yarn build:*)",
       "Bash(grep:*)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(psql:*)"
     ],
     "deny": [],
     "ask": []

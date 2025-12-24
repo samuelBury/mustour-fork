@@ -1,24 +1,52 @@
 "use client";
 
+/**
+ * HotelSearchForm - Formulaire de recherche d'hôtels.
+ *
+ * Étape 1: Recherche et sélection d'un hôtel uniquement.
+ * La sélection des chambres sera ajoutée dans une étape ultérieure.
+ *
+ * Ce composant gère:
+ * - Le formulaire de recherche (dates, localisation, étoiles, chambres)
+ * - L'attribution des passagers aux chambres virtuelles (RoomSlots)
+ * - Les filtres par chambre (type, vue, options)
+ * - L'affichage des résultats (liste des hôtels)
+ *
+ * @see useHotelSearchForm pour la gestion du formulaire
+ * @see useMultiRoomHotelSearch pour la gestion de la recherche
+ */
+
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import Button from "@/components/Button";
 import Checkbox from "@/components/Form/Checkbox";
 import { starsOptions } from "@/app/constants/hosting";
 import { useHotelSearchForm } from "./useHotelSearchForm";
+import { useMultiRoomHotelSearch } from "./useMultiRoomHotelSearch";
 import OptionsFilter from "./OptionsFilter";
 import RoomCountSelector from "./RoomCountSelector";
 import RoomCard from "./RoomCard";
 import PassengerPanel from "./PassengerPanel";
+import HotelSearchResults from "./HotelSearchResults";
 import { PassengerInfo } from "./types";
+import { HotelWithRooms } from "@/types/reservation/hotelSearch";
 import { Search } from "lucide-react";
 import { roomTypeOptions } from "@/components/Hosting/RoomDetails/RoomDetailsService";
 
 interface HotelSearchFormProps {
+  /** Liste des passagers pour l'attribution aux chambres */
   passengers?: PassengerInfo[];
+  /** Callback appelé quand un hôtel est sélectionné */
+  onHotelSelected?: (hotel: HotelWithRooms) => void;
 }
 
-const HotelSearchForm = ({ passengers = [] }: HotelSearchFormProps) => {
+const HotelSearchForm = ({
+  passengers = [],
+  onHotelSelected,
+}: HotelSearchFormProps) => {
+  // =========================================================================
+  // Hook formulaire (gestion du formulaire et des RoomSlots)
+  // =========================================================================
   const {
     // Form fields
     checkInDate,
@@ -61,14 +89,42 @@ const HotelSearchForm = ({ passengers = [] }: HotelSearchFormProps) => {
     passengers,
   });
 
+  // =========================================================================
+  // Hook recherche (gestion des résultats)
+  // =========================================================================
+  const {
+    state: searchState,
+    searchHotels,
+    selectHotel,
+  } = useMultiRoomHotelSearch({
+    formData: formState,
+    passengers,
+  });
+
+  // =========================================================================
+  // Options et handlers
+  // =========================================================================
+
   // Stars options with empty option
   const starsSelectOptions = [
     { label: "Catégorie", value: "" },
     ...starsOptions,
   ];
 
+  /**
+   * Lance la recherche d'hôtels.
+   */
   const handleSearchClick = () => {
-    console.log("formState", formState);
+    searchHotels();
+  };
+
+  /**
+   * Gère la sélection d'un hôtel.
+   * Met à jour l'état local et notifie le parent.
+   */
+  const handleSelectHotel = (hotel: HotelWithRooms) => {
+    selectHotel(hotel);
+    onHotelSelected?.(hotel);
   };
 
   const handleRoomCardClick = (roomIndex: number) => {
@@ -253,12 +309,21 @@ const HotelSearchForm = ({ passengers = [] }: HotelSearchFormProps) => {
       <div className="flex justify-center">
         <Button
           onClick={handleSearchClick}
+          disabled={searchState.isSearching}
           className="bg-gray-800 hover:bg-gray-900 text-white px-8 py-3 rounded-lg disabled:opacity-50 flex items-center gap-2"
         >
           <Search className="w-5 h-5" />
-          Rechercher
+          {searchState.isSearching ? "Recherche..." : "Rechercher"}
         </Button>
       </div>
+
+      {/* ===================================================================== */}
+      {/* Résultats de recherche */}
+      {/* ===================================================================== */}
+      <HotelSearchResults
+        state={searchState}
+        onSelectHotel={handleSelectHotel}
+      />
     </div>
   );
 };

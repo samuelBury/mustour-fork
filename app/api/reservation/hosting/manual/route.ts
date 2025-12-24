@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withHandlers } from "@/lib/handlers";
 import { validateSession } from "@/lib/lucia";
-import { manualRoomSearchService } from "@/services/reservation/manualRoomSearch.service";
+import { searchHotels } from "@/services/reservation/hotelSearch.service";
 import { logger } from "@/utils/logger";
-import { manualRoomSearchCriteriaSchema } from "@/types/reservation/hotelSearch";
+import { simpleHotelSearchCriteriaSchema } from "@/types/reservation/hotelSearch";
 import { z } from "zod";
 
 /**
  * POST /api/reservation/hosting/manual
- * Recherche manuelle de chambres - une chambre à la fois
+ * Recherche d'hôtels avec chambres et prix.
+ * Retourne tous les hôtels disponibles, le filtrage par capacité se fait côté frontend.
  */
 async function searchManualRoom(req: NextRequest) {
   try {
@@ -23,11 +24,12 @@ async function searchManualRoom(req: NextRequest) {
 
     let validatedCriteria;
     try {
-      validatedCriteria = manualRoomSearchCriteriaSchema.parse(criteriaWithOrg);
+      validatedCriteria =
+        simpleHotelSearchCriteriaSchema.parse(criteriaWithOrg);
     } catch (validationError) {
       if (validationError instanceof z.ZodError) {
         logger({
-          message: "Validation error in manual room search criteria",
+          message: "Validation error in hotel search criteria",
           context: { errors: validationError.errors },
         }).error();
 
@@ -43,26 +45,7 @@ async function searchManualRoom(req: NextRequest) {
       throw validationError;
     }
 
-    logger({
-      message: "Manual room search request received",
-      context: {
-        userId: user.id,
-        organizationId: user.organizationId,
-        room: validatedCriteria.room,
-      },
-    }).info();
-
-    const results = await manualRoomSearchService.searchRoomManually(
-      validatedCriteria
-    );
-
-    logger({
-      message: "Manual room search completed",
-      context: {
-        resultsCount: results.length,
-        userId: user.id,
-      },
-    }).info();
+    const results = await searchHotels(validatedCriteria);
 
     return NextResponse.json({
       success: true,
@@ -70,7 +53,7 @@ async function searchManualRoom(req: NextRequest) {
     });
   } catch (error) {
     logger({
-      message: "Erreur lors de la recherche manuelle de chambre",
+      message: "Erreur lors de la recherche d'hôtels",
       context: error,
     }).error();
 

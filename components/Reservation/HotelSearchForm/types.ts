@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PassengerInfo } from "@/types/reservation/passengerSelection";
+import { HotelWithRooms, RoomWithPrices } from "@/types/reservation/hotelSearch";
 
 // Zod schema for room filter
 export const roomFilterSchema = z.object({
@@ -79,3 +80,16 @@ export const getPassengerDisplayLabel = (passenger: PassengerInfo): string => {
 export const getPassengerId = (passenger: PassengerInfo): string => {
   return `${passenger.type}-${passenger.index}`;
 };
+
+// =============================================================================
+// Types pour la recherche d'hôtels
+// =============================================================================
+
+/**
+ * Phases de la recherche d'hôtels:
+ * - idle: Pas de recherche en cours
+ * - searching: Recherche des hôtels en cours
+ * - results: Affichage de la liste des hôtels
+ * - selected: Un hôtel a été sélectionné
+ */
+export type SearchPhase = "idle" | "searching" | "results" | "selected";

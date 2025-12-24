@@ -107,6 +107,9 @@ export interface GuestPriceDetail {
   maxAge: number;
   ageUnit: string;
   outsideParentRoom: boolean;
+  isFallback?: boolean; // True if this price is from a fallback age type
+  actualGuestAge?: number; // The actual age of the guest (when isFallback is true)
+  actualGuestAgeUnit?: string; // The actual age unit of the guest
 }
 
 export function roomTypeCapacity(roomType: RoomTypeLike) {
