@@ -39,6 +39,7 @@ export interface RoomWithPrices {
   name: string;
   type?: string;
   capacity: number;
+  maxOccupancy?: number;
   adults?: number;
   children?: number;
   infants?: number;
@@ -73,6 +74,7 @@ interface RoomTypeLike {
   type?: string | null;
   size?: number | null;
   photo?: string | null;
+  maxOccupancy?: number | null;
   adults?: number | null;
   children?: number | null;
   infants?: number | null;
@@ -401,6 +403,7 @@ function findAvailableRoomLot(
       name: roomType.name ?? "",
       type: roomType.type ?? undefined,
       capacity: calculateCapacity(roomType),
+      maxOccupancy: roomType.maxOccupancy ?? undefined,
       adults: roomType.adults ?? undefined,
       children: roomType.children ?? undefined,
       infants: roomType.infants ?? undefined,
@@ -440,6 +443,7 @@ function findAvailableRoomLot(
     name: roomType.name ?? "",
     type: roomType.type ?? undefined,
     capacity: calculateCapacity(roomType),
+    maxOccupancy: roomType.maxOccupancy ?? undefined,
     adults: roomType.adults ?? undefined,
     children: roomType.children ?? undefined,
     infants: roomType.infants ?? undefined,

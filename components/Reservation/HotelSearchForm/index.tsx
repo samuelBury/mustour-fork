@@ -323,6 +323,8 @@ const HotelSearchForm = ({
       <HotelSearchResults
         state={searchState}
         onSelectHotel={handleSelectHotel}
+        roomSlots={rooms}
+        passengers={passengers}
       />
     </div>
   );

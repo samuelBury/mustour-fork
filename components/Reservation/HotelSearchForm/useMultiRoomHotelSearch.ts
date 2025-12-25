@@ -94,6 +94,7 @@ export const useMultiRoomHotelSearch = ({
       });
 
       const data = await response.json();
+      console.log("data", data.data);
 
       if (!response.ok) {
         throw new Error(data.error || "Erreur lors de la recherche");

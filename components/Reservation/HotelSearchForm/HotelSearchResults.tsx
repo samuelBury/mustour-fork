@@ -3,20 +3,28 @@
 /**
  * HotelSearchResults - Container pour les résultats de recherche d'hôtels.
  *
- * Étape 1: Affiche uniquement la liste des hôtels.
- * La sélection des chambres sera ajoutée dans une étape ultérieure.
+ * Affiche la liste des hôtels, puis après sélection, affiche les chambres
+ * filtrées par slot de chambre du formulaire.
  */
 
 import { Loader2, AlertCircle } from "lucide-react";
 import HotelList from "./HotelList";
+import FilteredRoomsDisplay from "./FilteredRoomsDisplay";
 import { HotelSearchState } from "./useMultiRoomHotelSearch";
-import { HotelWithRooms } from "@/types/reservation/hotelSearch";
+import { HotelWithRooms, RoomWithPrices } from "@/types/reservation/hotelSearch";
+import { RoomSlot, PassengerInfo } from "./types";
 
 interface HotelSearchResultsProps {
   /** État de la recherche */
   state: HotelSearchState;
   /** Callback pour sélectionner un hôtel */
   onSelectHotel: (hotel: HotelWithRooms) => void;
+  /** Slots de chambres avec leurs filtres */
+  roomSlots: RoomSlot[];
+  /** Liste des passagers pour calculer les prix */
+  passengers: PassengerInfo[];
+  /** Callback quand une chambre est selectionnee pour un slot */
+  onRoomSelected?: (slotId: string, room: RoomWithPrices) => void;
 }
 
 /**
@@ -86,8 +94,10 @@ const SelectedState = ({ hotel }: { hotel: HotelWithRooms }) => {
 const HotelSearchResults = ({
   state,
   onSelectHotel,
+  roomSlots,
+  passengers,
+  onRoomSelected,
 }: HotelSearchResultsProps) => {
-  console.log("state", state);
   // Phase idle: rien à afficher
   if (state.phase === "idle") {
     return null;
@@ -108,9 +118,16 @@ const HotelSearchResults = ({
     return <HotelList hotels={state.hotels} onSelectHotel={onSelectHotel} />;
   }
 
-  // Hôtel sélectionné
+  // Hôtel sélectionné: afficher les chambres filtrées par slot
   if (state.phase === "selected" && state.selectedHotel) {
-    return <SelectedState hotel={state.selectedHotel} />;
+    return (
+      <FilteredRoomsDisplay
+        hotel={state.selectedHotel}
+        roomSlots={roomSlots}
+        passengers={passengers}
+        onRoomSelected={onRoomSelected}
+      />
+    );
   }
 
   return null;
