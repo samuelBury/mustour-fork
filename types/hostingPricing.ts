@@ -41,6 +41,8 @@ export const ageTypePriceSchema = z.object({
   ageTypeId: z.string().min(1, "Type d'âge requis"),
   price: z.number().min(0, "Le prix ne peut pas être négatif").default(0),
   position: z.number().min(1).default(1),
+  singleRoomSupplement: z.number().min(0).optional(),
+  singleRoomFixedSupplement: z.number().min(0).optional(),
 });
 
 // Schéma Zod pour validation du pricing d'une chambre
@@ -464,6 +466,8 @@ export interface PricingTableRow {
   id: string;
   ageTypeId: string | null;
   positions: { [key: number]: number }; // position -> price
+  singleRoomSupplements: { [key: number]: number }; // position -> supplement %
+  singleRoomFixedSupplements: { [key: number]: number }; // position -> fixed supplement
 }
 
 export interface PricingTableData {

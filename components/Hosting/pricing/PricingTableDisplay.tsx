@@ -65,6 +65,23 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
   const [activeAddSelect, setActiveAddSelect] = useState<string | null>(null);
 
   /**
+   * Récupère le prix du 1er adulte chambre double pour une position donnée
+   * Utilisé pour calculer le prix de l'adulte individuel en fonction du %
+   */
+  const getFirstDoubleAdultPrice = useCallback(
+    (position: number): number | null => {
+      for (const row of tableData.adults) {
+        const ageType = ageTypes.find((at) => at.id === row.ageTypeId);
+        if (ageType && !ageType.isSingleRoom && row.positions[position]) {
+          return row.positions[position];
+        }
+      }
+      return null;
+    },
+    [tableData.adults, ageTypes]
+  );
+
+  /**
    * Détermine quelles sections du tableau afficher selon les données disponibles
    * Chaque section correspond à une catégorie d'âge avec son icône et ses données
    * Les sections vides ne sont pas affichées pour éviter l'encombrement
@@ -288,6 +305,128 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
           );
         }
 
+        // Prix de base pour le calcul du supplément (1er adulte double)
+        const basePrice = currentAgeType?.isSingleRoom
+          ? getFirstDoubleAdultPrice(position)
+          : null;
+
+        // Pour l'adulte individuel, afficher les 3 champs mutuellement exclusifs sur une ligne
+        if (currentAgeType?.isSingleRoom) {
+          return (
+            <div className="flex flex-col items-center">
+              {/* Afficher le prix d'achat au-dessus du champ si disponible */}
+              {purchasePrice !== null && (
+                <div className="text-xs text-red-600 font-medium mb-1">
+                  Achat: {parseFloat(purchasePrice.toFixed(1))}
+                </div>
+              )}
+              {/* Label explicatif */}
+              <div className="text-xs text-gray-500 mb-1">
+                {getPositionLabel(position, baseType)}
+              </div>
+              {/* 3 champs mutuellement exclusifs sur une ligne */}
+              <div className="flex items-center gap-1 flex-wrap justify-center">
+                {/* Champ prix de base */}
+                <div className="flex items-center gap-0.5">
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    className={`w-16 border-2 text-center text-sm ${
+                      (row.positions[position] || 0) > 0
+                        ? "border-blue-500 bg-blue-50"
+                        : "border-gray-300"
+                    }`}
+                    value={row.positions[position] || ""}
+                    onChange={(e) =>
+                      updateCell(
+                        sectionKey,
+                        rowIndex,
+                        `position_${position}`,
+                        e.target.value
+                      )
+                    }
+                    placeholder="Prix"
+                  />
+                  <span className="text-xs text-gray-500">€</span>
+                </div>
+
+                <span className="text-gray-400 text-xs">ou</span>
+
+                {/* Champ pourcentage */}
+                <div className="flex items-center gap-0.5">
+                  <Input
+                    type="number"
+                    min="0"
+                    step="1"
+                    className={`w-12 border-2 text-center text-sm ${
+                      (row.singleRoomSupplements?.[position] || 0) > 0
+                        ? "border-orange-500 bg-orange-50"
+                        : "border-gray-300"
+                    }`}
+                    value={row.singleRoomSupplements?.[position] || ""}
+                    onChange={(e) =>
+                      updateCell(
+                        sectionKey,
+                        rowIndex,
+                        `supplement_${position}`,
+                        e.target.value
+                      )
+                    }
+                    placeholder="0"
+                  />
+                  <span className="text-xs text-gray-500">%</span>
+                </div>
+
+                <span className="text-gray-400 text-xs">ou</span>
+
+                {/* Champ valeur fixe */}
+                <div className="flex items-center gap-0.5">
+                  <span className="text-xs text-gray-500">+</span>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    className={`w-12 border-2 text-center text-sm ${
+                      (row.singleRoomFixedSupplements?.[position] || 0) > 0
+                        ? "border-green-500 bg-green-50"
+                        : "border-gray-300"
+                    }`}
+                    value={row.singleRoomFixedSupplements?.[position] || ""}
+                    onChange={(e) =>
+                      updateCell(
+                        sectionKey,
+                        rowIndex,
+                        `fixedSupplement_${position}`,
+                        e.target.value
+                      )
+                    }
+                    placeholder="0"
+                  />
+                  <span className="text-xs text-gray-500">€</span>
+                </div>
+              </div>
+              {/* Afficher le résultat du calcul si % ou fixe est utilisé */}
+              {basePrice !== null && (
+                <div className="text-xs mt-1">
+                  <span className="text-gray-400">Base: {basePrice.toFixed(2)}€</span>
+                  {(row.singleRoomSupplements?.[position] || 0) > 0 && (
+                    <span className="text-orange-600 font-medium ml-2">
+                      = {(basePrice * (1 + row.singleRoomSupplements[position] / 100)).toFixed(2)}€
+                    </span>
+                  )}
+                  {(row.singleRoomFixedSupplements?.[position] || 0) > 0 && (
+                    <span className="text-green-600 font-medium ml-2">
+                      = {(basePrice + row.singleRoomFixedSupplements[position]).toFixed(2)}€
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        // Pour les autres types d'âge, afficher le champ prix standard
         return (
           <div className="flex flex-col items-center">
             {/* Afficher le prix d'achat au-dessus du champ si disponible */}
@@ -331,6 +470,7 @@ const PricingTableDisplay: React.FC<PricingTableDisplayProps> = ({
       currentDate,
       pricingType,
       roomPricing.roomId,
+      getFirstDoubleAdultPrice,
     ]
   );
 

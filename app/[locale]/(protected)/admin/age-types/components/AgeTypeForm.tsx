@@ -17,7 +17,6 @@ import Button from "@/components/Button";
 import Input from "@/components/Form/Input";
 import { logger } from "@/utils/logger";
 import Image from "next/image";
-import Select from "@/components/Form/Select";
 
 interface AgeTypeFormProps {
   initialData: AgeTypeFormData | null;
@@ -309,14 +308,13 @@ export default function AgeTypeForm({
               label="Type de chambre"
               error={errors.isSingleRoom?.message}
             >
-              <Select
+              <select
                 className="w-full p-2 outline-none border-0"
                 {...register("isSingleRoom")}
-                options={[
-                  { value: "false", label: "Chambre double" },
-                  { value: "true", label: "Chambre individuelle" },
-                ]}
-              />
+              >
+                <option value="false">Chambre double</option>
+                <option value="true">Chambre individuelle</option>
+              </select>
             </LabelBlock>
           </div>
         )}

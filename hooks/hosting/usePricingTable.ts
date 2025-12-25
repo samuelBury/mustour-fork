@@ -59,11 +59,25 @@ const initializeTableData = (
         id: uuidv4(),
         ageTypeId: price.ageTypeId,
         positions: {},
+        singleRoomSupplements: {},
+        singleRoomFixedSupplements: {},
       };
     }
 
     // Ajouter le prix à la position correspondante
     groupedByType[key].positions[price.position] = price.price;
+
+    // Ajouter le supplément chambre individuelle (pourcentage) si présent
+    if (price.singleRoomSupplement) {
+      groupedByType[key].singleRoomSupplements[price.position] =
+        price.singleRoomSupplement;
+    }
+
+    // Ajouter le supplément chambre individuelle (valeur fixe) si présent
+    if (price.singleRoomFixedSupplement) {
+      groupedByType[key].singleRoomFixedSupplements![price.position] =
+        price.singleRoomFixedSupplement;
+    }
   });
 
   // Répartir les lignes dans les bonnes sections et calculer les positions max
@@ -225,10 +239,15 @@ export const usePricingTable = ({
 
         // Pour chaque position de cette ligne, créer un objet AgeTypePrice
         Object.entries(row.positions).forEach(([position, price]) => {
+          const posNum = parseInt(position);
           prices.push({
             ageTypeId: row.ageTypeId!,
             price: price || 0,
-            position: parseInt(position),
+            position: posNum,
+            singleRoomSupplement:
+              row.singleRoomSupplements?.[posNum] || undefined,
+            singleRoomFixedSupplement:
+              row.singleRoomFixedSupplements?.[posNum] || undefined,
           });
         });
       });
@@ -251,6 +270,8 @@ export const usePricingTable = ({
           id: uuidv4(),
           ageTypeId: null,
           positions: {},
+          singleRoomSupplements: {},
+          singleRoomFixedSupplements: {},
         },
       ],
     }));
@@ -321,7 +342,7 @@ export const usePricingTable = ({
             newData[section][rowIndex] = row;
           }
         }
-        // Gestion de la mise à jour du prix d'une position
+        // Gestion de la mise à jour du prix d'une position (efface les suppléments pour adulte individuel)
         else if (columnKey.startsWith("position_")) {
           const row = { ...newData[section][rowIndex] };
           const position = parseInt(columnKey.split("_")[1]);
@@ -331,7 +352,57 @@ export const usePricingTable = ({
             typeof value === "string"
               ? parseFloat(value) || 0
               : (value as number);
+
+          // Effacer les suppléments si on entre un prix (exclusion mutuelle)
+          if (price > 0) {
+            row.singleRoomSupplements[position] = 0;
+            if (row.singleRoomFixedSupplements) {
+              row.singleRoomFixedSupplements[position] = 0;
+            }
+          }
+
           row.positions[position] = price;
+          newData[section][rowIndex] = row;
+        }
+        // Gestion de la mise à jour du supplément chambre individuelle % (efface prix et fixe)
+        else if (columnKey.startsWith("supplement_")) {
+          const row = { ...newData[section][rowIndex] };
+          const position = parseInt(columnKey.split("_")[1]);
+          const supplement =
+            typeof value === "string"
+              ? parseFloat(value) || 0
+              : (value as number);
+
+          // Effacer le prix et le supplément fixe si on entre un % (exclusion mutuelle)
+          if (supplement > 0) {
+            row.positions[position] = 0;
+            if (row.singleRoomFixedSupplements) {
+              row.singleRoomFixedSupplements[position] = 0;
+            }
+          }
+
+          row.singleRoomSupplements[position] = supplement;
+          newData[section][rowIndex] = row;
+        }
+        // Gestion de la mise à jour du supplément chambre individuelle fixe (efface prix et %)
+        else if (columnKey.startsWith("fixedSupplement_")) {
+          const row = { ...newData[section][rowIndex] };
+          const position = parseInt(columnKey.split("_")[1]);
+          const fixedSupplement =
+            typeof value === "string"
+              ? parseFloat(value) || 0
+              : (value as number);
+
+          // Effacer le prix et le supplément % si on entre un fixe (exclusion mutuelle)
+          if (fixedSupplement > 0) {
+            row.positions[position] = 0;
+            row.singleRoomSupplements[position] = 0;
+          }
+
+          if (!row.singleRoomFixedSupplements) {
+            row.singleRoomFixedSupplements = {};
+          }
+          row.singleRoomFixedSupplements[position] = fixedSupplement;
           newData[section][rowIndex] = row;
         }
 
@@ -450,6 +521,8 @@ export const usePricingTable = ({
           id: uuidv4(),
           ageTypeId: nextAgeType.id,
           positions: { ...sourceRow.positions },
+          singleRoomSupplements: { ...sourceRow.singleRoomSupplements },
+          singleRoomFixedSupplements: { ...sourceRow.singleRoomFixedSupplements },
         };
 
         return {

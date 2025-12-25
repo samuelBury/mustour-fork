@@ -47,6 +47,8 @@ export function buildPricesByCombination(
             price: 0,
             pricingDateId: null,
             allotmentRoomAvailableId: null,
+            singleRoomSupplement: 0,
+            singleRoomFixedSupplement: 0,
           });
         }
       }

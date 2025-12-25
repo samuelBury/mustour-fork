@@ -145,6 +145,8 @@ export interface RoomPriceMutationData {
   subPeriodId?: string;
   pricingType?: "PURCHASE" | "SALE" | "ALLOTMENT";
   pricingDateId?: string;
+  singleRoomSupplement?: number;
+  singleRoomFixedSupplement?: number;
 }
 
 export interface RoomBasePricingData {
@@ -214,6 +216,8 @@ export class RoomPricingMutationsRepository {
             ageTypeCombinationId: null,
             pricingType: price.pricingType || pricingType,
             pricingDateId: price.pricingDateId || pricingDateId || null,
+            singleRoomSupplement: price.singleRoomSupplement ?? null,
+            singleRoomFixedSupplement: price.singleRoomFixedSupplement ?? null,
           },
         })
       );
@@ -228,6 +232,8 @@ export class RoomPricingMutationsRepository {
       sellingPrice: number;
       basePrice?: number;
       minPrice?: number;
+      singleRoomSupplement?: number;
+      singleRoomFixedSupplement?: number;
     }>
   ): Promise<void> {
     if (updates.length === 0) return;
@@ -240,6 +246,8 @@ export class RoomPricingMutationsRepository {
             sellingPrice: update.sellingPrice,
             basePrice: update.basePrice || null,
             minPrice: update.minPrice || null,
+            singleRoomSupplement: update.singleRoomSupplement ?? null,
+            singleRoomFixedSupplement: update.singleRoomFixedSupplement ?? null,
           },
         })
       );
@@ -308,13 +316,17 @@ export class RoomPricingMutationsRepository {
         existingPrice &&
         (existingPrice.sellingPrice !== newPrice.sellingPrice ||
           existingPrice.basePrice !== newPrice.basePrice ||
-          existingPrice.minPrice !== newPrice.minPrice)
+          existingPrice.minPrice !== newPrice.minPrice ||
+          existingPrice.singleRoomSupplement !== newPrice.singleRoomSupplement ||
+          existingPrice.singleRoomFixedSupplement !== newPrice.singleRoomFixedSupplement)
       ) {
         pricesToUpdate.push({
           id: existingPrice.id,
           sellingPrice: newPrice.sellingPrice,
           basePrice: newPrice.basePrice,
           minPrice: newPrice.minPrice,
+          singleRoomSupplement: newPrice.singleRoomSupplement,
+          singleRoomFixedSupplement: newPrice.singleRoomFixedSupplement,
         });
       }
     }

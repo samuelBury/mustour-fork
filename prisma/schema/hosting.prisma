@@ -374,6 +374,8 @@ model RoomPrice {
   pricingType              PricingType             @default(SALE)
   pricingDateId            String?                 // Référence optionnelle à PricingDate
   allotmentRoomAvailableId String?
+  singleRoomSupplement      Float?                  // Pourcentage supplément chambre individuelle
+  singleRoomFixedSupplement Float?                  // Valeur fixe supplément chambre individuelle
   ageTypeCombination       AgeTypeCombination?     @relation(fields: [ageTypeCombinationId], references: [id], onDelete: Cascade)
   ageType                  AgeType                 @relation(fields: [ageTypeId], references: [id], onDelete: Cascade)
   allotmentRoomAvailable   AllotmentRoomAvailable? @relation(fields: [allotmentRoomAvailableId], references: [id], onDelete: Cascade)

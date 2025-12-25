@@ -241,6 +241,8 @@ export class RoomPricingService {
             ageTypeId: price.ageTypeId,
             price: price.sellingPrice,
             position: price.position,
+            singleRoomSupplement: price.singleRoomSupplement ?? undefined,
+            singleRoomFixedSupplement: price.singleRoomFixedSupplement ?? undefined,
           })),
         };
       })
@@ -307,6 +309,8 @@ export class RoomPricingService {
           subPeriodId,
           pricingType,
           pricingDateId: pricingDateId ?? undefined,
+          singleRoomSupplement: ageTypePrice.singleRoomSupplement,
+          singleRoomFixedSupplement: ageTypePrice.singleRoomFixedSupplement,
         });
       }
     }
@@ -372,13 +376,17 @@ export class RoomPricingService {
         existingPrice &&
         (existingPrice.sellingPrice !== newPrice.sellingPrice ||
           existingPrice.basePrice !== newPrice.basePrice ||
-          existingPrice.minPrice !== newPrice.minPrice)
+          existingPrice.minPrice !== newPrice.minPrice ||
+          existingPrice.singleRoomSupplement !== newPrice.singleRoomSupplement ||
+          existingPrice.singleRoomFixedSupplement !== newPrice.singleRoomFixedSupplement)
       ) {
         pricesToUpdate.push({
           id: existingPrice.id,
           sellingPrice: newPrice.sellingPrice,
           basePrice: newPrice.basePrice,
           minPrice: newPrice.minPrice,
+          singleRoomSupplement: newPrice.singleRoomSupplement,
+          singleRoomFixedSupplement: newPrice.singleRoomFixedSupplement,
         });
       }
     }
@@ -410,6 +418,8 @@ export class RoomPricingService {
       sellingPrice: number;
       basePrice?: number;
       minPrice?: number;
+      singleRoomSupplement?: number;
+      singleRoomFixedSupplement?: number;
     }>
   ): Promise<void> {
     if (updates.length > 0) {
