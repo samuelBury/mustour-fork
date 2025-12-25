@@ -25,11 +25,12 @@ import { useHotelSearchForm } from "./useHotelSearchForm";
 import { useMultiRoomHotelSearch } from "./useMultiRoomHotelSearch";
 import OptionsFilter from "./OptionsFilter";
 import RoomCountSelector from "./RoomCountSelector";
-import RoomCard from "./RoomCard";
+import RoomCard from "./RoomSlotCard";
 import PassengerPanel from "./PassengerPanel";
 import HotelSearchResults from "./HotelSearchResults";
 import { PassengerInfo } from "./types";
 import { HotelWithRooms } from "@/types/reservation/hotelSearch";
+import { WizardHotelSelection } from "@/types/reservation/wizardHotelSelection";
 import { Search } from "lucide-react";
 import { roomTypeOptions } from "@/components/Hosting/RoomDetails/RoomDetailsService";
 
@@ -38,11 +39,14 @@ interface HotelSearchFormProps {
   passengers?: PassengerInfo[];
   /** Callback appelé quand un hôtel est sélectionné */
   onHotelSelected?: (hotel: HotelWithRooms) => void;
+  /** Callback appelé quand les chambres sont validées via le wizard */
+  onWizardValidation?: (selection: Omit<WizardHotelSelection, "id">) => void;
 }
 
 const HotelSearchForm = ({
   passengers = [],
   onHotelSelected,
+  onWizardValidation,
 }: HotelSearchFormProps) => {
   // =========================================================================
   // Hook formulaire (gestion du formulaire et des RoomSlots)
@@ -266,7 +270,6 @@ const HotelSearchForm = ({
           {/* Apply Filters Button */}
           <div className="flex justify-end">
             <Button
-              type="button"
               onClick={applyFilterToSelectedRooms}
               disabled={selectedRoomIndices.length === 0}
               className="bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-2 rounded-lg disabled:opacity-50 shadow-md hover:shadow-lg transition-all"
@@ -325,6 +328,9 @@ const HotelSearchForm = ({
         onSelectHotel={handleSelectHotel}
         roomSlots={rooms}
         passengers={passengers}
+        checkInDate={checkInDate}
+        checkOutDate={checkOutDate}
+        onValidateSelection={onWizardValidation}
       />
     </div>
   );

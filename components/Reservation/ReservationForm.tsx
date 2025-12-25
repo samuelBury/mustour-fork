@@ -115,6 +115,8 @@ export default function ReservationForm({
     hotelSelections,
     handleAddHotelSelection,
     handleRemoveHotelSelection,
+    handleAddWizardHotelSelection,
+
     passengers: passengersFromHook,
     handlePassengersChange,
     status,
@@ -229,7 +231,6 @@ export default function ReservationForm({
       {/* Back button - au-dessus du layout */}
       <div className="mb-6">
         <Button
-          type="button"
           variant="transparent"
           onClick={() => router.back()}
           className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
@@ -316,7 +317,10 @@ export default function ReservationForm({
                 )}
 
                 {activeTab === "hotels" && (
-                  <HotelSearchForm passengers={passengers} />
+                  <HotelSearchForm
+                    passengers={passengers}
+                    onWizardValidation={handleAddWizardHotelSelection}
+                  />
                 )}
 
                 {activeTab === "autres" && (

@@ -18,6 +18,7 @@ import {
   HotelSelectionData,
   HotelSelectionDataWithId,
 } from "@/types/reservation/hotelSelection";
+import { WizardHotelSelection } from "@/types/reservation/wizardHotelSelection";
 import {
   Trip,
   Reservation,
@@ -70,6 +71,11 @@ export const useReservation = ({
 
   const hotelSelections = localHotelSelections;
   const isLoadingHotelSelections = false;
+
+  // Wizard hotel selections state (nouveau systeme parallele)
+  const [wizardHotelSelections, setWizardHotelSelections] = useState<
+    WizardHotelSelection[]
+  >([]);
 
   const [status, setStatus] = useState<"REQUEST" | "QUOTE">(
     initialData?.status === "QUOTE" ? "QUOTE" : "REQUEST"
@@ -190,6 +196,21 @@ export const useReservation = ({
     );
   };
 
+  // Wizard hotel selection handlers
+  const handleAddWizardHotelSelection = (
+    selection: Omit<WizardHotelSelection, "id">
+  ) => {
+    const newSelection: WizardHotelSelection = {
+      ...selection,
+      id: crypto.randomUUID(),
+    };
+    setWizardHotelSelections((prev) => [...prev, newSelection]);
+  };
+
+  const handleRemoveWizardHotelSelection = (id: string) => {
+    setWizardHotelSelections((prev) => prev.filter((s) => s.id !== id));
+  };
+
   // Unified handler for passenger changes (new format)
   const handlePassengersChange = (newPassengers: Passenger[]) => {
     setValue("passengers", newPassengers);
@@ -282,6 +303,9 @@ export const useReservation = ({
     handleAddHotelSelection,
     handleRemoveHotelSelection,
     isLoadingHotelSelections,
+    wizardHotelSelections,
+    handleAddWizardHotelSelection,
+    handleRemoveWizardHotelSelection,
     passengers,
     handlePassengersChange,
     status,

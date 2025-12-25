@@ -12,7 +12,7 @@ import { roomTypeOptions } from "@/components/Hosting/RoomDetails/RoomDetailsSer
 import { twMerge } from "tailwind-merge";
 import { X } from "lucide-react";
 
-interface RoomCardProps {
+interface RoomSlotCardProps {
   room: RoomSlot;
   passengers: PassengerInfo[];
   isHighlighted?: boolean;
@@ -20,13 +20,13 @@ interface RoomCardProps {
   onRemovePassenger: (passengerId: string) => void;
 }
 
-const RoomCard = ({
+const RoomSlotCard = ({
   room,
   passengers,
   isHighlighted = false,
   onAddClick,
   onRemovePassenger,
-}: RoomCardProps) => {
+}: RoomSlotCardProps) => {
   // Get the assigned passengers for this room
   const assignedPassengers = passengers.filter((p) =>
     room.assignedPassengerIds.includes(getPassengerId(p))
@@ -124,4 +124,4 @@ const RoomCard = ({
   );
 };
 
-export default RoomCard;
+export default RoomSlotCard;

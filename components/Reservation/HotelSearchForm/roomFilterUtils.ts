@@ -10,18 +10,25 @@ export interface RoomSlotWithFilteredRooms {
 }
 
 /**
- * Filtre les chambres selon les criteres d'un RoomFilter.
+ * Filtre les chambres selon les criteres d'un RoomFilter et la capacite.
  * Les filtres vides sont ignores (acceptent toutes les chambres pour ce critere).
  *
  * @param rooms - Chambres disponibles de l'hotel
  * @param filter - Criteres de filtrage du slot
+ * @param assignedPassengersCount - Nombre de passagers assignes a ce slot (0 = pas de filtre capacite)
  * @returns Chambres correspondant a tous les criteres non vides
  */
 export const filterRoomsBySlotFilter = (
   rooms: RoomWithPrices[],
-  filter: RoomFilter
+  filter: RoomFilter,
+  assignedPassengersCount: number = 0
 ): RoomWithPrices[] => {
   return rooms.filter((room) => {
+    // Filtre par capacite: la chambre doit pouvoir accueillir tous les passagers
+    if (assignedPassengersCount > 0 && room.capacity < assignedPassengersCount) {
+      return false;
+    }
+
     // roomType: match exact avec RoomWithPrices.type
     if (filter.roomType && filter.roomType !== "") {
       if (room.type !== filter.roomType) {
@@ -53,9 +60,10 @@ export const filterRoomsBySlotFilter = (
 
 /**
  * Filtre les chambres de l'hotel pour chaque slot.
+ * Prend en compte le nombre de passagers assignes a chaque slot pour filtrer par capacite.
  *
  * @param rooms - Toutes les chambres disponibles de l'hotel selectionne
- * @param roomSlots - Array des RoomSlots avec leurs filtres
+ * @param roomSlots - Array des RoomSlots avec leurs filtres et passagers assignes
  * @returns Array de RoomSlots avec leurs chambres filtrees correspondantes
  */
 export const filterRoomsForAllSlots = (
@@ -64,6 +72,10 @@ export const filterRoomsForAllSlots = (
 ): RoomSlotWithFilteredRooms[] => {
   return roomSlots.map((slot) => ({
     slot,
-    filteredRooms: filterRoomsBySlotFilter(rooms, slot.filter),
+    filteredRooms: filterRoomsBySlotFilter(
+      rooms,
+      slot.filter,
+      slot.assignedPassengerIds.length
+    ),
   }));
 };
