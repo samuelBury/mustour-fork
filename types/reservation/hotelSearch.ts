@@ -389,13 +389,14 @@ export interface ManualRoomSearchResponse {
 }
 
 // =============================================================================
-// Types pour la nouvelle recherche simplifiée (hotelSearch.service.ts)
+// Re-export types from @/types/hotelSearch for backward compatibility
 // =============================================================================
 
-// Re-export des types du nouveau service pour la cohérence
 export type {
   HotelSearchParams,
   RoomPrice,
   RoomWithPrices,
   HotelWithRooms,
-} from "@/services/reservation/hotelSearch.service";
+  RoomTypeLike,
+  HotelQueryResult,
+} from "@/types/hotelSearch";

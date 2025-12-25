@@ -1,5 +1,5 @@
 import { PassengerInfo } from "@/types/reservation/passengerSelection";
-import { RoomPrice } from "@/services/reservation/hotelSearch.service";
+import { RoomPrice } from "@/types/hotelSearch";
 
 const DEFAULT_ADULT_AGE = 18;
 const MIN_ADULTS_FOR_NORMAL_PRICING = 2;
