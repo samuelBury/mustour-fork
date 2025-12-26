@@ -12,6 +12,10 @@ export interface PassengerPriceResult {
   pricePerNight: number;
   isOutsideParentRoom: boolean;
   position: number;
+  isSingleRoomSupplement?: boolean;
+  singleRoomSupplementPercent?: number;
+  singleRoomFixedSupplement?: number;
+  baseAdultPrice?: number;
 }
 
 export interface RoomPriceCalculation {
@@ -88,6 +92,59 @@ const findAdultPriceForChild = (
   return adultPrices[0];
 };
 
+interface SingleAdultPriceResult {
+  pricePerNight: number;
+  isSingleRoomSupplement: boolean;
+  singleRoomSupplementPercent?: number;
+  singleRoomFixedSupplement?: number;
+  baseAdultPrice?: number;
+  ageTypeId: string;
+  ageTypeName: string;
+}
+
+/**
+ * Calcule le prix pour un adulte seul dans la chambre.
+ * Applique le supplement chambre individuelle si disponible.
+ */
+const calculateSingleAdultPrice = (
+  roomPrices: RoomPrice[]
+): SingleAdultPriceResult | null => {
+  const singleRoomPrice = roomPrices.find((p) => p.isSingleRoom);
+
+  if (!singleRoomPrice || !singleRoomPrice.baseAdultPrice) {
+    return null;
+  }
+
+  let finalPrice = singleRoomPrice.baseAdultPrice;
+  let supplementPercent: number | undefined;
+  let supplementFixed: number | undefined;
+
+  if (
+    singleRoomPrice.singleRoomSupplement &&
+    singleRoomPrice.singleRoomSupplement > 0
+  ) {
+    supplementPercent = singleRoomPrice.singleRoomSupplement;
+    finalPrice =
+      singleRoomPrice.baseAdultPrice * (1 + supplementPercent / 100);
+  } else if (
+    singleRoomPrice.singleRoomFixedSupplement &&
+    singleRoomPrice.singleRoomFixedSupplement > 0
+  ) {
+    supplementFixed = singleRoomPrice.singleRoomFixedSupplement;
+    finalPrice = singleRoomPrice.baseAdultPrice + supplementFixed;
+  }
+
+  return {
+    pricePerNight: Math.round(finalPrice * 100) / 100,
+    isSingleRoomSupplement: true,
+    singleRoomSupplementPercent: supplementPercent,
+    singleRoomFixedSupplement: supplementFixed,
+    baseAdultPrice: singleRoomPrice.baseAdultPrice,
+    ageTypeId: singleRoomPrice.ageTypeId,
+    ageTypeName: singleRoomPrice.ageTypeName,
+  };
+};
+
 /**
  * Calcule le prix de la chambre pour les passagers assignes.
  *
@@ -109,6 +166,9 @@ export const calculateRoomPriceForPassengers = (
   const adultCount = passengers.filter((p) => p.type === "adult").length;
   const needsOutsideParentRoom = adultCount < MIN_ADULTS_FOR_NORMAL_PRICING;
 
+  // Detecter si c'est un adulte seul (1 adulte, 0 enfants/bebes)
+  const isSingleAdult = adultCount === 1 && passengers.length === 1;
+
   // Compteurs de position par type d'age trouve
   const positionCounters: Record<string, number> = {};
 
@@ -123,6 +183,23 @@ export const calculateRoomPriceForPassengers = (
   for (const passenger of passengers) {
     const passengerAge = getEffectiveAge(passenger);
     const passengerId = `${passenger.type}-${passenger.index}`;
+
+    // Si adulte seul, utiliser le calcul specifique avec supplement
+    if (isSingleAdult && passenger.type === "adult") {
+      const singleAdultResult = calculateSingleAdultPrice(roomPrices);
+
+      if (singleAdultResult) {
+        results.push({
+          passengerId,
+          passengerLabel: passenger.label,
+          ...singleAdultResult,
+          isOutsideParentRoom: false,
+          position: 1,
+        });
+        totalPerNight += singleAdultResult.pricePerNight;
+        continue;
+      }
+    }
 
     // Determiner si cet enfant doit utiliser outsideParentRoom
     const isChild = passenger.type === "child" || passenger.type === "baby";

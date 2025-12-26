@@ -18,6 +18,9 @@ export function extractPricesFromPricingDate(
       pricePerNight: rp.sellingPrice ?? 0,
       position: rp.position ?? 0,
       outsideParentRoom: rp.ageType?.outsideParentRoom ?? false,
+      isSingleRoom: rp.ageType?.isSingleRoom ?? false,
+      singleRoomSupplement: rp.singleRoomSupplement ?? undefined,
+      singleRoomFixedSupplement: rp.singleRoomFixedSupplement ?? undefined,
     }));
 }
 
@@ -38,6 +41,9 @@ export function extractPricesFromPeriod(
       pricePerNight: rp.sellingPrice ?? 0,
       position: rp.position ?? 0,
       outsideParentRoom: rp.ageType?.outsideParentRoom ?? false,
+      isSingleRoom: rp.ageType?.isSingleRoom ?? false,
+      singleRoomSupplement: rp.singleRoomSupplement ?? undefined,
+      singleRoomFixedSupplement: rp.singleRoomFixedSupplement ?? undefined,
     })
   );
 }
@@ -59,6 +65,9 @@ export function extractPricesFromSubPeriod(
       pricePerNight: rp.sellingPrice ?? 0,
       position: rp.position ?? 0,
       outsideParentRoom: rp.ageType?.outsideParentRoom ?? false,
+      isSingleRoom: rp.ageType?.isSingleRoom ?? false,
+      singleRoomSupplement: rp.singleRoomSupplement ?? undefined,
+      singleRoomFixedSupplement: rp.singleRoomFixedSupplement ?? undefined,
     })
   );
 }

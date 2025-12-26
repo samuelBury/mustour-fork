@@ -122,11 +122,30 @@ export const RoomCard = ({
                           (seul)
                         </span>
                       )}
+                      {p.isSingleRoomSupplement && (
+                        <span className="ml-1 text-xs text-blue-500">
+                          (individuel)
+                        </span>
+                      )}
                     </span>
                     <span className="text-gray-900 font-medium">
-                      {p.pricePerNight > 0
-                        ? `${p.pricePerNight.toFixed(2)} EUR`
-                        : "-"}
+                      {p.pricePerNight > 0 ? (
+                        p.isSingleRoomSupplement && p.baseAdultPrice ? (
+                          <span className="flex flex-col items-end">
+                            <span>{p.pricePerNight.toFixed(2)} EUR</span>
+                            <span className="text-xs text-gray-500">
+                              {p.baseAdultPrice.toFixed(2)}€ +{" "}
+                              {p.singleRoomSupplementPercent
+                                ? `${p.singleRoomSupplementPercent}%`
+                                : `${p.singleRoomFixedSupplement?.toFixed(2)}€`}
+                            </span>
+                          </span>
+                        ) : (
+                          `${p.pricePerNight.toFixed(2)} EUR`
+                        )
+                      ) : (
+                        "-"
+                      )}
                     </span>
                   </div>
                 ))}

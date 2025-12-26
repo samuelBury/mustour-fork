@@ -95,7 +95,7 @@ function getPricesForNightWithBase(
 function accumulatePrices(
   accumulator: Map<
     string,
-    { prices: number[]; info: Omit<RoomPrice, "pricePerNight"> }
+    { prices: number[]; info: Omit<RoomPrice, "pricePerNight" | "baseAdultPrice"> }
   >,
   nightPrices: Map<string, RoomPrice>
 ): void {
@@ -111,6 +111,9 @@ function accumulatePrices(
           ageUnit: price.ageUnit,
           position: price.position,
           outsideParentRoom: price.outsideParentRoom,
+          isSingleRoom: price.isSingleRoom,
+          singleRoomSupplement: price.singleRoomSupplement,
+          singleRoomFixedSupplement: price.singleRoomFixedSupplement,
         },
       });
     }
@@ -128,7 +131,7 @@ function accumulatePrices(
 function calculateAverageByAgeType(
   accumulator: Map<
     string,
-    { prices: number[]; info: Omit<RoomPrice, "pricePerNight"> }
+    { prices: number[]; info: Omit<RoomPrice, "pricePerNight" | "baseAdultPrice"> }
   >
 ): RoomPrice[] {
   const result: RoomPrice[] = [];
@@ -144,6 +147,23 @@ function calculateAverageByAgeType(
   }
 
   return result.sort((a, b) => a.position - b.position);
+}
+
+/**
+ * Adds baseAdultPrice to single room age types.
+ * The baseAdultPrice is the price of the first non-single-room adult (position 1).
+ */
+function addBaseAdultPrice(prices: RoomPrice[]): RoomPrice[] {
+  const baseAdultPrice = prices.find(
+    (p) => !p.isSingleRoom && p.position === 1
+  )?.pricePerNight;
+
+  if (!baseAdultPrice) return prices;
+
+  return prices.map((price) => {
+    if (!price.isSingleRoom) return price;
+    return { ...price, baseAdultPrice };
+  });
 }
 
 /**
@@ -164,12 +184,12 @@ export function calculateAveragePricesWithBase(
   const nights = getNightsBetween(checkIn, checkOut);
 
   if (nights.length === 0) {
-    return basePrices;
+    return addBaseAdultPrice(basePrices);
   }
 
   const priceAccumulator = new Map<
     string,
-    { prices: number[]; info: Omit<RoomPrice, "pricePerNight"> }
+    { prices: number[]; info: Omit<RoomPrice, "pricePerNight" | "baseAdultPrice"> }
   >();
 
   for (const night of nights) {
@@ -182,5 +202,6 @@ export function calculateAveragePricesWithBase(
     accumulatePrices(priceAccumulator, nightPrices);
   }
 
-  return calculateAverageByAgeType(priceAccumulator);
+  const averagePrices = calculateAverageByAgeType(priceAccumulator);
+  return addBaseAdultPrice(averagePrices);
 }

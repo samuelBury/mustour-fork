@@ -27,6 +27,10 @@ export interface RoomPrice {
   pricePerNight: number;
   position: number;
   outsideParentRoom: boolean;
+  isSingleRoom?: boolean;
+  singleRoomSupplement?: number;
+  singleRoomFixedSupplement?: number;
+  baseAdultPrice?: number;
 }
 
 export interface RoomWithPrices {
