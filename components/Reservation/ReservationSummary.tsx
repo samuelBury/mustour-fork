@@ -7,7 +7,7 @@ import { fr } from "date-fns/locale";
 import Button from "@/components/Button";
 import { Passenger } from "@/types/reservation";
 import { ReservationSelections, PassengerInfo, PASSENGER_TYPE_LABELS } from "@/types/reservation/passengerSelection";
-import { HotelSelectionDataWithId } from "@/types/reservation/hotelSelection";
+import { WizardHotelSelection } from "@/types/reservation/wizardHotelSelection";
 
 const TYPE_LABELS: Record<string, string> = {
   adult: "Adulte",
@@ -25,7 +25,7 @@ interface ReservationSummaryProps {
   passengers: Passenger[];
   passengerSelections: ReservationSelections;
   passengerInfoList: PassengerInfo[];
-  hotelSelections: HotelSelectionDataWithId[];
+  wizardHotelSelections: WizardHotelSelection[];
   onCreateQuote: () => void;
   onSave: () => void;
   isSubmitting: boolean;
@@ -37,7 +37,7 @@ export default function ReservationSummary({
   passengers,
   passengerSelections,
   passengerInfoList,
-  hotelSelections,
+  wizardHotelSelections,
   onCreateQuote,
   onSave,
   isSubmitting,
@@ -53,11 +53,11 @@ export default function ReservationSummary({
 
   // Calculate hotels data
   const hotelsData = useMemo(() => {
-    const totalHotelPrice = hotelSelections.reduce(
-      (sum, h) => sum + h.combination.totalPrice, 0
+    const totalHotelPrice = wizardHotelSelections.reduce(
+      (sum, h) => sum + h.totalStayPrice, 0
     );
-    return { hotels: hotelSelections, count: hotelSelections.length, totalPrice: totalHotelPrice };
-  }, [hotelSelections]);
+    return { hotels: wizardHotelSelections, count: wizardHotelSelections.length, totalPrice: totalHotelPrice };
+  }, [wizardHotelSelections]);
 
   // Calculate transfers data
   const transfersData = useMemo(() => {
@@ -186,28 +186,28 @@ export default function ReservationSummary({
           <p className="text-sm text-slate-400 italic">Aucun hotel reserve</p>
         ) : (
           <div className="space-y-3 mt-2">
-            {hotelsData.hotels.map((hotel) => (
-              <div key={hotel.selectionId} className="bg-blue-50 rounded-lg p-2">
+            {hotelsData.hotels.map((hotelSelection) => (
+              <div key={hotelSelection.id} className="bg-blue-50 rounded-lg p-2">
                 {/* Nom hôtel */}
                 <span className="text-sm font-semibold text-blue-900 block mb-1">
-                  {hotel.hotelTitle}
+                  {hotelSelection.hotel.title}
                 </span>
 
                 {/* Dates */}
                 <div className="flex items-center gap-1 text-xs text-blue-700 mb-2">
                   <Calendar className="w-3 h-3" />
-                  {formatDateSafe(hotel.checkInDate, "d MMM")} →{" "}
-                  {formatDateSafe(hotel.checkOutDate, "d MMM yyyy")}
-                  {hotel.combination.totalNights &&
-                    ` (${hotel.combination.totalNights} nuit${hotel.combination.totalNights > 1 ? 's' : ''})`
+                  {formatDateSafe(hotelSelection.checkInDate, "d MMM")} →{" "}
+                  {formatDateSafe(hotelSelection.checkOutDate, "d MMM yyyy")}
+                  {hotelSelection.nights > 0 &&
+                    ` (${hotelSelection.nights} nuit${hotelSelection.nights > 1 ? 's' : ''})`
                   }
                 </div>
 
                 {/* Chambres */}
                 <div className="space-y-1 mb-2">
-                  {hotel.combination.rooms.map((room, idx) => (
+                  {hotelSelection.roomSelections.map((roomSelection, idx) => (
                     <div key={idx} className="text-xs text-slate-600">
-                      {room.roomName} (Cap: {room.capacity})
+                      {roomSelection.room.name} - {roomSelection.pricePerNight.toFixed(2)}€/nuit
                     </div>
                   ))}
                 </div>
@@ -215,7 +215,7 @@ export default function ReservationSummary({
                 {/* Prix total */}
                 <div className="flex justify-end pt-1 border-t border-blue-200">
                   <span className="text-xs font-semibold text-blue-700">
-                    {hotel.combination.totalPrice}€
+                    {hotelSelection.totalStayPrice.toFixed(2)}€
                   </span>
                 </div>
               </div>

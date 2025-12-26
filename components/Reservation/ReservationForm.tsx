@@ -116,7 +116,7 @@ export default function ReservationForm({
     handleAddHotelSelection,
     handleRemoveHotelSelection,
     handleAddWizardHotelSelection,
-
+    wizardHotelSelections,
     passengers: passengersFromHook,
     handlePassengersChange,
     status,
@@ -418,12 +418,12 @@ export default function ReservationForm({
 
         {/* COLONNE DROITE: Résumé sticky */}
         <div className="w-80 flex-shrink-0">
-          <div className="sticky top-[100px] max-h-[calc(100vh-120px)]">
+          <div className="sticky top-[100px] max-h-[calc(100vh-120px)] overflow-y-auto">
             <ReservationSummary
               passengers={passengersFromHook}
               passengerSelections={passengerSelections}
               passengerInfoList={passengers}
-              hotelSelections={hotelSelections}
+              wizardHotelSelections={wizardHotelSelections}
               onCreateQuote={handleCreateQuote}
               onSave={submitReservation}
               isSubmitting={isSubmitting}
