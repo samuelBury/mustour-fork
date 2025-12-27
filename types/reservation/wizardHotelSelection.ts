@@ -1,4 +1,5 @@
 import { RoomWithPrices, HotelWithRooms } from "./hotelSearch";
+import { PassengerInfo } from "./passengerSelection";
 
 /**
  * Selection d'une chambre dans le wizard avec les informations de prix.
@@ -10,6 +11,8 @@ export interface WizardRoomSelection {
   room: RoomWithPrices;
   /** IDs des passagers assignes a cette chambre */
   assignedPassengerIds: string[];
+  /** Passagers assignes a cette chambre */
+  assignedPassengers: PassengerInfo[];
   /** Prix par nuit pour cette chambre */
   pricePerNight: number;
   /** Prix total pour cette chambre (pricePerNight × nights) */

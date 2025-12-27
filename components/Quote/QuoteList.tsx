@@ -5,11 +5,14 @@ import { useReservationQuotes, useQuoteDetails } from "@/hooks/useQuote";
 import Button from "@/components/Button";
 import { ProductNoteEditor } from "@/components/Quote/ProductNoteEditor";
 import { useProductNotes } from "@/hooks/useProductNotes";
+import { formatFullDate } from "@/utils/date";
 import { QuoteStatus } from "@prisma/client";
-import type { QuotedFlight, QuotedTransfer, Prisma } from "@prisma/client";
+import type { QuotedFlight, QuotedTransfer, QuotedAccommodation, QuotedRoom, Prisma } from "@prisma/client";
 import type {
   FlightSnapshot,
   TransferSnapshot,
+  AccommodationSnapshot,
+  RoomSnapshot,
   QuotePassengerAssignment,
   QuoteWithProducts,
 } from "@/types/quote";
@@ -24,11 +27,14 @@ import {
   ChevronUp,
   Plane,
   Bus,
+  Hotel,
   Loader2,
   Mail,
   Phone,
   User,
   StickyNote,
+  Calendar,
+  Star,
 } from "lucide-react";
 
 interface QuoteListProps {
@@ -75,6 +81,24 @@ const parseTransferData = (data: Prisma.JsonValue): TransferSnapshot | null => {
   if (!obj.departureCity || !obj.arrivalCity) return null;
 
   return obj as TransferSnapshot;
+};
+
+/**
+ * Parse les donnees JSON d'un hebergement en AccommodationSnapshot
+ */
+const parseAccommodationData = (
+  data: Prisma.JsonValue
+): AccommodationSnapshot | null => {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  return data as AccommodationSnapshot;
+};
+
+/**
+ * Parse les donnees JSON d'une chambre en RoomSnapshot
+ */
+const parseRoomData = (data: Prisma.JsonValue): RoomSnapshot | null => {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  return data as RoomSnapshot;
 };
 
 /**
@@ -273,6 +297,114 @@ const TransferLine = ({
 };
 
 // ============================================
+// ACCOMMODATION LINE COMPONENT
+// ============================================
+
+interface AccommodationLineProps {
+  accommodation: QuotedAccommodation & { quotedRooms: QuotedRoom[] };
+}
+
+const AccommodationLine = ({ accommodation }: AccommodationLineProps) => {
+  const accommodationData = parseAccommodationData(accommodation.accommodationData);
+
+  if (!accommodationData) return null;
+
+  const checkIn = formatFullDate(accommodation.checkInDate);
+  const checkOut = formatFullDate(accommodation.checkOutDate);
+
+  // Calculer le nombre de nuits
+  const nights = Math.ceil(
+    (new Date(accommodation.checkOutDate).getTime() -
+      new Date(accommodation.checkInDate).getTime()) /
+      (1000 * 60 * 60 * 24)
+  );
+
+  return (
+    <div className="py-2">
+      <div className="flex items-start gap-2 text-sm">
+        <Hotel className="w-4 h-4 text-purple-500 flex-shrink-0 mt-0.5" />
+        <div className="flex-1">
+          <div className="flex items-center gap-2">
+            <span className="font-medium">
+              {accommodationData.hostingName}
+            </span>
+            {accommodationData.stars && (
+              <span className="flex items-center gap-0.5 text-yellow-500">
+                {Array.from({ length: accommodationData.stars }).map((_, i) => (
+                  <Star key={i} className="w-3 h-3 fill-current" />
+                ))}
+              </span>
+            )}
+          </div>
+          {accommodationData.city && (
+            <div className="text-xs text-gray-500">
+              {accommodationData.city}
+              {accommodationData.country && `, ${accommodationData.country}`}
+            </div>
+          )}
+          <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
+            <Calendar className="w-3 h-3" />
+            <span>
+              {checkIn} → {checkOut} ({nights} nuit{nights > 1 ? "s" : ""})
+            </span>
+          </div>
+        </div>
+        <span className="font-medium">{formatPrice(accommodation.totalPrice)}</span>
+      </div>
+
+      {/* Liste des chambres */}
+      {accommodation.quotedRooms.length > 0 && (
+        <div className="ml-6 mt-2 space-y-2">
+          {accommodation.quotedRooms.map((room) => {
+            const roomData = parseRoomData(room.roomData);
+            return (
+              <div key={room.id} className="space-y-1">
+                <div className="flex items-center justify-between text-xs text-gray-600">
+                  <span>
+                    {roomData?.roomTypeName || "Chambre"}
+                    {room.quantity > 1 && ` x${room.quantity}`}
+                  </span>
+                  <span>{formatPrice(room.totalPrice)}</span>
+                </div>
+
+                {/* Détails des passagers par chambre */}
+                {roomData?.assignedPassengers && roomData.assignedPassengers.length > 0 && (
+                  <div className="ml-4 mt-1 space-y-1 text-xs">
+                    <div className="font-medium text-gray-700">Passagers:</div>
+                    {roomData.assignedPassengers.map((passenger) => (
+                      <div key={passenger.passengerId} className="flex justify-between text-gray-600">
+                        <span>
+                          {passenger.firstName} {passenger.lastName}
+                          {passenger.age && ` (${passenger.age} ans)`}
+                          {passenger.outsideParentRoom && (
+                            <span className="ml-1 text-xs text-orange-500">(seul)</span>
+                          )}
+                        </span>
+                        <span className="font-medium">
+                          {passenger.pricePerNight.toFixed(2)} EUR/nuit
+                          {passenger.isSingleRoom && passenger.baseAdultPrice && (
+                            <span className="ml-2 text-gray-500">
+                              ({passenger.baseAdultPrice.toFixed(2)}€ +{" "}
+                              {passenger.singleRoomSupplementPercent
+                                ? `${passenger.singleRoomSupplementPercent}%`
+                                : `${passenger.singleRoomFixedSupplement?.toFixed(2)}€`})
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ============================================
 // CLIENT & PASSENGERS INFO
 // ============================================
 
@@ -452,7 +584,9 @@ const QuoteDetailsSection = ({
   );
 
   const hasProducts =
-    quote.quotedFlights.length > 0 || quote.quotedTransfers.length > 0;
+    quote.quotedFlights.length > 0 ||
+    quote.quotedTransfers.length > 0 ||
+    quote.quotedAccommodations.length > 0;
 
   return (
     <div className="space-y-2">
@@ -540,6 +674,23 @@ const QuoteDetailsSection = ({
               onNotesUpdated={handleNotesUpdated}
             />
           ))}
+        </div>
+      )}
+
+      {/* HEBERGEMENTS */}
+      {quote.quotedAccommodations.length > 0 && (
+        <div className="mt-3">
+          <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">
+            Hébergement
+          </div>
+          <div className="divide-y divide-gray-100">
+            {quote.quotedAccommodations.map((accommodation) => (
+              <AccommodationLine
+                key={accommodation.id}
+                accommodation={accommodation}
+              />
+            ))}
+          </div>
         </div>
       )}
 

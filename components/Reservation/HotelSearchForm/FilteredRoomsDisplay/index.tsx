@@ -4,8 +4,14 @@ import { useState, useMemo, useCallback } from "react";
 import { Building2, ChevronLeft } from "lucide-react";
 import Button from "@/components/Button";
 import { RoomSlot, PassengerInfo } from "../types";
-import { HotelWithRooms, RoomWithPrices } from "@/types/reservation/hotelSearch";
-import { WizardHotelSelection, WizardRoomSelection } from "@/types/reservation/wizardHotelSelection";
+import {
+  HotelWithRooms,
+  RoomWithPrices,
+} from "@/types/reservation/hotelSearch";
+import {
+  WizardHotelSelection,
+  WizardRoomSelection,
+} from "@/types/reservation/wizardHotelSelection";
 import { filterRoomsForAllSlots } from "../roomFilterUtils";
 import { calculateRoomPriceForPassengers } from "../roomPriceCalculator";
 import { StepIndicator } from "./StepIndicator";
@@ -104,6 +110,7 @@ const FilteredRoomsDisplay = ({
           slotId: slot.id,
           room,
           assignedPassengerIds: slot.assignedPassengerIds,
+          assignedPassengers,
           pricePerNight,
           totalPrice,
         });

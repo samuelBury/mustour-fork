@@ -75,3 +75,17 @@ export const formatDateToISO = (date: Date) => {
   }
   return date;
 };
+
+export const formatFullDate = (date: Date | string): string => {
+  if (!date) return "";
+  try {
+    const d = typeof date === "string" ? new Date(date) : date;
+    return d.toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return String(date);
+  }
+};

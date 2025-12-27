@@ -209,6 +209,7 @@ export default function ReservationForm({
       await createQuote({
         passengerSelections,
         passengers,
+        wizardHotelSelections,
       });
     }
   };

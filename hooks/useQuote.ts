@@ -17,6 +17,7 @@ import type {
   ReservationSelections,
   PassengerInfo,
 } from "@/types/reservation/passengerSelection";
+import type { WizardHotelSelection } from "@/types/reservation/wizardHotelSelection";
 import type { ActionResponse } from "@/lib/actions/types";
 import { isError, isSuccess } from "@/lib/actions/types";
 
@@ -86,6 +87,7 @@ export const useReservationQuotes = (reservationId: string) => {
     transferSearchData?: Record<string, unknown>;
     passengerSelections?: ReservationSelections;
     passengers?: PassengerInfo[];
+    wizardHotelSelections?: WizardHotelSelection[];
     notes?: string;
     validUntil?: Date;
   }) => {

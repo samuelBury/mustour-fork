@@ -68,6 +68,19 @@ export interface AccommodationSnapshot {
   [key: string]: JsonValue | undefined;
 }
 
+export interface AssignedPassenger {
+  passengerId: string;
+  firstName: string;
+  lastName: string;
+  age?: number;
+  outsideParentRoom?: boolean;
+  pricePerNight: number;
+  isSingleRoom?: boolean;
+  baseAdultPrice?: number;
+  singleRoomSupplementPercent?: number;
+  singleRoomFixedSupplement?: number;
+}
+
 export interface RoomSnapshot {
   roomTypeName: string;
   size?: number;
@@ -79,7 +92,8 @@ export interface RoomSnapshot {
   equipments?: string[];
   photos?: string[];
   view?: string;
-  [key: string]: JsonValue | undefined;
+  assignedPassengers?: AssignedPassenger[];
+  [key: string]: JsonValue | AssignedPassenger[] | undefined;
 }
 
 export interface PricePerNight {
