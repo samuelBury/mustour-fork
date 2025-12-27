@@ -167,6 +167,9 @@ model QuotedRoom {
   // Référence au type de chambre
   roomTypeId             String?
 
+  // Référence à la date de pricing utilisée (pour déduction d'inventaire)
+  pricingDateId          String?
+
   // Configuration de la chambre (snapshot)
   // Contient: nom chambre, surface, équipements, lits, photos...
   roomData               Json
@@ -189,6 +192,10 @@ model QuotedRoom {
   // Ex: {breakfast: true, halfBoard: false, fullBoard: false, prices: {...}}
   restauration           Json?
 
+  // Assignations de passagers avec leurs tarifs individuels
+  // Array de {passengerId, firstName, lastName, ageTypeId, position, pricePerNight, totalPrice, isSingleRoom, supplements...}
+  passengerAssignments   Json?
+
   // Métadonnées
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
@@ -196,7 +203,9 @@ model QuotedRoom {
   // Relations
   quotedAccommodation    QuotedAccommodation @relation(fields: [quotedAccommodationId], references: [id], onDelete: Cascade)
   roomType               RoomType?           @relation(fields: [roomTypeId], references: [id], onDelete: SetNull)
+  pricingDate            PricingDate?        @relation(fields: [pricingDateId], references: [id], onDelete: SetNull)
 
   @@index([quotedAccommodationId])
   @@index([roomTypeId])
+  @@index([pricingDateId])
 }

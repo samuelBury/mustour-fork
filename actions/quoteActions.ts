@@ -14,6 +14,7 @@ import type {
   ReservationSelections,
   PassengerInfo,
 } from "@/types/reservation/passengerSelection";
+import type { WizardHotelSelection } from "@/types/reservation/wizardHotelSelection";
 
 // ============================================
 // GESTION DES DEVIS
@@ -22,6 +23,7 @@ import type {
 /**
  * Crée un nouveau devis pour une réservation
  * Accepte passengerSelections pour créer automatiquement les QuotedFlight/Transfer
+ * Accepte wizardHotelSelections pour créer automatiquement les QuotedAccommodation/QuotedRoom
  */
 export const createQuoteAction = withAuth(
   async (
@@ -33,6 +35,7 @@ export const createQuoteAction = withAuth(
       transferSearchData?: Record<string, unknown>;
       passengerSelections?: ReservationSelections;
       passengers?: PassengerInfo[];
+      wizardHotelSelections?: WizardHotelSelection[];
       notes?: string;
       validUntil?: Date;
     }

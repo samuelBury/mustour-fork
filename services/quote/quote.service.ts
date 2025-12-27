@@ -20,6 +20,11 @@ import type {
   QuotePassengerAssignment,
   FlightSnapshot,
   TransferSnapshot,
+  AccommodationSnapshot,
+  QuoteRoomPassengerAssignment,
+  AgeCombination,
+  AddAccommodationInput,
+  AddRoomInput,
 } from "@/types/quote";
 import type {
   PassengerInfo,
@@ -128,6 +133,36 @@ const enrichPassengerAssignments = (
 };
 
 /**
+ * Extrait la combinaison d'âges depuis les assignations de passagers
+ */
+const extractAgeCombination = (
+  passengers: QuoteRoomPassengerAssignment[]
+): AgeCombination => {
+  const adults = passengers.filter((p) =>
+    p.ageTypeName.toLowerCase().includes("adult")
+  ).length;
+
+  const children = passengers.filter((p) =>
+    p.ageTypeName.toLowerCase().includes("child") ||
+    p.ageTypeName.toLowerCase().includes("enfant")
+  );
+
+  const babies = passengers.filter(
+    (p) =>
+      p.ageTypeName.toLowerCase().includes("bebe") ||
+      p.ageTypeName.toLowerCase().includes("baby")
+  );
+
+  return {
+    adults,
+    children: children.length,
+    childrenAges: children.map((c) => c.age).filter(Boolean) as number[],
+    babies: babies.length,
+    babiesAges: babies.map((b) => b.age).filter(Boolean) as number[],
+  };
+};
+
+/**
  * Valide qu'un devis existe et est accessible par l'organisation
  * @throws Error si le devis n'existe pas ou si l'accès est refusé
  */
@@ -186,13 +221,14 @@ export const quoteService = {
       );
     }
 
-    const { passengerSelections, passengers, ...quoteData } = data;
+    const { passengerSelections, passengers, wizardHotelSelections, ...quoteData } = data;
 
     // Si pas de sélections, créer un devis vide
     if (
       !passengerSelections ||
       (passengerSelections.flights.length === 0 &&
-        passengerSelections.transfers.length === 0)
+        passengerSelections.transfers.length === 0 &&
+        (!wizardHotelSelections || wizardHotelSelections.length === 0))
     ) {
       const quote = await createQuote({
         ...quoteData,
@@ -231,6 +267,76 @@ export const quoteService = {
       })
     );
 
+    // Préparer les données des hébergements depuis wizardHotelSelections
+    const quotedAccommodationsData: AddAccommodationInput[] = [];
+
+    if (wizardHotelSelections?.length) {
+      for (const [index, hotelSelection] of wizardHotelSelections.entries()) {
+        // Build accommodation snapshot
+        const accommodationSnapshot: AccommodationSnapshot = {
+          hostingName: hotelSelection.hotel.title,
+          address: hotelSelection.hotel.address || "",
+          city: hotelSelection.hotel.city || "",
+          country: hotelSelection.hotel.country || "",
+          stars: hotelSelection.hotel.stars,
+          photos: hotelSelection.hotel.photo ? [hotelSelection.hotel.photo] : [],
+        };
+
+        // Convert each room selection to AddRoomInput format
+        const rooms: AddRoomInput[] = hotelSelection.roomSelections.map((roomSel) => {
+          // Convert assigned passengers to QuoteRoomPassengerAssignment format
+          // For now, create basic passenger assignments from PassengerInfo
+          // Detailed pricing per passenger would need to be calculated from room.prices
+          const passengerAssignments: QuoteRoomPassengerAssignment[] =
+            roomSel.assignedPassengers.map((passenger, index) => ({
+              passengerId: `${passenger.type}_${passenger.index}`,
+              firstName: passenger.firstName,
+              lastName: passenger.lastName,
+              ageTypeId: "", // Will be populated from room prices if needed
+              ageTypeName: passenger.type,
+              age: passenger.age,
+              position: index + 1,
+              outsideParentRoom: false,
+              pricePerNight: roomSel.pricePerNight / roomSel.assignedPassengers.length,
+              totalPrice: (roomSel.pricePerNight / roomSel.assignedPassengers.length) * hotelSelection.nights,
+            }));
+
+          // Build room snapshot with passenger data
+          const roomSnapshot = {
+            roomTypeName: roomSel.room.name,
+            size: roomSel.room.size,
+            capacity: roomSel.room.capacity,
+            maxOccupancy: roomSel.room.maxOccupancy,
+            view: roomSel.room.view,
+            equipments: roomSel.room.equipmentOptions?.map((e) => e.label),
+            photos: roomSel.room.photo ? [roomSel.room.photo] : [],
+            assignedPassengers: passengerAssignments,
+          };
+
+          return {
+            roomTypeId: roomSel.room.id,
+            pricingDateId: roomSel.room.pricingDateId,
+            roomSnapshot,
+            ageCombination: extractAgeCombination(passengerAssignments),
+            quantity: 1,
+            pricePerNight: [],
+            totalPrice: roomSel.totalPrice,
+            passengerAssignments,
+          };
+        });
+
+        // Add to accommodations array
+        quotedAccommodationsData.push({
+          accommodationSnapshot,
+          checkInDate: new Date(hotelSelection.checkInDate),
+          checkOutDate: new Date(hotelSelection.checkOutDate),
+          totalPrice: hotelSelection.totalStayPrice,
+          order: index,
+          rooms,
+        });
+      }
+    }
+
     // Créer le devis avec les produits en une seule transaction
     const quote = await createQuoteWithProducts({
       quoteData: {
@@ -239,6 +345,7 @@ export const quoteService = {
       },
       quotedFlights: quotedFlightsData,
       quotedTransfers: quotedTransfersData,
+      quotedAccommodations: quotedAccommodationsData,
     });
 
     // Recalculer le prix total

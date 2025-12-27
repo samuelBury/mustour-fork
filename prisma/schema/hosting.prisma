@@ -625,6 +625,7 @@ model PricingDate {
   roomAvailabilities   RoomAvailability[]
   roomPrices           RoomPrice[]
   allotmentRoomAvailables AllotmentRoomAvailable[]
+  quotedRooms          QuotedRoom[]          // Chambres référencées dans des devis
 
   @@unique([date, periodId, subPeriodId, pricingType])
   @@unique([date, allotmentSubPeriodId])

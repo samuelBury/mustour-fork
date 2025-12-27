@@ -1,12 +1,25 @@
 "use client";
 
 import { useMemo } from "react";
-import { ClipboardList, Plane, Hotel, FileText, Save, MapPin, Building2, Calendar } from "lucide-react";
+import {
+  ClipboardList,
+  Plane,
+  Hotel,
+  FileText,
+  Save,
+  MapPin,
+  Building2,
+  Calendar,
+} from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import Button from "@/components/Button";
 import { Passenger } from "@/types/reservation";
-import { ReservationSelections, PassengerInfo, PASSENGER_TYPE_LABELS } from "@/types/reservation/passengerSelection";
+import {
+  ReservationSelections,
+  PassengerInfo,
+  PASSENGER_TYPE_LABELS,
+} from "@/types/reservation/passengerSelection";
 import { WizardHotelSelection } from "@/types/reservation/wizardHotelSelection";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -54,21 +67,35 @@ export default function ReservationSummary({
   // Calculate hotels data
   const hotelsData = useMemo(() => {
     const totalHotelPrice = wizardHotelSelections.reduce(
-      (sum, h) => sum + h.totalStayPrice, 0
+      (sum, h) => sum + h.totalStayPrice,
+      0
     );
-    return { hotels: wizardHotelSelections, count: wizardHotelSelections.length, totalPrice: totalHotelPrice };
+    return {
+      hotels: wizardHotelSelections,
+      count: wizardHotelSelections.length,
+      totalPrice: totalHotelPrice,
+    };
   }, [wizardHotelSelections]);
 
   // Calculate transfers data
   const transfersData = useMemo(() => {
     const transfers = passengerSelections.transfers || [];
-    const totalTransferPrice = transfers.reduce((sum, t) => sum + t.totalPrice, 0);
-    return { transfers, count: transfers.length, totalPrice: totalTransferPrice };
+    const totalTransferPrice = transfers.reduce(
+      (sum, t) => sum + t.totalPrice,
+      0
+    );
+    return {
+      transfers,
+      count: transfers.length,
+      totalPrice: totalTransferPrice,
+    };
   }, [passengerSelections.transfers]);
 
   // Calculate total price
   const totalPrice = useMemo(() => {
-    return flightsData.totalPrice + hotelsData.totalPrice + transfersData.totalPrice;
+    return (
+      flightsData.totalPrice + hotelsData.totalPrice + transfersData.totalPrice
+    );
   }, [flightsData.totalPrice, hotelsData.totalPrice, transfersData.totalPrice]);
 
   // Get passenger label from passengerInfoList
@@ -76,7 +103,12 @@ export default function ReservationSummary({
     const passenger = passengerInfoList.find(
       (p) => p.type === type && p.index === index
     );
-    return passenger?.label || `${PASSENGER_TYPE_LABELS[type as keyof typeof PASSENGER_TYPE_LABELS]} ${index + 1}`;
+    return (
+      passenger?.label ||
+      `${PASSENGER_TYPE_LABELS[type as keyof typeof PASSENGER_TYPE_LABELS]} ${
+        index + 1
+      }`
+    );
   };
 
   // Format date with error handling
@@ -109,13 +141,22 @@ export default function ReservationSummary({
         ) : (
           <div className="space-y-1 mt-2">
             {passengers.map((passenger, index) => (
-              <div key={passenger.linkedClientId || `passenger-${index}`} className="flex items-center justify-between text-sm">
+              <div
+                key={passenger.linkedClientId || `passenger-${index}`}
+                className="flex items-center justify-between text-sm"
+              >
                 <span className="text-slate-700 truncate max-w-[140px]">
                   {passenger.firstName || passenger.lastName
-                    ? `${passenger.firstName || ""} ${passenger.lastName || ""}`.trim()
+                    ? `${passenger.firstName || ""} ${
+                        passenger.lastName || ""
+                      }`.trim()
                     : "Sans nom"}
                 </span>
-                <span className={`text-xs font-medium ${TYPE_COLORS[passenger.type]}`}>
+                <span
+                  className={`text-xs font-medium ${
+                    TYPE_COLORS[passenger.type]
+                  }`}
+                >
                   {TYPE_LABELS[passenger.type]}
                 </span>
               </div>
@@ -140,7 +181,10 @@ export default function ReservationSummary({
         ) : (
           <div className="space-y-3 mt-2">
             {flightsData.flights.map((flight) => (
-              <div key={`${flight.flightId}-${flight.direction}`} className="bg-orange-50 rounded-lg p-2">
+              <div
+                key={`${flight.flightId}-${flight.direction}`}
+                className="bg-orange-50 rounded-lg p-2"
+              >
                 <div className="flex items-center gap-1 text-xs text-orange-700 font-medium mb-1">
                   <MapPin className="w-3 h-3" />
                   {flight.departureCity} → {flight.arrivalCity}
@@ -150,9 +194,15 @@ export default function ReservationSummary({
                 </div>
                 <div className="space-y-1">
                   {flight.assignments.map((assignment, idx) => (
-                    <div key={idx} className="flex items-center justify-between text-xs">
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between text-xs"
+                    >
                       <span className="text-slate-600 truncate max-w-[120px]">
-                        {getPassengerLabel(assignment.passengerType, assignment.passengerIndex)}
+                        {getPassengerLabel(
+                          assignment.passengerType,
+                          assignment.passengerIndex
+                        )}
                       </span>
                       <span className="text-orange-600 font-medium">
                         {assignment.price}€
@@ -187,7 +237,10 @@ export default function ReservationSummary({
         ) : (
           <div className="space-y-3 mt-2">
             {hotelsData.hotels.map((hotelSelection) => (
-              <div key={hotelSelection.id} className="bg-blue-50 rounded-lg p-2">
+              <div
+                key={hotelSelection.id}
+                className="bg-blue-50 rounded-lg p-2"
+              >
                 {/* Nom hôtel */}
                 <span className="text-sm font-semibold text-blue-900 block mb-1">
                   {hotelSelection.hotel.title}
@@ -199,15 +252,17 @@ export default function ReservationSummary({
                   {formatDateSafe(hotelSelection.checkInDate, "d MMM")} →{" "}
                   {formatDateSafe(hotelSelection.checkOutDate, "d MMM yyyy")}
                   {hotelSelection.nights > 0 &&
-                    ` (${hotelSelection.nights} nuit${hotelSelection.nights > 1 ? 's' : ''})`
-                  }
+                    ` (${hotelSelection.nights} nuit${
+                      hotelSelection.nights > 1 ? "s" : ""
+                    })`}
                 </div>
 
                 {/* Chambres */}
                 <div className="space-y-1 mb-2">
                   {hotelSelection.roomSelections.map((roomSelection, idx) => (
                     <div key={idx} className="text-xs text-slate-600">
-                      {roomSelection.room.name} - {roomSelection.pricePerNight.toFixed(2)}€/nuit
+                      {roomSelection.room.name} -{" "}
+                      {roomSelection.pricePerNight.toFixed(2)}€/nuit
                     </div>
                   ))}
                 </div>
@@ -236,11 +291,16 @@ export default function ReservationSummary({
           </span>
         </div>
         {transfersData.count === 0 ? (
-          <p className="text-sm text-slate-400 italic">Aucun transfert reserve</p>
+          <p className="text-sm text-slate-400 italic">
+            Aucun transfert reserve
+          </p>
         ) : (
           <div className="space-y-3 mt-2">
             {transfersData.transfers.map((transfer) => (
-              <div key={`${transfer.flightId}-${transfer.direction}`} className="bg-green-50 rounded-lg p-2">
+              <div
+                key={`${transfer.flightId}-${transfer.direction}`}
+                className="bg-green-50 rounded-lg p-2"
+              >
                 {/* Villes */}
                 <div className="flex items-center gap-1 text-xs text-green-700 font-medium mb-1">
                   <MapPin className="w-3 h-3" />
@@ -253,9 +313,15 @@ export default function ReservationSummary({
                 {/* Passagers assignés */}
                 <div className="space-y-1">
                   {transfer.assignments.map((assignment, idx) => (
-                    <div key={idx} className="flex items-center justify-between text-xs">
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between text-xs"
+                    >
                       <span className="text-slate-600 truncate max-w-[120px]">
-                        {getPassengerLabel(assignment.passengerType, assignment.passengerIndex)}
+                        {getPassengerLabel(
+                          assignment.passengerType,
+                          assignment.passengerIndex
+                        )}
                       </span>
                       <span className="text-green-600 font-medium">
                         {assignment.price}€
@@ -280,7 +346,9 @@ export default function ReservationSummary({
       <div className="border-t-2 border-slate-200 pt-4 mt-4">
         <div className="flex items-center justify-between">
           <span className="text-lg font-bold text-slate-700">Total</span>
-          <span className="text-xl font-bold text-[#1e3a5f]">{totalPrice}€</span>
+          <span className="text-xl font-bold text-[#1e3a5f]">
+            {totalPrice.toFixed(2)}€
+          </span>
         </div>
       </div>
 

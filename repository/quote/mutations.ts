@@ -97,6 +97,7 @@ interface CreateQuoteWithProductsInput {
     linkedFlightId?: string;
     notes?: string;
   }>;
+  quotedAccommodations?: AddAccommodationInput[];
 }
 
 /**
@@ -107,7 +108,7 @@ interface CreateQuoteWithProductsInput {
 export const createQuoteWithProducts = async (
   data: CreateQuoteWithProductsInput
 ): Promise<QuoteWithProducts> => {
-  const { quoteData, quotedFlights, quotedTransfers } = data;
+  const { quoteData, quotedFlights, quotedTransfers, quotedAccommodations } = data;
   const { organizationId, reservationId, status, ...restQuoteData } = quoteData;
 
   // Vérifier que la réservation appartient à l'organisation
@@ -173,11 +174,58 @@ export const createQuoteWithProducts = async (
       )
     );
 
+    // 4. Créer tous les hébergements avec leurs chambres
+    const createdAccommodations = quotedAccommodations?.length
+      ? await Promise.all(
+          quotedAccommodations.map(async (accommodationData) => {
+            const { rooms = [], ...accData } = accommodationData;
+
+            // Créer l'hébergement
+            const accommodation = await tx.quotedAccommodation.create({
+              data: {
+                quoteId: quote.id,
+                tripAccommodationId: accData.tripAccommodationId,
+                accommodationData: accData.accommodationSnapshot as Prisma.JsonObject,
+                pricingPeriodId: accData.pricingPeriodId,
+                checkInDate: accData.checkInDate,
+                checkOutDate: accData.checkOutDate,
+                totalPrice: accData.totalPrice,
+                order: accData.order,
+              },
+            });
+
+            // Créer toutes les chambres
+            const createdRooms = await Promise.all(
+              rooms.map((room) =>
+                tx.quotedRoom.create({
+                  data: {
+                    quotedAccommodationId: accommodation.id,
+                    roomTypeId: room.roomTypeId,
+                    pricingDateId: room.pricingDateId,
+                    roomData: room.roomSnapshot as Prisma.JsonObject,
+                    ageCombination: room.ageCombination as unknown as Prisma.JsonObject,
+                    quantity: room.quantity,
+                    pricePerNight: room.pricePerNight as unknown as Prisma.JsonObject,
+                    totalPrice: room.totalPrice,
+                    restauration: room.restauration as Prisma.JsonObject,
+                    passengerAssignments: room.passengerAssignments
+                      ? (room.passengerAssignments as unknown as Prisma.JsonObject)
+                      : undefined,
+                  },
+                })
+              )
+            );
+
+            return { ...accommodation, quotedRooms: createdRooms };
+          })
+        )
+      : [];
+
     return {
       ...quote,
       quotedFlights: createdFlights,
       quotedTransfers: createdTransfers,
-      quotedAccommodations: [],
+      quotedAccommodations: createdAccommodations,
     } as QuoteWithProducts;
   });
 };
@@ -388,12 +436,14 @@ export const duplicateQuote = async (
               data: {
                 quotedAccommodationId: newAccommodation.id,
                 roomTypeId: room.roomTypeId,
+                pricingDateId: room.pricingDateId,
                 roomData: room.roomData as Prisma.JsonObject,
                 ageCombination: room.ageCombination as unknown as Prisma.JsonObject,
                 quantity: room.quantity,
                 pricePerNight: room.pricePerNight as unknown as Prisma.JsonObject,
                 totalPrice: room.totalPrice,
                 restauration: room.restauration as Prisma.JsonObject,
+                passengerAssignments: room.passengerAssignments as Prisma.JsonObject,
               },
             })
           )
@@ -673,12 +723,16 @@ export const addAccommodationToQuote = async (
           data: {
             quotedAccommodationId: accommodation.id,
             roomTypeId: room.roomTypeId,
+            pricingDateId: room.pricingDateId,
             roomData: room.roomSnapshot as Prisma.JsonObject,
             ageCombination: room.ageCombination as unknown as Prisma.JsonObject,
             quantity: room.quantity,
             pricePerNight: room.pricePerNight as unknown as Prisma.JsonObject,
             totalPrice: room.totalPrice,
             restauration: room.restauration as Prisma.JsonObject,
+            passengerAssignments: room.passengerAssignments
+              ? (room.passengerAssignments as unknown as Prisma.JsonObject)
+              : undefined,
           },
         })
       )

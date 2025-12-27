@@ -14,6 +14,7 @@ import type {
   ReservationSelections,
   PassengerInfo,
 } from "@/types/reservation/passengerSelection";
+import type { WizardHotelSelection } from "@/types/reservation/wizardHotelSelection";
 
 // ============================================
 // SNAPSHOT TYPES (JSON structures)
@@ -81,6 +82,29 @@ export interface AssignedPassenger {
   singleRoomFixedSupplement?: number;
 }
 
+/**
+ * Passenger assignment with individual pricing for a room in a quote
+ * More complete version with age type and position information
+ */
+export interface QuoteRoomPassengerAssignment {
+  passengerId: string;
+  firstName?: string;
+  lastName?: string;
+  ageTypeId: string;
+  ageTypeName: string;
+  age?: number;
+  position: number; // 1st adult, 2nd adult (position-based pricing)
+  outsideParentRoom: boolean; // Child without 2 adults
+  pricePerNight: number;
+  totalPrice: number; // pricePerNight × nights
+
+  // Single room supplement details (for individual adults)
+  isSingleRoom?: boolean;
+  baseAdultPrice?: number; // Base price before supplement
+  singleRoomSupplementPercent?: number; // e.g., 30%
+  singleRoomFixedSupplement?: number; // e.g., 50€
+}
+
 export interface RoomSnapshot {
   roomTypeName: string;
   size?: number;
@@ -92,8 +116,9 @@ export interface RoomSnapshot {
   equipments?: string[];
   photos?: string[];
   view?: string;
-  assignedPassengers?: AssignedPassenger[];
-  [key: string]: JsonValue | AssignedPassenger[] | undefined;
+  capacity: number;
+  assignedPassengers: QuoteRoomPassengerAssignment[];
+  [key: string]: JsonValue | QuoteRoomPassengerAssignment[] | undefined;
 }
 
 export interface PricePerNight {
@@ -168,11 +193,12 @@ export interface CreateQuoteInput {
 
 /**
  * Input pour créer un devis avec les sélections de passagers
- * Utilisé par createQuoteAction pour créer automatiquement les QuotedFlight/Transfer
+ * Utilisé par createQuoteAction pour créer automatiquement les QuotedFlight/Transfer/Accommodation
  */
 export interface CreateQuoteWithSelectionsInput extends CreateQuoteInput {
   passengerSelections?: ReservationSelections;
   passengers?: PassengerInfo[];
+  wizardHotelSelections?: WizardHotelSelection[]; // NEW: Hotel selections from wizard
 }
 
 export interface UpdateQuoteInput {
@@ -237,6 +263,7 @@ export interface AddAccommodationInput {
   checkOutDate: Date;
   totalPrice: number;
   order: number;
+  rooms?: AddRoomInput[]; // NEW: Rooms to add with this accommodation
 }
 
 export interface UpdateAccommodationInput {
@@ -249,11 +276,13 @@ export interface UpdateAccommodationInput {
 // Room Management
 export interface AddRoomInput {
   roomTypeId?: string;
+  pricingDateId?: string; // NEW: For inventory tracking
   roomSnapshot: RoomSnapshot;
   ageCombination: AgeCombination;
   quantity: number;
   pricePerNight: PricePerNight[];
   totalPrice: number;
+  passengerAssignments?: QuoteRoomPassengerAssignment[]; // NEW
   restauration?: {
     type: string;
     pricePerPerson: number;
