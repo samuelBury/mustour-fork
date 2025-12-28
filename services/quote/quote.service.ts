@@ -13,6 +13,7 @@ import {
   getAcceptedQuote,
   getNextQuoteNumber,
 } from "@/repository/quote/queries";
+import { calculateRoomPriceForPassengers } from "@/components/Reservation/HotelSearchForm/roomPriceCalculator";
 import type {
   CreateQuoteWithSelectionsInput,
   UpdateQuoteInput,
@@ -142,9 +143,10 @@ const extractAgeCombination = (
     p.ageTypeName.toLowerCase().includes("adult")
   ).length;
 
-  const children = passengers.filter((p) =>
-    p.ageTypeName.toLowerCase().includes("child") ||
-    p.ageTypeName.toLowerCase().includes("enfant")
+  const children = passengers.filter(
+    (p) =>
+      p.ageTypeName.toLowerCase().includes("child") ||
+      p.ageTypeName.toLowerCase().includes("enfant")
   );
 
   const babies = passengers.filter(
@@ -221,7 +223,12 @@ export const quoteService = {
       );
     }
 
-    const { passengerSelections, passengers, wizardHotelSelections, ...quoteData } = data;
+    const {
+      passengerSelections,
+      passengers,
+      wizardHotelSelections,
+      ...quoteData
+    } = data;
 
     // Si pas de sélections, créer un devis vide
     if (
@@ -279,51 +286,87 @@ export const quoteService = {
           city: hotelSelection.hotel.city || "",
           country: hotelSelection.hotel.country || "",
           stars: hotelSelection.hotel.stars,
-          photos: hotelSelection.hotel.photo ? [hotelSelection.hotel.photo] : [],
+          photos: hotelSelection.hotel.photo
+            ? [hotelSelection.hotel.photo]
+            : [],
         };
 
         // Convert each room selection to AddRoomInput format
-        const rooms: AddRoomInput[] = hotelSelection.roomSelections.map((roomSel) => {
-          // Convert assigned passengers to QuoteRoomPassengerAssignment format
-          // For now, create basic passenger assignments from PassengerInfo
-          // Detailed pricing per passenger would need to be calculated from room.prices
-          const passengerAssignments: QuoteRoomPassengerAssignment[] =
-            roomSel.assignedPassengers.map((passenger, index) => ({
-              passengerId: `${passenger.type}_${passenger.index}`,
-              firstName: passenger.firstName,
-              lastName: passenger.lastName,
-              ageTypeId: "", // Will be populated from room prices if needed
-              ageTypeName: passenger.type,
-              age: passenger.age,
-              position: index + 1,
-              outsideParentRoom: false,
-              pricePerNight: roomSel.pricePerNight / roomSel.assignedPassengers.length,
-              totalPrice: (roomSel.pricePerNight / roomSel.assignedPassengers.length) * hotelSelection.nights,
-            }));
+        const rooms: AddRoomInput[] = hotelSelection.roomSelections.map(
+          (roomSel) => {
+            // Utiliser la fonction existante pour calculer les prix réels par passager
+            const priceCalculation = calculateRoomPriceForPassengers(
+              roomSel.room.prices,
+              roomSel.assignedPassengers
+            );
 
-          // Build room snapshot with passenger data
-          const roomSnapshot = {
-            roomTypeName: roomSel.room.name,
-            size: roomSel.room.size,
-            capacity: roomSel.room.capacity,
-            maxOccupancy: roomSel.room.maxOccupancy,
-            view: roomSel.room.view,
-            equipments: roomSel.room.equipmentOptions?.map((e) => e.label),
-            photos: roomSel.room.photo ? [roomSel.room.photo] : [],
-            assignedPassengers: passengerAssignments,
-          };
+            // Mapper les résultats vers QuoteRoomPassengerAssignment
+            const passengerAssignments: QuoteRoomPassengerAssignment[] =
+              priceCalculation.passengers.map((passengerPrice) => {
+                // Trouver le passager dans roomSel pour les infos basiques
+                const roomPassenger = roomSel.assignedPassengers.find(
+                  (p) => `${p.type}_${p.index}` === passengerPrice.passengerId
+                );
 
-          return {
-            roomTypeId: roomSel.room.id,
-            pricingDateId: roomSel.room.pricingDateId,
-            roomSnapshot,
-            ageCombination: extractAgeCombination(passengerAssignments),
-            quantity: 1,
-            pricePerNight: [],
-            totalPrice: roomSel.totalPrice,
-            passengerAssignments,
-          };
-        });
+                // Trouver le passager dans passengers (passengersFromHook) pour les IDs
+                const fullPassenger = passengers?.find(
+                  (p) =>
+                    p.type === roomPassenger?.type &&
+                    p.index === roomPassenger?.index
+                );
+
+                return {
+                  passengerId: passengerPrice.passengerId,
+                  id: passengerPrice.id, // ID du ReservationPassenger
+                  linkedClientId: passengerPrice.linkedClientId,
+                  isLinkedClient: passengerPrice.isLinkedClient,
+                  firstName:
+                    roomPassenger?.firstName || fullPassenger?.firstName,
+                  lastName: roomPassenger?.lastName || fullPassenger?.lastName,
+                  ageTypeId: passengerPrice.ageTypeId,
+                  ageTypeName: passengerPrice.ageTypeName,
+                  age: roomPassenger?.age || fullPassenger?.age,
+                  position: passengerPrice.position,
+                  outsideParentRoom: passengerPrice.isOutsideParentRoom,
+                  pricePerNight: passengerPrice.pricePerNight,
+                  totalPrice:
+                    passengerPrice.pricePerNight * hotelSelection.nights,
+
+                  // Détails du supplément individuel (déjà calculés par la fonction)
+                  isSingleRoom: passengerPrice.isSingleRoomSupplement,
+                  baseAdultPrice: passengerPrice.baseAdultPrice,
+                  singleRoomSupplementPercent:
+                    passengerPrice.singleRoomSupplementPercent,
+                  singleRoomFixedSupplement:
+                    passengerPrice.singleRoomFixedSupplement,
+                };
+              });
+
+            // Build room snapshot with passenger data
+            const roomSnapshot = {
+              roomTypeName: roomSel.room.name,
+              size: roomSel.room.size,
+              capacity: roomSel.room.capacity,
+              maxOccupancy: roomSel.room.maxOccupancy,
+              view: roomSel.room.view,
+              equipments: roomSel.room.equipmentOptions?.map((e) => e.label),
+              photos: roomSel.room.photo ? [roomSel.room.photo] : [],
+              assignedPassengers: passengerAssignments,
+            };
+
+            return {
+              roomTypeId: roomSel.room.id,
+              pricingDateId: roomSel.room.pricingDateId,
+              roomSnapshot,
+              ageCombination: extractAgeCombination(passengerAssignments),
+              quantity: 1,
+              pricePerNight: [],
+              totalPrice:
+                priceCalculation.totalPerNight * hotelSelection.nights,
+              passengerAssignments,
+            };
+          }
+        );
 
         // Add to accommodations array
         quotedAccommodationsData.push({

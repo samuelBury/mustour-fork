@@ -87,7 +87,10 @@ export interface AssignedPassenger {
  * More complete version with age type and position information
  */
 export interface QuoteRoomPassengerAssignment {
-  passengerId: string;
+  passengerId: string; // Garder "adult_0" pour compatibilité
+  id?: string; // ID du ReservationPassenger
+  linkedClientId?: string; // ID du client lié (Client ou TemporaryClient)
+  isLinkedClient?: boolean; // Type de lien client (true = principal, false = recherché, null = temporaire)
   firstName?: string;
   lastName?: string;
   ageTypeId: string;

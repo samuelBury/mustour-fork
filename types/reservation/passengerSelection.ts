@@ -40,6 +40,7 @@ export interface ReservationSelections {
 }
 
 export interface PassengerInfo {
+  id?: string; // ID du ReservationPassenger
   type: "adult" | "child" | "baby";
   index: number;
   label: string;
@@ -47,6 +48,8 @@ export interface PassengerInfo {
   firstName?: string;
   lastName?: string;
   civility?: "Monsieur" | "Madame";
+  linkedClientId?: string; // ID du client lié
+  isLinkedClient?: boolean; // Type de lien client (true = principal, false = recherché, null = temporaire)
 }
 
 export interface PassengerSelectionPanelProps {
@@ -136,6 +139,9 @@ export const getDefaultPriceForPassenger = (
 // New format input
 export interface PassengerDataInput {
   passengers: Array<{
+    id?: string;
+    linkedClientId?: string;
+    isLinkedClient?: boolean;
     type: "adult" | "child" | "baby";
     age?: number;
     firstName?: string;
@@ -205,6 +211,9 @@ export const createPassengerInfoList = (
           passenger.lastName,
           passenger.civility
         ),
+        id: passenger.id,
+        linkedClientId: passenger.linkedClientId,
+        isLinkedClient: passenger.isLinkedClient,
         age: passenger.age,
         firstName: passenger.firstName,
         lastName: passenger.lastName,

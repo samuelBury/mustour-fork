@@ -6,6 +6,9 @@ const MIN_ADULTS_FOR_NORMAL_PRICING = 2;
 
 export interface PassengerPriceResult {
   passengerId: string;
+  id?: string;
+  linkedClientId?: string;
+  isLinkedClient?: boolean;
   passengerLabel: string;
   ageTypeId: string;
   ageTypeName: string;
@@ -124,8 +127,7 @@ const calculateSingleAdultPrice = (
     singleRoomPrice.singleRoomSupplement > 0
   ) {
     supplementPercent = singleRoomPrice.singleRoomSupplement;
-    finalPrice =
-      singleRoomPrice.baseAdultPrice * (1 + supplementPercent / 100);
+    finalPrice = singleRoomPrice.baseAdultPrice * (1 + supplementPercent / 100);
   } else if (
     singleRoomPrice.singleRoomFixedSupplement &&
     singleRoomPrice.singleRoomFixedSupplement > 0
@@ -257,6 +259,9 @@ export const calculateRoomPriceForPassengers = (
 
       results.push({
         passengerId,
+        id: passenger.id,
+        linkedClientId: passenger.linkedClientId,
+        isLinkedClient: passenger.isLinkedClient,
         passengerLabel: passenger.label,
         ageTypeId: price.ageTypeId,
         ageTypeName: price.ageTypeName,
