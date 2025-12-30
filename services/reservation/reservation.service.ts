@@ -14,6 +14,7 @@ import { HotelSearchFormData } from "@/types/reservation/hotelSearch";
  * Transform passenger data for database storage
  */
 const transformPassengerForDB = (p: Passenger) => ({
+  id: p.id,
   clientId: p.linkedClientId || undefined,
   firstName: p.linkedClientId ? undefined : p.firstName,
   lastName: p.linkedClientId ? undefined : p.lastName,

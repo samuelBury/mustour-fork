@@ -1,15 +1,6 @@
 import { db } from "@/lib/database/db";
 import { Prisma, ReservationStatus } from "@prisma/client";
 
-/**
- * Generate unique key for passenger identification
- */
-const getPassengerKey = (p: {
-  clientId?: string | null;
-  firstName?: string | null;
-  lastName?: string | null;
-}) => p.clientId || `${p.firstName}-${p.lastName}`;
-
 export const createReservation = async (
   data: Prisma.ReservationCreateInput
 ) => {
@@ -89,6 +80,7 @@ export const updateTemporaryClient = async (
 export const syncReservationPassengers = async (
   reservationId: string,
   passengers: Array<{
+    id?: string;
     clientId?: string;
     firstName?: string;
     lastName?: string;
@@ -102,49 +94,43 @@ export const syncReservationPassengers = async (
     where: { reservationId },
   });
 
-  const existingByKey = new Map(existing.map((p) => [getPassengerKey(p), p]));
-  const newPassengersKeys = new Set(passengers.map(getPassengerKey));
+  const existingById = new Map(existing.map((p) => [p.id, p]));
+  const newPassengerIds = new Set(
+    passengers.filter((p) => p.id).map((p) => p.id)
+  );
 
-  // Delete removed passengers
-  const toDelete = existing.filter((p) => !newPassengersKeys.has(getPassengerKey(p)));
+  // Delete passengers that are no longer in the list
+  const toDelete = existing.filter((p) => !newPassengerIds.has(p.id));
   if (toDelete.length > 0) {
     await db.reservationPassenger.deleteMany({
       where: { id: { in: toDelete.map((p) => p.id) } },
     });
   }
 
-  // Create new passengers
-  const toCreate = passengers.filter((p) => !existingByKey.has(getPassengerKey(p)));
-  if (toCreate.length > 0) {
-    await db.reservationPassenger.createMany({
-      data: toCreate.map((p) => ({
-        reservationId,
-        clientId: p.clientId,
-        firstName: p.clientId ? undefined : p.firstName,
-        lastName: p.clientId ? undefined : p.lastName,
-        age: p.age,
-        birthDate: p.birthDate,
-        civility: p.civility,
-        isLinkedClient: p.isLinkedClient,
-      })),
-    });
-  }
-
-  // Update existing passengers if changed
+  // Process each passenger
   for (const p of passengers) {
-    const existingP = existingByKey.get(getPassengerKey(p));
-    if (!existingP) continue;
-
-    const hasChanges =
-      existingP.age !== p.age ||
-      existingP.birthDate?.getTime() !== p.birthDate?.getTime() ||
-      existingP.civility !== p.civility ||
-      existingP.isLinkedClient !== p.isLinkedClient;
-
-    if (hasChanges) {
+    if (p.id && existingById.has(p.id)) {
+      // Update existing passenger (including firstName/lastName)
       await db.reservationPassenger.update({
-        where: { id: existingP.id },
+        where: { id: p.id },
         data: {
+          clientId: p.clientId,
+          firstName: p.clientId ? null : p.firstName,
+          lastName: p.clientId ? null : p.lastName,
+          age: p.age,
+          birthDate: p.birthDate,
+          civility: p.civility,
+          isLinkedClient: p.isLinkedClient,
+        },
+      });
+    } else {
+      // Create new passenger
+      await db.reservationPassenger.create({
+        data: {
+          reservationId,
+          clientId: p.clientId,
+          firstName: p.clientId ? undefined : p.firstName,
+          lastName: p.clientId ? undefined : p.lastName,
           age: p.age,
           birthDate: p.birthDate,
           civility: p.civility,
