@@ -143,6 +143,20 @@ const PassengerTableRow = ({
     [index, onUpdate]
   );
 
+  const handleDepartureDateChange = useCallback(
+    (value: string) => {
+      onUpdate(index, { departureDate: value });
+    },
+    [index, onUpdate]
+  );
+
+  const handleReturnDateChange = useCallback(
+    (value: string) => {
+      onUpdate(index, { returnDate: value });
+    },
+    [index, onUpdate]
+  );
+
   const handleSelectClient = useCallback(
     (client: ClientWithLinkedClients) => {
       onSelectClient(client, index);
@@ -253,6 +267,26 @@ const PassengerTableRow = ({
             onSelect={handleSelectClient}
           />
         )}
+      </td>
+
+      {/* Departure Date column */}
+      <td className="px-3 py-2 relative border border-slate-300">
+        <Input
+          type="date"
+          value={passenger.departureDate || ""}
+          onChange={(e) => handleDepartureDateChange(e.target.value)}
+          className="px-2 py-1 text-sm border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white"
+        />
+      </td>
+
+      {/* Return Date column */}
+      <td className="px-3 py-2 relative border border-slate-300">
+        <Input
+          type="date"
+          value={passenger.returnDate || ""}
+          onChange={(e) => handleReturnDateChange(e.target.value)}
+          className="px-2 py-1 text-sm border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white"
+        />
       </td>
 
       {/* Delete column */}

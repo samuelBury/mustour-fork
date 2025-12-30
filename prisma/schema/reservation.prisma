@@ -43,6 +43,8 @@ model ReservationPassenger {
   birthDate      DateTime?   // Date de naissance pour passagers temporaires
   civility       String?
   isLinkedClient Boolean?    // true = client lié/principal, false = client trouvé via recherche, null = passager temporaire
+  departureDate  DateTime?   // Date de départ du passager
+  returnDate     DateTime?   // Date de retour du passager
   createdAt      DateTime    @default(now())
 
   reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)

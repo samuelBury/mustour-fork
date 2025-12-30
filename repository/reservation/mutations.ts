@@ -88,6 +88,8 @@ export const syncReservationPassengers = async (
     birthDate?: Date;
     civility?: string;
     isLinkedClient?: boolean;
+    departureDate?: Date;
+    returnDate?: Date;
   }>
 ) => {
   const existing = await db.reservationPassenger.findMany({
@@ -121,6 +123,8 @@ export const syncReservationPassengers = async (
           birthDate: p.birthDate,
           civility: p.civility,
           isLinkedClient: p.isLinkedClient,
+          departureDate: p.departureDate,
+          returnDate: p.returnDate,
         },
       });
     } else {
@@ -135,6 +139,8 @@ export const syncReservationPassengers = async (
           birthDate: p.birthDate,
           civility: p.civility,
           isLinkedClient: p.isLinkedClient,
+          departureDate: p.departureDate,
+          returnDate: p.returnDate,
         },
       });
     }

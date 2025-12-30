@@ -17,6 +17,8 @@ export interface Passenger {
   linkedClientId?: string;
   isLinkedClient?: boolean;
   civility?: "Monsieur" | "Madame" | undefined | null;
+  departureDate?: string; // Date de départ du passager
+  returnDate?: string; // Date de retour du passager
 }
 
 export interface PassengerData {
@@ -41,6 +43,8 @@ export const passengerSchema = z.object({
   linkedClientId: z.string().optional(),
   isLinkedClient: z.boolean().optional(),
   civility: z.enum(["Monsieur", "Madame"]).nullable().optional(),
+  departureDate: z.string().optional(),
+  returnDate: z.string().optional(),
 });
 
 export const passengerDataSchema = z.object({

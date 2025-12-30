@@ -129,6 +129,12 @@ export const useReservation = ({
                 | undefined,
               linkedClientId: rp.clientId || "",
               isLinkedClient: rp.isLinkedClient ?? undefined,
+              departureDate: rp.departureDate
+                ? new Date(rp.departureDate).toISOString().split("T")[0]
+                : undefined,
+              returnDate: rp.returnDate
+                ? new Date(rp.returnDate).toISOString().split("T")[0]
+                : undefined,
             };
           });
         }
@@ -170,6 +176,8 @@ export const useReservation = ({
     birthDate: p.birthDate,
     linkedClientId: p.linkedClientId,
     isLinkedClient: p.isLinkedClient,
+    departureDate: p.departureDate,
+    returnDate: p.returnDate,
   }));
 
   const handleFlightSearchDataChange = (data: FlightSearchFormData) => {

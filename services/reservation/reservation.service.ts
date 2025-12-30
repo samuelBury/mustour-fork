@@ -22,6 +22,8 @@ const transformPassengerForDB = (p: Passenger) => ({
   birthDate:
     p.linkedClientId || !p.birthDate ? undefined : new Date(p.birthDate),
   isLinkedClient: p.isLinkedClient,
+  departureDate: p.departureDate ? new Date(p.departureDate) : undefined,
+  returnDate: p.returnDate ? new Date(p.returnDate) : undefined,
 });
 
 export const reservationService = {

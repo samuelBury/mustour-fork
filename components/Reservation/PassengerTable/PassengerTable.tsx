@@ -13,6 +13,7 @@ import { Client, PayerLink } from "@prisma/client";
 import PassengerCounterDropdown from "./PassengerCounterDropdown";
 import PassengerTableRow from "./PassengerTableRow";
 import LinkedClientsModal from "./LinkedClientsModal";
+import Input from "@/components/Form/Input";
 
 type LinkedClientWithClient = PayerLink & { client: Client };
 type PassengerType = "adult" | "child" | "baby";
@@ -131,6 +132,24 @@ const PassengerTable = ({
     );
   }, [searchResults, addedClientIds, linkedClientIds, primaryClientId]);
 
+  // Calculate common departure date (if all passengers have the same date)
+  const commonDepartureDate = useMemo(() => {
+    if (passengers.length === 0) return "";
+    const dates = passengers.map((p) => p.departureDate).filter(Boolean);
+    if (dates.length === 0 || dates.length !== passengers.length) return "";
+    const firstDate = dates[0];
+    return dates.every((d) => d === firstDate) ? (firstDate as string) : "";
+  }, [passengers]);
+
+  // Calculate common return date (if all passengers have the same date)
+  const commonReturnDate = useMemo(() => {
+    if (passengers.length === 0) return "";
+    const dates = passengers.map((p) => p.returnDate).filter(Boolean);
+    if (dates.length === 0 || dates.length !== passengers.length) return "";
+    const firstDate = dates[0];
+    return dates.every((d) => d === firstDate) ? (firstDate as string) : "";
+  }, [passengers]);
+
   // Handle focus change from rows
   const handleFocusChange = useCallback(
     (rowIndex: number | null, field: SearchField | null) => {
@@ -222,6 +241,30 @@ const PassengerTable = ({
 
       setActiveSearchField(null);
       setActiveRowIndex(null);
+    },
+    [passengers, onPassengersChange]
+  );
+
+  // Handle global departure date change (sets date for all passengers)
+  const handleGlobalDepartureDateChange = useCallback(
+    (value: string) => {
+      const updatedPassengers = passengers.map((p) => ({
+        ...p,
+        departureDate: value,
+      }));
+      onPassengersChange(updatedPassengers);
+    },
+    [passengers, onPassengersChange]
+  );
+
+  // Handle global return date change (sets date for all passengers)
+  const handleGlobalReturnDateChange = useCallback(
+    (value: string) => {
+      const updatedPassengers = passengers.map((p) => ({
+        ...p,
+        returnDate: value,
+      }));
+      onPassengersChange(updatedPassengers);
     },
     [passengers, onPassengersChange]
   );
@@ -355,6 +398,34 @@ const PassengerTable = ({
               <th className="px-3 py-2 text-left text-sm font-medium border border-slate-300">
                 Prénom
               </th>
+              <th className="px-3 py-2 text-left text-sm font-medium border border-slate-300">
+                <div className="flex flex-col gap-1">
+                  <span>Date Aller</span>
+                  <Input
+                    type="date"
+                    value={commonDepartureDate}
+                    onChange={(e) =>
+                      handleGlobalDepartureDateChange(e.target.value)
+                    }
+                    className="px-1 py-0.5 text-xs border border-slate-400 rounded bg-white text-slate-900"
+                    title="Définir la date de départ pour tous les passagers"
+                  />
+                </div>
+              </th>
+              <th className="px-3 py-2 text-left text-sm font-medium border border-slate-300">
+                <div className="flex flex-col gap-1">
+                  <span>Date Retour</span>
+                  <Input
+                    type="date"
+                    value={commonReturnDate}
+                    onChange={(e) =>
+                      handleGlobalReturnDateChange(e.target.value)
+                    }
+                    className="px-1 py-0.5 text-xs border border-slate-400 rounded bg-white text-slate-900"
+                    title="Définir la date de retour pour tous les passagers"
+                  />
+                </div>
+              </th>
               <th className="px-3 py-2 text-center text-sm font-medium w-20 border border-slate-300">
                 Supprimer
               </th>
@@ -364,7 +435,7 @@ const PassengerTable = ({
             {passengers.length === 0 ? (
               <tr>
                 <td
-                  colSpan={6}
+                  colSpan={8}
                   className="px-4 py-8 text-center text-slate-500 border border-slate-300"
                 >
                   Aucun passager. Utilisez le bouton + pour ajouter des
