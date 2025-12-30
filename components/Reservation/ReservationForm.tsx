@@ -42,6 +42,9 @@ import {
 import { formatDate } from "@/utils/date";
 import ReservationSummary from "@/components/Reservation/ReservationSummary";
 import { QuoteList } from "@/components/Quote/QuoteList";
+import { Modal } from "../ui/Modal";
+import { HotelSearchFormProvider } from "@/components/Reservation/HotelSearchForm/HotelSearchFormContext";
+import { MultiRoomHotelSearchProvider } from "./HotelSearchForm/MultiRoomHotelSearchContext";
 
 type ReservationWithRelations = Reservation & {
   trip: Trip;
@@ -81,6 +84,8 @@ export default function ReservationForm({
   const [selectedTripId, setSelectedTripId] = useState<string>(
     initialData?.tripId || initialTrip?.id || ""
   );
+
+  const [isHotelSearchModalOpen, setIsHotelSearchModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ReservationTab>("prestations");
 
   // Manual room search state
@@ -160,6 +165,9 @@ export default function ReservationForm({
 
   // Handle tab change
   const handleTabChange = useCallback((tab: ReservationTab) => {
+    if (tab === "hotels") {
+      setIsHotelSearchModalOpen(true);
+    }
     setActiveTab(tab);
   }, []);
 
@@ -228,212 +236,230 @@ export default function ReservationForm({
   };
 
   return (
-    <div className="mx-auto p-6">
-      {/* Back button - au-dessus du layout */}
-      <div className="mb-6">
-        <Button
-          variant="transparent"
-          onClick={() => router.back()}
-          className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Retour
-        </Button>
-      </div>
-
-      {/* TripPhotoHeader - au-dessus du layout */}
-      {selectedTrip && (
-        <TripPhotoHeader
-          photo={selectedTrip.photo}
-          tripName={selectedTrip.name}
-        />
-      )}
-
-      {/* Layout deux colonnes */}
-      <div className="flex gap-6 min-h-screen">
-        {/* COLONNE GAUCHE: Formulaire */}
-        <div className="flex-1 min-w-0">
-          <form id={RESERVATION_FORM_ID} onSubmit={submitReservation}>
-            <ReservationStatusSelector
-              selectedStatus={status}
-              onStatusChange={handleStatusChange}
-              tripName={selectedTrip?.name}
+    <HotelSearchFormProvider passengers={passengers} initialRoomCount={1}>
+      <MultiRoomHotelSearchProvider passengers={passengers}>
+        <div className="mx-auto p-6">
+          {/* Back button - au-dessus du layout */}
+          <div className="mb-6">
+            <Button
+              variant="transparent"
+              onClick={() => router.back()}
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
             >
-              <div className="space-y-6">
-                {/* Client form with React Hook Form */}
-                <ClientForm
-                  register={register}
-                  control={control}
-                  errors={errors}
-                  watch={watch}
-                  setValue={setValue}
-                  passengers={passengersFromHook}
-                  onPassengersChange={handlePassengersChange}
-                  passengerSelections={passengerSelections}
-                  passengerInfoList={passengers}
-                  onClientSelect={handleClientSelect}
-                  selectedClientId={selectedClientId}
-                />
-              </div>
-            </ReservationStatusSelector>
+              <ArrowLeft className="w-4 h-4" />
+              Retour
+            </Button>
+          </div>
 
-            {/* Tab System - Mockup Design */}
-            <div className="mt-6">
-              {/* Main Tabs */}
-              <div className="flex gap-3 mb-4">
-                {TAB_OPTIONS.map(({ id, label, icon: Icon }) => (
-                  <Button
-                    key={id}
-                    variant="transparent"
-                    onClick={() => handleTabChange(id)}
-                    className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-all ${
-                      activeTab === id
-                        ? "bg-[#2C4A64] text-white"
-                        : "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50"
-                    }`}
-                  >
-                    <Icon className="w-5 h-5" />
-                    {label}
-                  </Button>
-                ))}
-              </div>
+          {/* TripPhotoHeader - au-dessus du layout */}
+          {selectedTrip && (
+            <TripPhotoHeader
+              photo={selectedTrip.photo}
+              tripName={selectedTrip.name}
+            />
+          )}
 
-              {/* Tab Content */}
-              <div className="bg-gray-50 rounded-lg border border-gray-200 p-6">
-                {activeTab === "prestations" && (
-                  <ReservationOrganigramme
-                    tripData={tripData}
-                    passengers={passengers}
-                    selections={passengerSelections}
-                    onSelectionChange={handlePassengerSelectionChange}
-                  />
-                )}
-
-                {activeTab === "vols" && (
-                  <FlightSearchForm
-                    passengers={passengers}
-                    passengerSelections={passengerSelections}
-                    onPassengerSelectionChange={handlePassengerSelectionChange}
-                  />
-                )}
-
-                {activeTab === "hotels" && (
-                  <HotelSearchForm
-                    passengers={passengers}
-                    onWizardValidation={handleAddWizardHotelSelection}
-                  />
-                )}
-
-                {activeTab === "autres" && (
-                  <div className="bg-white rounded-lg p-8 text-center">
-                    <MoreHorizontal className="w-16 h-16 mx-auto text-gray-300 mb-4" />
-                    <h3 className="text-lg font-medium text-gray-700 mb-2">
-                      Autres prestations
-                    </h3>
-                    <p className="text-sm text-gray-500">
-                      Les autres prestations seront disponibles prochainement.
-                    </p>
+          {/* Layout deux colonnes */}
+          <div className="flex gap-6 min-h-screen">
+            {/* COLONNE GAUCHE: Formulaire */}
+            <div className="flex-1 min-w-0">
+              <form id={RESERVATION_FORM_ID} onSubmit={submitReservation}>
+                <ReservationStatusSelector
+                  selectedStatus={status}
+                  onStatusChange={handleStatusChange}
+                  tripName={selectedTrip?.name}
+                >
+                  <div className="space-y-6">
+                    {/* Client form with React Hook Form */}
+                    <ClientForm
+                      register={register}
+                      control={control}
+                      errors={errors}
+                      watch={watch}
+                      setValue={setValue}
+                      passengers={passengersFromHook}
+                      onPassengersChange={handlePassengersChange}
+                      passengerSelections={passengerSelections}
+                      passengerInfoList={passengers}
+                      onClientSelect={handleClientSelect}
+                      selectedClientId={selectedClientId}
+                    />
                   </div>
+                </ReservationStatusSelector>
+
+                {/* Tab System - Mockup Design */}
+                <div className="mt-6">
+                  {/* Main Tabs */}
+                  <div className="flex gap-3 mb-4">
+                    {TAB_OPTIONS.map(({ id, label, icon: Icon }) => (
+                      <Button
+                        key={id}
+                        variant="transparent"
+                        onClick={() => handleTabChange(id)}
+                        className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-all ${
+                          activeTab === id
+                            ? "bg-[#2C4A64] text-white"
+                            : "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50"
+                        }`}
+                      >
+                        <Icon className="w-5 h-5" />
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+
+                  {/* Tab Content */}
+                  <div className="bg-gray-50 rounded-lg border border-gray-200 p-6">
+                    {activeTab === "prestations" && (
+                      <ReservationOrganigramme
+                        tripData={tripData}
+                        passengers={passengers}
+                        selections={passengerSelections}
+                        onSelectionChange={handlePassengerSelectionChange}
+                      />
+                    )}
+
+                    {activeTab === "vols" && (
+                      <FlightSearchForm
+                        passengers={passengers}
+                        passengerSelections={passengerSelections}
+                        onPassengerSelectionChange={
+                          handlePassengerSelectionChange
+                        }
+                      />
+                    )}
+
+                    {activeTab === "hotels" && (
+                      <Modal
+                        classNames={{
+                          content: "max-w-[80vw]",
+                        }}
+                        isOpen={isHotelSearchModalOpen}
+                        onClose={() => setIsHotelSearchModalOpen(false)}
+                        title="Recherche d'hôtels"
+                      >
+                        <HotelSearchForm
+                          passengers={passengers}
+                          onWizardValidation={handleAddWizardHotelSelection}
+                        />
+                      </Modal>
+                    )}
+
+                    {activeTab === "autres" && (
+                      <div className="bg-white rounded-lg p-8 text-center">
+                        <MoreHorizontal className="w-16 h-16 mx-auto text-gray-300 mb-4" />
+                        <h3 className="text-lg font-medium text-gray-700 mb-2">
+                          Autres prestations
+                        </h3>
+                        <p className="text-sm text-gray-500">
+                          Les autres prestations seront disponibles
+                          prochainement.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <FlightSearchBlock
+                  initialData={flightSearchData || undefined}
+                  onSearchDataChange={handleFlightSearchDataChange}
+                  passengers={passengersFromHook}
+                  selectedTripId={selectedTripId}
+                  tripData={tripData || undefined}
+                  passengerInfoList={passengers}
+                  passengerSelections={passengerSelections}
+                  onPassengerSelectionChange={handlePassengerSelectionChange}
+                />
+
+                <HotelSearchBlock
+                  initialData={hotelSearchData || undefined}
+                  onSearchDataChange={handleHotelSearchDataChange}
+                  onAddHotelSelection={handleAddHotelSelection}
+                  passengers={passengersFromHook}
+                  onManualResultsChange={handleManualResultsChange}
+                  manualSelections={manualSelections}
+                  onManualSelection={handleManualSelection}
+                />
+
+                {/* Manual room search results displayed outside HotelSearchBlock */}
+                {activeManualRoomIndex !== null &&
+                  manualSearchResults.get(activeManualRoomIndex) && (
+                    <div className="mt-4 p-4 border border-slate-200 rounded-lg bg-white">
+                      <div className="text-sm font-medium text-slate-700 mb-3">
+                        Resultats pour la chambre {activeManualRoomIndex + 1}
+                      </div>
+                      <ManualRoomResults
+                        results={
+                          manualSearchResults.get(activeManualRoomIndex) || []
+                        }
+                        onSelect={handleManualRoomSelect}
+                      />
+                    </div>
+                  )}
+
+                {hotelSelections.length > 0 && (
+                  <SelectedHotelsList
+                    selections={hotelSelections}
+                    onRemove={handleRemoveHotelSelection}
+                  />
                 )}
-              </div>
+
+                <BlockTitle
+                  title={
+                    selectedTrip ? selectedTrip.name : "Nouvelle Réservation"
+                  }
+                  icon={<MapPin className="w-5 h-5" />}
+                  color="#1B4965"
+                  defaultFolded={false}
+                  rightElementOutside={
+                    selectedTrip && (
+                      <div className="flex gap-3 ml-4">
+                        <div className="flex items-center gap-3 text-gray-700">
+                          <div className="flex-shrink-0">
+                            <Calendar className="w-5 h-5 text-blue-600" />
+                          </div>
+                          <span className="font-medium">
+                            {formatDateRange(
+                              selectedTrip.startDate,
+                              selectedTrip.endDate
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3 text-gray-700">
+                          <div className="flex-shrink-0">
+                            <MapPin className="w-5 h-5 text-blue-600" />
+                          </div>
+                          <span className="font-medium">
+                            {formatLocation(selectedTrip)}
+                          </span>
+                        </div>
+                      </div>
+                    )
+                  }
+                ></BlockTitle>
+              </form>
+              <QuoteList reservationId={initialData?.id || ""} />
             </div>
 
-            <FlightSearchBlock
-              initialData={flightSearchData || undefined}
-              onSearchDataChange={handleFlightSearchDataChange}
-              passengers={passengersFromHook}
-              selectedTripId={selectedTripId}
-              tripData={tripData || undefined}
-              passengerInfoList={passengers}
-              passengerSelections={passengerSelections}
-              onPassengerSelectionChange={handlePassengerSelectionChange}
-            />
-
-            <HotelSearchBlock
-              initialData={hotelSearchData || undefined}
-              onSearchDataChange={handleHotelSearchDataChange}
-              onAddHotelSelection={handleAddHotelSelection}
-              passengers={passengersFromHook}
-              onManualResultsChange={handleManualResultsChange}
-              manualSelections={manualSelections}
-              onManualSelection={handleManualSelection}
-            />
-
-            {/* Manual room search results displayed outside HotelSearchBlock */}
-            {activeManualRoomIndex !== null &&
-              manualSearchResults.get(activeManualRoomIndex) && (
-                <div className="mt-4 p-4 border border-slate-200 rounded-lg bg-white">
-                  <div className="text-sm font-medium text-slate-700 mb-3">
-                    Resultats pour la chambre {activeManualRoomIndex + 1}
-                  </div>
-                  <ManualRoomResults
-                    results={
-                      manualSearchResults.get(activeManualRoomIndex) || []
-                    }
-                    onSelect={handleManualRoomSelect}
-                  />
-                </div>
-              )}
-
-            {hotelSelections.length > 0 && (
-              <SelectedHotelsList
-                selections={hotelSelections}
-                onRemove={handleRemoveHotelSelection}
-              />
-            )}
-
-            <BlockTitle
-              title={selectedTrip ? selectedTrip.name : "Nouvelle Réservation"}
-              icon={<MapPin className="w-5 h-5" />}
-              color="#1B4965"
-              defaultFolded={false}
-              rightElementOutside={
-                selectedTrip && (
-                  <div className="flex gap-3 ml-4">
-                    <div className="flex items-center gap-3 text-gray-700">
-                      <div className="flex-shrink-0">
-                        <Calendar className="w-5 h-5 text-blue-600" />
-                      </div>
-                      <span className="font-medium">
-                        {formatDateRange(
-                          selectedTrip.startDate,
-                          selectedTrip.endDate
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3 text-gray-700">
-                      <div className="flex-shrink-0">
-                        <MapPin className="w-5 h-5 text-blue-600" />
-                      </div>
-                      <span className="font-medium">
-                        {formatLocation(selectedTrip)}
-                      </span>
-                    </div>
-                  </div>
-                )
-              }
-            ></BlockTitle>
-          </form>
-          <QuoteList reservationId={initialData?.id || ""} />
-        </div>
-
-        {/* COLONNE DROITE: Résumé sticky */}
-        <div className="w-80 flex-shrink-0">
-          <div className="sticky top-[100px] max-h-[calc(100vh-120px)] overflow-y-auto">
-            <ReservationSummary
-              passengers={passengersFromHook}
-              passengerSelections={passengerSelections}
-              passengerInfoList={passengers}
-              wizardHotelSelections={wizardHotelSelections}
-              onCreateQuote={handleCreateQuote}
-              onSave={submitReservation}
-              isSubmitting={isSubmitting}
-              isCreating={isCreating}
-              isNewReservation={isNewReservation}
-            />
+            {/* COLONNE DROITE: Résumé sticky */}
+            <div className="w-80 flex-shrink-0">
+              <div className="sticky top-[100px] max-h-[calc(100vh-120px)] overflow-y-auto">
+                <ReservationSummary
+                  passengers={passengersFromHook}
+                  passengerSelections={passengerSelections}
+                  passengerInfoList={passengers}
+                  wizardHotelSelections={wizardHotelSelections}
+                  onCreateQuote={handleCreateQuote}
+                  onSave={submitReservation}
+                  isSubmitting={isSubmitting}
+                  isCreating={isCreating}
+                  isNewReservation={isNewReservation}
+                />
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      </MultiRoomHotelSearchProvider>
+    </HotelSearchFormProvider>
   );
 }

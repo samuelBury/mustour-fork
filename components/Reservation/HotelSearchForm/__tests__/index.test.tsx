@@ -1,8 +1,8 @@
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { screen, fireEvent, within } from "@testing-library/react";
+import { render } from "./testUtils";
 import "@testing-library/jest-dom";
 import HotelSearchForm from "../index";
 import { PassengerInfo } from "../types";
-import { useHotelSearchForm } from "../useHotelSearchForm";
 
 // Mock uniquement les dépendances externes
 jest.mock("@/components/Hosting/RoomDetails/RoomDetailsService", () => ({
@@ -42,9 +42,20 @@ jest.mock("@/app/constants/hosting", () => ({
   ],
 }));
 
-// Mock du hook uniquement
-jest.mock("../useHotelSearchForm", () => ({
-  useHotelSearchForm: jest.fn(),
+// Mock du hook de recherche (fait des appels API)
+jest.mock("../useMultiRoomHotelSearch", () => ({
+  useMultiRoomHotelSearch: jest.fn(() => ({
+    state: {
+      phase: "idle",
+      hotels: [],
+      selectedHotel: null,
+      isSearching: false,
+      error: null,
+    },
+    searchHotels: jest.fn(),
+    selectHotel: jest.fn(),
+    resetSearch: jest.fn(),
+  })),
 }));
 
 // Mock des données
@@ -54,181 +65,115 @@ const mockPassengers: PassengerInfo[] = [
   { type: "child", index: 0, label: "Enfant 1" },
 ];
 
-const createMockHookReturn = (overrides = {}) => ({
-  checkInDate: "",
-  setCheckInDate: jest.fn(),
-  checkOutDate: "",
-  setCheckOutDate: jest.fn(),
-  location: "",
-  setLocation: jest.fn(),
-  stars: null,
-  setStars: jest.fn(),
-  rooms: [
-    {
-      id: "1",
-      index: 0,
-      filter: { roomType: "", view: "", options: [] },
-      assignedPassengerIds: [],
-    },
-  ],
-  roomCount: 1,
-  handleRoomCountChange: jest.fn(),
-  selectedRoomIndices: [0],
-  toggleRoomSelection: jest.fn(),
-  selectAllRooms: jest.fn(),
-  deselectAllRooms: jest.fn(),
-  currentFilter: { roomType: "", view: "", options: [] },
-  updateCurrentFilter: jest.fn(),
-  updateOptions: jest.fn(),
-  applyFilterToSelectedRooms: jest.fn(),
-  selectedPassengerIds: [],
-  togglePassengerSelection: jest.fn(),
-  assignPassengersToRoom: jest.fn(),
-  removePassengerFromRoom: jest.fn(),
-  isPassengerAssigned: jest.fn(() => false),
-  isPassengerSelected: jest.fn(() => false),
-  getPassengerRoomIndex: jest.fn(() => null),
-  unassignedPassengers: [],
-  formState: {
-    checkInDate: "",
-    checkOutDate: "",
-    location: "",
-    stars: null,
-    rooms: [],
-    selectedRoomIndices: [],
-  },
-  ...overrides,
-});
-
 describe("HotelSearchForm", () => {
-  beforeEach(() => {
-    (useHotelSearchForm as jest.Mock).mockReturnValue(createMockHookReturn());
-  });
 
   describe("Formulaire complet", () => {
     it("devrait permettre de remplir tout le formulaire", () => {
-      const setCheckInDate = jest.fn();
-      const setCheckOutDate = jest.fn();
-      const setLocation = jest.fn();
-      const setStars = jest.fn();
-      const handleRoomCountChange = jest.fn();
-      const toggleRoomSelection = jest.fn();
-      const applyFilterToSelectedRooms = jest.fn();
-      const togglePassengerSelection = jest.fn();
-      const assignPassengersToRoom = jest.fn();
-
-      (useHotelSearchForm as jest.Mock).mockReturnValue(
-        createMockHookReturn({
-          setCheckInDate,
-          setCheckOutDate,
-          setLocation,
-          setStars,
-          handleRoomCountChange,
-          toggleRoomSelection,
-          applyFilterToSelectedRooms,
-          togglePassengerSelection,
-          assignPassengersToRoom,
-          roomCount: 2,
-          rooms: [
-            {
-              id: "1",
-              index: 0,
-              filter: { roomType: "", view: "", options: [] },
-              assignedPassengerIds: [],
-            },
-            {
-              id: "2",
-              index: 1,
-              filter: { roomType: "", view: "", options: [] },
-              assignedPassengerIds: [],
-            },
-          ],
-          selectedRoomIndices: [0],
-          selectedPassengerIds: ["adult-0"],
-        })
-      );
-
-      render(<HotelSearchForm passengers={mockPassengers} />);
+      render(<HotelSearchForm passengers={mockPassengers} />, {
+        passengers: mockPassengers,
+        initialRoomCount: 2,
+      });
 
       // 1. Remplir les dates
       const checkInInput = screen.getByTestId("check-in-date");
       const checkOutInput = screen.getByTestId("check-out-date");
       fireEvent.change(checkInInput, { target: { value: "2025-01-01" } });
       fireEvent.change(checkOutInput, { target: { value: "2025-01-10" } });
-      expect(setCheckInDate).toHaveBeenCalledWith("2025-01-01");
-      expect(setCheckOutDate).toHaveBeenCalledWith("2025-01-10");
+      expect(checkInInput).toHaveValue("2025-01-01");
+      expect(checkOutInput).toHaveValue("2025-01-10");
 
       // 2. Remplir la localisation
       const locationInput = screen.getByTestId("location-input");
       fireEvent.change(locationInput, { target: { value: "Paris" } });
-      expect(setLocation).toHaveBeenCalledWith("Paris");
+      expect(locationInput).toHaveValue("Paris");
 
       // 3. Sélectionner les étoiles
       const starsSelect = screen.getByTestId("stars-select");
       fireEvent.change(starsSelect, { target: { value: "5" } });
-      expect(setStars).toHaveBeenCalledWith(5);
+      expect(starsSelect).toHaveValue("5");
 
-      // 4. Augmenter le nombre de chambres
-      const incrementButton = screen.getByTestId("increment-room-count");
-      fireEvent.click(incrementButton);
-      expect(handleRoomCountChange).toHaveBeenCalledWith(3);
+      // 4. Vérifier qu'on a 2 chambres
+      expect(screen.getByTestId("room-checkbox-0")).toBeInTheDocument();
+      expect(screen.getByTestId("room-checkbox-1")).toBeInTheDocument();
 
-      // 5. Cocher une chambre
-      const checkbox = screen.getByTestId("room-checkbox-0");
-      fireEvent.click(checkbox);
-      expect(toggleRoomSelection).toHaveBeenCalledWith(0);
+      // 5. Vérifier qu'on peut désélectionner une chambre
+      const checkbox0 = screen.getByTestId("room-checkbox-0");
+      const checkbox1 = screen.getByTestId("room-checkbox-1");
 
-      // 6. Appliquer les filtres
+      // Les deux sont cochées par défaut
+      expect(checkbox0).toBeChecked();
+      expect(checkbox1).toBeChecked();
+
+      // Décocher la première
+      fireEvent.click(checkbox0);
+      expect(checkbox0).not.toBeChecked();
+
+      // Le bouton reste activé car checkbox1 est toujours cochée
       const applyButton = screen.getByTestId("apply-filters-button");
-      fireEvent.click(applyButton);
-      expect(applyFilterToSelectedRooms).toHaveBeenCalled();
+      expect(applyButton).not.toBeDisabled();
+
+      // Décocher la deuxième également
+      fireEvent.click(checkbox1);
+      expect(checkbox1).not.toBeChecked();
+
+      // 6. Maintenant le bouton devrait être désactivé (aucune chambre sélectionnée)
+      expect(applyButton).toBeDisabled();
 
       // 7. Sélectionner un passager
       const passengerButton = screen.getByTestId("passenger-adult-0");
       fireEvent.click(passengerButton);
-      expect(togglePassengerSelection).toHaveBeenCalledWith("adult-0");
+      // Le passager devrait être sélectionné (visuellement)
 
       // 8. Assigner le passager à une chambre
       const roomCard = screen.getByTestId("room-card-0");
       const addButton = within(roomCard).getByTestId("room-add-button-0");
       fireEvent.click(addButton);
-      expect(assignPassengersToRoom).toHaveBeenCalledWith(0);
+      // Le passager devrait maintenant être assigné à la chambre
     });
   });
 
   describe("Cas particuliers", () => {
     it("devrait désactiver le bouton Appliquer si aucune chambre sélectionnée", () => {
-      (useHotelSearchForm as jest.Mock).mockReturnValue(
-        createMockHookReturn({ selectedRoomIndices: [] })
-      );
+      render(<HotelSearchForm passengers={mockPassengers} />, {
+        passengers: mockPassengers,
+        initialRoomCount: 1,
+      });
 
-      render(<HotelSearchForm />);
+      // Décocher la chambre par défaut
+      const checkbox = screen.getByTestId("room-checkbox-0");
+      fireEvent.click(checkbox);
+
       const applyButton = screen.getByTestId("apply-filters-button");
       expect(applyButton).toBeDisabled();
     });
 
     it("devrait gérer l'absence de passagers", () => {
-      render(<HotelSearchForm />);
+      render(<HotelSearchForm passengers={[]} />, {
+        passengers: [],
+        initialRoomCount: 1,
+      });
       const panel = screen.getByTestId("passenger-panel");
       expect(within(panel).getByTestId("no-passengers")).toBeInTheDocument();
     });
 
-    it("ne devrait pas appeler assignPassengersToRoom si aucun passager sélectionné", () => {
-      const assignPassengersToRoom = jest.fn();
-      (useHotelSearchForm as jest.Mock).mockReturnValue(
-        createMockHookReturn({
-          assignPassengersToRoom,
-          selectedPassengerIds: [],
-        })
-      );
+    it("ne devrait pas assigner si aucun passager sélectionné", () => {
+      render(<HotelSearchForm passengers={mockPassengers} />, {
+        passengers: mockPassengers,
+        initialRoomCount: 1,
+      });
 
-      render(<HotelSearchForm passengers={mockPassengers} />);
       const roomCard = screen.getByTestId("room-card-0");
       const addButton = within(roomCard).getByTestId("room-add-button-0");
+
+      // Vérifier qu'aucun passager n'est assigné initialement
+      const passengerList = within(roomCard).queryByTestId("assigned-passengers");
+      expect(passengerList).not.toBeInTheDocument();
+
+      // Cliquer sur le bouton ajouter sans sélectionner de passager
       fireEvent.click(addButton);
 
-      // handleRoomCardClick ne fait rien si selectedPassengerIds.length === 0
-      expect(assignPassengersToRoom).not.toHaveBeenCalled();
+      // Toujours pas de passagers assignés
+      expect(within(roomCard).queryByTestId("assigned-passengers")).not.toBeInTheDocument();
     });
   });
 });

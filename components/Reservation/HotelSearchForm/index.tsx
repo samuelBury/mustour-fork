@@ -21,8 +21,8 @@ import Select from "@/components/Form/Select";
 import Button from "@/components/Button";
 import Checkbox from "@/components/Form/Checkbox";
 import { starsOptions } from "@/app/constants/hosting";
-import { useHotelSearchForm } from "./useHotelSearchForm";
-import { useMultiRoomHotelSearch } from "./useMultiRoomHotelSearch";
+import { useHotelSearchFormContext } from "./HotelSearchFormContext";
+import { useMultiRoomHotelSearchContext } from "./MultiRoomHotelSearchContext";
 import OptionsFilter from "./OptionsFilter";
 import RoomCountSelector from "./RoomCountSelector";
 import RoomCard from "./RoomSlotCard";
@@ -49,7 +49,7 @@ const HotelSearchForm = ({
   onWizardValidation,
 }: HotelSearchFormProps) => {
   // =========================================================================
-  // Hook formulaire (gestion du formulaire et des RoomSlots)
+  // Hook formulaire (gestion du formulaire et des RoomSlots) - depuis le contexte
   // =========================================================================
   const {
     // Form fields
@@ -88,22 +88,16 @@ const HotelSearchForm = ({
 
     // Form state
     formState,
-  } = useHotelSearchForm({
-    initialRoomCount: 1,
-    passengers,
-  });
+  } = useHotelSearchFormContext();
 
   // =========================================================================
-  // Hook recherche (gestion des résultats)
+  // Hook recherche (gestion des résultats) - depuis le contexte
   // =========================================================================
   const {
     state: searchState,
     searchHotels,
     selectHotel,
-  } = useMultiRoomHotelSearch({
-    formData: formState,
-    passengers,
-  });
+  } = useMultiRoomHotelSearchContext();
 
   // =========================================================================
   // Options et handlers
