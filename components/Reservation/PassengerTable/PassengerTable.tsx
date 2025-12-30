@@ -418,6 +418,7 @@ const PassengerTable = ({
                   <Input
                     type="date"
                     value={commonReturnDate}
+                    max={commonDepartureDate}
                     onChange={(e) =>
                       handleGlobalReturnDateChange(e.target.value)
                     }

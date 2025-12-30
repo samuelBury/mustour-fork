@@ -187,6 +187,8 @@ const PassengerTableRow = ({
     );
   };
 
+  console.log("ouech", passenger.departureDate, passenger.returnDate);
+
   return (
     <tr className={`border-b border-slate-300 ${bgColor}`}>
       {/* Passager column with flag and badge */}
@@ -284,6 +286,7 @@ const PassengerTableRow = ({
         <Input
           type="date"
           value={passenger.returnDate || ""}
+          min={passenger.departureDate || ""}
           onChange={(e) => handleReturnDateChange(e.target.value)}
           className="px-2 py-1 text-sm border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-teal-500 bg-white"
         />
