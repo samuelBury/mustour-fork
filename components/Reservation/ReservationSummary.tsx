@@ -10,6 +10,7 @@ import {
   MapPin,
   Building2,
   Calendar,
+  X,
 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -39,6 +40,7 @@ interface ReservationSummaryProps {
   passengerSelections: ReservationSelections;
   passengerInfoList: PassengerInfo[];
   wizardHotelSelections: WizardHotelSelection[];
+  onRemoveHotelSelection?: (id: string) => void;
   onCreateQuote: () => void;
   onSave: () => void;
   isSubmitting: boolean;
@@ -51,6 +53,7 @@ export default function ReservationSummary({
   passengerSelections,
   passengerInfoList,
   wizardHotelSelections,
+  onRemoveHotelSelection,
   onCreateQuote,
   onSave,
   isSubmitting,
@@ -239,8 +242,20 @@ export default function ReservationSummary({
             {hotelsData.hotels.map((hotelSelection) => (
               <div
                 key={hotelSelection.id}
-                className="bg-blue-50 rounded-lg p-2"
+                className="bg-blue-50 rounded-lg p-2 relative"
               >
+                {/* Bouton suppression en haut à droite */}
+                {onRemoveHotelSelection && (
+                  <Button
+                    variant="transparent"
+                    onClick={() => onRemoveHotelSelection(hotelSelection.id)}
+                    className="absolute top-2 right-2 text-red-500 hover:text-red-700 hover:bg-red-100 p-1 rounded transition-colors"
+                    title="Supprimer cette sélection"
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                )}
+
                 {/* Nom hôtel */}
                 <span className="text-sm font-semibold text-blue-900 block mb-1">
                   {hotelSelection.hotel.title}

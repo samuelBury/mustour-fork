@@ -15,17 +15,10 @@ import ManualRoomResults from "@/components/Reservation/ManualRoomResults";
 import SelectedHotelsList from "@/components/Reservation/SelectedHotelsList";
 import ReservationStatusSelector from "@/components/Reservation/ReservationStatusSelector";
 import TripPhotoHeader from "@/components/Reservation/TripPhotoHeader";
-import { ReservationOrganigramme } from "@/components/Reservation/ReservationOrganigramme";
-import FlightSearchForm from "@/components/Reservation/FlightSearchForm/Form";
-import HotelSearchForm from "@/components/Reservation/HotelSearchForm";
 import {
   ArrowLeft,
   MapPin,
   Calendar,
-  List,
-  Plane,
-  Building2,
-  MoreHorizontal,
 } from "lucide-react";
 import { Reservation, Trip, Client, TemporaryClient } from "@prisma/client";
 import { FlightSearchFormData } from "@/types/reservation/flightSearch";
@@ -42,9 +35,8 @@ import {
 import { formatDate } from "@/utils/date";
 import ReservationSummary from "@/components/Reservation/ReservationSummary";
 import { QuoteList } from "@/components/Quote/QuoteList";
-import { Modal } from "../ui/Modal";
 import { HotelSearchFormProvider } from "@/components/Reservation/HotelSearchForm/HotelSearchFormContext";
-import { MultiRoomHotelSearchProvider } from "./HotelSearchForm/MultiRoomHotelSearchContext";
+import { ReservationFormTabs } from "@/components/Reservation/ReservationFormTabs";
 
 type ReservationWithRelations = Reservation & {
   trip: Trip;
@@ -59,21 +51,6 @@ interface ReservationFormProps {
   initialTrip?: Trip | null;
 }
 
-type ReservationTab = "prestations" | "vols" | "hotels" | "autres";
-
-interface TabOption {
-  id: ReservationTab;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-const TAB_OPTIONS: TabOption[] = [
-  { id: "prestations", label: "Prestations", icon: List },
-  { id: "vols", label: "Vols", icon: Plane },
-  { id: "hotels", label: "Hôtels", icon: Building2 },
-  { id: "autres", label: "Autres", icon: MoreHorizontal },
-];
-
 const RESERVATION_FORM_ID = "reservation-form";
 
 export default function ReservationForm({
@@ -84,9 +61,6 @@ export default function ReservationForm({
   const [selectedTripId, setSelectedTripId] = useState<string>(
     initialData?.tripId || initialTrip?.id || ""
   );
-
-  const [isHotelSearchModalOpen, setIsHotelSearchModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<ReservationTab>("prestations");
 
   // Manual room search state
   const [manualSearchResults, setManualSearchResults] = useState<
@@ -121,6 +95,7 @@ export default function ReservationForm({
     handleAddHotelSelection,
     handleRemoveHotelSelection,
     handleAddWizardHotelSelection,
+    handleRemoveWizardHotelSelection,
     wizardHotelSelections,
     passengers: passengersFromHook,
     handlePassengersChange,
@@ -162,14 +137,6 @@ export default function ReservationForm({
     },
     [updateFlightSelection, updateTransferSelection]
   );
-
-  // Handle tab change
-  const handleTabChange = useCallback((tab: ReservationTab) => {
-    if (tab === "hotels") {
-      setIsHotelSearchModalOpen(true);
-    }
-    setActiveTab(tab);
-  }, []);
 
   // Handle manual room search results
   const handleManualResultsChange = useCallback(
@@ -236,9 +203,12 @@ export default function ReservationForm({
   };
 
   return (
-    <HotelSearchFormProvider passengers={passengers} initialRoomCount={1}>
-      <MultiRoomHotelSearchProvider passengers={passengers}>
-        <div className="mx-auto p-6">
+    <HotelSearchFormProvider
+      passengers={passengers}
+      initialRoomCount={1}
+      onValidateSelection={handleAddWizardHotelSelection}
+    >
+      <div className="mx-auto p-6">
           {/* Back button - au-dessus du layout */}
           <div className="mb-6">
             <Button
@@ -287,78 +257,13 @@ export default function ReservationForm({
                   </div>
                 </ReservationStatusSelector>
 
-                {/* Tab System - Mockup Design */}
-                <div className="mt-6">
-                  {/* Main Tabs */}
-                  <div className="flex gap-3 mb-4">
-                    {TAB_OPTIONS.map(({ id, label, icon: Icon }) => (
-                      <Button
-                        key={id}
-                        variant="transparent"
-                        onClick={() => handleTabChange(id)}
-                        className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-all ${
-                          activeTab === id
-                            ? "bg-[#2C4A64] text-white"
-                            : "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50"
-                        }`}
-                      >
-                        <Icon className="w-5 h-5" />
-                        {label}
-                      </Button>
-                    ))}
-                  </div>
-
-                  {/* Tab Content */}
-                  <div className="bg-gray-50 rounded-lg border border-gray-200 p-6">
-                    {activeTab === "prestations" && (
-                      <ReservationOrganigramme
-                        tripData={tripData}
-                        passengers={passengers}
-                        selections={passengerSelections}
-                        onSelectionChange={handlePassengerSelectionChange}
-                      />
-                    )}
-
-                    {activeTab === "vols" && (
-                      <FlightSearchForm
-                        passengers={passengers}
-                        passengerSelections={passengerSelections}
-                        onPassengerSelectionChange={
-                          handlePassengerSelectionChange
-                        }
-                      />
-                    )}
-
-                    {activeTab === "hotels" && (
-                      <Modal
-                        classNames={{
-                          content: "max-w-[80vw]",
-                        }}
-                        isOpen={isHotelSearchModalOpen}
-                        onClose={() => setIsHotelSearchModalOpen(false)}
-                        title="Recherche d'hôtels"
-                      >
-                        <HotelSearchForm
-                          passengers={passengers}
-                          onWizardValidation={handleAddWizardHotelSelection}
-                        />
-                      </Modal>
-                    )}
-
-                    {activeTab === "autres" && (
-                      <div className="bg-white rounded-lg p-8 text-center">
-                        <MoreHorizontal className="w-16 h-16 mx-auto text-gray-300 mb-4" />
-                        <h3 className="text-lg font-medium text-gray-700 mb-2">
-                          Autres prestations
-                        </h3>
-                        <p className="text-sm text-gray-500">
-                          Les autres prestations seront disponibles
-                          prochainement.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
+                {/* Tab System - uses context for modal management */}
+                <ReservationFormTabs
+                  tripData={tripData}
+                  passengers={passengers}
+                  passengerSelections={passengerSelections}
+                  onPassengerSelectionChange={handlePassengerSelectionChange}
+                />
 
                 <FlightSearchBlock
                   initialData={flightSearchData || undefined}
@@ -449,6 +354,7 @@ export default function ReservationForm({
                   passengerSelections={passengerSelections}
                   passengerInfoList={passengers}
                   wizardHotelSelections={wizardHotelSelections}
+                  onRemoveHotelSelection={handleRemoveWizardHotelSelection}
                   onCreateQuote={handleCreateQuote}
                   onSave={submitReservation}
                   isSubmitting={isSubmitting}
@@ -459,7 +365,6 @@ export default function ReservationForm({
             </div>
           </div>
         </div>
-      </MultiRoomHotelSearchProvider>
     </HotelSearchFormProvider>
   );
 }

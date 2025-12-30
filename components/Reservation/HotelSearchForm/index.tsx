@@ -39,14 +39,11 @@ interface HotelSearchFormProps {
   passengers?: PassengerInfo[];
   /** Callback appelé quand un hôtel est sélectionné */
   onHotelSelected?: (hotel: HotelWithRooms) => void;
-  /** Callback appelé quand les chambres sont validées via le wizard */
-  onWizardValidation?: (selection: Omit<WizardHotelSelection, "id">) => void;
 }
 
 const HotelSearchForm = ({
   passengers = [],
   onHotelSelected,
-  onWizardValidation,
 }: HotelSearchFormProps) => {
   // =========================================================================
   // Hook formulaire (gestion du formulaire et des RoomSlots) - depuis le contexte
@@ -97,6 +94,7 @@ const HotelSearchForm = ({
     state: searchState,
     searchHotels,
     selectHotel,
+    validateSelection,
   } = useMultiRoomHotelSearchContext();
 
   // =========================================================================
@@ -324,7 +322,7 @@ const HotelSearchForm = ({
         passengers={passengers}
         checkInDate={checkInDate}
         checkOutDate={checkOutDate}
-        onValidateSelection={onWizardValidation}
+        onValidateSelection={validateSelection}
       />
     </div>
   );

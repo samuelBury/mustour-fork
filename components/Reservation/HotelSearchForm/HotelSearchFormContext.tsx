@@ -4,12 +4,14 @@ import { createContext, useContext } from "react";
 import { useHotelSearchForm } from "./useHotelSearchForm";
 import { PassengerInfo } from "./types";
 import { MultiRoomHotelSearchProvider } from "./MultiRoomHotelSearchContext";
+import { WizardHotelSelection } from "@/types/reservation/wizardHotelSelection";
 
 type HotelSearchFormContextType = ReturnType<typeof useHotelSearchForm>;
 
 interface HotelSearchFormProviderProps {
   passengers?: PassengerInfo[];
   initialRoomCount?: number;
+  onValidateSelection?: (selection: Omit<WizardHotelSelection, "id">) => void;
   children: React.ReactNode;
 }
 
@@ -20,6 +22,7 @@ const HotelSearchFormContext = createContext<HotelSearchFormContextType | null>(
 export const HotelSearchFormProvider = ({
   passengers = [],
   initialRoomCount = 1,
+  onValidateSelection,
   children,
 }: HotelSearchFormProviderProps) => {
   const hotelSearchForm = useHotelSearchForm({
@@ -29,7 +32,10 @@ export const HotelSearchFormProvider = ({
 
   return (
     <HotelSearchFormContext.Provider value={hotelSearchForm}>
-      <MultiRoomHotelSearchProvider passengers={passengers}>
+      <MultiRoomHotelSearchProvider
+        passengers={passengers}
+        onValidateSelection={onValidateSelection}
+      >
         {children}
       </MultiRoomHotelSearchProvider>
     </HotelSearchFormContext.Provider>
