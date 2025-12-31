@@ -38,6 +38,9 @@ interface PassengerTableProps {
   onPassengersChange: (passengers: Passenger[]) => void;
   primaryClientId?: string | null;
   primaryClientData?: PrimaryClientData | null;
+  // Props pour la sélection de passagers (filtrage vols)
+  selectedPassengerIndices?: number[];
+  onPassengerSelectionChange?: (indices: number[]) => void;
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -52,6 +55,8 @@ const PassengerTable = ({
   onPassengersChange,
   primaryClientId,
   primaryClientData,
+  selectedPassengerIndices,
+  onPassengerSelectionChange,
 }: PassengerTableProps) => {
   // Search state
   const [activeSearchField, setActiveSearchField] =
@@ -149,6 +154,34 @@ const PassengerTable = ({
     const firstDate = dates[0];
     return dates.every((d) => d === firstDate) ? (firstDate as string) : "";
   }, [passengers]);
+
+  // Checkbox selection state (valeurs calculées, pas de state dérivé)
+  const allSelected =
+    passengers.length > 0 &&
+    selectedPassengerIndices?.length === passengers.length;
+  const someSelected =
+    (selectedPassengerIndices?.length ?? 0) > 0 && !allSelected;
+
+  // Handler pour "Tout sélectionner"
+  const handleSelectAll = useCallback(() => {
+    if (allSelected) {
+      onPassengerSelectionChange?.([]);
+    } else {
+      onPassengerSelectionChange?.(passengers.map((_, i) => i));
+    }
+  }, [allSelected, passengers, onPassengerSelectionChange]);
+
+  // Handler pour toggle un passager
+  const handleTogglePassenger = useCallback(
+    (index: number) => {
+      const current = selectedPassengerIndices ?? [];
+      const newSelection = current.includes(index)
+        ? current.filter((i) => i !== index)
+        : [...current, index];
+      onPassengerSelectionChange?.(newSelection);
+    },
+    [selectedPassengerIndices, onPassengerSelectionChange]
+  );
 
   // Handle focus change from rows
   const handleFocusChange = useCallback(
@@ -374,6 +407,20 @@ const PassengerTable = ({
         <table className="w-fit border-collapse border border-slate-300">
           <thead className="bg-primary text-white">
             <tr>
+              {/* Colonne checkbox pour sélection (filtrage vols) */}
+              <th className="px-2 py-2 text-center w-10 border border-slate-300">
+                <input
+                  type="checkbox"
+                  ref={(el) => {
+                    // Ref callback pour indeterminate sans useEffect
+                    if (el) el.indeterminate = someSelected;
+                  }}
+                  checked={allSelected}
+                  onChange={handleSelectAll}
+                  className="w-4 h-4 cursor-pointer"
+                  title="Sélectionner tous les passagers pour filtrer les vols"
+                />
+              </th>
               <th className="px-3 py-2 flex justify-between items-center text-left text-sm font-medium border border-slate-300">
                 Passager
                 <Folder
@@ -436,7 +483,7 @@ const PassengerTable = ({
             {passengers.length === 0 ? (
               <tr>
                 <td
-                  colSpan={8}
+                  colSpan={9}
                   className="px-4 py-8 text-center text-slate-500 border border-slate-300"
                 >
                   Aucun passager. Utilisez le bouton + pour ajouter des
@@ -466,6 +513,8 @@ const PassengerTable = ({
                     onFocusChange={handleFocusChange}
                     focusedRowIndex={focusedRowIndex}
                     focusedField={focusedField}
+                    isSelected={selectedPassengerIndices?.includes(index)}
+                    onToggleSelection={() => handleTogglePassenger(index)}
                   />
                 );
               })

@@ -62,6 +62,9 @@ interface ClientFormProps {
   passengerInfoList?: PassengerInfo[];
   onClientSelect?: (clientId: string | null) => void;
   selectedClientId?: string | null;
+  // Props pour la sélection de passagers (filtrage vols)
+  selectedPassengerIndices?: number[];
+  onPassengerSelectionChange?: (indices: number[]) => void;
 }
 
 const ClientForm = ({
@@ -78,6 +81,8 @@ const ClientForm = ({
   passengerInfoList = [],
   onClientSelect,
   selectedClientId = null,
+  selectedPassengerIndices,
+  onPassengerSelectionChange,
 }: ClientFormProps) => {
   const birthDate = watch("birthDate");
   const nationality = watch("nationality");
@@ -310,6 +315,8 @@ const ClientForm = ({
             onPassengersChange={onPassengersChange}
             primaryClientId={selectedClientId}
             primaryClientData={primaryClientData}
+            selectedPassengerIndices={selectedPassengerIndices}
+            onPassengerSelectionChange={onPassengerSelectionChange}
           />
         </div>
       </div>

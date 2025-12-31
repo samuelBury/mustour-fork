@@ -12,6 +12,7 @@ import {
   PassengerInfo,
   FlightPassengerSelection,
   ReservationSelections,
+  PassengerDateFilter,
 } from "@/types/reservation/passengerSelection";
 import { TripDataFromServer } from "@/lib/trip/helpers";
 
@@ -38,6 +39,7 @@ interface ReservationFormTabsProps {
     selection: FlightPassengerSelection,
     type: "flight" | "transfer"
   ) => void;
+  passengerDateFilter?: PassengerDateFilter;
 }
 
 export function ReservationFormTabs({
@@ -45,6 +47,7 @@ export function ReservationFormTabs({
   passengers,
   passengerSelections,
   onPassengerSelectionChange,
+  passengerDateFilter,
 }: ReservationFormTabsProps) {
   const [activeTab, setActiveTab] = useState<ReservationTab>("prestations");
   const { isModalOpen, openModal, closeModal } = useMultiRoomHotelSearchContext();
@@ -89,6 +92,7 @@ export function ReservationFormTabs({
             passengers={passengers}
             selections={passengerSelections}
             onSelectionChange={onPassengerSelectionChange}
+            passengerDateFilter={passengerDateFilter}
           />
         )}
 

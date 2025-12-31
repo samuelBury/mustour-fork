@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback } from "react";
 import { useOrganigrammeWithTemporary } from "@/hooks/organigram/useOrganigrammeWithTemporary";
 import { OrganigrammeItem, OrganigrammeSection } from "@/types/trip";
 import { TripDataFromServer } from "@/lib/trip/helpers";
+import { PassengerDateFilter } from "@/types/reservation/passengerSelection";
 
 interface UseReservationOrganigrammeReturn {
   items: OrganigrammeItem[];
@@ -17,7 +18,8 @@ interface UseReservationOrganigrammeReturn {
 }
 
 export const useReservationOrganigramme = (
-  tripData: TripDataFromServer | null | undefined
+  tripData: TripDataFromServer | null | undefined,
+  passengerDateFilter?: PassengerDateFilter
 ): UseReservationOrganigrammeReturn => {
   const [activeFilter, setActiveFilter] = useState<OrganigrammeSection | null>(
     null
@@ -37,7 +39,43 @@ export const useReservationOrganigramme = (
     // Si un réordonnancement manuel est défini, l'utiliser
     if (manualReorderedItems) return manualReorderedItems;
 
-    const allItems = getAllItemsFlat();
+    let allItems = getAllItemsFlat();
+
+    // Filtre par dates des passagers sélectionnés
+    if (
+      passengerDateFilter &&
+      (passengerDateFilter.departureDates.length > 0 ||
+        passengerDateFilter.returnDates.length > 0)
+    ) {
+      allItems = allItems.filter((item) => {
+        // Garder hébergement et autres sections
+        if (item.section !== "transport" && item.section !== "transfert") {
+          return true;
+        }
+
+        // Extraire la date au format YYYY-MM-DD
+        const itemDate =
+          typeof item.departureDate === "string"
+            ? item.departureDate.split("T")[0]
+            : "";
+        if (!itemDate) return true;
+
+        if (item.direction?.aller) {
+          // Aller: afficher si la date match une date de départ
+          return passengerDateFilter.departureDates.some(
+            (d) => d.split("T")[0] === itemDate
+          );
+        }
+        if (item.direction?.retour) {
+          // Retour: afficher si la date match une date de retour
+          return passengerDateFilter.returnDates.some(
+            (d) => d.split("T")[0] === itemDate
+          );
+        }
+        return true;
+      });
+    }
+
     if (!activeFilter) return allItems;
 
     const filtered = allItems.filter((item) => item.section === activeFilter);
@@ -48,7 +86,7 @@ export const useReservationOrganigramme = (
       ...item,
       order: index,
     }));
-  }, [getAllItemsFlat, activeFilter, manualReorderedItems]);
+  }, [getAllItemsFlat, activeFilter, manualReorderedItems, passengerDateFilter]);
 
   const handleFilterChange = useCallback(
     (filter: OrganigrammeSection | null) => {

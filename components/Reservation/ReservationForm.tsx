@@ -27,6 +27,7 @@ import {
 import {
   FlightPassengerSelection,
   createPassengerInfoList,
+  PassengerDateFilter,
 } from "@/types/reservation/passengerSelection";
 import { formatDate } from "@/utils/date";
 import ReservationSummary from "@/components/Reservation/ReservationSummary";
@@ -118,6 +119,35 @@ export default function ReservationForm({
     () => createPassengerInfoList({ passengers: passengersFromHook }),
     [passengersFromHook]
   );
+
+  // État pour la sélection de passagers (filtrage vols)
+  const [selectedPassengerIndices, setSelectedPassengerIndices] = useState<
+    number[]
+  >([]);
+
+  // Filtre des dates basé sur les passagers sélectionnés
+  const passengerDateFilter = useMemo<PassengerDateFilter | undefined>(() => {
+    if (selectedPassengerIndices.length === 0) return undefined;
+
+    const selectedPassengers = selectedPassengerIndices
+      .filter((i) => i < passengersFromHook.length)
+      .map((i) => passengersFromHook[i]);
+
+    const departureDates = selectedPassengers
+      .map((p) => p.departureDate)
+      .filter((d): d is string => !!d);
+
+    const returnDates = selectedPassengers
+      .map((p) => p.returnDate)
+      .filter((d): d is string => !!d);
+
+    // Si aucune date valide, pas de filtre
+    if (departureDates.length === 0 && returnDates.length === 0) {
+      return undefined;
+    }
+
+    return { departureDates, returnDates };
+  }, [selectedPassengerIndices, passengersFromHook]);
 
   // Handle selection change from FlightSearchResults
   const handlePassengerSelectionChange = useCallback(
@@ -246,6 +276,8 @@ export default function ReservationForm({
                     passengerInfoList={passengers}
                     onClientSelect={handleClientSelect}
                     selectedClientId={selectedClientId}
+                    selectedPassengerIndices={selectedPassengerIndices}
+                    onPassengerSelectionChange={setSelectedPassengerIndices}
                   />
                 </div>
               </ReservationStatusSelector>
@@ -256,6 +288,7 @@ export default function ReservationForm({
                 passengers={passengers}
                 passengerSelections={passengerSelections}
                 onPassengerSelectionChange={handlePassengerSelectionChange}
+                passengerDateFilter={passengerDateFilter}
               />
 
               <FlightSearchBlock

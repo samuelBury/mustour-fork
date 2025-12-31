@@ -39,6 +39,12 @@ export interface ReservationSelections {
   transfers: FlightPassengerSelection[];
 }
 
+// Filtre basé sur les dates des passagers sélectionnés
+export interface PassengerDateFilter {
+  departureDates: string[]; // Dates ISO des passagers sélectionnés (pour filtrer vols aller)
+  returnDates: string[]; // Dates ISO des passagers sélectionnés (pour filtrer vols retour)
+}
+
 export interface PassengerInfo {
   id?: string; // ID du ReservationPassenger
   type: "adult" | "child" | "baby";

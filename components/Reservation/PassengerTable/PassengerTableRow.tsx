@@ -26,6 +26,9 @@ interface PassengerTableRowProps {
   onFocusChange: (rowIndex: number | null, field: SearchField | null) => void;
   focusedRowIndex: number | null;
   focusedField: SearchField | null;
+  // Props pour la sélection (filtrage vols)
+  isSelected?: boolean;
+  onToggleSelection?: () => void;
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -101,6 +104,8 @@ const PassengerTableRow = ({
   onFocusChange,
   focusedRowIndex,
   focusedField,
+  isSelected,
+  onToggleSelection,
 }: PassengerTableRowProps) => {
   // Le passager vient d'une fiche client = champs non éditables
   const isFromClient = Boolean(passenger.linkedClientId);
@@ -187,10 +192,19 @@ const PassengerTableRow = ({
     );
   };
 
-  console.log("ouech", passenger.departureDate, passenger.returnDate);
-
   return (
     <tr className={`border-b border-slate-300 ${bgColor}`}>
+      {/* Checkbox column pour sélection (filtrage vols) */}
+      <td className="px-2 py-2 text-center border border-slate-300">
+        <input
+          type="checkbox"
+          checked={isSelected ?? false}
+          onChange={onToggleSelection}
+          className="w-4 h-4 cursor-pointer"
+          title="Sélectionner pour filtrer les vols"
+        />
+      </td>
+
       {/* Passager column with flag and badge */}
       <td className="px-3 py-2 border border-slate-300">
         <div className="flex items-center gap-2">

@@ -14,6 +14,7 @@ import {
   PassengerInfo,
   FlightPassengerSelection,
   ReservationSelections,
+  PassengerDateFilter,
 } from "@/types/reservation/passengerSelection";
 import { Eye, Map } from "lucide-react";
 import { getEditUrl } from "@/components/shared/OrganigrammeTable/utils";
@@ -27,6 +28,7 @@ interface ReservationOrganigrammeProps {
     selection: FlightPassengerSelection,
     type: "flight" | "transfer"
   ) => void;
+  passengerDateFilter?: PassengerDateFilter;
 }
 
 export const ReservationOrganigramme = ({
@@ -34,6 +36,7 @@ export const ReservationOrganigramme = ({
   passengers = [],
   selections,
   onSelectionChange,
+  passengerDateFilter,
 }: ReservationOrganigrammeProps) => {
   // ========================================
   // Données de l'organigramme
@@ -51,7 +54,7 @@ export const ReservationOrganigramme = ({
     toggleGroupExpansion,
     closeAllGroups,
     reorderTransfersForFlight,
-  } = useReservationOrganigramme(tripData);
+  } = useReservationOrganigramme(tripData, passengerDateFilter);
 
   /**
    * Hook qui récupère les prix pour chaque vol/transfert du voyage
