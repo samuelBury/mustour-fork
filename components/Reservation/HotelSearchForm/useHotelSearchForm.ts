@@ -313,17 +313,22 @@ export const useHotelSearchForm = ({
     return passengers.filter((p) => !assignedIds.has(getPassengerId(p)));
   }, [rooms, passengers]);
 
+  const location = watch("location");
+  const stars = watch("stars");
+  const checkInDate = watch("checkInDate");
+  const checkOutDate = watch("checkOutDate");
+
   // Form state for submission
   const formState = useMemo(
     () => ({
-      checkInDate: watch("checkInDate"),
-      checkOutDate: watch("checkOutDate"),
-      location: watch("location"),
-      stars: watch("stars"),
+      checkInDate,
+      checkOutDate,
+      location,
+      stars,
       rooms,
       selectedRoomIndices,
     }),
-    [watch, rooms, selectedRoomIndices]
+    [rooms, selectedRoomIndices, location, stars, checkInDate, checkOutDate]
   );
 
   return {

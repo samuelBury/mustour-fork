@@ -16,6 +16,7 @@
  * @see useMultiRoomHotelSearch pour la gestion de la recherche
  */
 
+import { useRef } from "react";
 import Input from "@/components/Form/Input";
 import Select from "@/components/Form/Select";
 import Button from "@/components/Button";
@@ -45,6 +46,11 @@ const HotelSearchForm = ({
   passengers = [],
   onHotelSelected,
 }: HotelSearchFormProps) => {
+  // =========================================================================
+  // Ref pour le scroll vers les résultats
+  // =========================================================================
+  const resultsRef = useRef<HTMLDivElement>(null);
+
   // =========================================================================
   // Hook formulaire (gestion du formulaire et des RoomSlots) - depuis le contexte
   // =========================================================================
@@ -108,10 +114,11 @@ const HotelSearchForm = ({
   ];
 
   /**
-   * Lance la recherche d'hôtels.
+   * Lance la recherche d'hôtels et scroll vers les résultats.
    */
-  const handleSearchClick = () => {
-    searchHotels();
+  const handleSearchClick = async () => {
+    await searchHotels();
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   /**
@@ -315,15 +322,17 @@ const HotelSearchForm = ({
       {/* ===================================================================== */}
       {/* Résultats de recherche */}
       {/* ===================================================================== */}
-      <HotelSearchResults
-        state={searchState}
-        onSelectHotel={handleSelectHotel}
-        roomSlots={rooms}
-        passengers={passengers}
-        checkInDate={checkInDate}
-        checkOutDate={checkOutDate}
-        onValidateSelection={validateSelection}
-      />
+      <div ref={resultsRef}>
+        <HotelSearchResults
+          state={searchState}
+          onSelectHotel={handleSelectHotel}
+          roomSlots={rooms}
+          passengers={passengers}
+          checkInDate={checkInDate}
+          checkOutDate={checkOutDate}
+          onValidateSelection={validateSelection}
+        />
+      </div>
     </div>
   );
 };

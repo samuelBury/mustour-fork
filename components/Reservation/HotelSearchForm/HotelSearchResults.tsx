@@ -7,7 +7,7 @@
  * filtrées par slot de chambre du formulaire avec le wizard de sélection.
  */
 
-import { Loader2, AlertCircle } from "lucide-react";
+import { Loader2, AlertCircle, Building2 } from "lucide-react";
 import HotelList from "./HotelList";
 import FilteredRoomsDisplay from "./FilteredRoomsDisplay";
 import { HotelSearchState } from "./useMultiRoomHotelSearch";
@@ -61,6 +61,21 @@ const ErrorState = ({ error }: { error: string }) => {
 };
 
 /**
+ * Affiche un message quand aucun hôtel n'est trouvé.
+ */
+const EmptyResultsState = () => {
+  return (
+    <div className="flex flex-col items-center justify-center py-12 bg-gray-50 border border-gray-200 rounded-lg">
+      <Building2 className="w-12 h-12 text-gray-400 mb-4" />
+      <p className="text-gray-700 text-lg font-medium">Aucun hôtel trouvé</p>
+      <p className="text-gray-500 text-sm mt-1">
+        Modifiez vos critères de recherche et réessayez
+      </p>
+    </div>
+  );
+};
+
+/**
  * Container principal pour les résultats de recherche.
  */
 const HotelSearchResults = ({
@@ -89,6 +104,10 @@ const HotelSearchResults = ({
 
   // Liste des hôtels
   if (state.phase === "results") {
+    console.log("state.hotels", state.hotels);
+    if (state.hotels.length === 0) {
+      return <EmptyResultsState />;
+    }
     return <HotelList hotels={state.hotels} onSelectHotel={onSelectHotel} />;
   }
 
