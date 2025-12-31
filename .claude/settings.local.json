@@ -14,7 +14,8 @@
       "Bash(yarn build:*)",
       "Bash(grep:*)",
       "Bash(cat:*)",
-      "Bash(psql:*)"
+      "Bash(psql:*)",
+      "Bash(xargs cat:*)"
     ],
     "deny": [],
     "ask": []

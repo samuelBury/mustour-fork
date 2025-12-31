@@ -34,6 +34,7 @@ import {
 } from "@/types/reservation/passengerSelection";
 import { useSeatSummary } from "@/hooks/useSeatSummary";
 import { FlightSummary } from "./FlightSummary";
+import ClientActionBar from "./ClientActionBar";
 
 interface ClientFormProps {
   register: UseFormRegister<ExtendedTemporaryClientData>;
@@ -98,6 +99,8 @@ const ClientForm = ({
   const formLastName = watch("lastName");
   const formBirthDate = watch("birthDate");
   const formCivility = watch("civility");
+  const formEmail = watch("email");
+  const formPhone = watch("phone");
 
   const primaryClientData = selectedClientId
     ? {
@@ -320,6 +323,9 @@ const ClientForm = ({
           />
         </div>
       </div>
+
+      {/* Barre d'actions client */}
+      <ClientActionBar email={formEmail} phone={formPhone} />
 
       {/* Section Récapitulatif des places */}
       <FlightSummary seatSummaryData={seatSummaryData} />
