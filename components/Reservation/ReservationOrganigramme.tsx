@@ -297,11 +297,9 @@ export const ReservationOrganigramme = ({
           onItemSelect={handleItemClick}
           expandedGroups={expandedGroups}
           onToggleExpansion={toggleGroupExpansion}
-          renderRowActions={({ item }) => (
-            <Link href={getEditUrl(item)} target="_blank">
-              <Eye size={16} className="text-blue-600" />
-            </Link>
-          )}
+          showBaggage={false}
+          showPeriode={false}
+          showActions={false}
           emptyMessage={
             isLoadingPrices
               ? "Chargement des prix..."

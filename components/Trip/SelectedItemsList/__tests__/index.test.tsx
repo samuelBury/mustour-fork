@@ -491,9 +491,9 @@ describe("SelectedItemsList Integration", () => {
     expect(paxCells150.length).toBeGreaterThanOrEqual(1); // At least transport is visible
 
     // Check if 75 exists (may or may not be visible depending on grouping)
-    const pax75 = screen.queryByText("75");
-    if (pax75) {
-      expect(pax75).toBeInTheDocument();
+    const pax75Cells = screen.queryAllByText("75");
+    if (pax75Cells.length > 0) {
+      expect(pax75Cells[0]).toBeInTheDocument();
     }
   });
 
@@ -557,6 +557,6 @@ describe("SelectedItemsList Integration", () => {
     expect(screen.getByText("Tokyo")).toBeInTheDocument();
     expect(screen.getByText("CDG")).toBeInTheDocument();
     expect(screen.getByText("NRT")).toBeInTheDocument();
-    expect(screen.getByText("350")).toBeInTheDocument();
+    expect(screen.getAllByText("350")[0]).toBeInTheDocument();
   });
 });

@@ -20,7 +20,13 @@ export const OrganigrammeTable = ({
   onItemSelect,
   renderExpandedContent,
   confirmedItemIds,
+  showBaggage = true,
+  showPeriode = true,
+  showActions = true,
 }: OrganigrammeTableProps) => {
+  // Calculate colspan based on visible columns (base 12 + optional columns)
+  const colSpan =
+    12 + (showBaggage ? 1 : 0) + (showPeriode ? 1 : 0) + (showActions ? 1 : 0);
   const { orderedItems, grouped, handleMove } = useItemOrdering(
     items,
     onReorderItems
@@ -44,7 +50,11 @@ export const OrganigrammeTable = ({
 
   return (
     <table className="min-w-full border-collapse">
-      <OrganigrammeHeader />
+      <OrganigrammeHeader
+        showBaggage={showBaggage}
+        showPeriode={showPeriode}
+        showActions={showActions}
+      />
       <tbody className="text-center">
         {groupKeys.map((groupType, groupIdx) => {
           const groupItems = grouped[groupType];
@@ -123,12 +133,15 @@ export const OrganigrammeTable = ({
                       onRowClick={
                         onItemSelect ? () => onItemSelect(item) : undefined
                       }
+                      showBaggage={showBaggage}
+                      showPeriode={showPeriode}
+                      showActions={showActions}
                     />
 
                     {/* Expanded content below selected item */}
                     {isSelected && renderExpandedContent && (
                       <tr className="bg-blue-50">
-                        <td colSpan={13} className="p-0">
+                        <td colSpan={colSpan} className="p-0">
                           {renderExpandedContent(item)}
                         </td>
                       </tr>
@@ -155,6 +168,9 @@ export const OrganigrammeTable = ({
                             onToggleExpansion={() => {}}
                             renderActions={renderRowActions}
                             renderPeriodCell={renderPeriodCell}
+                            showBaggage={showBaggage}
+                            showPeriode={showPeriode}
+                            showActions={showActions}
                           />
                         )
                       )}

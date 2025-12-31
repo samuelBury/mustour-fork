@@ -40,6 +40,11 @@ export interface OrganigrammeRowProps {
   // Row selection (optional)
   isSelected?: boolean;
   onRowClick?: () => void;
+
+  // Column visibility
+  showBaggage?: boolean;
+  showPeriode?: boolean;
+  showActions?: boolean;
 }
 
 /**
@@ -75,6 +80,11 @@ export interface OrganigrammeTableProps {
 
   // Confirmed items (for keeping confirmed items at top of their group)
   confirmedItemIds?: string[];
+
+  // Column visibility
+  showBaggage?: boolean;
+  showPeriode?: boolean;
+  showActions?: boolean;
 }
 
 /**
@@ -84,4 +94,13 @@ export interface HeaderColumn {
   key: string;
   label: string;
   className?: string;
+}
+
+/**
+ * Props for the organigramme header
+ */
+export interface OrganigrammeHeaderProps {
+  showBaggage?: boolean;
+  showPeriode?: boolean;
+  showActions?: boolean;
 }

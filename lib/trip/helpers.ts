@@ -29,13 +29,26 @@ const formatTripData = (data: {
       seatPurchases?: SeatPurchase & {
         seatBaggages?: SeatBaggage[];
       };
+      transportAgencySeats?: { quantityBase: number | null }[];
     };
-    linkedTransfers?: (TripTransfer & { flight: Flight })[];
+    linkedTransfers?: (TripTransfer & {
+      flight: Flight & {
+        transportAgencySeats?: { quantityBase: number | null }[];
+      };
+    })[];
   })[];
-  transfers?: (TripTransfer & { flight: Flight })[];
+  transfers?: (TripTransfer & {
+    flight: Flight & {
+      transportAgencySeats?: { quantityBase: number | null }[];
+    };
+  })[];
   accommodations?: (TripAccommodation & {
     hosting: Hosting;
-    pricingPeriod: PricingPeriod | null;
+    pricingPeriod:
+      | (PricingPeriod & {
+          RoomAvailability?: { quantity: number }[];
+        })
+      | null;
     partialPricings?: {
       id: string;
       tripAccommodationId: string;
@@ -81,10 +94,22 @@ const formatTripData = (data: {
           departureLocation: flight.flight.departureLocation,
           arrivalLocation: flight.flight.arrivalLocation,
           pax: flight.flight.totalSeats,
+          totalSaleSeats: flight.flight.transportAgencySeats
+            ? flight.flight.transportAgencySeats.reduce(
+                (sum, seat) => sum + (seat.quantityBase || 0),
+                0
+              )
+            : 0,
           // Ajouter les transferts liés
           linkedTransfers: flight.linkedTransfers
             ? flight.linkedTransfers.map(
-                (transfer: TripTransfer & { flight: Flight }) => ({
+                (
+                  transfer: TripTransfer & {
+                    flight: Flight & {
+                      transportAgencySeats?: { quantityBase: number | null }[];
+                    };
+                  }
+                ) => ({
                   ...transfer,
                   dbId: transfer.id,
                   section: "transfert",
@@ -103,6 +128,12 @@ const formatTripData = (data: {
                   departureGateTime: transfer.flight.departureGateTime,
                   direction: formatDirection(transfer.direction),
                   pax: transfer.flight.totalSeats,
+                  totalSaleSeats: transfer.flight.transportAgencySeats
+                    ? transfer.flight.transportAgencySeats.reduce(
+                        (sum, seat) => sum + (seat.quantityBase || 0),
+                        0
+                      )
+                    : 0,
                 })
               )
             : [],
@@ -112,23 +143,37 @@ const formatTripData = (data: {
         }))
       : [],
     transfers: data.transfers
-      ? data.transfers.map((transfer: TripTransfer & { flight: Flight }) => ({
-          ...transfer,
-          dbId: transfer.id,
-          departureDate: formatDateToISO(
-            new Date(transfer.flight.departureDate)
-          ),
-          arrivalDate: formatDateToISO(new Date(transfer.flight.arrivalDate)),
-          departureCity: transfer.flight.departureCity,
-          arrivalCity: transfer.flight.arrivalCity,
-          departureCountry: transfer.flight.departureCountry,
-          arrivalCountry: transfer.flight.arrivalCountry,
-          transportNumber: transfer.flight.transportNumber,
-          departureTerminal: transfer.flight.departureTerminal,
-          departureGateTime: transfer.flight.departureGateTime,
-          direction: formatDirection(transfer.direction),
-          pax: transfer.flight.totalSeats,
-        }))
+      ? data.transfers.map(
+          (
+            transfer: TripTransfer & {
+              flight: Flight & {
+                transportAgencySeats?: { quantityBase: number | null }[];
+              };
+            }
+          ) => ({
+            ...transfer,
+            dbId: transfer.id,
+            departureDate: formatDateToISO(
+              new Date(transfer.flight.departureDate)
+            ),
+            arrivalDate: formatDateToISO(new Date(transfer.flight.arrivalDate)),
+            departureCity: transfer.flight.departureCity,
+            arrivalCity: transfer.flight.arrivalCity,
+            departureCountry: transfer.flight.departureCountry,
+            arrivalCountry: transfer.flight.arrivalCountry,
+            transportNumber: transfer.flight.transportNumber,
+            departureTerminal: transfer.flight.departureTerminal,
+            departureGateTime: transfer.flight.departureGateTime,
+            direction: formatDirection(transfer.direction),
+            pax: transfer.flight.totalSeats,
+            totalSaleSeats: transfer.flight.transportAgencySeats
+              ? transfer.flight.transportAgencySeats.reduce(
+                  (sum, seat) => sum + (seat.quantityBase || 0),
+                  0
+                )
+              : 0,
+          })
+        )
       : [],
     accommodations: data.accommodations
       ? data.accommodations.map(
@@ -137,7 +182,11 @@ const formatTripData = (data: {
               hosting: Hosting & {
                 generalInfos: GeneralInfos;
               };
-              pricingPeriod: PricingPeriod;
+              pricingPeriod:
+                | (PricingPeriod & {
+                    RoomAvailability?: { quantity: number }[];
+                  })
+                | null;
               partialPricings?: {
                 id: string;
                 tripAccommodationId: string;
@@ -156,6 +205,12 @@ const formatTripData = (data: {
             country: accommodation.hosting.country,
             pax: accommodation.hosting?.generalInfos?.numberOfMaxPeople,
             partialPricings: accommodation.partialPricings || [],
+            totalSaleSeats: accommodation.pricingPeriod?.RoomAvailability
+              ? accommodation.pricingPeriod.RoomAvailability.reduce(
+                  (sum, room) => sum + (room.quantity || 0),
+                  0
+                )
+              : 0,
           })
         )
       : [],

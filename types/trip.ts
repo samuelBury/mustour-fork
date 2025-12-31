@@ -190,6 +190,7 @@ export interface OrganigrammeItem {
   partialPricings?: TripAccommodationPartialPricing[];
   isTemporary?: boolean;
   temporaryData?: Record<string, string | number | boolean>;
+  totalSaleSeats?: number;
 
   [key: string]:
     | string

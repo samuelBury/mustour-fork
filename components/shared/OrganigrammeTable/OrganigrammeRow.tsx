@@ -26,6 +26,9 @@ export const OrganigrammeRow = ({
   onToggleLinkedTransfers,
   isSelected,
   onRowClick,
+  showBaggage = true,
+  showPeriode = true,
+  showActions = true,
 }: OrganigrammeRowProps) => {
   const type = getItemType(item);
   const isTemporary = item.isTemporary;
@@ -78,17 +81,17 @@ export const OrganigrammeRow = ({
         {showGroupCount && <span className="ml-1">({groupLength})</span>}
       </td>
 
-      {/* Colonne Date */}
+      {/* Colonne Catégories */}
+      <td className="p-2 border text-center">
+        <CategoryImage section={item.section} item={item} />
+      </td>
+
+      {/* Colonne Date départ */}
       <td className="p-2 border w-32">
         {formatOrganigrammeDate(
           item.departureDate as string,
           item.checkInDate as string
         )}
-      </td>
-
-      {/* Colonne Catégories */}
-      <td className="p-2 border text-center">
-        <CategoryImage section={item.section} item={item} />
       </td>
 
       {/* Colonne Départ */}
@@ -97,78 +100,102 @@ export const OrganigrammeRow = ({
       {/* Colonne Aéroport Départ */}
       <td className="p-2 border">{(item.departureLocation as string) || ""}</td>
 
-      {/* Colonne Flèche */}
-      <td className="p-2 border text-center">➡️</td>
-
       {/* Colonne Arrivée */}
       <td className="p-2 border">{getCityDisplay(item, "arrival")}</td>
 
       {/* Colonne Aéroport Arrivée */}
       <td className="p-2 border">{(item.arrivalLocation as string) || ""}</td>
 
-      {/* Colonne Bagages */}
-      <td className="p-2 border">
-        {item.section === "transport" ? (
-          <div className="flex justify-center">
-            <BaggageSection
-              handLuggageCount={(item.handLuggageCount as number) || 0}
-              holdLuggageCount={(item.holdLuggageCount as number) || 0}
-              classNames={{
-                handLuggageIcon: "text-black-500",
-                holdLuggageIcon: "text-black-500",
-                handLuggageText: "text-black-500",
-                holdLuggageText: "text-black-500",
-              }}
-            />
-          </div>
-        ) : item.baggage ? (
-          `${item.baggage} kg`
-        ) : (
-          ""
+      {/* Colonne Date arrivée */}
+      <td className="p-2 border w-32">
+        {formatOrganigrammeDate(
+          item.arrivalDate as string,
+          item.checkOutDate as string
         )}
       </td>
+
+      {/* Colonne Bagages */}
+      {showBaggage && (
+        <td className="p-2 border">
+          {item.section === "transport" ? (
+            <div className="flex justify-center">
+              <BaggageSection
+                handLuggageCount={(item.handLuggageCount as number) || 0}
+                holdLuggageCount={(item.holdLuggageCount as number) || 0}
+                classNames={{
+                  handLuggageIcon: "text-black-500",
+                  holdLuggageIcon: "text-black-500",
+                  handLuggageText: "text-black-500",
+                  holdLuggageText: "text-black-500",
+                }}
+              />
+            </div>
+          ) : item.baggage ? (
+            `${item.baggage} kg`
+          ) : (
+            ""
+          )}
+        </td>
+      )}
 
       {/* Colonne Periode */}
+      {showPeriode && (
+        <td className="p-2 border">
+          {renderPeriodCell ? renderPeriodCell(item) : null}
+        </td>
+      )}
+
+      {/* Colonne Total - Use totalSaleSeats if available, otherwise pax */}
       <td className="p-2 border">
-        {renderPeriodCell ? renderPeriodCell(item) : null}
+        {(item.totalSaleSeats as number) ?? (item.pax as number) ?? 0}
       </td>
 
-      {/* Colonne Nombre de places */}
-      <td className="p-2 border">{(item.pax as number) || 0}</td>
+      {/* Colonne Réservé */}
+      <td className="p-2 border">0</td>
+
+      {/* Colonne Restant - Same logic as Total (Réservé = 0) */}
+      <td className="p-2 border">
+        {(item.totalSaleSeats as number) ?? (item.pax as number) ?? 0}
+      </td>
+
+      {/* Colonne Options */}
+      <td className="p-2 border">0</td>
 
       {/* Colonne Actions - Custom slot */}
-      <td className="p-2 border">
-        {renderActions ? (
-          renderActions({ item, isTemporary: !!isTemporary, onRemove })
-        ) : (
-          <DefaultActions item={item} onRemove={onRemove} />
-        )}
-        {/* Linked transfers toggle */}
-        {linkTransferToggle ? (
-          <div className="flex items-center justify-center mt-1">
-            <div
-              onClick={() =>
-                onToggleLinkedTransfers(`${item.section}-${item.id}`)
-              }
-              className="p-1 rounded hover:bg-gray-100 cursor-pointer flex items-center"
-              title={
-                showLinkedTransfers
-                  ? "Masquer les transferts liés"
-                  : "Voir les transferts liés"
-              }
-            >
-              {showLinkedTransfers ? (
-                <ChevronUp size={16} className="text-orange-500" />
-              ) : (
-                <ChevronDown size={16} className="text-orange-500" />
-              )}
-              <span className="text-xs text-orange-500 ml-1">
-                ({item.linkedTransfersCount})
-              </span>
+      {showActions && (
+        <td className="p-2 border">
+          {renderActions ? (
+            renderActions({ item, isTemporary: !!isTemporary, onRemove })
+          ) : (
+            <DefaultActions item={item} onRemove={onRemove} />
+          )}
+          {/* Linked transfers toggle */}
+          {linkTransferToggle ? (
+            <div className="flex items-center justify-center mt-1">
+              <div
+                onClick={() =>
+                  onToggleLinkedTransfers(`${item.section}-${item.id}`)
+                }
+                className="p-1 rounded hover:bg-gray-100 cursor-pointer flex items-center"
+                title={
+                  showLinkedTransfers
+                    ? "Masquer les transferts liés"
+                    : "Voir les transferts liés"
+                }
+              >
+                {showLinkedTransfers ? (
+                  <ChevronUp size={16} className="text-orange-500" />
+                ) : (
+                  <ChevronDown size={16} className="text-orange-500" />
+                )}
+                <span className="text-xs text-orange-500 ml-1">
+                  ({item.linkedTransfersCount})
+                </span>
+              </div>
             </div>
-          </div>
-        ) : null}
-      </td>
+          ) : null}
+        </td>
+      )}
     </tr>
   );
 };

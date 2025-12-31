@@ -46,18 +46,48 @@ export async function findTripById(id: string): Promise<TripWithAllRelations> {
                   seatBaggages: true,
                 },
               },
+              transportAgencySeats: {
+                where: {
+                  allocationType: "SALE",
+                },
+                select: {
+                  quantityBase: true,
+                },
+              },
             },
           },
           linkedTransfers: {
             include: {
-              flight: true,
+              flight: {
+                include: {
+                  transportAgencySeats: {
+                    where: {
+                      allocationType: "SALE",
+                    },
+                    select: {
+                      quantityBase: true,
+                    },
+                  },
+                },
+              },
             },
           },
         },
       },
       transfers: {
         include: {
-          flight: true,
+          flight: {
+            include: {
+              transportAgencySeats: {
+                where: {
+                  allocationType: "SALE",
+                },
+                select: {
+                  quantityBase: true,
+                },
+              },
+            },
+          },
         },
       },
       accommodations: {
@@ -67,7 +97,18 @@ export async function findTripById(id: string): Promise<TripWithAllRelations> {
               generalInfos: true,
             },
           },
-          pricingPeriod: true,
+          pricingPeriod: {
+            include: {
+              RoomAvailability: {
+                where: {
+                  pricingType: "SALE",
+                },
+                select: {
+                  quantity: true,
+                },
+              },
+            },
+          },
           partialPricings: true,
         },
       },
