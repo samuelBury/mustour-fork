@@ -150,7 +150,9 @@ export const ExpandedFlightContent = ({
       <div className="border-t border-gray-200 pt-4 flex justify-between items-center">
         <div className="text-sm">
           <span className="text-gray-500">Total :</span>{" "}
-          <span className="font-semibold">{pendingSelection?.totalPrice || 0}€</span>
+          <span className="font-semibold">
+            {pendingSelection?.totalPrice || 0}€
+          </span>
         </div>
         <Button onClick={handleConfirm} type="button">
           Confirmer

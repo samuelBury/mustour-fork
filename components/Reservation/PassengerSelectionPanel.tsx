@@ -516,8 +516,8 @@ export const PassengerSelectionPanel = ({
         </div>
 
         {/* Passenger List with Checkboxes */}
-        <div className="text-xs space-y-2 min-w-[250px]">
-          <div className="text-sm font-medium text-gray-700 mb-3">
+        <div className="text-xs space-y-2 min-w-[250px] bg-[#f5f0e3] p-4 rounded-lg">
+          <div className="text-sm text-center font-medium mb-3 text-[#92400e]">
             Passagers
           </div>
           {availablePassengers.length === 0 ? (
