@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { Check } from "lucide-react";
+import Image from "next/image";
 import { Passenger } from "@/types/reservation";
 import { ClientWithLinkedClients } from "@/hooks/useClientSearch";
 import { ageByDate } from "@/utils/date";
@@ -35,6 +36,12 @@ const TYPE_LABELS: Record<string, string> = {
   adult: "Adulte",
   child: "Enfant",
   baby: "Bébé",
+};
+
+const TYPE_ICONS: Record<string, string> = {
+  adult: "/svgs/icons/adult.svg",
+  child: "/svgs/icons/child.svg",
+  baby: "/svgs/icons/baby.svg",
 };
 
 // Couleurs selon le type de passager
@@ -208,9 +215,17 @@ const PassengerTableRow = ({
       {/* Passager column with flag and badge */}
       <td className="px-3 py-2 border border-slate-300">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-slate-700">
-            {passengerLabel}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <Image
+              src={TYPE_ICONS[passenger.type]}
+              alt={TYPE_LABELS[passenger.type]}
+              width={16}
+              height={16}
+            />
+            <span className="text-sm font-medium text-slate-700">
+              {passengerLabel}
+            </span>
+          </div>
           {badgeStyle && (
             <span
               className={`px-1.5 py-0.5 text-xs font-medium rounded ${badgeStyle.bg} ${badgeStyle.text}`}

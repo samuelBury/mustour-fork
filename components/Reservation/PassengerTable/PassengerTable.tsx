@@ -421,17 +421,19 @@ const PassengerTable = ({
                   title="Sélectionner tous les passagers pour filtrer les vols"
                 />
               </th>
-              <th className="px-3 py-2 flex justify-between items-center text-left text-sm font-medium border border-slate-300">
-                Passager
-                <Folder
-                  onClick={() => setIsLinkedModalOpen(true)}
-                  className="w-4 h-4 cursor-pointer"
-                />
-                <PassengerCounterDropdown
-                  passengers={passengers}
-                  onAddPassenger={handleAddPassenger}
-                  onRemoveLastPassenger={handleRemoveLastPassenger}
-                />
+              <th className="px-3 py-2 text-left text-sm font-medium border border-slate-300">
+                <div className="flex justify-between items-center">
+                  Passager
+                  <Folder
+                    onClick={() => setIsLinkedModalOpen(true)}
+                    className="w-4 h-4 cursor-pointer"
+                  />
+                  <PassengerCounterDropdown
+                    passengers={passengers}
+                    onAddPassenger={handleAddPassenger}
+                    onRemoveLastPassenger={handleRemoveLastPassenger}
+                  />
+                </div>
               </th>
               <th className="px-3 py-2 text-center text-sm font-medium w-16 border border-slate-300">
                 Age
